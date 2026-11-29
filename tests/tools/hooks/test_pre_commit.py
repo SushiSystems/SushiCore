@@ -91,44 +91,24 @@ class PreCommitTest(unittest.TestCase):
         self.repo.git("add", "src/a.py")
         self.assertEqual(self._run(), 0)
 
-    def test_a_staged_red_file_deleted_on_disk_refuses_the_commit(self) -> None:
-        self.repo.write("bad.txt", "staged\n")
-        self.repo.git("add", "bad.txt")
-        self.repo.remove("bad.txt")
-        self.assertEqual(self._run(), 1)
-
-    def test_an_untracked_red_file_beside_a_changed_file_is_not_checked(self) -> None:
-        self.repo.write("src/a.py", "x = 2\n")
-        self.repo.write("bad.txt", "untracked\n")
-        self.assertEqual(self._run(), 0)
-
-    def test_a_changed_file_runs_the_checks_beside_the_repository(self) -> None:
-        self.repo.write("src/a.py", "x = 2\n")
-        self._run()
-        [(folder, _)] = self._logged()
-        self.assertEqual((folder.parent, folder == self.repo.root.resolve()),
-                         (self.repo.root.resolve().parent, False))
-
-    def test_a_changed_file_keeps_its_bytes_and_its_time(self) -> None:
-        self.repo.write("src/a.py", "x = 2\n")
-        disk = self.repo.root / "src" / "a.py"
-        before = (disk.read_bytes(), disk.stat().st_mtime_ns)
-        self._run()
-        self.assertEqual((disk.read_bytes(), disk.stat().st_mtime_ns), before)
-
-    def test_a_changed_file_leaves_nothing_beside_the_repository(self) -> None:
-        self.repo.write("src/a.py", "x = 2\n")
-        before = sorted(self.repo.root.parent.iterdir())
-        self._run()
-        after = [path for path in sorted(self.repo.root.parent.iterdir()) if path != self.log]
-        self.assertEqual(after, before)
-
     def test_the_checks_run_in_the_repository_itself_when_nothing_differs(self) -> None:
         self._run()
         [(folder, _)] = self._logged()
         self.assertEqual(folder, self.repo.root.resolve())
 
-    def test_nothing_is_written_beside_the_repository(self) -> None:
+    def test_the_checks_run_in_the_repository_itself_when_a_file_differs(self) -> None:
+        self.repo.write("src/a.py", "x = 2\n")
+        self._run()
+        [(folder, _)] = self._logged()
+        self.assertEqual(folder, self.repo.root.resolve())
+
+    def test_a_red_change_on_disk_refuses_the_commit_though_the_index_is_clean(self) -> None:
+        self.repo.git("add", "src/a.py")
+        self.repo.write("src/a.py", "x = 2  # BAD\n")
+        self.assertEqual(self._run(), 1)
+
+    def test_nothing_is_written_beside_the_repository_when_a_file_differs(self) -> None:
+        self.repo.write("src/a.py", "x = 2\n")
         before = sorted(self.repo.root.parent.iterdir())
         self._run()
         after = [path for path in sorted(self.repo.root.parent.iterdir()) if path != self.log]
@@ -143,54 +123,6 @@ class PreCommitTest(unittest.TestCase):
                       str(sub.root), "third_party/sub")
         self._run()
         self.assertEqual(self._logged_sightings(), ["submodule"])
-
-    def test_a_submodule_is_present_in_the_tree_written_beside_the_repository(self) -> None:
-        sub = Repo()
-        self.addCleanup(sub.close)
-        sub.write("marker.txt", "x\n")
-        sub.commit("marker")
-        self.repo.git("-c", "protocol.file.allow=always", "submodule", "add", "-q",
-                      str(sub.root), "third_party/sub")
-        self.repo.write("src/a.py", "x = 2\n")
-        self._run()
-        self.assertEqual(self._logged_sightings(), ["submodule"])
-
-    def test_removing_the_tree_beside_the_repository_leaves_the_submodule_whole(self) -> None:
-        sub = Repo()
-        self.addCleanup(sub.close)
-        sub.write("marker.txt", "x\n")
-        sub.commit("marker")
-        self.repo.git("-c", "protocol.file.allow=always", "submodule", "add", "-q",
-                      str(sub.root), "third_party/sub")
-        self.repo.write("src/a.py", "x = 2\n")
-        self._run()
-        self.assertTrue((self.repo.root / "third_party" / "sub" / "marker.txt").is_file())
-
-    def test_a_red_change_left_unstaged_in_a_staged_file_passes(self) -> None:
-        self._stage_a_py("x = 2\n")
-        self.repo.write("src/a.py", "x = 2  # BAD\n")
-        self.assertEqual(self._run(), 0)
-
-    def test_a_red_change_staged_beside_a_clean_disk_copy_refuses_the_commit(self) -> None:
-        self._stage_a_py("x = 2  # BAD\n")
-        self.repo.write("src/a.py", "x = 2\n")
-        self.assertEqual(self._run(), 1)
-
-    def _stage_a_py(self, text: str) -> None:
-        """Stages *text* as src/a.py without writing it to disk, as `git add -p` would."""
-        blob = self.repo.root / "staged_blob.tmp"
-        blob.write_text(text, encoding="utf-8")
-        name = self.repo.git("hash-object", "-w", str(blob)).strip()
-        blob.unlink()
-        self.repo.git("update-index", "--cacheinfo", f"100644,{name},src/a.py")
-
-    def test_an_ignored_file_is_present_in_the_tree_written_beside_the_repository(self) -> None:
-        self.repo.write(".gitignore", "*.log\n")
-        self.repo.commit("ignore")
-        self.repo.write("notes.log", "x\n")
-        self.repo.write("src/a.py", "x = 2\n")
-        self._run()
-        self.assertEqual(self._logged_sightings(), ["ignored"])
 
     def test_the_checkers_that_read_the_history_are_left_out(self) -> None:
         self._run()

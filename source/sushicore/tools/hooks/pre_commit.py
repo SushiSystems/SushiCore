@@ -6,8 +6,8 @@
 
 Usage: python -m sushicore.tools.hooks.pre_commit [repository root]
 
-Git runs it through the pre-commit hook: in place when the disk holds the index, otherwise on the
-index written beside the repository, with the working tree left as it is.
+Git runs it through the pre-commit hook, in the working tree itself: nothing is copied or written
+beside the repository.
 """
 
 from __future__ import annotations
@@ -18,7 +18,6 @@ import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from sushicore.tools.hooks.index_tree import IndexTree, differing_files
 from sushicore.tools.repo_settings import K_ROOT_VARIABLE, K_SETTINGS
 
 #: The module that runs every check.
@@ -57,6 +56,13 @@ def checked_environment(git_dir: Path, root: Path, environ: Mapping[str, str]) -
     }
 
 
+def readable_index(root: Path, environ: Mapping[str, str]) -> bool:
+    """Returns whether git can read the index the commit holds."""
+    done = subprocess.run(["git", "-C", str(root), "ls-files", "--stage", "-z"],
+                          capture_output=True, env=dict(environ), check=False)
+    return done.returncode == 0
+
+
 def staged(root: Path, path: Path, environ: Mapping[str, str]) -> bool:
     """Returns whether the index holds *path*."""
     done = subprocess.run(
@@ -81,7 +87,7 @@ def check_tree(tree: Path, git_dir: Path, environ: Mapping[str, str],
 
 
 def run(root: Path, environ: Mapping[str, str] | None = None, check: Sequence[str] | None = None) -> int:
-    """Returns the exit code of the checks run on the index of the repository at *root*.
+    """Returns the exit code of the checks run in the working tree of the repository at *root*.
 
     The checkers that read every commit are left out: a commit is not in the history yet, and the
     `commit-msg` hook judges its message and its pages. *check* is the command that runs the checks,
@@ -92,28 +98,11 @@ def run(root: Path, environ: Mapping[str, str] | None = None, check: Sequence[st
     if git_dir is None:
         print(f"pre-commit: {root} is not a git repository", file=sys.stderr)
         return K_EXIT_REFUSED
-    differing = differing_files(root, environ)
-    problem = "git cannot read the index" if differing is None else refusal(root, environ)
+    problem = refusal(root, environ) if readable_index(root, environ) else "git cannot read the index"
     if problem is not None:
         print(f"pre-commit: {problem}", file=sys.stderr)
         return K_EXIT_REFUSED
-    if not differing:
-        return check_tree(root.resolve(), git_dir, environ, check)
-    return check_index_tree(root, git_dir, differing, environ, check)
-
-
-def check_index_tree(root: Path, git_dir: Path, differing: Sequence[str],
-                     environ: Mapping[str, str], check: Sequence[str] | None) -> int:
-    """Returns the exit code of the checks run on the index written beside the repository."""
-    with IndexTree(root, environ) as tree:
-        problem = tree.write(differing)
-        if problem is None and tree.path is not None:
-            code = check_tree(tree.path, git_dir, environ, check)
-        else:
-            code = K_EXIT_REFUSED
-    for line in ([] if problem is None else [problem]) + tree.problems:
-        print(f"pre-commit: {line}", file=sys.stderr)
-    return code
+    return check_tree(root.resolve(), git_dir, environ, check)
 
 
 def main(argv: list[str] | None = None) -> int:

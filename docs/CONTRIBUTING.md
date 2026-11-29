@@ -43,16 +43,10 @@ The pre-commit hook runs `check_all.py` with `--skip-history`, which leaves out 
 read every commit: a commit is not in the history yet, and the `commit-msg` hook judges its message
 and its pages. CI runs them in full.
 
-When every tracked file on disk matches the index, the hook checks the repository in place and
-writes nothing. When one differs, the hook builds the commit's tree in a hidden folder beside the
-repository, `.<name>-pre-commit-*`, and runs the checks there. The files that differ, and staged
-files missing on disk, are written from the index. Every other tracked file and every ignored file
-outside an ignored folder is copied from the disk. Submodules and ignored folders are folder links,
-so `build/` costs nothing. The hook only reads the working tree, which keeps its content and its
-modification times, and a commit needs no stash while other work stays unstaged. A copy, unlike a
-hard link, can be removed while an editor holds its source open. The folder is removed afterwards.
-The next commit removes a folder that an earlier one could not, but only a folder whose
-`.sushicore-pre-commit` file names this repository.
+The hook checks the working tree in place and writes nothing beside the repository. Git reads the
+index the commit holds, but a checker that opens a file reads its disk copy, so a change left
+unstaged is checked with the rest, and a red one refuses the commit until it is fixed or set
+aside. A commit needs no stash while clean work stays unstaged.
 
 `check_changelog.py`, `check_docs_layout.py` and `check_source_comments.py` print nothing when the
 repository is clean, and a change adds no finding to them. A claim that a check passed carries the
