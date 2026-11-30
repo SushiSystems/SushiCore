@@ -12,10 +12,15 @@ from pathlib import Path
 from typing import Any, final
 
 from .default_console import console_or_default
+from .head_reading import HeadReading
+from .head_state import HeadState
 from ..proc import CommandRunner
 from .process_run import provision_runner
 
 _log = logging.getLogger(__name__)
+
+#: The setting git names in every refusal of a checkout another user owns, in any language.
+K_TRUST_SETTING = "safe.directory"
 
 
 class IGitClient(ABC):
@@ -35,8 +40,12 @@ class IGitClient(ABC):
         """
 
     @abstractmethod
+    def read_head(self, checkout: Path) -> HeadReading:
+        """Return the commit *checkout*'s HEAD points at, or why git did not give it."""
+
     def head(self, checkout: Path) -> str:
         """Return the commit *checkout*'s HEAD points at, or '' when git cannot say."""
+        return self.read_head(checkout).commit
 
 
 @final
@@ -77,10 +86,11 @@ class GitClient(IGitClient):
         return all(self._runner.run_drained(step, None, dry_run=dry_run, check=True) == 0
                    for step in steps)
 
-    def head(self, checkout: Path) -> str:
-        """Run ``git rev-parse HEAD`` in *checkout*; return '' when it fails."""
+    def read_head(self, checkout: Path) -> HeadReading:
+        """Run ``git rev-parse HEAD`` in *checkout*; classify a failure by what git printed."""
         code, out, err = self._runner.capture([self._git, "-C", str(checkout), "rev-parse", "HEAD"])
-        if code != 0:
-            _log.warning("git rev-parse HEAD failed in %s: %s", checkout, err.strip())
-            return ""
-        return out.strip().lower()
+        if code == 0:
+            return HeadReading(HeadState.READ, commit=out.strip().lower())
+        _log.warning("git rev-parse HEAD failed in %s: %s", checkout, err.strip())
+        state = HeadState.UNTRUSTED if K_TRUST_SETTING in err else HeadState.UNREADABLE
+        return HeadReading(state, message=next(iter(err.strip().splitlines()), "").strip())

@@ -58,6 +58,15 @@ def compiler_changed(build_dir: Path, compiler: str) -> bool:
     return bool(cached) and not same_path(cached, compiler)
 
 
+def build_program_missing(build_dir: Path) -> bool:
+    """Report whether *build_dir*'s cache names a build program, such as ninja, at a path that holds no file.
+
+    @return False when the tree is unconfigured or its cache names no absolute path.
+    """
+    cached = cached_value(build_dir, "CMAKE_MAKE_PROGRAM")
+    return bool(cached) and Path(cached).is_absolute() and not Path(cached).is_file()
+
+
 def home_directory(build_dir: Path) -> str | None:
     """The source directory *build_dir* was configured against, or None."""
     return cached_value(build_dir, "CMAKE_HOME_DIRECTORY")

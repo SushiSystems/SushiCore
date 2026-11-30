@@ -15,6 +15,8 @@ import pytest
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
 from sushicore.provision.git_client import GitClient, IGitClient
+from sushicore.provision.head_reading import HeadReading
+from sushicore.provision.head_state import HeadState
 from sushicore.provision.git_client_memory import InMemoryGitClient
 
 
@@ -55,6 +57,32 @@ def test_head_is_empty_when_git_exits_nonzero(recording_console):
     client = GitClient(runner=RecordingRunner(RecordingConsole()).script(128, stderr="fatal"),
                        console=recording_console)
     assert client.head(Path("repo")) == ""
+
+
+@pytest.mark.small
+def test_read_head_names_an_ownership_refusal_untrusted(recording_console):
+    """Check that git's refusal of a checkout another user owns reads as untrusted."""
+    refusal = ("fatal: detected dubious ownership in repository at 'D:/ws/repo'\n"
+               "To add an exception for this directory, call:\n"
+               "\tgit config --global --add safe.directory D:/ws/repo")
+    client = GitClient(runner=RecordingRunner(RecordingConsole()).script(128, stderr=refusal),
+                       console=recording_console)
+
+    reading = client.read_head(Path("repo"))
+
+    assert reading == HeadReading(
+        HeadState.UNTRUSTED,
+        message="fatal: detected dubious ownership in repository at 'D:/ws/repo'")
+
+
+@pytest.mark.small
+def test_read_head_names_any_other_failure_unreadable(recording_console):
+    """Check that a failure naming no trust setting reads as unreadable with git's first line."""
+    runner = RecordingRunner(RecordingConsole()).script(128, stderr="fatal: not a git repository\n")
+    client = GitClient(runner=runner, console=recording_console)
+
+    assert client.read_head(Path("repo")) == HeadReading(
+        HeadState.UNREADABLE, message="fatal: not a git repository")
 
 
 K_TAG = "v1.0.0"

@@ -126,10 +126,12 @@ toolkit. Setup names each third-party licence a run needs, with its link, and in
 until you say yes; a machine-mode run needs `--accept-licences` instead and stops with exit code 2
 without it.
 
-`doctor` is a read-only report. It checks the build tools, the checkouts of the modules this
-one builds on, the toolchain capabilities, the fragments, the toolchain stamps and the download
+`doctor` is a read-only report. It checks the build tools, whether git trusts this checkout, the
+checkouts of the modules this one builds on, the toolchain capabilities, the fragments, the toolchain stamps and the download
 digests, then the module's own checks. `--for GROUP` restricts the report to one group: `build`,
 `test`, `infer`, `eval` or a group the module adds. It exits with code 1 when a required check fails.
+When another user owns a checkout, git refuses to read it; the row says so and gives the
+`git config --global --add safe.directory <path>` command that lifts the refusal.
 
 No module needs `hub` installed to use either command. The options and exit codes are in
 [`sushicore/provision/README.md`](../../source/sushicore/provision/README.md).

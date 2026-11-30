@@ -328,6 +328,29 @@ def _configured_tree(tmp_path, compiler):
 
 
 @pytest.mark.medium
+def test_a_tree_whose_build_program_is_gone_needs_configure(tmp_path):
+    build = _configured_tree(tmp_path, "D:/bin/clang++.exe")
+    (build / "build.ninja").write_text("", encoding="utf-8")
+    (build / "CMakeCache.txt").write_text(
+        f"CMAKE_MAKE_PROGRAM:FILEPATH={(tmp_path / 'gone' / 'ninja.exe').as_posix()}\n",
+        encoding="utf-8")
+    driver, _ = _driver()
+    assert driver.needs_configure(build, "Ninja") is True
+
+
+@pytest.mark.medium
+def test_configure_drops_the_cache_when_its_build_program_is_gone(tmp_path):
+    build = _configured_tree(tmp_path, "D:/bin/clang++.exe")
+    (build / "CMakeCache.txt").write_text(
+        f"CMAKE_MAKE_PROGRAM:FILEPATH={(tmp_path / 'gone' / 'ninja.exe').as_posix()}\n",
+        encoding="utf-8")
+    driver, _ = _driver()
+    args = ["cmake", "-S", str(tmp_path), "-B", str(build)]
+    assert driver.configure(args, tmp_path) == 0
+    assert not (build / "CMakeCache.txt").exists()
+
+
+@pytest.mark.medium
 def test_configure_drops_the_cache_when_the_compiler_path_changed(tmp_path):
     build = _configured_tree(tmp_path, "D:/old/bin/clang++.exe")
     driver, runner = _driver()

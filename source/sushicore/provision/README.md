@@ -71,6 +71,9 @@ them. The designs are [`docs/design/PROVISION/README.md`](../../docs/design/PROV
 | `sushi_sources.py` | Finds a Sushi library's checkout: `<NAME>_DIR`, the sibling, then the fetched copy |
 | `pin_chain.py` | Walks the `[sushisystems.<name>]` pins of a chain and finds a library pinned at two versions |
 | `git_client.py` | Clones one tag or fetches one commit of a repository, and reads a checkout's HEAD |
+| `head_reading.py` | `HeadReading`, what git answered when asked for a checkout's HEAD |
+| `head_state.py` | `HeadState`, the outcome of asking git for a checkout's HEAD |
+| `git_trust_check.py` | The doctor check that git trusts a module's checkout, and the `safe.directory` command that makes it trust one |
 | `pinned_checkout.py` | Fetches a clone at its pinned commit and confirms git's HEAD is that commit |
 | `source_pins.py` | Reads the commits and key fingerprints the base fragment pins for the installers |
 | `git_client_memory.py` | `InMemoryGitClient`, an `IGitClient` that clones from a table of tags, checks out any commit and runs no git |

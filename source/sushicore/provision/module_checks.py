@@ -27,6 +27,7 @@ from .dependency_presence import held_by_managers
 from .check import Check
 from .fragments import IDependencySource
 from .git_client import IGitClient
+from .git_trust_check import git_trust_check
 from .packages import IPackageManager
 from .sushi_source_check import pin_conflict_check, sushi_source_check, unpinned_check
 
@@ -81,7 +82,8 @@ def doctor_checks(state: ModuleState, managers: list[IPackageManager], git: IGit
     fix = f"{state.program} setup"
     clone = "clone it beside this repository"
     return ((base_checks or standard_checks)(cfg, fix)
-            + [modules_check(state.missing, clone),
+            + [git_trust_check(state.root, git),
+               modules_check(state.missing, clone),
                capability_check(state.source, (presence if presence is not None
                                        else probe.toolchain_presence(cfg)), fix),
                fragment_check(state.source, cfg.platform, False, fix,

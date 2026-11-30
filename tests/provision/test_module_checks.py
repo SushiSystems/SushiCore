@@ -49,6 +49,12 @@ def test_no_fragment_adds_no_sushi_rows(tmp_path, provision_home):
 
 
 @pytest.mark.medium
+def test_the_module_gets_a_git_trust_row(tmp_path, provision_home):
+    """Check that the module's own checkout gets the git trust row."""
+    assert "git trust" in _names(tmp_path, None)
+
+
+@pytest.mark.medium
 def test_a_pinned_module_gets_a_row(tmp_path, provision_home):
     """Check that a module the fragment pins gets a row."""
     root = tmp_path / "ws" / "sushiai"

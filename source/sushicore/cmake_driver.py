@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from .cmake_modules import with_cmake_modules
-from .cmake_cache import cached_value, compiler_changed, generator_sentinel, is_stale
+from .cmake_cache import (build_program_missing, cached_value, compiler_changed,
+                          generator_sentinel, is_stale)
 from .cmake_tool_config import CMakeToolConfig
 from .errors import SushiCoreError
 from .message_console import MessageConsole
@@ -141,6 +142,8 @@ class CMakeDriver:
             return True
         if not (build_dir / generator_sentinel(generator)).is_file():
             return True
+        if build_program_missing(build_dir):
+            return True
         if root is not None and is_stale(build_dir, root):
             self._console.warn(
                 "Build tree was configured for a different source path "
@@ -156,11 +159,13 @@ class CMakeDriver:
         """Run a configure whose argv the caller assembled, with SushiCore's CMake modules on its path.
 
         The argv gains the module folder on ``CMAKE_MODULE_PATH``, so a project writes
-        ``include(SushiBuild)``. A cache configured with a compiler at another path is deleted
-        first; the reason is in docs/architecture/OVERVIEW.md, under `cmake_driver`.
+        ``include(SushiBuild)``. A cache configured with a compiler at another path, or naming a
+        build program that is gone, is deleted first; the reason is in
+        docs/architecture/OVERVIEW.md, under `cmake_driver`.
         """
         argv = with_cmake_modules(args)
         self._drop_cache_of_another_compiler(argv)
+        self._drop_cache_of_a_missing_build_program(argv)
         return self._runner.run(argv, cwd, env)
 
     def _drop_cache_of_another_compiler(self, args: list[str]) -> None:
@@ -171,6 +176,16 @@ class CMakeDriver:
             return
         self._console.warn(
             f"The build tree was configured with another compiler path; "
+            f"configuring {build_dir} from an empty cache.")
+        (Path(build_dir) / "CMakeCache.txt").unlink()
+
+    def _drop_cache_of_a_missing_build_program(self, args: list[str]) -> None:
+        """Delete the cache of the tree *args* configures when the build program it names is gone."""
+        build_dir = option_value(args, "-B")
+        if not build_dir or not build_program_missing(Path(build_dir)):
+            return
+        self._console.warn(
+            f"The build tree names a build program that no longer exists; "
             f"configuring {build_dir} from an empty cache.")
         (Path(build_dir) / "CMakeCache.txt").unlink()
 

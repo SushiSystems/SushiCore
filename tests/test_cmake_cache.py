@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.cmake_cache import (cached_value, generator_sentinel,
+from sushicore.cmake_cache import (build_program_missing, cached_value, generator_sentinel,
                                    home_directory, is_stale)
 
 
@@ -55,6 +55,29 @@ def test_a_prefix_does_not_match_a_longer_entry(tmp_path):
 @pytest.mark.medium
 def test_home_directory_is_the_configured_source_path(tmp_path):
     assert home_directory(_tree(tmp_path)) == "/workspace/sushiengine"
+
+
+@pytest.mark.medium
+def test_a_cached_build_program_that_is_gone_is_missing(tmp_path):
+    (tmp_path / "CMakeCache.txt").write_text(
+        f"CMAKE_MAKE_PROGRAM:FILEPATH={(tmp_path / 'gone' / 'ninja.exe').as_posix()}\n",
+        encoding="utf-8")
+    assert build_program_missing(tmp_path) is True
+
+
+@pytest.mark.medium
+def test_a_cached_build_program_that_exists_is_not_missing(tmp_path):
+    program = tmp_path / "ninja.exe"
+    program.write_text("", encoding="utf-8")
+    (tmp_path / "CMakeCache.txt").write_text(
+        f"CMAKE_MAKE_PROGRAM:FILEPATH={program.as_posix()}\n", encoding="utf-8")
+    assert build_program_missing(tmp_path) is False
+
+
+@pytest.mark.medium
+def test_a_cache_naming_no_absolute_build_program_is_not_missing(tmp_path):
+    (tmp_path / "CMakeCache.txt").write_text("CMAKE_MAKE_PROGRAM:FILEPATH=ninja\n", encoding="utf-8")
+    assert build_program_missing(tmp_path) is False
 
 
 @pytest.mark.medium

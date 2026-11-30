@@ -67,6 +67,24 @@ def test_a_sibling_off_the_pin_warns(root):
     assert K_OTHER in result.detail and K_PINNED in result.detail
 
 
+def test_a_sibling_git_refuses_warns_with_the_trust_command(root):
+    """Check that a sibling another user owns warns and gives the safe.directory command."""
+    sibling = root.parent / "sushilog"
+    sibling.mkdir()
+    git = pinned_git(heads={sibling: K_PINNED}, untrusted=[sibling])
+    result = sushi_source_check(root, K_PIN, git, "sr setup").run()
+    assert result.state is State.WARN
+    assert result.fix == f"git config --global --add safe.directory {sibling.resolve().as_posix()}"
+
+
+def test_a_sibling_with_no_readable_head_warns_with_gits_message(root):
+    """Check that a sibling whose HEAD git cannot read warns and quotes git."""
+    sibling = root.parent / "sushilog"
+    sibling.mkdir()
+    result = sushi_source_check(root, K_PIN, pinned_git(), "sr setup").run()
+    assert result.state is State.WARN and "not a git repository" in result.detail
+
+
 def _blas_chain(tmp_path, log_version_of_runtime):
     """Lay out sushiblas -> sushiruntime, both pinning sushilog; return the root and pins of sushiblas."""
     ws = tmp_path / "ws"

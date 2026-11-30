@@ -74,6 +74,17 @@ K_LAYERED = (
         forbidden=frozenset({"typer", "click"}),
     ),
     LayeredPackage(
+        name="sushicore.release_manifest",
+        layers={
+            "errors": 0, "file_digest": 0, "signing": 0,
+            "manifest": 1, "tree_digest": 1, "ed25519": 1,
+            "reader": 2, "writer": 2, "verification": 3,
+        },
+        strict=True,
+        nested=False,
+        forbidden=frozenset({"typer", "click"}),
+    ),
+    LayeredPackage(
         name="sushicore.testing",
         layers={"labels": 0, "options": 0, "result_files": 0, "shards": 0, "gtest_filter": 0, "junit_report": 0, "accelerator_slots": 0, "module_tests": 1, "program_cases": 1, "job_count": 1, "shard_registrations": 1, "shard_case_run": 2, "slow_rerun": 3, "rerun": 3, "program_runner": 2, "filtered_run": 2, "budget": 4, "session": 5, "commands": 6},
         strict=True,
@@ -112,7 +123,7 @@ K_LAYERED = (
             "toolchains.adaptivecpp": 4, "toolchains.oneapi": 4, "toolchains._process": 1, "toolchains.toolchain_licence": 0,
             "install_location": 0, "toolchains.toolchain": 3, "toolchains.registry": 4,
             "gpu_machine": 0, "result_console": 0, "provision_console": 0, "doctor_console": 1, "adapter_provisioner": 3, "machine_actions": 5, "gpu_stage": 5, "package_lists": 0, "dependency_presence": 4, "detect_step": 5, "uninstall_step": 5, "configure_step": 6, "install_deps_step": 6, "licence_consent": 1, "licence_consent_memory": 2, "licence_consent_step": 2, "outcome": 0, "module_manifest": 2, "machine_seams": 3, "module_provision": 5, "link_command": 6, "module_plan": 6,
-            "doctor_command": 7, "setup_command": 8, "commands": 9, "sushi_sources": 1, "git_client": 2, "process_run": 1, "source_pins": 1, "pinned_checkout": 2,
+            "doctor_command": 7, "setup_command": 8, "commands": 9, "sushi_sources": 1, "head_state": 0, "head_reading": 1, "git_client": 2, "git_trust_check": 3, "process_run": 1, "source_pins": 1, "pinned_checkout": 2,
             "sushi_fetch": 5, "pin_chain": 2, "sushi_setup": 5, "module_checks": 5, "sushi_source_check": 5,
             "host": 0, "host.base": 0, "host.current": 0, "host.posix": 0, "host.windows": 0, "target": 0, "target.base": 0, "target.current": 0, "target.linux": 0, "target.windows": 0, "links": 0, "user_environment": 0, "user_environment_memory": 0, "migrate": 4, "migration_error": 0, "migration_journal": 0, "migration_disk": 1, "migration_plan": 2, "migration_movers": 3,
             "sushi_packages": 2, "package_install": 1, "captured_run": 0, "package_command": 7, "steps": 7, 

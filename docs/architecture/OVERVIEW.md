@@ -129,6 +129,10 @@ keeps its objects. `refuse_another_build_type` stops a configure that would give
 other than the one its cache holds, and any `-D CMAKE_BUILD_TYPE` passed beside `--type`, since
 either would recompile the whole tree under the other type's flags while its name says otherwise.
 
+A tree whose cache names a build program at a path that holds no file, a ninja that was moved or
+removed, is configured again from an empty cache: `needs_configure` reports it and `configure`
+deletes the cache, since CMake keeps the cached path and fails on it otherwise.
+
 `package_build_type` gives the type of the library packages a consumer links: Release for a
 Debug, MinSizeRel or sanitized consumer, which runs against the release runtime and the Release
 packages beneath it, and RelWithDebInfo for its own kind.

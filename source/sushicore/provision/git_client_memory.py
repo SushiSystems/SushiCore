@@ -7,9 +7,11 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Callable, Mapping, final
+from typing import Callable, Collection, Mapping, final
 
 from .git_client import IGitClient
+from .head_reading import HeadReading
+from .head_state import HeadState
 
 
 @final
@@ -24,13 +26,15 @@ class InMemoryGitClient(IGitClient):
         clones: Whether clones and commit checkouts succeed at all.
         checkout_head: The HEAD every commit checkout lands at; the requested commit when ``None``,
             so a test sets it to make a checkout end off its pin.
+        untrusted: The checkouts git refuses because another user owns them.
     """
 
     def __init__(self, tags: Mapping[tuple[str, str], str] | None = None, *,
                  commit: str | None = None, clones: bool = True,
                  heads: Mapping[Path, str] | None = None, default_head: str = "",
                  materialize: Callable[[Path], None] | None = None,
-                 checkout_head: str | None = None) -> None:
+                 checkout_head: str | None = None,
+                 untrusted: Collection[Path] = ()) -> None:
         """Hold the tag table, the fallback commit, the clone switch and the fixed HEADs."""
         self._checkout_head = checkout_head
         self._materialize = materialize
@@ -39,6 +43,7 @@ class InMemoryGitClient(IGitClient):
         self._clones = clones
         self._heads = {path.resolve(): head for path, head in (heads or {}).items()}
         self._default_head = default_head
+        self._untrusted = {path.resolve() for path in untrusted}
         self.calls: list[tuple[str, str, Path, bool]] = []
         self.checkouts: list[tuple[str, str, Path, bool, bool]] = []
 
@@ -68,6 +73,11 @@ class InMemoryGitClient(IGitClient):
             self._materialize(destination)
         return True
 
-    def head(self, checkout: Path) -> str:
-        """Return the lower-case HEAD of *checkout*, or '' when it has none."""
-        return self._heads.get(checkout.resolve(), self._default_head).lower()
+    def read_head(self, checkout: Path) -> HeadReading:
+        """Return the lower-case HEAD of *checkout*, a refusal when untrusted, else unreadable."""
+        if checkout.resolve() in self._untrusted:
+            return HeadReading(HeadState.UNTRUSTED, message="fatal: detected dubious ownership")
+        commit = self._heads.get(checkout.resolve(), self._default_head).lower()
+        if not commit:
+            return HeadReading(HeadState.UNREADABLE, message="fatal: not a git repository")
+        return HeadReading(HeadState.READ, commit=commit)

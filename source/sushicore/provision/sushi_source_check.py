@@ -17,6 +17,8 @@ from .check_state import State
 
 from .function_check import FunctionCheck
 from .git_client import IGitClient
+from .git_trust_check import trust_fix
+from .head_state import HeadState
 from .pin_chain import conflicts
 from .sushi_sources import SourceKind, resolve
 
@@ -37,10 +39,16 @@ def sushi_source_check(root: Path, pin: SushiPin, git: IGitClient, fix: str) -> 
             return CheckResult(State.FAIL, f"{pin.name} {pin.version}: no checkout found", fix)
         detail = f"{found.kind.value} {found.path}"
         if found.kind is SourceKind.SIBLING:
-            head = git.head(found.path)
-            if head != pin.commit:
+            reading = git.read_head(found.path)
+            if reading.state is HeadState.UNTRUSTED:
+                return CheckResult(State.WARN, f"{detail}: git refuses it, another user owns it",
+                                   trust_fix(found.path))
+            if reading.state is HeadState.UNREADABLE:
+                return CheckResult(State.WARN, f"{detail}: git cannot read HEAD: {reading.message}",
+                                   f"run git -C {found.path} status")
+            if reading.commit != pin.commit:
                 return CheckResult(State.WARN,
-                                   f"{detail} is at {head or '(unknown)'}, pinned {pin.commit}",
+                                   f"{detail} is at {reading.commit}, pinned {pin.commit}",
                                    f"check out {pin.version} in {found.path}")
         return CheckResult(State.OK, detail)
     return FunctionCheck(f"sushi {pin.name}", "build", True, fn)
