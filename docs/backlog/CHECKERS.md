@@ -32,3 +32,4 @@
 | B-206 | P3 | open | Give check_test_mirror a scoped mode for one module and its tests | check_test_mirror takes a module path and reports findings for that module and its tests only |  | `source/sushicore/tools/testing/check_test_mirror.py` |  | 2026-11-28 |
 | B-214 | P1 | open | Ship the budget reader and tolerance.hpp so no repository holds a copy | the test command runs in a repository without tools/testing/ and reads budgets from the package |  | `source/sushicore/testing/budget.py` |  | 2026-12-01 |
 | B-218 | P1 | open | Test SushiCore against each conformance row of the standard | one test per conformance row C1 to C23 of sushiskills project-tools passes |  | `tests` |  | 2026-12-01 |
+| B-225 | P1 | open | Read a closed entry's new ID through the ID map in the commit-msg hook | a commit that closes RW-n and names B-n in its Backlog line is accepted |  | `source/sushicore/tools/hooks/commit_msg.py` |  | 2026-12-01 |
