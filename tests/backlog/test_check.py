@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import datetime
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from sushicore.backlog.check import (
     BacklogCheck,
     rule_blocked_ready,
     rule_ids,
+    rule_late,
     rule_pins,
     rule_references,
     rule_sorted,
@@ -194,6 +196,21 @@ def test_a_blocked_entry_whose_blocks_closed_must_be_opened(memory_store):
         located=_located(_entry("B-2", state="blocked", blocked_by="B-1")),
     )
     assert found == ["B-2: every block is closed; set State to open"]
+
+
+@pytest.mark.small
+def test_an_entry_past_the_age_limit_of_its_priority_is_a_fault(memory_store):
+    """A P2 entry opened 91 days ago is one day past its 90-day limit."""
+    late = dataclasses.replace(_entry("B-1"), opened=K_DAY - datetime.timedelta(days=91))
+    found = _faults(rule_late, memory_store, located=_located(late))
+    assert found == ["B-1: 91 days old, past the 90-day limit of P2; do it, or change its priority with `backlog set`"]
+
+
+@pytest.mark.small
+def test_an_entry_at_the_age_limit_of_its_priority_is_clean(memory_store):
+    """A P2 entry opened 90 days ago is at its limit, not past it."""
+    due = dataclasses.replace(_entry("B-1"), opened=K_DAY - datetime.timedelta(days=90))
+    assert _faults(rule_late, memory_store, located=_located(due)) == []
 
 
 @pytest.mark.small

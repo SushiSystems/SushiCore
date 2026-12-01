@@ -94,7 +94,7 @@ entries of this repository that are closed. A `decision` is never returned;
 | `python -m sushicore.backlog area list [--json]`, `python -m sushicore.backlog area add <AREA>`, `python -m sushicore.backlog area merge <INTO> <FROM>` | Lists, adds or merges areas |
 | `python -m sushicore.backlog renumber [--target main]` | Merges both sides of a conflicted `ids.toml`, rewrites the index and gives each entry that shares an ID with a different one the next free number |
 | `python -m sushicore.backlog migrate` | Moves a store of `RW-<n>` and `KI-<n>` tables to one table of `B-<n>` per area and writes `ID_MAP.md` |
-| `python -m sushicore.backlog check [--report]` | Checks every rule below; `--report` also lists the late work |
+| `python -m sushicore.backlog check [--report]` | Checks every rule below, a late entry among them |
 
 `add issue` takes `own` as its origin and `P2` as its priority unless told otherwise. An entry
 whose origin is not `own` is blocked on that origin unless `--blocked-by` names another block: on
@@ -192,6 +192,7 @@ every other rule would report what the unread files hide.
 - a cited ID that names no open entry here, or in a sibling checked out beside the repository,
   an ID from before `B-<n>` read through the `ID_MAP.md` of the repository that owns it;
 - a `blocked` entry whose blocks are all closed;
+- an entry past the age limit of its priority, which is done or given another priority with `backlog set`;
 - a table whose rows are not sorted;
 - more than ten pins, and a pin that names no open entry or names a decision;
 - a detail file whose entry is closed;

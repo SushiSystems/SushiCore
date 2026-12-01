@@ -32,12 +32,16 @@ K_CITED_PATH = re.compile(r"`[^`]+`")
 
 @dataclass(frozen=True, slots=True)
 class Entry:
-    """Holds one bullet or section heading line of the changelog, with the release headings it sits among."""
+    """Holds one bullet or section heading line of the changelog, with the release headings it sits among.
+
+    *opens* is true for the first bullet or heading of its file.
+    """
 
     path: Path
     number: int
     text: str
     releases: tuple[str, ...]
+    opens: bool = False
 
     @property
     def is_section(self) -> bool:
@@ -60,7 +64,7 @@ def parse_entries(path: Path, lines: list[str]) -> list[Entry]:
         if line.lstrip().startswith("```"):
             in_fence = not in_fence
         elif not in_fence and (K_BULLET.match(line) or line.startswith("## ")):
-            entries.append(Entry(path, index + 1, line.rstrip(), releases))
+            entries.append(Entry(path, index + 1, line.rstrip(), releases, opens=not entries))
     return entries
 
 
@@ -76,6 +80,12 @@ def rule_entry_shape(entry: Entry) -> Iterator[Issue]:
             yield Issue(entry.path, entry.number, "heading must read '## Unreleased' or '## vX.Y.Z — YYYY-MM-DD'")
     elif not K_NESTED_BULLET.match(entry.text) and not K_ENTRY_SHAPE.match(entry.text):
         yield Issue(entry.path, entry.number, "entry must read '- YYYY-MM-DD — scope: Verbed what (`where`).'")
+
+
+def rule_unreleased_first(entry: Entry) -> Iterator[Issue]:
+    """Yields an issue when the first bullet or heading of the changelog is not `## Unreleased`."""
+    if entry.opens and entry.text != "## Unreleased":
+        yield Issue(entry.path, entry.number, "the changelog opens with '## Unreleased'")
 
 
 def rule_live_releases(entry: Entry) -> Iterator[Issue]:
@@ -126,6 +136,7 @@ K_CHECKER = Checker(
     collect=collect,
     rules={
         "rule_entry_shape": rule_entry_shape,
+        "rule_unreleased_first": rule_unreleased_first,
         "rule_live_releases": rule_live_releases,
         "rule_length": rule_length,
         "rule_single_sentence": rule_single_sentence,

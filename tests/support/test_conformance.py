@@ -74,16 +74,6 @@ K_WORKFLOW = (
     "name: ci\non: [push]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n"
     "      - run: echo built\n"
 )
-K_C5_GAP = ("C5 gap: `backlog check` fails a malformed entry but not one past its priority's "
-            "age limit; late_entries only feeds `backlog check --report`")
-K_C6_GAP = ("C6 gap: the commit-msg hook judges the Backlog line but not the subject grammar; "
-            "nothing refuses a subject without `type(scope): `")
-K_C12_GAP = ("C12 gap: check_changelog checks entry shape and headings but not that "
-             "`## Unreleased` opens the changelog")
-K_C15_GAP = ("C15 gap: the test command selects small, medium and large by label but sets no "
-             "timeout; neither ctest_run nor the CMake helpers give a tier 1 s, 10 s or 120 s")
-K_C20_GAP = ("C20 gap: check_workflows only refuses a duplicate key; it does not fail a workflow "
-             "that skips the check command or a required platform")
 
 
 def _write(root: Path, files: dict[str, str]) -> Path:
@@ -168,7 +158,6 @@ def test_c4_backlog_write_never_reuses_a_closed_id_and_close_prints_the_changelo
 
 
 @pytest.mark.small
-@pytest.mark.xfail(strict=True, reason=K_C5_GAP)
 def test_c5_backlog_check_fails_a_malformed_entry_and_a_late_one():
     broken = _memory_backlog(MemoryFiles())
     broken.files.write_text(broken.area_path("CORE"), "| B-1 | broken |\n")
@@ -179,7 +168,6 @@ def test_c5_backlog_check_fails_a_malformed_entry_and_a_late_one():
 
 
 @pytest.mark.small
-@pytest.mark.xfail(strict=True, reason=K_C6_GAP)
 def test_c6_commit_message_check_refuses_a_missing_trailer_and_a_bad_subject():
     known = frozenset({"B-1"})
     missing = commit_msg.commit_problems("fix(core): mend it\n", known, K_ID_PATTERN, None)
@@ -239,7 +227,6 @@ def test_c11_docs_follow_fails_a_change_without_its_page_unless_the_message_says
 
 
 @pytest.mark.medium
-@pytest.mark.xfail(strict=True, reason=K_C12_GAP)
 def test_c12_changelog_check_fails_a_shapeless_entry_and_no_unreleased(tmp_path, capsys):
     entry = "- 2026-12-01 — core: Added a thing (`source/a.py`).\n"
     shapeless = _write(tmp_path / "shapeless", {K_CHANGELOG: "## Unreleased\n\n- added it\n"})
@@ -273,7 +260,6 @@ def test_c14_layering_fails_an_include_that_reaches_a_higher_tier():
 
 
 @pytest.mark.small
-@pytest.mark.xfail(strict=True, reason=K_C15_GAP)
 def test_c15_test_command_runs_by_tier_with_the_timeout_of_the_tier():
     runner = RecordingRunner(RecordingConsole())
     driver = CMakeDriver(RecordingConsole(), runner)
@@ -308,7 +294,6 @@ def test_c19_logging_fails_console_output_written_around_the_logger(tmp_path, ca
 
 
 @pytest.mark.medium
-@pytest.mark.xfail(strict=True, reason=K_C20_GAP)
 def test_c20_ci_workflows_fail_a_workflow_that_skips_the_check_command(tmp_path, capsys):
     root = _write(tmp_path, {".github/workflows/ci.yml": K_WORKFLOW})
     assert run(check_workflows.K_CHECKER, [str(root)]) == 1

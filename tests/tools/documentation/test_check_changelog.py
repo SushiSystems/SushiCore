@@ -29,7 +29,9 @@ K_PATH = Path("docs/reference/CHANGELOG.md")
 # Each case: its name, the body lines under the title, and the rules that must fire.
 K_CASES = (
     ("a_well_formed_changelog_is_clean", ["## Unreleased", "", K_GOOD, "", "## v0.3.0 — 2026-09-01"], []),
-    ("a_heading_of_the_wrong_shape", ["## Version 0.3"], ["rule_entry_shape"]),
+    ("a_heading_of_the_wrong_shape", ["## Unreleased", "## Version 0.3"], ["rule_entry_shape"]),
+    ("a_release_on_top", ["## v0.3.0 — 2026-09-01", "", K_GOOD], ["rule_unreleased_first"]),
+    ("an_entry_above_unreleased", [K_GOOD, "## Unreleased"], ["rule_unreleased_first"]),
     ("an_entry_of_the_wrong_shape", ["## Unreleased", "- matter: reserved the list."], ["rule_entry_shape"]),
     ("a_second_live_release", ["## Unreleased", "## v0.3.0 — 2026-09-01", "## v0.2.0 — 2026-08-01"],
      ["rule_live_releases"]),

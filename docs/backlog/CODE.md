@@ -25,3 +25,4 @@
 | B-144 | P3 | open | Move RecordingApiBuild and FixedCommit out of the shipped package into the tests | no test double sits under source/sushicore |  | `source/sushicore/docs_bundle/api_reference.py` |  | 2026-11-21 |
 | B-145 | P3 | open | Ask the Renderer whether it is machine mode, and read the environment through Environment | Console tests no concrete renderer, and stack_config and build_admission read no os.environ |  | `source/sushicore/console.py` |  | 2026-11-21 |
 | B-223 | P3 | open | build_gate queue keeps a dead edge whose PID was reused, so every waiting compile hangs | a limitation chosen on purpose; the detail file gives the reason |  | `source/sushicore/build_gate.py` |  | 2026-11-12 |
+| B-232 | P2 | open | Keep the backlog ID shape in one place | one module defines the B, RW and KI shape and the four readers import it |  | `source/sushicore/tools/commits/backlog_ids.py` |  | 2026-12-01 |

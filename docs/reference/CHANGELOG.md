@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- 2026-12-01 — checkers: Made `backlog check` fail an entry past the age limit of its priority (B-226, `source/sushicore/backlog/check.py`).
+- 2026-12-01 — hooks: Refused a commit subject that does not follow `type(scope): sentence` with an allowed type (B-227, `source/sushicore/tools/commits/commit_subject.py`).
+- 2026-12-01 — checkers: Made check_changelog fail a changelog whose first section is not Unreleased (B-228, `source/sushicore/tools/documentation/check_changelog.py`).
+- 2026-12-01 — testing: Gave every CTest run the timeout of the sizes it selects, 1 s, 10 s or 120 s (B-229, `source/sushicore/testing/size_timeouts.py`).
+- 2026-12-01 — checkers: Failed a workflow that never runs the check command or leaves out a required platform (B-230, `source/sushicore/tools/ci/check_workflows.py`).
+- 2026-12-01 — testing: Moved the backlog ID and added-case readers into modules that read no settings, so the budget reader runs without tools/settings.py (B-214, `source/sushicore/tools/testing/test_budget.py`).
 - 2026-12-01 — documentation: Documented every tools/settings.py key the checkers read, gave the manual pages their Describes lines and rewrote the backlog reference for one B-<n> table (B-220, `docs/reference/BACKLOG.md`).
 - 2026-12-01 — hooks: Accepted either name of an entry the ID map renames in the `Backlog:` line, and ran the package's own tests in its check (B-225, `source/sushicore/tools/hooks/commit_msg.py`).
 - 2026-12-01 — tests: Added one test per conformance row C1 to C23, five of them strict expected failures that name a gap (B-218, `tests/support/test_conformance.py`).

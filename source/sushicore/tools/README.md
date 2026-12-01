@@ -98,8 +98,10 @@ it fails to load when the file leaves it out.
 | `K_TOOLING_MINIMUM_VERSION` | `""` | `tooling_bridge.py`, `check_sushicore_pin.py` | The lowest release of that package; it equals the lower bound the CLI's pin sets |
 | `K_TOOLING_SIBLING_SOURCE` | `""` | `tooling_bridge.py` | The source folder of a checkout beside the repository, used when the package is not installed |
 | `K_TRAILER_SINCE` | `""` | `check_backlog_trailer.py` | The commit after which every commit carries a `Backlog:` line; empty is off |
-| `K_BACKLOG_ID_PATTERN` | `(?:B\|RW\|KI)-[0-9]+` | `check_backlog_trailer.py`, `known_findings.py` | The pattern of a backlog ID |
+| `K_BACKLOG_ID_PATTERN` | `(?:B\|RW\|KI)-[0-9]+` | `check_backlog_trailer.py`, `known_findings.py` | The pattern of a backlog ID in a `Backlog:` line; reading backlog rows uses the fixed shape in `commits/backlog_ids.py` |
 | `K_TESTS_LINE` | `False` | `tests_trailer.py` | A `fix` or `feat` commit stages a test or carries a `Tests:` line |
+| `K_CI_CHECK_COMMAND` | `python -m sushicore.tools check` | `check_workflows.py` | The command some job of every workflow runs, unless the workflow calls one of the repository's own |
+| `K_CI_PLATFORMS` | `("ubuntu", "windows")` | `check_workflows.py` | The runner label prefixes; for each, a job that runs the check command runs on a label that starts with it |
 | `K_EXTRA_TEST_FOLDERS` | `()` | `check_all.py` | Test folders run beside the repository's own checker tests |
 | `K_PACKAGE_CHECKERS` | `()` | `check_all.py` | The package checkers the repository runs beside the shared list |
 | `K_TEST_VALUE_SINCE` | `""` | `check_test_value.py` | The commit after which a written or edited test case is judged; empty is off |

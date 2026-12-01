@@ -82,7 +82,7 @@ def test_ctest_run_is_drained_and_carries_the_knobs():
                      filter="Gemm.*", repeat=3)
     kind, argv, cwd = _calls(runner)[0]
     assert kind == "drained"
-    assert argv == ["ctest", "--test-dir", str(K_TREE), "--output-on-failure",
+    assert argv == ["ctest", "--test-dir", str(K_TREE), "--output-on-failure", "--timeout", "120",
                     "-L", "^unit$", "-R", "Gemm.*", "--repeat", "until-fail:3"]
     assert cwd == str(K_TREE)
 
@@ -93,6 +93,13 @@ def test_ctest_run_leaves_out_the_excluded_labels():
     driver.ctest_run(_cfg(), K_TREE, None, label_regex="^(small|medium)$",
                      exclude_label_regex="^quarantined$")
     assert _calls(runner)[0][1][-4:] == ["-L", "^(small|medium)$", "-LE", "^quarantined$"]
+
+
+@pytest.mark.small
+def test_ctest_run_gives_the_tests_the_timeout_of_the_selected_size():
+    driver, runner = _driver()
+    driver.ctest_run(_cfg(), K_TREE, None, label_regex="^small$")
+    assert _calls(runner)[0][1][4:6] == ["--timeout", "1"]
 
 
 @pytest.mark.small
@@ -108,7 +115,7 @@ def test_ctest_run_omits_absent_knobs():
     driver, runner = _driver()
     driver.ctest_run(_cfg(), K_TREE, None)
     assert _calls(runner)[0][1] == ["ctest", "--test-dir", str(K_TREE),
-                                    "--output-on-failure"]
+                                    "--output-on-failure", "--timeout", "120"]
 
 
 @pytest.mark.medium
@@ -307,8 +314,8 @@ def test_ctest_run_appends_parallel_and_config_in_order():
     driver.ctest_run(_cfg(), K_TREE, None, filter="S.*", repeat=2, jobs=4,
                      config="Debug")
     assert _calls(runner)[-1][1] == [
-        "ctest", "--test-dir", str(K_TREE), "--output-on-failure", "-R", "S.*",
-        "--repeat", "until-fail:2", "--parallel", "4", "-C", "Debug"]
+        "ctest", "--test-dir", str(K_TREE), "--output-on-failure", "--timeout", "120",
+        "-R", "S.*", "--repeat", "until-fail:2", "--parallel", "4", "-C", "Debug"]
 
 
 @pytest.mark.small

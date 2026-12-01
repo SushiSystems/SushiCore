@@ -22,9 +22,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
-from sushicore.tools.commits.check_backlog_trailer import K_ID_PATTERN, open_ids  # noqa: E402
+from sushicore.tools.commits.backlog_ids import K_ID_PATTERN, open_ids  # noqa: E402
 from sushicore.tools.commits.history import commits_since  # noqa: E402
-from sushicore.tools.testing.added_tests import added_cases  # noqa: E402
+from sushicore.tools.testing.case_additions import added_cases  # noqa: E402
 from sushicore.tools.testing.nunit_results import K_ROOT_TAG, parse_nunit  # noqa: E402
 from sushicore.tools.testing.timing import Timing  # noqa: E402
 

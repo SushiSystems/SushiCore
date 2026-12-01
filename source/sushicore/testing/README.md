@@ -11,6 +11,7 @@ that breaks a time limit. Its options are in
 | Name | File | Does |
 | --- | --- | --- |
 | `TestLabel`, `LabelSelection`, `select_labels`, `large_needs_a_filter` | `labels.py` | Name the labels `--label` accepts, turn them into the `ctest -L` and `-LE` patterns, and say when a run would start the `large` tests unfiltered |
+| `K_SIZE_TIMEOUTS`, `timeout_of_labels` | `size_timeouts.py` | Give each size its timeout, 1, 10 and 120 seconds, and a CTest run the largest timeout of the sizes its `-L` pattern selects; `CMakeDriver.ctest_run` passes it as `--timeout` |
 | `scope_of`, `reader_command`, `program_map`, `judge_run` | `budget.py` | Decide what a run is judged as, build the calls of the budget reader, map each suite to its program, rerun alone what is over a limit and return the gate's code |
 | `SlowTestRerun` | `slow_rerun.py` | Rerun alone, one at a time, the tests a run found over their time limit: a shard's cases through its program, any other test through CTest with one job |
 | `resource_spec_text`, `resource_spec_file`, `write_resource_spec`, `K_ACCELERATORS` | `accelerator_slots.py` | Write the CTest resource file that gives each accelerator one slot, so shards declaring `RESOURCE_GROUPS gpus:1` never share one |
@@ -39,7 +40,8 @@ Inside sushicore, only `sushicore.profile`; Typer is imported when the command i
 supplies its CTest call, so the package imports no build driver.
 
 The budget reader is `sushicore.tools.testing.test_budget`, which the command runs with `python -m` and the
-interpreter that runs the CLI; its budgets are the package's `K_BUDGET`, and a repository holds no copy of it. The
+interpreter that runs the CLI; its budgets are the package's `K_BUDGET`, and a repository holds no copy of it. It reads no
+`tools/settings.py`, so it runs in a repository that has none. The
 JUnit file is `junit.xml` in the tree's `Testing` folder; a run that wrote no file prints a warning in place of the line. The shards of a build write `test_results/gtest/<shard>.xml`; the
 command empties that folder before a run and hands it to the reader as `--cases`. `ModuleTests.run_program` runs a test
 program by the name its CTest tests carry; without it a failed shard reruns whole. `ModuleTests.rebuilt` says whether the tree was current

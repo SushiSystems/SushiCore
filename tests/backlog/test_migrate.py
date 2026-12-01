@@ -22,11 +22,11 @@ K_ISSUE_HEAD = (
 )
 K_PHYSICS = (
     "# Physics\n\n## Remaining work\n\n" + K_WORK_HEAD
-    + "| RW-3 | P1 | open | Fix the step | it passes |  | `modules/physics` | 2026-10-01 |\n"
-    + "| RW-4 | P2 | blocked | Fix the join | it passes | KI-3 |  | 2026-10-02 |\n"
+    + "| RW-3 | P1 | open | Fix the step | it passes |  | `modules/physics` | 2026-10-20 |\n"
+    + "| RW-4 | P2 | blocked | Fix the join | it passes | KI-3 |  | 2026-10-21 |\n"
     + "\n## Known issues\n\n" + K_ISSUE_HEAD
-    + "| KI-2 | own | The step drifts | restart | RW-3 |  | 2026-10-03 |\n"
-    + "| KI-3 | toolchain | The link fails | none |  |  | 2026-10-04 |\n"
+    + "| KI-2 | own | The step drifts | restart | RW-3 |  | 2026-10-22 |\n"
+    + "| KI-3 | toolchain | The link fails | none |  |  | 2026-10-23 |\n"
 )
 K_BUILD = "# Build\n\n## Remaining work\n\n" + K_WORK_HEAD + "\n## Known issues\n\n" + K_ISSUE_HEAD
 K_IDS = '[work]\nnext = 5\nclosed = "1-2"\n\n[issue]\nnext = 4\nclosed = "1"\n'
@@ -52,12 +52,12 @@ def test_migrate_moves_rw_and_ki_rows_to_b_rows_and_writes_the_id_map(store):
     assert result.renames == (("RW-3", "B-3"), ("RW-4", "B-4"), ("KI-2", "B-5"), ("KI-3", "B-6"))
     rows = [entry.cells() for entry in store.entries()]
     assert rows == [
-        ["B-3", "P1", "open", "Fix the step", "it passes", "", "`modules/physics`", "", "2026-10-01"],
-        ["B-4", "P2", "blocked", "Fix the join", "it passes", "B-6", "", "", "2026-10-02"],
+        ["B-3", "P1", "open", "Fix the step", "it passes", "", "`modules/physics`", "", "2026-10-20"],
+        ["B-4", "P2", "blocked", "Fix the join", "it passes", "B-6", "", "", "2026-10-21"],
         ["B-5", "P2", "blocked", "The step drifts", "B-3 is closed and the symptom is gone", "B-3", "", "",
-         "2026-10-03"],
+         "2026-10-22"],
         ["B-6", "P1", "blocked", "The link fails", "the fix from the toolchain is taken",
-         "external: the fix from the toolchain", "", "toolchain", "2026-10-04"],
+         "external: the fix from the toolchain", "", "toolchain", "2026-10-23"],
     ]
     id_map = (store.folder / "ID_MAP.md").read_text(encoding="utf-8")
     assert id_map.splitlines()[-4:] == [

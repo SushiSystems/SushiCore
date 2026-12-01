@@ -64,7 +64,7 @@ Every Sushi CLI registers the same surfaces, each with one call.
 | `sushicore.diag_commands.register_diagnostic_commands(app, diagnostics, program=..., panel=...)` | `config` and `env` |
 | `sushicore.provision.commands.register_provision_commands(app, module)` | `setup`, `doctor`, `link`, `unlink` |
 | `sushicore.provision.package_command.register_package_command(app, module)` | `package`, which installs a built tree to a prefix; every library CLI registers it |
-| `sushicore.testing.register_test_command(app, module)` | `test`, which runs the CTest tests by size label, writes a JUnit file and prints the budget line; every CLI with CTest tests registers it |
+| `sushicore.testing.register_test_command(app, module)` | `test`, which runs the CTest tests by size label with the timeout of the sizes it selects (1 s, 10 s, 120 s), writes a JUnit file and prints the budget line; every CLI with CTest tests registers it |
 | `sushicore.command_surface.register_build_command(app, service, *, program, build_types, ...)` | `build` with `--type`, `--sanitize`, `--define`, `--jobs`, `--no-test` and `--report` |
 | `sushicore.command_surface.register_run_command(app, service, *, program, build_types, ...)` | `run` with `TARGET`, `--type`, `--pick`, `--all`, `--no-build` and the arguments after `--` |
 | `sushicore.command_surface.register_bench_command(app, service, *, program, build_types, ...)` | `bench` with `--type` |

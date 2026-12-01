@@ -270,7 +270,8 @@ outside a checkout still failed while the other four worked.
 cache variable: which `-D` flags a module passes, which targets it has and which suites it runs
 are policy, and policy stays in the module. Everything specific to a module arrives as a
 parameter: `expect` for the cache entries a tree must already agree with, `targets` for what to
-build, `label_regex` for which tests to select.
+build, `label_regex` for which tests to select. `ctest_run` gives the run the timeout of the largest size
+that `label_regex` selects, from the one table in `testing/size_timeouts.py`.
 
 `configure` adds the folder of SushiCore's CMake modules to `CMAKE_MODULE_PATH`, after any
 folders the argv names, so a project writes `include(SushiBuild)` and finds the build policy and

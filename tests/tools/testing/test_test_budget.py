@@ -9,10 +9,14 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+import sushicore
 
 
 from sushicore.tools.testing.test_budget import (  # noqa: E402
@@ -30,7 +34,9 @@ from sushicore.tools.testing.test_budget import (  # noqa: E402
     render,
     suite_and_size,
 )
+from tests.tools.repo_builder import Repo  # noqa: E402
 
+K_SOURCE = Path(sushicore.__file__).resolve().parents[1]
 K_LIMITS = {"small_test_s": 1, "medium_test_s": 10, "large_test_s": 60, "pre_merge_s": 300}
 
 
@@ -326,6 +332,31 @@ class TestMainCommand(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = main([str(self.junit), "--rerun", str(first), "--rerun", str(second), "--gate"], budget=K_LIMITS)
         self.assertEqual((code, out.getvalue().splitlines()[1:]), (1, ["Small_A.Late: 3.0 s alone, over the small limit of 1 s"]))
+
+
+class TestReaderWithoutSettings(unittest.TestCase):
+    """Runs the reader as its own process in a git repository that has no tools/ folder."""
+    K_TEST_SIZE = "medium"
+
+    def setUp(self) -> None:
+        self.repo = Repo()
+        self.addCleanup(self.repo.close)
+        self.repo.write("docs/backlog/GENERAL.md", "| ID | Pri |\n| --- | --- |\n| B-1 | P1 |\n")
+        self.base = self.repo.commit("chore: start").sha
+        self.repo.write("tests/core/test_a.cpp", "TEST(Small_A, Fast) {\n  EXPECT_TRUE(f());\n}\n")
+        self.repo.commit("test: add a case")
+        self.repo.write("run.xml", junit({"Small_A.Fast": 0.01, "Small_A.Slow": 5.0}))
+        self.repo.write("exemptions.toml", '[exempt]\n"Small_A.Slow" = "B-1"\n')
+
+    def test_the_reader_judges_a_run_and_counts_the_added_cases_without_tools_settings(self) -> None:
+        environment = {name: value for name, value in os.environ.items() if name != "SUSHICORE_TOOLS_ROOT"}
+        environment.update(PYTHONPATH=str(K_SOURCE), PYTHONDONTWRITEBYTECODE="1")
+        done = subprocess.run([sys.executable, "-m", "sushicore.tools.testing.test_budget", "run.xml",
+                               "--exemptions", "exemptions.toml", "--root", str(self.repo.root),
+                               "--base", self.base, "--gate"],
+                              cwd=self.repo.root, env=environment, capture_output=True, text=True, timeout=30)
+        self.assertEqual((done.returncode, done.stderr, f"1 cases added since {self.base}" in done.stdout),
+                         (0, "", True))
 
 
 if __name__ == "__main__":

@@ -21,6 +21,7 @@ from .cmake_tool_config import CMakeToolConfig
 from .errors import SushiCoreError
 from .message_console import MessageConsole
 from .proc import CommandRunner
+from .testing.size_timeouts import timeout_of_labels
 
 
 #: The endings of the steps a dry run lists for a tree with CONFIGURE_DEPENDS globs, built or not.
@@ -231,8 +232,12 @@ class CMakeDriver:
             repeat: Re-run each selected test until it fails or this many runs pass.
             output_junit: Where CTest writes a JUnit file; give an absolute path.
             gtest_filter: When set, GTEST_FILTER in every test's environment; a test's own wins.
+
+        Every test without a TIMEOUT property of its own gets the timeout of the sizes
+        *label_regex* selects (:func:`sushicore.testing.size_timeouts.timeout_of_labels`).
         """
-        cmd = [self.ctest(cfg), "--test-dir", str(build_dir), "--output-on-failure"]
+        cmd = [self.ctest(cfg), "--test-dir", str(build_dir), "--output-on-failure",
+               "--timeout", str(timeout_of_labels(label_regex))]
         if label_regex:
             cmd += ["-L", label_regex]
         if exclude_label_regex:

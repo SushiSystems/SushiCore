@@ -36,7 +36,7 @@ is written there and linked from the manual, not repeated in it.
 
 ## Changelog
 
-One line per change under `## Unreleased`:
+One line per change under `## Unreleased`, the first section of the file:
 `- <YYYY-MM-DD> — <scope>: <Past-tense verb> <what changed> (<where>).` The scope is the commit
 scope, such as `provision`, `help`, `ui`, `config`, `workspace`, `proc`, `cli` or `docs`. At most
 240 characters, at most five backticked places, one sentence, never the reason.

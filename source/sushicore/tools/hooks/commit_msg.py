@@ -2,11 +2,11 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Refuses a commit message that does not name the backlog entry it serves.
+"""Refuses a commit message whose subject breaks the form or that does not name the backlog entry it serves.
 
 Usage: python -m sushicore.tools.hooks.commit_msg MESSAGE_FILE
 
-Git runs it as the commit-msg hook: the `Backlog:` line, the entries touched, the pages, the test.
+Git runs it as the commit-msg hook: the subject, the `Backlog:` line, the entries touched, the pages, the test.
 An amend is judged against the parent of the commit it replaces, since HEAD is that commit.
 """
 
@@ -19,7 +19,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 
-from sushicore.tools.commits import check_backlog_trailer, tests_trailer  # noqa: E402
+from sushicore.tools.commits import check_backlog_trailer, commit_subject, tests_trailer  # noqa: E402
 from sushicore.tools.commits.history import git  # noqa: E402
 from sushicore.tools.documentation import docs_follow, tooling_bridge  # noqa: E402
 from sushicore.tools.documentation.docs_follow import Follow  # noqa: E402
@@ -66,7 +66,7 @@ def commit_problems(
     *follow* is the staged change as the page rules read it, and None when pages need not follow.
     *siblings* looks up an entry cited as `<repository> <ID>`; without it such a citation is taken on trust.
     """
-    problems: list[str] = []
+    problems = commit_subject.subject_problems(message)
     if known is not None:
         problems += check_backlog_trailer.trailer_problems(message, known, id_pattern, siblings)
     if follow is not None:
