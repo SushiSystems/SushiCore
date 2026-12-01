@@ -1,5 +1,5 @@
 # test_known_findings.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Tests how a checker's output is judged against known findings, pure and on disk."""
@@ -10,10 +10,7 @@ import contextlib
 import io
 import sys
 import tempfile
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
+import tomllib
 import unittest
 from collections.abc import Callable
 from pathlib import Path

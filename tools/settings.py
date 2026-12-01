@@ -44,6 +44,7 @@ K_TOOLING_SIBLING_SOURCE = 'sushicore/source'
 K_LICENSE_HOLDER = 'Mustafa Garip & Sushi Systems'
 K_LICENSE_COMPANY = 'Sushi Systems'
 K_LICENSE_SITE = 'https://sushisystems.io'
+K_LICENSE_PROJECT = 'SushiCore'
 K_LICENSE_OPEN_LINES = ('Licensed under the Apache License 2.0. See LICENSE.',)
 K_LICENSE_CLOSED_LINES = ('All rights reserved. No licence is granted.',)
 K_LICENSE_OPEN_BOX_LINES = ('Licensed under the Apache License, Version 2.0 (the "License"); you', 'may not use this file except in compliance with the License. You may', 'obtain a copy of the License at', '', '    https://www.apache.org/licenses/LICENSE-2.0', '', 'Unless required by applicable law or agreed to in writing, software', 'distributed under the License is distributed on an "AS IS" BASIS,', 'WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or', 'implied. See the License for the specific language governing', 'permissions and limitations under the License.')
@@ -57,12 +58,3 @@ K_MODULE_HEADINGS = ('## Standalone', '## With SushiHub')
 K_MODULE_WORKSPACE_READ = '\\bhub (?:install|add|link|doctor|status|pin)\\b|SUSHISTACK_HOME|\\.sushistack\\b|workspace\\.toml'
 K_TRAILER_SINCE = "56ddb6fd3199ff0b7995d7a62127f89b5c84b55f"
 K_DOCS_FOLLOW_SINCE = "56ddb6fd3199ff0b7995d7a62127f89b5c84b55f"
-
-
-# The time limits of the testing skill, read by tools/testing/test_budget.py.
-K_TEST_TIMES: dict[str, float] = {
-    "small_test_s": 0.1,
-    "medium_test_s": 5,
-    "large_test_s": 30,
-    "pre_merge_s": 600,
-}

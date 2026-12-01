@@ -17,13 +17,15 @@ from pathlib import Path
 from typing import final
 
 from .admission import covers
-from .model import K_ID, split_row
-from .store import K_FOLDER
+from .model import K_ID, K_LEGACY_ID, K_PREFIX, Entry, split_row
+from .store import K_FOLDER, BacklogStore, IdMap
 from .verification import run_git
 
 K_RECORD = "\x1e"
 K_DATED_FORMAT = f"--format={K_RECORD}%ad"
 K_ROW = re.compile(r"^(?P<sign>[+-])(?P<row>\|.*\|)\s*$")
+K_SOURCE_CELL = {len(Entry.COLUMNS): Entry.COLUMNS.index("Source")}
+K_LEGACY_SOURCE_CELL = -2
 
 
 @final
@@ -38,8 +40,8 @@ class EntryLife:
 
     @property
     def is_work(self) -> bool:
-        """Returns whether the entry is remaining work rather than a known issue."""
-        return self.ident.startswith("RW-")
+        """Returns whether the entry is one of the backlog now, rather than an issue closed before `B-<n>`."""
+        return self.ident.startswith(f"{K_PREFIX}-")
 
 
 @final
@@ -60,12 +62,14 @@ class Recorded:
     changes: list[PathChange] = field(default_factory=list)
 
 
-def parse_backlog_log(log: str) -> list[EntryLife]:
+def parse_backlog_log(log: str, id_map: IdMap | None = None) -> list[EntryLife]:
     """Returns each entry's life from `git log --reverse -p --unified=0` of the backlog folder.
 
     The log uses the format `K_DATED_FORMAT` with `--date=short`. A row removed and written again
-    in one commit was edited or moved, so it stays open; a row removed alone was closed.
+    in one commit was edited or moved, so it stays open; a row removed alone was closed. An ID from
+    before `B-<n>` is read through *id_map*, so the commit that moved a row to its new ID moved it.
     """
+    names = id_map if id_map is not None else IdMap()
     lives: dict[str, EntryLife] = {}
     for record in log.split(K_RECORD)[1:]:
         date_text, _, body = record.partition("\n")
@@ -77,12 +81,13 @@ def parse_backlog_log(log: str) -> list[EntryLife]:
             if match is None:
                 continue
             cells = split_row(match["row"])
-            if not cells or K_ID.match(cells[0]) is None:
+            if not cells or not (K_ID.match(cells[0]) or K_LEGACY_ID.match(cells[0])):
                 continue
+            ident = names.resolved(cells[0])
             if match["sign"] == "+":
-                added[cells[0]] = cells[-2]
+                added[ident] = cells[K_SOURCE_CELL.get(len(cells), K_LEGACY_SOURCE_CELL)]
             else:
-                removed.add(cells[0])
+                removed.add(ident)
         for ident, source in added.items():
             known = lives.get(ident)
             if known is None or known.closed is not None:
@@ -128,7 +133,7 @@ class GitHistory:
             "--date=short", "--", folder)
         if backlog is None:
             return None
-        lives = parse_backlog_log(backlog)
+        lives = parse_backlog_log(backlog, BacklogStore(root).id_map())
         if not lives:
             return Recorded()
         since = min(life.opened for life in lives).isoformat()

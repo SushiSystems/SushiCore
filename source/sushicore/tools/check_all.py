@@ -1,11 +1,11 @@
 # check_all.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Runs every checker and the checker tests over a repository; prints only what failed.
 
-The shared checkers run first, then every other `tools/<area>/check_<what>.py` the repository
-holds as its own.
+The shared checkers run first, then the repository's own `tools/<area>/check_<what>.py`. A root
+holding `source/sushicore` is checked by that package, not by an installed release.
 
 Usage: python -m sushicore.tools.check_all [root]
 """
@@ -33,6 +33,7 @@ from sushicore.tools.checking.known_findings import (  # noqa: E402
     summary,
 )
 from sushicore.tools.commits.check_backlog_trailer import open_ids  # noqa: E402
+from sushicore.tools.own_source import K_RUNNING_PACKAGE, own_source, relaunch  # noqa: E402
 from sushicore.tools.repo_settings import K_ROOT_VARIABLE  # noqa: E402
 
 K_STAMP_PATH = ("sushicore", "verified")
@@ -168,6 +169,9 @@ def main(argv: list[str] | None = None,
         return 1
     skipped = K_HISTORY_CHECKERS if K_SKIP_HISTORY in flags else frozenset()
     root = Path(paths[0]) if paths else Path.cwd()
+    source = own_source(root, K_RUNNING_PACKAGE)
+    if source is not None:
+        return relaunch(source, "sushicore.tools.check_all", arguments)
     os.environ[K_ROOT_VARIABLE] = str(root.resolve())
     try:
         entries = read_baseline(root)

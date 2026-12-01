@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import Any, final
 
 from .history import Recorded
-from .model import IssueEntry, WorkEntry
+from .model import Entry
 from .order import age, is_late
-from .store import AnyEntry, BacklogStore, Located
+from .store import BacklogStore, Located
 
 K_NO_STAMP = "no verification stamp exists; run tools/check_all.py to write one"
 K_UNVERIFIED = " unverified"
@@ -37,28 +37,24 @@ def shown_path(path: Path, root: Path) -> str:
 
 
 def entry_payload(item: Located, today: datetime.date) -> dict:
-    """Returns an entry as a JSON object: its columns, its area, and for work its age."""
+    """Returns an entry as a JSON object: its columns, its area, its age and whether it is late."""
     entry = item.entry
     payload: dict = dict(zip(entry.COLUMNS, entry.cells()))
-    payload["Kind"] = "work" if isinstance(entry, WorkEntry) else "issue"
     payload["Area"] = item.area
     payload["Age"] = age(entry, today)
-    if isinstance(entry, WorkEntry):
-        payload["Late"] = is_late(entry, today)
+    payload["Late"] = is_late(entry, today)
     return payload
 
 
-def entry_line(entry: AnyEntry, today: datetime.date) -> str:
+def entry_line(entry: Entry, today: datetime.date) -> str:
     """Returns one entry as a line of text."""
-    if isinstance(entry, IssueEntry):
-        return f"{entry.ident} {entry.origin}: {entry.symptom}"
     late = " late" if is_late(entry, today) else ""
     return f"{entry.ident} {entry.priority} {entry.state}{late} {age(entry, today)}d: {entry.title}"
 
 
-def is_unverified(entry: AnyEntry, ids: frozenset[str]) -> bool:
-    """Returns whether an open work entry is named after the verification stamp."""
-    return isinstance(entry, WorkEntry) and entry.state == "open" and entry.ident in ids
+def is_unverified(entry: Entry, ids: frozenset[str]) -> bool:
+    """Returns whether an open entry is named after the verification stamp."""
+    return entry.state == "open" and entry.ident in ids
 
 
 @final
@@ -68,14 +64,18 @@ class CommandContext:
     def __init__(
         self,
         *,
-        program: str,
+        invocation: str,
         project_root: Callable[[], Path],
         report: Callable[[str], None],
         unverified: Callable[[Path], frozenset[str] | None],
         history: Callable[[Path], Recorded | None],
     ) -> None:
-        """Keeps the program name for examples, the root, the printer, the stamp and history readers."""
-        self.program = program
+        """Keeps what an example starts with, the root, the printer, the stamp and history readers.
+
+        *invocation* is the command line that runs the group, such as `sx backlog` or
+        `python -m sushicore.backlog`, so each example runs as printed.
+        """
+        self.invocation = invocation
         self.project_root = project_root
         self.report = report
         self._unverified = unverified
@@ -98,10 +98,15 @@ class CommandContext:
                 self.report(line)
 
     def emit_entries(self, chosen: list[Located], empty: str, as_json: bool) -> None:
-        """Prints entries with the unverified mark, and the no-stamp line when there is no stamp."""
-        today = self.store().today()
+        """Prints entries with the unverified mark, and the no-stamp line when there is no stamp.
+
+        An ID from before `B-<n>` that a commit names marks the entry it became.
+        """
+        current = self.store()
+        today = current.today()
         marked = self._unverified(self.project_root())
-        ids = marked or frozenset()
+        id_map = current.id_map()
+        ids = frozenset(id_map.resolved(ident) for ident in marked or ())
         payload = [{**entry_payload(item, today), "Unverified": is_unverified(item.entry, ids)} for item in chosen]
         lines = [entry_line(item.entry, today) + (K_UNVERIFIED if is_unverified(item.entry, ids) else "")
                  for item in chosen] or ([empty] if empty else [])

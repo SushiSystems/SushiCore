@@ -41,7 +41,7 @@ def _first_version_line(exe: str, runner: CommandRunner | None = None) -> str:
     return lines[0].strip() if lines else ""
 
 
-def python_check(minimum: tuple[int, int] = (3, 10), version: tuple[int, int] | None = None,
+def python_check(minimum: tuple[int, int] = (3, 11), version: tuple[int, int] | None = None,
                  executable: str | None = None) -> FunctionCheck:
     """Return a check passing when this interpreter meets *minimum*.
 

@@ -26,11 +26,11 @@ def _day(offset: int) -> datetime.date:
 def _recorded() -> Recorded:
     """Returns a history with one entry of each fate and a commit to the Source of two open ones."""
     lives = [
-        EntryLife("RW-1", _day(40), "`src/old.cpp`"),
-        EntryLife("RW-2", _day(10), "`src/a.cpp`", closed=_day(10)),
-        EntryLife("RW-3", _day(9), "`src/b.cpp`", closed=_day(2)),
-        EntryLife("RW-4", _day(5), "`src/c.cpp`"),
-        EntryLife("RW-5", _day(5), "`docs/design/C.md`"),
+        EntryLife("B-1", _day(40), "`src/old.cpp`"),
+        EntryLife("B-2", _day(10), "`src/a.cpp`", closed=_day(10)),
+        EntryLife("B-3", _day(9), "`src/b.cpp`", closed=_day(2)),
+        EntryLife("B-4", _day(5), "`src/c.cpp`"),
+        EntryLife("B-5", _day(5), "`docs/design/C.md`"),
         EntryLife("KI-1", _day(5), "`src/c.cpp`"),
     ]
     changes = [
@@ -41,14 +41,14 @@ def _recorded() -> Recorded:
 
 
 def test_measure_flow_counts_the_work_of_the_window():
-    """Issues are left out; RW-1 opened before the window, so it counts only as open."""
+    """An issue closed before B-<n> is left out; B-1 opened before the window, so it counts only as open."""
     flow = measure_flow(_recorded(), K_TODAY, 14)
     found = (flow.opened, flow.closed, flow.closed_same_day, flow.open_now)
     assert found == (4, 2, 1, 3)
 
 
 def test_measure_flow_counts_the_open_work_a_later_commit_changed():
-    """RW-1 and RW-4 had their code changed after they opened; RW-5 cites a page, which is no place of work."""
+    """B-1 and B-4 had their code changed after they opened; B-5 cites a page, which is no place of work."""
     assert measure_flow(_recorded(), K_TODAY, 14).changed_and_open == 2
 
 

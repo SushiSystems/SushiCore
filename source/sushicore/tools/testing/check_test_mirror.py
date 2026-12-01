@@ -1,5 +1,5 @@
 # check_test_mirror.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Checks that tests/ mirrors the source: one test file per header or source file, no other folder,

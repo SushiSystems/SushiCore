@@ -38,6 +38,7 @@ def register_design_commands(
     group_cls: type | None = None,
     today: Callable[[], datetime.date] = datetime.date.today,
     files: Files | None = None,
+    invocation: str | None = None,
 ) -> None:
     """Adds the `design` group to *app* under *panel*, with examples that name *program*.
 
@@ -47,9 +48,11 @@ def register_design_commands(
         report: Prints one line of the result the way the CLI prints.
         today: The clock a shipped status is dated with; the real date by default.
         files: The files the topics are read from and written to; the disk by default.
+        invocation: The command line an example starts with; `<program> design` when None.
     """
     import typer
 
+    prefix = invocation or f"{program} design"
     options: dict = {"help": K_HELP, "no_args_is_help": True, "rich_markup_mode": "rich"}
     if group_cls is not None:
         options["cls"] = group_cls
@@ -61,7 +64,7 @@ def register_design_commands(
 
     json_option = typer.Option(False, "--json", help="Print JSON, for an agent.")
 
-    @design_app.command("list", epilog=f"{program} design list --json")
+    @design_app.command("list", epilog=f"{prefix} list --json")
     def list_topics(as_json: bool = json_option) -> None:
         """List every topic with its status, its modules and its open phases."""
         topics = store().topics()
@@ -82,7 +85,7 @@ def register_design_commands(
             modules = ", ".join(item["modules"] or []) or "none"
             report(f"{item['topic']}: {item['status']} [{modules}]")
 
-    @design_app.command("show", epilog=f"{program} design show PHYSICS")
+    @design_app.command("show", epilog=f"{prefix} show PHYSICS")
     def show(name: str = typer.Argument(..., help="The topic.")) -> None:
         """Print a topic's document and list its pages."""
         topic = store().topic(name)
@@ -92,12 +95,12 @@ def register_design_commands(
             report("")
             report(f"pages: {', '.join(pages) or 'none'}")
 
-    @design_app.command("owner", epilog=f"{program} design owner modules/physics/source/step.cpp")
+    @design_app.command("owner", epilog=f"{prefix} owner modules/physics/source/step.cpp")
     def owner(path: str = typer.Argument(..., help="A path from the repository root.")) -> None:
         """Print the topic that owns the module holding a path, or none."""
         report(store().owner(path) or "none")
 
-    @design_app.command("new", epilog=f"{program} design new ATMOSPHERE --modules modules/atmosphere --about \"The air, its scattering and its clouds\"")
+    @design_app.command("new", epilog=f"{prefix} new ATMOSPHERE --modules modules/atmosphere --about \"The air, its scattering and its clouds\"")
     def new(
         name: str = typer.Argument(..., help="The topic, upper case words joined by _."),
         modules: str = typer.Option(..., "--modules", help="The module paths it owns, separated by commas, or none."),
@@ -108,7 +111,7 @@ def register_design_commands(
         path = current.create(name, modules=split_values(modules), about=about)
         report(current.relative(path))
 
-    @design_app.command("page", epilog=f"{program} design page ATMOSPHERE CLOUDS")
+    @design_app.command("page", epilog=f"{prefix} page ATMOSPHERE CLOUDS")
     def page(
         name: str = typer.Argument(..., help="The topic."),
         page_name: str = typer.Argument(..., help="The page, upper case words joined by _."),
@@ -117,7 +120,7 @@ def register_design_commands(
         current = store()
         report(current.relative(current.add_page(name, page_name)))
 
-    @design_app.command("phase", epilog=f"{program} design phase ATMOSPHERE A3 \"Clouds cast shadows\"")
+    @design_app.command("phase", epilog=f"{prefix} phase ATMOSPHERE A3 \"Clouds cast shadows\"")
     def phase(
         name: str = typer.Argument(..., help="The topic."),
         ident: str = typer.Argument(..., help="The phase id."),
@@ -127,7 +130,7 @@ def register_design_commands(
         added = store().add_phase(name, ident, text)
         report(f"{name}#{added.ident} planned")
 
-    @design_app.command("phase-state", epilog=f"{program} design phase-state ATMOSPHERE A3 built")
+    @design_app.command("phase-state", epilog=f"{prefix} phase-state ATMOSPHERE A3 built")
     def phase_state(
         name: str = typer.Argument(..., help="The topic."),
         ident: str = typer.Argument(..., help="The phase id."),
@@ -136,7 +139,7 @@ def register_design_commands(
         """Move a phase to a state; the topic ships when every phase is built or withdrawn."""
         report(store().set_phase_state(name, ident, state))
 
-    @design_app.command("overlap", epilog=f"{program} design overlap")
+    @design_app.command("overlap", epilog=f"{prefix} overlap")
     def overlap(as_json: bool = json_option) -> None:
         """List modules two topics name, nested modules, and topic names that share a word."""
         found = find_overlap(store())
@@ -156,7 +159,7 @@ def register_design_commands(
         if not (found.shared or found.nested or found.words):
             report("no overlap")
 
-    @design_app.command("merge", epilog=f"{program} design merge ATMOSPHERE VOLUMETRIC_CLOUDS")
+    @design_app.command("merge", epilog=f"{prefix} merge ATMOSPHERE VOLUMETRIC_CLOUDS")
     def merge(
         into: str = typer.Argument(..., help="The topic that stays."),
         source: str = typer.Argument(..., help="The topic that becomes its page."),
@@ -172,7 +175,7 @@ def register_design_commands(
         for rewrite in unplaced:
             report(f"cannot place {current.relative(rewrite.path)}:{rewrite.line}: {rewrite.old}")
 
-    @design_app.command("check", epilog=f"{program} design check")
+    @design_app.command("check", epilog=f"{prefix} check")
     def check() -> None:
         """Check every topic against the format and the ownership rule; exits 1 on a finding."""
         root = project_root()

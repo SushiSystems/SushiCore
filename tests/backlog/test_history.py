@@ -13,6 +13,7 @@ import pytest
 
 from sushicore.backlog import GitHistory, Recorded
 from sushicore.backlog.history import PathChange, changes_after, parse_backlog_log, parse_path_log
+from sushicore.backlog.store import IdMap
 
 pytestmark = pytest.mark.small
 
@@ -40,14 +41,14 @@ def test_parse_backlog_log_dates_each_entry_by_the_commits_that_wrote_and_remove
     lives = parse_backlog_log(K_LOG)
     found = [(life.ident, life.opened, life.closed) for life in lives]
     assert found == [
-        ("RW-1", _day("2026-11-01"), _day("2026-11-05")),
-        ("RW-2", _day("2026-11-02"), None),
+        ("B-1", _day("2026-11-01"), _day("2026-11-05")),
+        ("B-2", _day("2026-11-02"), None),
         ("KI-1", _day("2026-11-02"), None),
     ]
 
 
 def test_parse_backlog_log_keeps_the_source_cell_of_both_kinds():
-    """The Source is the cell before Opened, in a work row and in an issue row."""
+    """The Source is the cell before Opened in a row of RW or KI, and its own column in a row of B."""
     sources = [life.source for life in parse_backlog_log(K_LOG)]
     assert sources == ["`src/step.cpp`", "`src/gate.cpp`", "`src/step.cpp`"]
 
@@ -55,7 +56,24 @@ def test_parse_backlog_log_keeps_the_source_cell_of_both_kinds():
 def test_parse_backlog_log_leaves_out_a_header_row():
     """A table header written with the first entry is not an entry."""
     log = "\x1e2026-11-01\n+| ID | Pri | State |\n+| --- | --- | --- |\n" f"+{K_ROW_1}\n"
-    assert [life.ident for life in parse_backlog_log(log)] == ["RW-1"]
+    assert [life.ident for life in parse_backlog_log(log)] == ["B-1"]
+
+
+def test_parse_backlog_log_reads_the_move_to_b_as_an_edit_through_the_map():
+    """The commit that rewrote RW-1 as B-1 and KI-1 as B-3 closed nothing; each keeps the day it opened."""
+    moved = (
+        "\x1e2026-11-06\n\n"
+        f"@@ -6 +6 @@\n-{K_ROW_2}\n-{K_ISSUE}\n"
+        "+| B-2 | P2 | open | Fix the gate | it passes |  | `src/gate.cpp` |  | 2026-11-02 |\n"
+        "+| B-3 | P2 | open | It drifts | the symptom is gone |  | `src/step.cpp` |  | 2026-11-02 |\n"
+    )
+    lives = parse_backlog_log(K_LOG + moved, IdMap({"RW-2": "B-2", "KI-1": "B-3"}))
+    found = [(life.ident, life.opened, life.closed, life.is_work) for life in lives]
+    assert found == [
+        ("B-1", _day("2026-11-01"), _day("2026-11-05"), True),
+        ("B-2", _day("2026-11-02"), None, True),
+        ("B-3", _day("2026-11-02"), None, True),
+    ]
 
 
 def test_parse_path_log_reads_the_date_and_paths_of_each_commit():

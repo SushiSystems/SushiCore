@@ -58,7 +58,7 @@ def rule_backlog(repository: Repository,
 
 
 K_CHECKER = Checker(
-    description="Checks the backlog and the known issues in docs/backlog/ through the tooling package.",
+    description="Checks the backlog in docs/backlog/ through the tooling package.",
     collect=collect,
     rules={"rule_backlog": rule_backlog},
 )

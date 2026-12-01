@@ -1,5 +1,5 @@
 # design_topics.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Reads the topic of a design document from its text: its name, metadata lines, phase ids and the work that names it."""

@@ -38,10 +38,9 @@ The package re-exports `register_test_command`, `ModuleTests`, `SanitizedTests`,
 Inside sushicore, only `sushicore.profile`; Typer is imported when the command is registered. A module
 supplies its CTest call, so the package imports no build driver.
 
-The budget reader is `test_budget.py` from the testing folder of the shared tools, found below the module's
-root, and the command runs it with the interpreter that runs the CLI. The JUnit file is
-`junit.xml` in the tree's `Testing` folder. A repository without the reader, such as sushicore, prints no line;
-a run that wrote no file prints a warning in its place. The shards of a build write `test_results/gtest/<shard>.xml`; the
+The budget reader is `sushicore.tools.testing.test_budget`, which the command runs with `python -m` and the
+interpreter that runs the CLI; its budgets are the package's `K_BUDGET`, and a repository holds no copy of it. The
+JUnit file is `junit.xml` in the tree's `Testing` folder; a run that wrote no file prints a warning in place of the line. The shards of a build write `test_results/gtest/<shard>.xml`; the
 command empties that folder before a run and hands it to the reader as `--cases`. `ModuleTests.run_program` runs a test
 program by the name its CTest tests carry; without it a failed shard reruns whole. `ModuleTests.rebuilt` says whether the tree was current
 when the run began, which a CLI answers with `CMakeDriver.tree_is_current`; when it is absent the line ends "(not rebuilt)" and never

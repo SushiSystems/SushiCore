@@ -1,5 +1,5 @@
 # retire_archive.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Stops tracking docs/archive: tags the history that holds it, unstages it and ignores it, once nothing cites it.

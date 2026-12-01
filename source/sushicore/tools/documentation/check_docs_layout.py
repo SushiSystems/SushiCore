@@ -46,7 +46,7 @@ K_REQUIRED_ENTRIES = (
     "backlog/README.md", "backlog/backlog.toml",
 )
 K_DETAIL_PREFIX = "docs/backlog/detail/"
-K_DETAIL_NAME = re.compile(r"^(?:RW|KI)-[1-9]\d*\.md$")
+K_DETAIL_NAME = re.compile(r"^B-[1-9]\d*\.md$")
 K_WORK_FILES = frozenset(K_WORK_FILES_IN_ORDER)
 K_WORK_FOLDER = re.compile(r"^\d{4}_\d{2}_\d{2}_[A-Z0-9]+(?:_[A-Z0-9]+)*$")
 K_DOCUMENT_NAME = re.compile(r"^[A-Z0-9]+(?:_[A-Z0-9]+)*\.md$")
@@ -232,7 +232,7 @@ def rule_document_names(repository: Repository) -> Iterator[Issue]:
             if not K_DETAIL_NAME.match(filename):
                 yield Issue(
                     repository.path_of(name), 1,
-                    "a backlog detail file is named after its entry, RW-<n>.md or KI-<n>.md",
+                    "a backlog detail file is named after its entry, B-<n>.md",
                 )
         elif not K_DOCUMENT_NAME.match(filename):
             yield Issue(repository.path_of(name), 1, "document names are UPPER_SNAKE_CASE.md")

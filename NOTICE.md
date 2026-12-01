@@ -18,7 +18,6 @@ the version in the last column.
 | Package | Role | Declared | Source | Licence | Read from |
 | --- | --- | --- | --- | --- | --- |
 | rich | runtime | `>=13.0` | https://pypi.org/project/rich/ | MIT | 15.0.0 |
-| tomli | runtime, Python below 3.11 | `>=2.0` | https://pypi.org/project/tomli/ | MIT | 2.4.0 |
 | typer | extras `typer`, `test` | `>=0.12` | https://pypi.org/project/typer/ | MIT | 0.20.0 |
 | click | extra `test` | `>=8.0` | https://pypi.org/project/click/ | BSD-3-Clause | 8.2.1 |
 | pytest | extra `test` | `>=7.0` | https://pypi.org/project/pytest/ | MIT | 9.1.1 |

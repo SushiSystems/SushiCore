@@ -11,6 +11,7 @@ import io
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -55,6 +56,10 @@ K_LACKS_COPYRIGHT = f"license block lacks '{K_ACME.copyright_shape}'"
 K_FOREIGN_LICENCE = "Licensed under the Apache License, Version 2.0. See LICENSE."
 K_OLD_HOLDER = "Copyright (c) 2026 Acme Corp"
 K_BOM = "﻿"
+K_ACME_SKILLS = replace(K_ACME, project="AcmeSkills")
+K_OTHER_NAME = "OtherSkills"
+K_OTHER_URL = "https://github.com/AcmeCorp/OtherSkills"
+K_NAMES_OTHER = f"license block names the project '{K_OTHER_NAME}', not this repository's 'AcmeSkills'"
 
 
 def _source(name: str, text: str) -> CheckedSource:
@@ -171,6 +176,36 @@ class LicenseBlockTest(unittest.TestCase):
         other = "All rights reserved. Nothing is granted to anyone."
         text = _boxed("graph.hpp", (*K_OWN_BOX_LINES, other))
         self.assertEqual(_messages("graph.hpp", text), [_foreign(other)])
+
+
+class ProjectNameTest(unittest.TestCase):
+    """Checks that a license block names the repository's own project."""
+    K_TEST_SIZE = "small"
+
+    def _messages(self, name: str, text: str) -> list[str]:
+        """Returns the license block messages for a file held against the AcmeSkills project."""
+        return [issue.message for issue in rule_license_block(split_source(SourceFile(Path(name), text), K_ACME_SKILLS))]
+
+    def test_accepts_both_forms_naming_the_project_in_any_case(self) -> None:
+        """Accepts the `#` and boxed blocks of AcmeSkills, and the name in another case."""
+        lowered = _hashed("graph.py").replace(K_PROJECT_LINE, K_PROJECT_LINE.lower())
+        self.assertEqual([self._messages("graph.py", _hashed("graph.py")), self._messages("graph.hpp", _boxed("graph.hpp")),
+                          self._messages("graph.py", lowered)], [[], [], []])
+
+    def test_reports_a_python_block_naming_another_project(self) -> None:
+        """Reports a `#` block whose project row names another project."""
+        text = _hashed("graph.py").replace(K_PROJECT_LINE, f"{K_OTHER_NAME} - {K_OTHER_URL}")
+        self.assertEqual(self._messages("graph.py", text), [K_NAMES_OTHER])
+
+    def test_reports_a_box_naming_another_project(self) -> None:
+        """Reports a boxed block whose project section names another project."""
+        text = _boxed("graph.hpp").replace(K_PROJECT_NAME.center(72), K_OTHER_NAME.center(72))
+        self.assertEqual(self._messages("graph.hpp", text), [K_NAMES_OTHER])
+
+    def test_reports_the_address_of_another_project_beside_the_right_name(self) -> None:
+        """Reports a project row whose name is right and whose repository address is another project's."""
+        text = _hashed("graph.py").replace(K_PROJECT_LINE, f"{K_PROJECT_NAME} - {K_OTHER_URL}")
+        self.assertEqual(self._messages("graph.py", text), [K_NAMES_OTHER])
 
 
 class PythonCommentTest(unittest.TestCase):
@@ -319,6 +354,16 @@ class CommandLineTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             Path(folder, "graph.hpp").write_text(K_BOM + _boxed("graph.hpp"), encoding="utf-8")
             self.assertEqual(self._run(folder), (0, []))
+
+    def test_reports_a_file_carrying_another_projects_header_on_disk(self) -> None:
+        """Reads a Python file whose block names another project and reports it, and passes the own one."""
+        foreign = _hashed("other.py").replace(K_PROJECT_LINE, f"{K_OTHER_NAME} - {K_OTHER_URL}")
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(check_source_comments, "K_LICENCE", K_ACME_SKILLS):
+            Path(folder, "own.py").write_text(_hashed("own.py"), encoding="utf-8")
+            Path(folder, "other.py").write_text(foreign, encoding="utf-8")
+            code, lines = self._run(folder, "--rule", "rule_license_block")
+        self.assertEqual((code, [line.split(": ", 1)[1] for line in lines]),
+                         (1, [f"rule_license_block: {K_NAMES_OTHER}"]))
 
     def test_reports_both_spellings_in_a_ray_tracing_shader_on_disk(self) -> None:
         """Reads a `.rgen` file from the disk and reports the at and the backslash spelling."""

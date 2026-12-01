@@ -13,8 +13,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import final
 
-from .model import WorkEntry, source_path
-from .store import AnyEntry
+from .model import Entry, source_path
 
 K_REMAINDER_CEILING = 3
 K_DOCS_PREFIX = "docs/"
@@ -39,14 +38,14 @@ def covers(source: str, path: str) -> bool:
     return path == folder or path.startswith(folder + "/")
 
 
-def entries_on(entries: Iterable[AnyEntry], paths: Iterable[str]) -> list[AnyEntry]:
+def entries_on(entries: Iterable[Entry], paths: Iterable[str]) -> list[Entry]:
     """Returns each entry whose `Source` covers one of *paths*, in the order given."""
     wanted = list(paths)
     return [entry for entry in entries if any(covers(entry.source, path) for path in wanted)]
 
 
 def admission_problems(
-    entries: Iterable[AnyEntry], change: StagedChange, ceiling: int = K_REMAINDER_CEILING,
+    entries: Iterable[Entry], change: StagedChange, ceiling: int = K_REMAINDER_CEILING,
 ) -> list[str]:
     """Returns why the backlog refuses a commit; empty when it accepts it.
 
@@ -54,7 +53,7 @@ def admission_problems(
     not a place of work, so neither rule reads it.
     """
     places = [path for path in change.paths if not path.startswith(K_DOCS_PREFIX)]
-    work = [entry for entry in entries_on(entries, places) if isinstance(entry, WorkEntry)]
+    work = entries_on(entries, places)
     left = [entry for entry in work if entry.ident in change.parent_ids and entry.ident not in change.named]
     opened = [entry for entry in work if entry.ident not in change.parent_ids]
     problems: list[str] = []
@@ -69,6 +68,6 @@ def admission_problems(
     return problems
 
 
-def _listed(entries: list[WorkEntry]) -> str:
-    """Returns the entries as `RW-1 (title), RW-2 (title)`."""
+def _listed(entries: list[Entry]) -> str:
+    """Returns the entries as `B-1 (title), B-2 (title)`."""
     return ", ".join(f"{entry.ident} ({entry.title})" for entry in entries)

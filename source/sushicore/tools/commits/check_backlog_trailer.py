@@ -1,5 +1,5 @@
 # check_backlog_trailer.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Checks that each commit after K_TRAILER_SINCE ends with a `Backlog:` line, from `commits`.
@@ -24,7 +24,7 @@ from sushicore.tools.checking.checker import Checker, Issue, run  # noqa: E402
 from sushicore.tools.commits.history import Commit, commits_since, git  # noqa: E402
 
 K_SINCE: str = getattr(settings, "K_TRAILER_SINCE", "")
-K_ID_PATTERN: str = getattr(settings, "K_BACKLOG_ID_PATTERN", r"[A-Z]{2}-[0-9]+")
+K_ID_PATTERN: str = getattr(settings, "K_BACKLOG_ID_PATTERN", r"(?:B|RW|KI)-[0-9]+")
 K_BACKLOG_FOLDER = "docs/backlog"
 K_TRAILER = re.compile(r"^Backlog:[ \t]*(.*?)[ \t]*$", re.MULTILINE)
 K_NONE = re.compile(r"^none \(\s*(\S.*?)\s*\)$")

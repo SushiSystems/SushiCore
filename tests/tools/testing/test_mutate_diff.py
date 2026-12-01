@@ -1,5 +1,5 @@
 # test_mutate_diff.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Tests tools/testing/mutate_diff.py: its core on strings, its shell once on a temporary repository."""

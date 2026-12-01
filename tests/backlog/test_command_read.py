@@ -22,13 +22,13 @@ def test_next_json_carries_the_columns_and_the_area(editor, store, invoke):
     editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes")
     _, lines = invoke(store.root, "next", "--json")
     [entry] = json.loads(lines[0])
-    assert (entry["ID"], entry["Area"]) == ("RW-1", "PHYSICS")
+    assert (entry["ID"], entry["Area"]) == ("B-1", "PHYSICS")
 
 
 def test_show_json_carries_the_columns(editor, store, invoke):
     """`show --json` prints one entry with its columns."""
     editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes")
-    _, lines = invoke(store.root, "show", "RW-1", "--json")
+    _, lines = invoke(store.root, "show", "B-1", "--json")
     assert json.loads(lines[0])["Title"] == "Fix the step"
 
 
@@ -37,15 +37,18 @@ def test_list_keeps_the_priorities_of_a_range(editor, store, invoke):
     editor.add_work(area="BUILD", priority="P0", title="Fix the gate", done_when="it passes")
     editor.add_work(area="BUILD", priority="P2", title="Fix the gate", done_when="it passes")
     _, lines = invoke(store.root, "list", "--priority", "P0..P1")
-    assert [line.split()[0] for line in lines] == ["RW-1"]
+    assert [line.split()[0] for line in lines] == ["B-1"]
 
 
-def test_list_keeps_the_entries_of_a_kind(editor, store, invoke):
-    """`--kind issue` lists the known issues and no work."""
+def test_list_keeps_the_entries_of_an_origin(editor, store, invoke):
+    """`--origin toolchain` lists the entries that come from the toolchain; `own` the empty origin."""
     editor.add_work(area="BUILD", priority="P0", title="Fix the gate", done_when="it passes")
-    editor.add_issue(area="BUILD", origin="toolchain", symptom="The link fails", workaround="none")
-    _, lines = invoke(store.root, "list", "--kind", "issue")
-    assert [line.split()[0] for line in lines] == ["KI-1"]
+    editor.add_issue(
+        area="BUILD", origin="toolchain", title="The link fails", done_when="the fix is taken",
+        symptom="link.exe exits 1120", workaround="none")
+    _, toolchain = invoke(store.root, "list", "--origin", "toolchain")
+    _, own = invoke(store.root, "list", "--origin", "own")
+    assert ([line.split()[0] for line in toolchain], [line.split()[0] for line in own]) == (["B-2"], ["B-1"])
 
 
 def test_decisions_lists_the_entries_waiting_for_the_owner(editor, store, invoke):
@@ -53,7 +56,7 @@ def test_decisions_lists_the_entries_waiting_for_the_owner(editor, store, invoke
     editor.add_work(area="BUILD", priority="P1", title="Choose the route", done_when="it is chosen", state="decision")
     editor.add_work(area="BUILD", priority="P1", title="Fix the gate", done_when="it passes")
     _, lines = invoke(store.root, "decisions")
-    assert [line.split()[0] for line in lines] == ["RW-1"]
+    assert [line.split()[0] for line in lines] == ["B-1"]
 
 
 def test_check_exits_one_on_a_finding(store, invoke):
@@ -71,7 +74,7 @@ def test_here_lists_the_open_entries_whose_source_covers_a_path(editor, store, i
     editor.add_work(area="PHYSICS", priority="P2", title="Fix the gate", done_when="it passes",
                     source="docs/design")
     _, lines = invoke(store.root, "here", "modules/physics/step.cpp")
-    assert [line.split()[0] for line in lines] == ["RW-1"]
+    assert [line.split()[0] for line in lines] == ["B-1"]
 
 
 def test_here_says_so_when_no_entry_names_the_paths(editor, store, invoke):
@@ -83,7 +86,7 @@ def test_here_says_so_when_no_entry_names_the_paths(editor, store, invoke):
 def test_flow_prints_the_measures_git_recorded(store, invoke):
     """The window's opened and closed work comes from the history reader, dated against the real clock."""
     day = datetime.date.today()
-    recorded = Recorded([EntryLife("RW-1", day, "`src/a.cpp`", closed=day)], [])
+    recorded = Recorded([EntryLife("B-1", day, "`src/a.cpp`", closed=day)], [])
     _, lines = invoke(store.root, "flow", "--json", history=lambda _root: recorded)
     payload = json.loads(lines[0])
     assert (payload["opened"], payload["closed"], payload["closed_same_day"]) == (1, 1, 1)
@@ -102,4 +105,4 @@ def test_stale_lists_old_work_with_its_later_commits(editor, store, invoke):
     later = store.today() + datetime.timedelta(days=1)
     recorded = Recorded([], [PathChange(later, ("modules/physics/step.cpp",))])
     _, lines = invoke(store.root, "stale", "--days", "14", history=lambda _root: recorded)
-    assert (lines[0].split()[0], lines[0].endswith("(1 later commits to its Source)")) == ("RW-1", True)
+    assert (lines[0].split()[0], lines[0].endswith("(1 later commits to its Source)")) == ("B-1", True)

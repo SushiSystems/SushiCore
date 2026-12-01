@@ -39,8 +39,8 @@ also covers the tests and the checkers.
 
 ## Which Python versions and operating systems does it run on?
 
-SushiCore needs Python 3.10 or later. CI runs the test suite on Ubuntu and Windows with Python
-3.10 and 3.11. The checkers under `tools/` need Python 3.11.
+SushiCore needs Python 3.11 or later, since it reads TOML with the standard library's `tomllib`. CI
+runs the test suite on Ubuntu and Windows with Python 3.11.
 
 A platform override table in a config file is named after `platform.system()` in lower case:
 `windows`, `linux` or `darwin`. A dependency fragment pins download digests for two platforms,

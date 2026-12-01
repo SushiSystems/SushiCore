@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Decides the scope of a test run, runs the budget reader a repository carries and gates the run on it."""
+"""Decides the scope of a test run, runs the budget reader of the package and gates the run on it."""
 
 from __future__ import annotations
 
@@ -10,7 +10,6 @@ import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Optional
 
 from ..files import DiskFiles, Files
 from .labels import K_DEFAULT_LABELS, LabelSelection
@@ -20,14 +19,14 @@ from .result_files import ResultFileError, case_names
 from .shards import program_of
 from .slow_rerun import SlowTestRerun
 
-#: Where the shared budget reader sits below a repository root.
-K_READER = Path("tools") / "testing" / "test_budget.py"
+#: The module of the package that reads the times of a run against the budgets.
+K_READER_MODULE = "sushicore.tools.testing.test_budget"
 
 #: Where a repository lists the tests that already break a limit, below its root.
 K_EXEMPTIONS = Path("tests") / "budget_exemptions.toml"
 
-#: What the command says when the reader could not judge a run, such as a reader older than the command.
-K_UNUSABLE_TEXT = "The budget reader could not judge the run; copy the shared tools into the repository."
+#: What the command says when the reader could not judge a run, such as a results file it cannot parse.
+K_UNUSABLE_TEXT = "The budget reader could not judge the run; its error is printed above."
 
 
 def scope_of(selection: LabelSelection, *, filtered: bool, every_size: bool, repeated: bool) -> str:
@@ -53,8 +52,8 @@ def reader_command(root: Path, junit: Path, scope: str, wall_seconds: float,
                    rebuilt: bool = True, *, files: Files | None = None,
                    cases: Path | None = None, reruns: Sequence[Path] = (),
                    programs: Path | None = None, gate: bool = False,
-                   list_over: Path | None = None) -> Optional[list[str]]:
-    """Returns the command that judges a run, or None when the root carries no reader.
+                   list_over: Path | None = None) -> list[str]:
+    """Returns the command that runs the budget reader of the package on a run of the repository at *root*.
 
     Args:
         scope: What :func:`scope_of` returned.
@@ -64,10 +63,7 @@ def reader_command(root: Path, junit: Path, scope: str, wall_seconds: float,
         gate: Makes the reader exit 1 on a finding.
     """
     files = files if files is not None else DiskFiles()
-    reader = root / K_READER
-    if not files.is_file(reader):
-        return None
-    command = [sys.executable, str(reader), str(junit), "--scope", scope,
+    command = [sys.executable, "-m", K_READER_MODULE, str(junit), "--scope", scope,
                "--wall", f"{wall_seconds:.1f}", "--root", str(root)]
     if not rebuilt:
         command.append("--not-rebuilt")
@@ -114,7 +110,7 @@ def judge_run(module: ModuleTests, tree: Path, junit: Path, scope: str, wall_sec
     """Print the budget line of a run and return 1 when the run breaks a time limit, 0 otherwise.
 
     Tests over a limit run again alone and are judged by that time. A tree that was not
-    current never gates, and nothing is judged without a reader or a JUnit file.
+    current never gates, and nothing is judged without a JUnit file.
 
     Args:
         scope: What :func:`scope_of` returned.
@@ -123,8 +119,6 @@ def judge_run(module: ModuleTests, tree: Path, junit: Path, scope: str, wall_sec
     files = files if files is not None else DiskFiles()
     root = module.project_root()
     console = module.console()
-    if reader_command(root, junit, scope, wall_seconds, files=files) is None:
-        return 0
     if not files.is_file(junit):
         console.warn("The run wrote no JUnit file, so the budget line is skipped.")
         return 0

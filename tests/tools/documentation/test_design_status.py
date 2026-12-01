@@ -1,5 +1,5 @@
 # test_design_status.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Tests the parser and the listings of design documents from values only, and the reader of the disk once on a temporary tree."""

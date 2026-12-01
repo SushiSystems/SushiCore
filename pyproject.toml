@@ -13,15 +13,13 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Topic :: Software Development :: Build Tools",
 ]
 authors = [{ name = "Mustafa Garip", email = "mustafagarip@sushisystems.io" }]
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "rich>=13.0",
-    "tomli>=2.0; python_version < '3.11'",
 ]
 
 [project.urls]

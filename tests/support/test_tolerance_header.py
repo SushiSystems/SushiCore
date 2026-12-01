@@ -1,5 +1,5 @@
 # test_tolerance_header.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Compiles tools/testing/support/tolerance.hpp into a self-check and runs it.

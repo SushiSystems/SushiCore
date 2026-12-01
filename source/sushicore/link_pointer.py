@@ -7,17 +7,13 @@
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 
 from .errors import SushiCoreError
 from .files import Files
 from .layered_toml import has_marker, read_toml
 from .workspace import WORKSPACE_MARKER
-
-try:
-    import tomllib  # Python 3.11+
-except ModuleNotFoundError:  # Python 3.10 fallback
-    import tomli as tomllib
 
 #: Table in a module's ``config.local.toml`` naming the workspace it is linked to.
 LINK_SECTION = "link"

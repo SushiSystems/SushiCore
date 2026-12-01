@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.backlog import BacklogStore, WorkEntry, check_backlog
+from sushicore.backlog import BacklogStore, Entry, check_backlog
 from sushicore.backlog.check import (
     BacklogCheck,
     rule_blocked_ready,
@@ -20,7 +20,7 @@ from sushicore.backlog.check import (
     rule_references,
     rule_sorted,
 )
-from sushicore.backlog.store import AreaFile, BacklogConfig, IdLedger, Located
+from sushicore.backlog.store import AreaFile, BacklogConfig, IdLedger, IdMap, Located
 
 K_DAY = datetime.date(2026, 10, 28)
 K_ROOT = Path("repo")
@@ -41,13 +41,13 @@ def _work(editor, **changes):
 
 
 def _entry(
-    ident: str = "RW-1", state: str = "open", blocked_by: str = "", source: str = "",
-) -> WorkEntry:
-    """Returns a work entry with default values."""
-    return WorkEntry(ident, "P2", state, "Fix the step", "it passes", blocked_by, source, K_DAY)
+    ident: str = "B-1", state: str = "open", blocked_by: str = "", source: str = "",
+) -> Entry:
+    """Returns an entry with default values."""
+    return Entry(ident, "P2", state, "Fix the step", "it passes", blocked_by, source, "", K_DAY)
 
 
-def _located(*entries: WorkEntry) -> list[Located]:
+def _located(*entries: Entry) -> list[Located]:
     """Returns each entry as read from the PHYSICS file."""
     return [Located(entry, K_AREA_FILE, 1, "PHYSICS") for entry in entries]
 
@@ -58,15 +58,17 @@ def _faults(rule, store: BacklogStore, **values) -> list[str]:
 
 
 def _pins(count: int) -> tuple[str, ...]:
-    """Returns `count` pins, RW-1 onward."""
-    return tuple(f"RW-{number}" for number in range(1, count + 1))
+    """Returns `count` pins, B-1 onward."""
+    return tuple(f"B-{number}" for number in range(1, count + 1))
 
 
 @pytest.mark.small
 def test_a_store_after_add_work_and_add_issue_is_clean(memory_editor, memory_store):
     """A store built by `add work` and `add issue` checks clean, every file read through the port."""
     _work(memory_editor)
-    memory_editor.add_issue(area="BUILD", origin="toolchain", symptom="The link fails", workaround="none")
+    memory_editor.add_issue(
+        area="BUILD", origin="toolchain", title="The link fails", done_when="the fix is taken",
+        symptom="link.exe exits 1120", workaround="none")
     assert _messages(memory_store) == []
 
 
@@ -81,7 +83,7 @@ def test_a_hand_edit_that_changes_the_shape_is_a_fault(editor, store):
     """A file the tool would not write fails."""
     _work(editor)
     path = store.area_path("PHYSICS")
-    path.write_text(path.read_text(encoding="utf-8").replace("| RW-1 |", "|RW-1|"), encoding="utf-8")
+    path.write_text(path.read_text(encoding="utf-8").replace("| B-1 |", "|B-1|"), encoding="utf-8")
     assert any("shape the tool writes" in message for message in _messages(store))
 
 
@@ -89,7 +91,7 @@ def test_a_hand_edit_that_changes_the_shape_is_a_fault(editor, store):
 def test_a_file_with_conflict_markers_is_the_only_fault(memory_editor, memory_store):
     """A conflicted `ids.toml` is one fault with its remedy; no rule reports what the unread files hide."""
     _work(memory_editor)
-    memory_store.write_detail("RW-1", "# RW-1\n")
+    memory_store.write_detail("B-1", "# B-1\n")
     path = memory_store.folder / "ids.toml"
     text = memory_store.files.read_text(path)
     memory_store.files.write_text(path, f"<<<<<<< HEAD\n{text}=======\n{text}>>>>>>> side\n")
@@ -112,7 +114,7 @@ def test_conflict_markers_in_the_configuration_ask_for_a_hand_merge(memory_edito
 def test_an_unreadable_configuration_is_the_only_fault(memory_editor, memory_store):
     """A configuration that is not TOML is reported alone, not with a fault for every detail file."""
     _work(memory_editor)
-    memory_store.write_detail("RW-1", "# RW-1\n")
+    memory_store.write_detail("B-1", "# B-1\n")
     memory_store.files.write_text(memory_store.folder / "backlog.toml", "not toml at all")
     faults = check_backlog(memory_store)
     assert [fault.path.name for fault in faults] == ["backlog.toml"]
@@ -122,20 +124,20 @@ def test_an_unreadable_configuration_is_the_only_fault(memory_editor, memory_sto
 def test_a_duplicate_id_is_a_fault(memory_store):
     """Two branches that took one number are sent to `renumber`."""
     found = _faults(
-        rule_ids, memory_store, ledger=IdLedger(next={"RW": 3, "KI": 1}),
-        located=_located(_entry("RW-1"), _entry("RW-1")),
+        rule_ids, memory_store, ledger=IdLedger(3),
+        located=_located(_entry("B-1"), _entry("B-1")),
     )
-    assert found == ["RW-1: the ID is used twice; run `backlog renumber`"]
+    assert found == ["B-1: the ID is used twice; run `backlog renumber`"]
 
 
 @pytest.mark.small
 def test_an_id_at_or_past_the_counter_is_a_fault(memory_store):
     """An entry numbered past `ids.toml` was written by a branch that never took the number."""
     found = _faults(
-        rule_ids, memory_store, ledger=IdLedger(next={"RW": 2, "KI": 1}),
-        located=_located(_entry("RW-7")),
+        rule_ids, memory_store, ledger=IdLedger(2),
+        located=_located(_entry("B-7")),
     )
-    assert found == ["RW-7: at or past the counter in ids.toml; run `backlog renumber`"]
+    assert found == ["B-7: at or past the counter in ids.toml; run `backlog renumber`"]
 
 
 @pytest.mark.small
@@ -143,10 +145,10 @@ def test_an_id_that_was_closed_is_a_fault(memory_store):
     """A closed number is never reused."""
     found = _faults(
         rule_ids, memory_store,
-        ledger=IdLedger(next={"RW": 5, "KI": 1}, closed={"RW": {2}, "KI": set()}),
-        located=_located(_entry("RW-2")),
+        ledger=IdLedger(5, {2}),
+        located=_located(_entry("B-2")),
     )
-    assert found == ["RW-2: the ID was closed and is never reused"]
+    assert found == ["B-2: the ID was closed and is never reused"]
 
 
 @pytest.mark.medium
@@ -169,9 +171,19 @@ def test_a_reference_to_no_open_entry_is_a_fault(memory_store):
     """A cited ID names an entry that is still open."""
     found = _faults(
         rule_references, memory_store,
-        located=_located(_entry("RW-2", state="blocked", blocked_by="RW-9")),
+        located=_located(_entry("B-2", state="blocked", blocked_by="B-9")),
     )
-    assert found == ["RW-2: 'RW-9' names no open entry"]
+    assert found == ["B-2: 'B-9' names no open entry"]
+
+
+@pytest.mark.small
+def test_a_reference_by_an_old_id_is_read_through_the_map(memory_store):
+    """A block written with an ID from before B-<n> names the entry it became, so it is no fault."""
+    found = _faults(
+        rule_references, memory_store, id_map=IdMap({"KI-4": "B-7"}),
+        located=_located(_entry("B-2", state="blocked", blocked_by="KI-4, RW-1"), _entry("B-7"), _entry("B-1")),
+    )
+    assert found == []
 
 
 @pytest.mark.small
@@ -179,26 +191,26 @@ def test_a_blocked_entry_whose_blocks_closed_must_be_opened(memory_store):
     """A block on a closed entry is stale."""
     found = _faults(
         rule_blocked_ready, memory_store,
-        located=_located(_entry("RW-2", state="blocked", blocked_by="RW-1")),
+        located=_located(_entry("B-2", state="blocked", blocked_by="B-1")),
     )
-    assert found == ["RW-2: every block is closed; set State to open"]
+    assert found == ["B-2: every block is closed; set State to open"]
 
 
 @pytest.mark.small
 def test_a_pin_on_a_closed_entry_is_a_fault(memory_store):
     """Pins name open work."""
-    found = _faults(rule_pins, memory_store, config=BacklogConfig(("PHYSICS",), ("RW-9",)))
-    assert found == ["the pin RW-9 names no open work entry"]
+    found = _faults(rule_pins, memory_store, config=BacklogConfig(("PHYSICS",), ("B-9",)))
+    assert found == ["the pin B-9 names no open entry"]
 
 
 @pytest.mark.small
 def test_a_pin_on_a_decision_is_a_fault(memory_store):
     """The owner takes a decision, so it is never pinned."""
     found = _faults(
-        rule_pins, memory_store, config=BacklogConfig(("PHYSICS",), ("RW-1",)),
-        located=_located(_entry("RW-1", state="decision")),
+        rule_pins, memory_store, config=BacklogConfig(("PHYSICS",), ("B-1",)),
+        located=_located(_entry("B-1", state="decision")),
     )
-    assert found == ["the pin RW-1 is a decision; the owner takes it, not an agent"]
+    assert found == ["the pin B-1 is a decision; the owner takes it, not an agent"]
 
 
 @pytest.mark.small
@@ -214,7 +226,7 @@ def test_more_pins_than_the_ceiling_is_a_fault(memory_store):
 @pytest.mark.small
 def test_the_rows_of_a_table_out_of_id_order_are_a_fault(memory_store):
     """Rows are sorted by ID."""
-    area = AreaFile("PHYSICS", work=[_entry("RW-2"), _entry("RW-1")])
+    area = AreaFile("PHYSICS", rows=[_entry("B-2"), _entry("B-1")])
     assert _faults(rule_sorted, memory_store, areas=[area]) == ["the rows of a table are sorted by ID"]
 
 
@@ -229,8 +241,8 @@ def test_a_stale_index_is_a_fault(editor, store):
 @pytest.mark.medium
 def test_a_detail_whose_entry_is_closed_is_a_fault(editor, store):
     """A detail belongs to an open entry."""
-    store.write_detail("RW-5", "# RW-5\n")
-    assert any("RW-5 is closed" in message for message in _messages(store))
+    store.write_detail("B-5", "# B-5\n")
+    assert any("B-5 is closed" in message for message in _messages(store))
 
 
 @pytest.mark.small
@@ -238,6 +250,13 @@ def test_check_backlog_warns_when_given_open_designs(memory_store):
     """The open_designs argument is deprecated, since no rule reads it."""
     with pytest.warns(DeprecationWarning, match="read by no rule"):
         check_backlog(memory_store, lambda: [K_TOPIC])
+
+
+@pytest.mark.medium
+def test_the_id_map_is_a_file_of_the_store(editor, store):
+    """`ID_MAP.md` is written by `backlog migrate` and known to the check."""
+    store.write_id_map(IdMap({"KI-1": "B-1"}))
+    assert _messages(store) == []
 
 
 @pytest.mark.medium

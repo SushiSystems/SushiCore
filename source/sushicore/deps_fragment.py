@@ -10,6 +10,7 @@ The reasoning is in docs/architecture/OVERVIEW.md, section `deps_fragment`.
 from __future__ import annotations
 
 import re
+import tomllib
 import warnings
 from pathlib import Path
 
@@ -24,11 +25,6 @@ from .fragment_types import (  # noqa: F401  re-exported: callers import these f
 )
 from .proc import CommandRunner
 from .quiet_runner import quiet_runner
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
 
 
 class ModuleCycleError(SushiCoreError, ValueError):

@@ -16,10 +16,9 @@ from typing import final
 
 from ..proc import CommandRunner
 from ..quiet_runner import quiet_runner
-from .model import K_ISSUE_PREFIX, K_WORK_PREFIX, id_number
+from .model import Entry, id_number
 from .store import (
     K_IDS,
-    AnyEntry,
     AreaFile,
     BacklogStore,
     IdLedger,
@@ -55,7 +54,7 @@ class BacklogRenumberer:
         target_rows = self._target_rows()
         ledger = self._merged_ledger()
         areas: list[AreaFile] = []
-        holders: dict[str, list[tuple[AreaFile, AnyEntry]]] = {}
+        holders: dict[str, list[tuple[AreaFile, Entry]]] = {}
         for name in self.store.config().areas:
             path = self.store.area_path(name)
             area = AreaFile(name)
@@ -68,9 +67,9 @@ class BacklogRenumberer:
                 if all(other != entry for _, other in found):
                     found.append((area, entry))
         for ident in holders:
-            ledger.next[ident[:2]] = max(ledger.next[ident[:2]], id_number(ident) + 1)
+            ledger.next = max(ledger.next, id_number(ident) + 1)
         renames: list[tuple[str, str]] = []
-        for ident, found in sorted(holders.items(), key=lambda item: (item[0][:2], id_number(item[0]))):
+        for ident, found in sorted(holders.items(), key=lambda item: id_number(item[0])):
             kept = next(
                 (index for index, (_, entry) in enumerate(found) if entry.cells() == target_rows.get(ident)),
                 0,
@@ -79,7 +78,7 @@ class BacklogRenumberer:
                 if index == kept:
                     area.put(entry)
                     continue
-                new = ledger.take(ident[:2])
+                new = ledger.take()
                 renames.append((ident, new))
                 area.put(replace(entry, ident=new))
         for area in areas:
@@ -103,15 +102,12 @@ class BacklogRenumberer:
         """Returns the counters with every side of a conflict in `ids.toml` taken at its highest."""
         path = self.store.folder / K_IDS
         ledger = IdLedger()
-        prefix = K_WORK_PREFIX
         for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
             name, _, value = (part.strip() for part in line.partition("="))
-            if line.startswith("["):
-                prefix = K_WORK_PREFIX if line.strip() == "[work]" else K_ISSUE_PREFIX
-            elif name == "next":
-                ledger.next[prefix] = max(ledger.next[prefix], int(value))
+            if name == "next":
+                ledger.next = max(ledger.next, int(value))
             elif name == "closed":
-                ledger.closed[prefix] |= parse_ranges(value.strip('"'))
+                ledger.closed |= parse_ranges(value.strip('"'))
         return ledger
 
 

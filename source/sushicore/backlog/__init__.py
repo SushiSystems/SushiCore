@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""The backlog: remaining work and known issues as tables in docs/backlog/, read and written by one tool."""
+"""The backlog: one table of B-<n> entries per area in docs/backlog/, read and written by one tool."""
 
 from __future__ import annotations
 
@@ -13,32 +13,35 @@ from .editor import BacklogEditor, Closed
 from .errors import BacklogError, EntryNotFoundError, RefusedChangeError, RowError
 from .flow import Flow, measure_flow
 from .history import GitHistory, Recorded
-from .model import IssueEntry, WorkEntry
+from .migrate import BacklogMigrator, MigrateResult
+from .model import Entry
 from .order import decisions, is_late, next_work
 from .renumber import BacklogRenumberer, RenumberResult
-from .store import BacklogConfig, BacklogStore, Fault, IdLedger
+from .store import BacklogConfig, BacklogStore, Fault, IdLedger, IdMap
 from .triage import StaleWork, stale_work
 
 __all__ = [
     "BacklogConfig",
     "BacklogEditor",
     "BacklogError",
+    "BacklogMigrator",
     "BacklogRenumberer",
     "BacklogStore",
     "Closed",
+    "Entry",
     "EntryNotFoundError",
     "Fault",
     "Flow",
     "GitHistory",
     "IdLedger",
-    "IssueEntry",
+    "IdMap",
+    "MigrateResult",
     "Recorded",
     "RefusedChangeError",
     "RenumberResult",
     "RowError",
     "StagedChange",
     "StaleWork",
-    "WorkEntry",
     "admission_problems",
     "check_backlog",
     "decisions",

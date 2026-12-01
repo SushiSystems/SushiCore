@@ -17,21 +17,39 @@ def test_add_work_prints_the_new_id(store, invoke):
     """`add work` prints the ID the entry took."""
     code, lines = invoke(store.root, "add", "work", "--area", "PHYSICS", "--priority", "P1",
                          "--title", "Fix the step", "--done-when", "it passes")
-    assert (code, lines) == (0, ["RW-1"])
+    assert (code, lines) == (0, ["B-1"])
 
 
 def test_close_prints_the_changelog_line(editor, store, invoke):
     """Closing prints the line to write."""
     editor.add_work(area="BUILD", priority="P2", title="Fix the gate", done_when="it passes")
-    code, lines = invoke(store.root, "close", "RW-1", "--commit", "abc1234")
-    assert code == 0 and lines[0].endswith("(RW-1, `abc1234`).")
+    code, lines = invoke(store.root, "close", "B-1", "--commit", "abc1234")
+    assert code == 0 and lines[0].endswith("(B-1, `abc1234`).")
 
 
 def test_close_without_a_commit_prints_the_line_with_the_id_alone(editor, store, invoke):
     """`close` needs no commit, so it can run in the commit that does the work."""
     editor.add_work(area="BUILD", priority="P2", title="Fix the gate", done_when="it passes")
-    code, lines = invoke(store.root, "close", "RW-1")
-    assert code == 0 and lines[0].endswith("(RW-1).")
+    code, lines = invoke(store.root, "close", "B-1")
+    assert code == 0 and lines[0].endswith("(B-1).")
+
+
+def test_add_issue_prints_the_new_id_and_writes_its_detail(store, invoke):
+    """`add issue` prints the ID the entry took and writes the symptom and workaround beside it."""
+    code, lines = invoke(store.root, "add", "issue", "--area", "BUILD", "--origin", "toolchain",
+                         "--title", "The link fails", "--done-when", "the fix is taken",
+                         "--symptom", "link.exe exits 1120", "--workaround", "none")
+    assert (code, lines, store.detail_path("B-1").is_file()) == (0, ["B-1"], True)
+
+
+def test_migrate_refuses_a_store_that_holds_b_already(store):
+    """A store written with B-<n> has nothing to migrate, and the refusal reaches the caller."""
+    from click.testing import CliRunner
+
+    from sushicore.backlog.__main__ import build_command
+
+    result = CliRunner().invoke(build_command(store.root), ["migrate"])
+    assert isinstance(result.exception, BacklogError)
 
 
 def test_renumber_says_it_rewrote_the_counters_and_the_index_when_no_id_is_shared(store, invoke):

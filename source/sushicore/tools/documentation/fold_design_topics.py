@@ -1,5 +1,5 @@
 # fold_design_topics.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Gives each design document that sits loose in docs/design a folder of its own, with the document as its README.md.

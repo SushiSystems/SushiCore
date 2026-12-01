@@ -25,7 +25,7 @@ def _git(root: Path, *arguments: str, check: bool = True) -> str:
 
 @pytest.mark.medium
 def test_renumber_keeps_the_target_branch_entry_and_moves_the_other(editor, store):
-    """Two branches that each took RW-1: main keeps it, the side's entry becomes RW-2."""
+    """Two branches that each took B-1: main keeps it, the side's entry becomes B-2."""
     root = store.root
     _git(root, "init", "-q", "-b", "main")
     _git(root, "add", "-A")
@@ -38,9 +38,9 @@ def test_renumber_keeps_the_target_branch_entry_and_moves_the_other(editor, stor
     _git(root, "commit", "-q", "-am", "main")
     _git(root, "merge", "-q", "side", check=False)
     result = BacklogRenumberer(store, "main").run()
-    assert result.renames == (("RW-1", "RW-2"),)
-    assert store.find("RW-1").entry.title == "Main work"
-    assert store.find("RW-2").entry.title == "Side work"
+    assert result.renames == (("B-1", "B-2"),)
+    assert store.find("B-1").entry.title == "Main work"
+    assert store.find("B-2").entry.title == "Side work"
     assert check_backlog(store) == []
 
 
@@ -49,8 +49,8 @@ def test_renumber_keeps_the_closes_of_both_sides_of_a_conflicted_ledger_and_rewr
     """Two branches that each closed an entry conflict in `ids.toml` and in the index; `renumber` resolves both."""
     for title in ("First", "Second", "Third"):
         editor.add_work(area="PHYSICS", priority="P2", title=title, done_when="it is done")
-    editor.close("RW-1")
-    editor.close("RW-2")
+    editor.close("B-1")
+    editor.close("B-2")
     ids = store.folder / "ids.toml"
     merged = ids.read_text(encoding="utf-8")
     ours, theirs = (merged.replace('closed = "1-2"', f'closed = "{number}"', 1) for number in "12")
@@ -58,6 +58,6 @@ def test_renumber_keeps_the_closes_of_both_sides_of_a_conflicted_ledger_and_rewr
     index = store.folder / "README.md"
     index.write_text("<<<<<<< HEAD\nours\n=======\ntheirs\n>>>>>>> side\n", encoding="utf-8")
     BacklogRenumberer(store, "main").run()
-    assert store.ledger().closed["RW"] == {1, 2}
+    assert store.ledger().closed == {1, 2}
     assert "<<<<<<<" not in index.read_text(encoding="utf-8")
     assert check_backlog(store) == []

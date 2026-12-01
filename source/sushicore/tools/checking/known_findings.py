@@ -1,5 +1,5 @@
 # known_findings.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Judges a checker's findings against `tools/known_findings.toml`, a baseline that only shrinks.
@@ -13,10 +13,7 @@ import argparse
 import json
 import re
 import sys
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
+import tomllib
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -27,7 +24,7 @@ from sushicore.errors import SushiCoreError
 
 from sushicore.tools import repo_settings as settings  # noqa: E402
 
-K_ID_PATTERN: str = getattr(settings, "K_BACKLOG_ID_PATTERN", r"[A-Z]{2}-[0-9]+")
+K_ID_PATTERN: str = getattr(settings, "K_BACKLOG_ID_PATTERN", r"(?:B|RW|KI)-[0-9]+")
 K_BASELINE_FILE = "tools/known_findings.toml"
 K_FINDING_LINE = re.compile(r"^(?P<path>[^\s:][^:]*):(?P<line>\d+): (?P<rule>\w+): (?P<message>.*)$")
 K_COVERABLE_CODES = (0, 1)

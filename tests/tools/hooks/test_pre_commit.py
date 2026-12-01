@@ -96,16 +96,29 @@ class PreCommitTest(unittest.TestCase):
         [(folder, _)] = self._logged()
         self.assertEqual(folder, self.repo.root.resolve())
 
-    def test_the_checks_run_in_the_repository_itself_when_a_file_differs(self) -> None:
+    def test_the_checks_run_in_a_temporary_folder_when_a_file_differs(self) -> None:
         self.repo.write("src/a.py", "x = 2\n")
         self._run()
         [(folder, _)] = self._logged()
-        self.assertEqual(folder, self.repo.root.resolve())
+        self.assertEqual(folder.parent, Path(tempfile.gettempdir()).resolve())
 
-    def test_a_red_change_on_disk_refuses_the_commit_though_the_index_is_clean(self) -> None:
+    def test_the_temporary_folder_is_removed_after_the_checks(self) -> None:
+        self.repo.write("src/a.py", "x = 2\n")
+        self._run()
+        [(folder, _)] = self._logged()
+        self.assertFalse(folder.exists())
+
+    def test_the_staged_text_is_judged_not_its_unstaged_edit(self) -> None:
+        self.repo.write("src/a.py", "x = 2  # BAD\n")
+        self.repo.git("add", "src/a.py")
+        self.repo.write("src/a.py", "x = 3\n")
+        self.assertEqual(self._run(), 1)
+
+    def test_a_red_change_left_unstaged_does_not_refuse_the_commit(self) -> None:
+        self.repo.write("src/a.py", "x = 2\n")
         self.repo.git("add", "src/a.py")
         self.repo.write("src/a.py", "x = 2  # BAD\n")
-        self.assertEqual(self._run(), 1)
+        self.assertEqual(self._run(), 0)
 
     def test_nothing_is_written_beside_the_repository_when_a_file_differs(self) -> None:
         self.repo.write("src/a.py", "x = 2\n")

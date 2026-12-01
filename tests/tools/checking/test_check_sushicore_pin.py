@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 
-from sushicore.tools.checking.check_sushicore_pin import K_CHECKER  # noqa: E402
+from sushicore.tools.checking.check_sushicore_pin import K_CHECKER, settings_minimum  # noqa: E402
 from sushicore.tools.checking.checker import run  # noqa: E402
 
 
@@ -52,6 +52,48 @@ class SushicorePinTest(unittest.TestCase):
 
     def test_another_package_with_an_upper_bound_is_not_judged(self) -> None:
         self.assertEqual(self._check("sushicorex<2")[0], 0)
+
+    def _settings(self, minimum: str) -> None:
+        """Writes tools/settings.py setting K_TOOLING_MINIMUM_VERSION to *minimum*."""
+        (self.root / "tools").mkdir()
+        (self.root / "tools" / "settings.py").write_text(
+            f"K_TOOLING_MINIMUM_VERSION = '{minimum}'\n", encoding="utf-8")
+
+    def test_a_minimum_that_differs_from_the_cli_pin_fails(self) -> None:
+        self._settings("0.10.2")
+        code, output = self._check("sushicore>=0.20.0")
+        self.assertEqual((code, "rule_minimum_is_the_pin" in output), (1, True))
+
+    def test_a_minimum_equal_to_the_cli_pin_passes(self) -> None:
+        self._settings("0.20")
+        self.assertEqual(self._check("sushicore>=0.20.0"), (0, ""))
+
+    def test_the_root_project_is_the_pin_without_a_cli_folder(self) -> None:
+        self._settings("0.10.2")
+        (self.root / "pyproject.toml").write_text(
+            '[project]\nname = "x"\ndependencies = ["sushicore>=0.20.0"]\n', encoding="utf-8")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = run(K_CHECKER, [str(self.root)])
+        self.assertEqual(code, 1)
+
+    def test_the_root_project_is_not_the_pin_beside_a_cli_folder(self) -> None:
+        self._settings("0.20.0")
+        (self.root / "pyproject.toml").write_text(
+            '[project]\nname = "x"\ndependencies = ["sushicore>=0.10.2"]\n', encoding="utf-8")
+        self.assertEqual(self._check("sushicore>=0.20.0"), (0, ""))
+
+
+class SettingsMinimumTest(unittest.TestCase):
+    """Covers how the minimum version is read from a settings text without running it."""
+
+    K_TEST_SIZE = "small"
+
+    def test_the_assigned_string_is_read(self) -> None:
+        self.assertEqual(settings_minimum("K_X = 1\nK_TOOLING_MINIMUM_VERSION = '0.20.0'\n"), "0.20.0")
+
+    def test_a_text_without_the_constant_gives_none(self) -> None:
+        self.assertIsNone(settings_minimum("K_X = 1\n"))
 
 
 if __name__ == "__main__":

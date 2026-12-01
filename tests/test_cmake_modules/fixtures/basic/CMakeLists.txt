@@ -3,7 +3,8 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-# One program under the build policy, the pinned ABI, the sanitizer target and the test-size step.
+# One program under the build policy, the pinned ABI, the sanitizer target, the test-size step and
+# the test support headers.
 # Each probe line prints a variable a module sets, for the tests to read.
 
 cmake_minimum_required(VERSION 3.29)
@@ -20,6 +21,7 @@ endif()
 add_executable(probe probe.cpp)
 target_link_libraries(probe PRIVATE basic_sanitizers)
 sushi_check_test_sizes(probe SOURCES ${BASIC_SUITES})
+sushi_test_support(probe)
 
 message(STATUS "sushi-probe CMAKE_LINKER_TYPE=${CMAKE_LINKER_TYPE}")
 message(STATUS "sushi-probe CMAKE_MSVC_RUNTIME_LIBRARY=${CMAKE_MSVC_RUNTIME_LIBRARY}")

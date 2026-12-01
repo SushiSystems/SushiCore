@@ -1,5 +1,5 @@
 # test_check_test_mirror.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Tests the test mirror checker: its rules on mirrors built in memory, its command line once on disk."""

@@ -7,17 +7,13 @@
 from __future__ import annotations
 
 import os
+import tomllib
 from pathlib import Path
 from typing import Callable, Iterable
 
 from .environment import Environment, ProcessEnvironment
 from .errors import ConfigError
 from .files import Files
-
-try:
-    import tomllib  # Python 3.11+
-except ModuleNotFoundError:  # Python 3.10 fallback
-    import tomli as tomllib
 
 
 def read_toml(path: Path, *, files: Files | None = None) -> dict:

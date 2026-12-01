@@ -56,6 +56,12 @@ class LicenceTest(unittest.TestCase):
         loaded = licence.from_module(unset)
         self.assertEqual(loaded.hash_lines, ("Open row.",))
 
+    def test_the_project_is_the_settings_name_else_the_root_folder(self) -> None:
+        named = SimpleNamespace(**{**vars(K_SETTINGS), "K_LICENSE_PROJECT": "AcmeSkills"})
+        self.assertEqual([licence.from_module(named, "acme-worktree").project,
+                          licence.from_module(K_SETTINGS, "acmeskills").project,
+                          licence.from_module(K_SETTINGS).project], ["AcmeSkills", "acmeskills", ""])
+
     def test_settings_without_a_holder_describe_no_licence(self) -> None:
         self.assertIsNone(licence.from_module(SimpleNamespace()))
 

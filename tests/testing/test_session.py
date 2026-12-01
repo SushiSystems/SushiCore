@@ -23,7 +23,6 @@ from sushicore.testing.session import K_UNJUDGED_TEXT, run_tests
 K_ROOT = Path("/repo")
 K_BUILD = K_ROOT / "build"
 K_ASAN = K_ROOT / "asan"
-K_READER = K_ROOT / "tools" / "testing" / "test_budget.py"
 
 pytestmark = pytest.mark.small
 
@@ -56,9 +55,6 @@ class _Module:
         options.setdefault("default_count", lambda: 8)
         options.setdefault("free_memory", lambda: 16384)
         return run_tests(tests, selection, files=self.files, **options)
-
-    def carry_the_reader(self):
-        self.files.write_text(K_READER, "")
 
     def reader_argv(self):
         return [command.argv for command in self.runner.commands]
@@ -103,7 +99,6 @@ def test_a_run_hands_ctest_its_filter_and_an_absolute_junit_path():
 
 def test_a_run_hands_the_junit_file_and_its_scope_to_the_reader():
     module = _Module()
-    module.carry_the_reader()
     assert module.run(module.tests(), select_labels(None), name_filter="Rect") == 0
     argv = module.reader_argv()[0]
     assert str(module.ctest_calls[0]["output_junit"]) in argv and "partial" in argv
@@ -154,21 +149,18 @@ def test_a_failing_run_keeps_its_ctest_code():
 
 def test_a_failing_run_still_prints_the_budget_line():
     module = _Module(ctest_code=3)
-    module.carry_the_reader()
     module.run(module.tests(), select_labels(None))
     assert "default" in module.reader_argv()[0]
 
 
 def test_a_run_that_wrote_no_junit_file_skips_the_line_and_says_so():
     module = _Module(writes_junit=False)
-    module.carry_the_reader()
     assert module.run(module.tests(), select_labels(None)) == 0
     assert module.reader_argv() == [] and len(module.console.texts("warn")) == 1
 
 
 def test_a_reader_that_cannot_judge_a_passing_run_fails_it_and_says_so():
     module = _Module(reader_code=2)
-    module.carry_the_reader()
     assert module.run(module.tests(), select_labels(None)) == 2
     assert module.console.texts("error") == [K_UNUSABLE_TEXT]
 
@@ -176,7 +168,6 @@ def test_a_reader_that_cannot_judge_a_passing_run_fails_it_and_says_so():
 def test_a_passing_run_that_breaks_a_time_limit_fails_with_the_gate_code():
     module = _Module()
     module.runner.script(exit_code=1)
-    module.carry_the_reader()
     assert module.run(module.tests(), select_labels(None)) == 1
     assert "--gate" in module.reader_argv()[1]
     assert module.console.texts("error") == ["The run broke a time limit."]
@@ -185,7 +176,6 @@ def test_a_passing_run_that_breaks_a_time_limit_fails_with_the_gate_code():
 def test_a_failing_run_keeps_its_ctest_code_whatever_the_gate_says():
     module = _Module(ctest_code=8)
     module.runner.script(exit_code=1)
-    module.carry_the_reader()
     assert module.run(module.tests(), select_labels(None)) == 8
 
 
@@ -248,14 +238,12 @@ def test_the_own_suite_runs_for_the_selection_and_skips_ctest():
 @pytest.mark.parametrize("rebuilt, flagged", [(None, True), (lambda tree: False, True), (lambda tree: True, False)])
 def test_a_run_is_marked_not_rebuilt_unless_the_module_says_it_rebuilt(rebuilt, flagged):
     module = _Module()
-    module.carry_the_reader()
     assert module.run(module.tests(rebuilt=rebuilt), select_labels(None)) == 0
     assert ("--not-rebuilt" in module.reader_argv()[0]) is flagged
 
 
 def test_a_sanitizer_run_is_not_judged_by_the_time_limits_and_says_so():
     module = _Module(trees=(K_ASAN,), reader_code=1)
-    module.carry_the_reader()
     sanitized = SanitizedTests(names=("address",), build=lambda name: 0, tree=lambda name: K_ASAN)
     assert module.run(module.tests(sanitized=sanitized), select_labels(None), sanitizer="address") == 0
     assert module.reader_argv() == []
@@ -264,7 +252,6 @@ def test_a_sanitizer_run_is_not_judged_by_the_time_limits_and_says_so():
 
 def test_a_run_without_time_limits_is_not_judged_and_says_so():
     module = _Module(reader_code=1)
-    module.carry_the_reader()
     assert module.run(module.tests(), select_labels(None), time_limits=False) == 0
     assert module.reader_argv() == []
     assert K_UNJUDGED_TEXT in module.console.texts("info")
@@ -328,7 +315,6 @@ K_ONE_FAILING_CASE = (
 def test_a_run_clears_the_shard_results_of_the_run_before_it_and_gives_the_reader_the_folder_after():
     stale = K_GTEST_DIR / "old.xml"
     module = _Module(extra_files={stale: "<testsuites/>"})
-    module.carry_the_reader()
     module.files.write_text(K_GTEST_DIR / "fresh.xml", "<testsuites/>")
     module.run(module.tests(), select_labels(None))
     assert module.seen_in_results == [[]]
@@ -337,7 +323,6 @@ def test_a_run_clears_the_shard_results_of_the_run_before_it_and_gives_the_reade
 
 def test_a_run_that_leaves_shard_results_gives_the_reader_their_folder():
     module = _Module()
-    module.carry_the_reader()
     original = module._ctest
 
     def writing_ctest(tree, **keywords):
@@ -354,7 +339,6 @@ def test_a_failed_shard_is_rerun_by_filter_on_its_program_and_the_reader_gets_th
     module = _Module(ctest_code=1, junit_text=K_FAILED_SHARD_JUNIT,
                      extra_files=K_SHARDED,
                      written_by_ctest={K_GTEST_DIR / f"{K_SHARD}.xml": K_ONE_FAILING_CASE})
-    module.carry_the_reader()
     assert module.run(module.tests(run_program=module.program), select_labels(None)) == 1
     assert module.programs[0][0] == "core" and module.programs[0][1][0] == "--gtest_filter=Small_A.One"
     argv = module.reader_argv()[0]

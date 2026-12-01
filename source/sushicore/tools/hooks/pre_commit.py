@@ -6,8 +6,8 @@
 
 Usage: python -m sushicore.tools.hooks.pre_commit [repository root]
 
-Git runs it through the pre-commit hook, in the working tree itself: nothing is copied or written
-beside the repository.
+Git runs it through the pre-commit hook: in place when the disk holds the index, otherwise on the
+index written to a temporary folder, with the working tree left as it is.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from sushicore.tools.hooks.staged_tree import StagedTree, differing_files
 from sushicore.tools.repo_settings import K_ROOT_VARIABLE, K_SETTINGS
 
 #: The module that runs every check.
@@ -87,9 +88,11 @@ def check_tree(tree: Path, git_dir: Path, environ: Mapping[str, str],
 
 
 def run(root: Path, environ: Mapping[str, str] | None = None, check: Sequence[str] | None = None) -> int:
-    """Returns the exit code of the checks run in the working tree of the repository at *root*.
+    """Returns the exit code of the checks run on the files the commit of the repository at *root* holds.
 
-    The checkers that read every commit are left out: a commit is not in the history yet, and the
+    The repository is checked in place when every tracked file on disk matches the index, and on the
+    index written to a temporary folder otherwise, so a change left unstaged is not judged. The
+    checkers that read every commit are left out: a commit is not in the history yet, and the
     `commit-msg` hook judges its message and its pages. *check* is the command that runs the checks,
     the root and the option following it; `python -m sushicore.tools.check_all` when None.
     """
@@ -99,10 +102,20 @@ def run(root: Path, environ: Mapping[str, str] | None = None, check: Sequence[st
         print(f"pre-commit: {root} is not a git repository", file=sys.stderr)
         return K_EXIT_REFUSED
     problem = refusal(root, environ) if readable_index(root, environ) else "git cannot read the index"
+    differing = differing_files(root, environ) if problem is None else []
+    if differing is None:
+        problem = "git cannot compare the disk with the index"
     if problem is not None:
         print(f"pre-commit: {problem}", file=sys.stderr)
         return K_EXIT_REFUSED
-    return check_tree(root.resolve(), git_dir, environ, check)
+    if not differing:
+        return check_tree(root.resolve(), git_dir, environ, check)
+    with StagedTree(root, {**environ, "GIT_INDEX_FILE": str(index_file(git_dir, environ))}) as tree:
+        problem = tree.write()
+        if problem is not None or tree.path is None:
+            print(f"pre-commit: {problem}", file=sys.stderr)
+            return K_EXIT_REFUSED
+        return check_tree(tree.path, git_dir, environ, check)
 
 
 def main(argv: list[str] | None = None) -> int:

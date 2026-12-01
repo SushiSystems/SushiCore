@@ -12,13 +12,27 @@ from __future__ import annotations
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ..errors import SushiCoreError
 from ..renderer import force_utf8
 from .commands import register_design_commands
 
+if TYPE_CHECKING:
+    import click
+
 K_PROGRAM = "python -m sushicore.design"
 K_EXIT_FAILURE = 1
+
+
+def build_command(root: Path) -> "click.Command":
+    """Returns the group itself, so its usage line and its examples name no group of its own."""
+    import typer
+
+    app = typer.Typer(name=K_PROGRAM, no_args_is_help=True, add_completion=False)
+    register_design_commands(app, program=K_PROGRAM, panel="Documentation", project_root=lambda: root.resolve(),
+                             invocation=K_PROGRAM)
+    return typer.main.get_command(app).commands["design"]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -32,10 +46,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if len(arguments) >= 2 and arguments[0] == "--root":
         root = Path(arguments[1])
         arguments = arguments[2:]
-    app = typer.Typer(name=K_PROGRAM, no_args_is_help=True, add_completion=False)
-    register_design_commands(app, program=K_PROGRAM, panel="Documentation", project_root=lambda: root.resolve())
     try:
-        code = app(["design", *arguments], prog_name=K_PROGRAM, standalone_mode=False)
+        code = build_command(root).main(arguments, prog_name=K_PROGRAM, standalone_mode=False)
     except SushiCoreError as error:
         print(f"{K_PROGRAM}: {error}", file=sys.stderr)
         return K_EXIT_FAILURE

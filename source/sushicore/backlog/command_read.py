@@ -14,7 +14,7 @@ from .check import check_backlog, late_entries
 from .command_context import CommandContext, entry_line, entry_payload, json_option, shown_path
 from .flow import K_FLOW_DAYS, measure_flow
 from .history import Recorded
-from .model import K_PRIORITIES, WorkEntry
+from .model import K_PRIORITIES
 from .order import decisions, is_late, next_work
 from .store import BacklogStore
 from .triage import K_TRIAGE_DAYS, stale_work
@@ -27,18 +27,19 @@ K_NO_HISTORY = "git cannot read the history of docs/backlog/"
 
 
 def register_list(group: "typer.Typer", context: CommandContext) -> None:
-    """Adds `list`: the entries, filtered by area, state, priority, kind and lateness."""
+    """Adds `list`: the entries, filtered by area, state, priority, origin and lateness."""
     import typer
 
     @group.command(
         "list",
-        epilog=f"{context.program} backlog list --priority P0..P1\n{context.program} backlog list --late --json",
+        epilog=f"{context.invocation} list --priority P0..P1\n{context.invocation} list --late --json",
     )
     def list_entries(
         area: Optional[str] = typer.Option(None, "--area", help="Only this area."),
         state: Optional[str] = typer.Option(None, "--state", help="Only this state."),
         priority: Optional[str] = typer.Option(None, "--priority", help="A priority, or a range such as P0..P1."),
-        kind: Optional[str] = typer.Option(None, "--kind", help="work or issue."),
+        origin: Optional[str] = typer.Option(
+            None, "--origin", help="own, toolchain, dependency or a sibling's repository."),
         late: bool = typer.Option(False, "--late", help="Only work past its age limit."),
         as_json: bool = json_option(),
     ) -> None:
@@ -51,16 +52,13 @@ def register_list(group: "typer.Typer", context: CommandContext) -> None:
             entry = item.entry
             if area and item.area != area:
                 continue
-            if kind and (kind == "work") != isinstance(entry, WorkEntry):
+            if state and entry.state != state:
                 continue
-            if isinstance(entry, WorkEntry):
-                if state and entry.state != state:
-                    continue
-                if allowed and entry.priority not in allowed:
-                    continue
-                if late and not is_late(entry, today):
-                    continue
-            elif state or allowed or late:
+            if allowed and entry.priority not in allowed:
+                continue
+            if late and not is_late(entry, today):
+                continue
+            if origin and not _comes_from(entry.origin, origin):
                 continue
             found.append(item)
         context.emit_entries(found, "", as_json)
@@ -70,12 +68,12 @@ def register_show(group: "typer.Typer", context: CommandContext) -> None:
     """Adds `show`: one entry with its detail file."""
     import typer
 
-    @group.command("show", epilog=f"{context.program} backlog show RW-12")
+    @group.command("show", epilog=f"{context.invocation} show B-12")
     def show(ident: str = typer.Argument(..., help="The ID."), as_json: bool = json_option()) -> None:
         """Show one entry, with its detail file when it has one."""
         current = context.store()
         item = current.find(ident)
-        detail_path = current.detail_path(ident)
+        detail_path = current.detail_path(item.entry.ident)
         detail = detail_path.read_text(encoding="utf-8") if detail_path.is_file() else ""
         payload = {**entry_payload(item, current.today()), "detail": detail}
         lines = [f"{name}: {value}" for name, value in zip(item.entry.COLUMNS, item.entry.cells())]
@@ -90,7 +88,7 @@ def register_next(group: "typer.Typer", context: CommandContext) -> None:
     import typer
 
     @group.command(
-        "next", epilog=f"{context.program} backlog next\n{context.program} backlog next --count 3 --json",
+        "next", epilog=f"{context.invocation} next\n{context.invocation} next --count 3 --json",
     )
     def next_command(
         count: int = typer.Option(5, "--count", help="How many entries."),
@@ -98,7 +96,8 @@ def register_next(group: "typer.Typer", context: CommandContext) -> None:
     ) -> None:
         """Print the work an agent should take, first to last."""
         current = context.store()
-        chosen = next_work(current.entries(), current.config().pins, current.today(), count)
+        chosen = next_work(
+            current.entries(), current.config().pins, current.today(), count, current.id_map().resolved)
         located = {item.entry.ident: item for item in current.located()}
         context.emit_entries([located[entry.ident] for entry in chosen], "no work is ready", as_json)
 
@@ -108,8 +107,8 @@ def register_here(group: "typer.Typer", context: CommandContext) -> None:
     import typer
 
     @group.command(
-        "here", epilog=f"{context.program} backlog here source/physics/step.cpp\n"
-                       f"{context.program} backlog here source/physics --json",
+        "here", epilog=f"{context.invocation} here source/physics/step.cpp\n"
+                       f"{context.invocation} here source/physics --json",
     )
     def here(
         paths: list[str] = typer.Argument(..., help="Files or folders, from the root or the current folder."),
@@ -128,7 +127,7 @@ def register_here(group: "typer.Typer", context: CommandContext) -> None:
 def register_decisions(group: "typer.Typer", context: CommandContext) -> None:
     """Adds `decisions`: the entries that wait for the owner."""
 
-    @group.command("decisions", epilog=f"{context.program} backlog decisions")
+    @group.command("decisions", epilog=f"{context.invocation} decisions")
     def decisions_command(as_json: bool = json_option()) -> None:
         """List the entries waiting for the owner."""
         current = context.store()
@@ -147,7 +146,7 @@ def register_flow(group: "typer.Typer", context: CommandContext) -> None:
     import typer
 
     @group.command(
-        "flow", epilog=f"{context.program} backlog flow\n{context.program} backlog flow --days 30 --json",
+        "flow", epilog=f"{context.invocation} flow\n{context.invocation} flow --days 30 --json",
     )
     def flow(
         days: int = typer.Option(K_FLOW_DAYS, "--days", help="The length of the window, in days."),
@@ -164,7 +163,7 @@ def register_stale(group: "typer.Typer", context: CommandContext) -> None:
     import typer
 
     @group.command(
-        "stale", epilog=f"{context.program} backlog stale\n{context.program} backlog stale --days 30 --json",
+        "stale", epilog=f"{context.invocation} stale\n{context.invocation} stale --days 30 --json",
     )
     def stale(
         days: int = typer.Option(K_TRIAGE_DAYS, "--days", help="The triage age, in days."),
@@ -189,7 +188,7 @@ def register_check(group: "typer.Typer", context: CommandContext) -> None:
     import typer
 
     @group.command(
-        "check", epilog=f"{context.program} backlog check\n{context.program} backlog check --report",
+        "check", epilog=f"{context.invocation} check\n{context.invocation} check --report",
     )
     def check(report_flag: bool = typer.Option(False, "--report", help="Also print the late work.")) -> None:
         """Check the backlog against every rule; exits 1 on a finding."""
@@ -227,6 +226,13 @@ def _from_root(path: Path, root: Path) -> str:
         return absolute.resolve().relative_to(root.resolve()).as_posix()
     except ValueError:
         return path.as_posix()
+
+
+def _comes_from(cell: str, wanted: str) -> bool:
+    """Returns whether an Origin cell is the origin asked for; `own` is the empty cell."""
+    if wanted == "own":
+        return not cell
+    return cell == wanted or cell.startswith(f"{wanted} ")
 
 
 def _priority_range(text: str | None) -> tuple[str, ...]:

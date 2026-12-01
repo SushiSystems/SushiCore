@@ -60,7 +60,9 @@ is set, the dependencies its `K_PUBLIC_DEPENDS` and `K_PRIVATE_DEPENDS` keywords
 against the includes and are the allowed edges between modules of one tier, and a module marked
 `K_INTERNAL_MARK` may not be included by an installed header. Without the function,
 `K_SAME_TIER_EDGES` lists each `(includer, included)` pair of one tier. `K_CLOSED` makes
-`check_source_comments.py` expect the closed licence lines. `check_docs_truth.py` takes a
+`check_source_comments.py` expect the closed licence lines, and the same checker reports a licence
+block whose project row names a project other than `K_LICENSE_PROJECT`, or the repository's root
+folder when that is unset, compared without case. `check_docs_truth.py` takes a
 repository's macro prefixes from the source unless `K_MACRO_PREFIXES` names them.
 
 Every other `K_` constant sits at the top of its checker and is the same in every repository.

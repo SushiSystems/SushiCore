@@ -20,7 +20,7 @@ from typing import final
 from .errors import BacklogError
 from .model import (
     K_REFERENCE,
-    WorkEntry,
+    Entry,
     id_number,
     source_path,
 )
@@ -28,6 +28,7 @@ from .order import is_late, is_ready
 from .store import (
     K_CONFIG,
     K_DETAIL,
+    K_ID_MAP,
     K_IDS,
     K_INDEX,
     K_PIN_CEILING,
@@ -36,6 +37,7 @@ from .store import (
     BacklogStore,
     Fault,
     IdLedger,
+    IdMap,
     Located,
     conflict_lines,
     is_area_name,
@@ -54,6 +56,7 @@ class BacklogCheck:
     store: BacklogStore
     config: BacklogConfig | None = None
     ledger: IdLedger | None = None
+    id_map: IdMap = field(default_factory=IdMap)
     areas: list[AreaFile] = field(default_factory=list)
     located: list[Located] = field(default_factory=list)
     faults: list[Fault] = field(default_factory=list)
@@ -77,6 +80,7 @@ class BacklogCheck:
         except BacklogError as error:
             self.faults.append(Fault(folder / K_CONFIG, 1, str(error)))
             return
+        self.id_map = self.store.id_map()
         for area in self.config.areas:
             path = self.store.area_path(area)
             if not self.store.files.is_file(path):
@@ -107,9 +111,9 @@ class BacklogCheck:
                 self.faults.append(Fault(path, marks[0], f"an unresolved merge conflict; {remedy}"))
         return bool(self.faults)
 
-    def work(self) -> list[WorkEntry]:
-        """Returns every work entry."""
-        return [item.entry for item in self.located if isinstance(item.entry, WorkEntry)]
+    def entries(self) -> list[Entry]:
+        """Returns every entry."""
+        return [item.entry for item in self.located]
 
     def ids(self) -> set[str]:
         """Returns the ID of every entry."""
@@ -126,7 +130,7 @@ def rule_files(check: BacklogCheck) -> Iterator[Fault]:
     if check.config is None:
         return
     folder = check.store.folder
-    known = {K_CONFIG, K_IDS, K_INDEX, *(f"{area}.md" for area in check.config.areas)}
+    known = {K_CONFIG, K_IDS, K_INDEX, K_ID_MAP, *(f"{area}.md" for area in check.config.areas)}
     for area in check.config.areas:
         if not is_area_name(area):
             yield Fault(folder / K_CONFIG, 1, f"'{area}' is not an area name: upper case words joined by _")
@@ -157,7 +161,7 @@ def rule_ids(check: BacklogCheck) -> Iterator[Fault]:
             number = id_number(ident)
         except BacklogError:
             continue
-        if number >= check.ledger.next[ident[:2]]:
+        if number >= check.ledger.next:
             yield Fault(item.path, item.line, f"{ident}: at or past the counter in ids.toml; run `backlog renumber`")
         elif check.ledger.is_closed(ident):
             yield Fault(item.path, item.line, f"{ident}: the ID was closed and is never reused")
@@ -173,14 +177,17 @@ def rule_sources(check: BacklogCheck) -> Iterator[Fault]:
 
 
 def rule_references(check: BacklogCheck) -> Iterator[Fault]:
-    """Yields a fault for each cited ID that names no open entry, here or in a sibling checked out."""
+    """Yields a fault for each cited ID that names no open entry, here or in a sibling checked out.
+
+    An ID from before `B-<n>` is read through the `ID_MAP.md` of the repository that owns it.
+    """
     ids = check.ids()
     for item in check.located:
         for reference in item.entry.cited():
             match = K_REFERENCE.match(reference)
             if match is None:
                 continue
-            resolved = _resolves(check.store, ids, match["owner"], match["id"])
+            resolved = _resolves(check, ids, match["owner"], match["id"])
             if resolved is False:
                 yield Fault(item.path, item.line, f"{item.entry.ident}: '{reference}' names no open entry")
 
@@ -190,37 +197,35 @@ def rule_blocked_ready(check: BacklogCheck) -> Iterator[Fault]:
     open_ids = frozenset(check.ids())
     for item in check.located:
         entry = item.entry
-        if isinstance(entry, WorkEntry) and entry.state == "blocked" and is_ready(entry, open_ids):
+        if entry.state == "blocked" and is_ready(entry, open_ids, check.id_map.resolved):
             yield Fault(item.path, item.line, f"{entry.ident}: every block is closed; set State to open")
 
 
 def rule_sorted(check: BacklogCheck) -> Iterator[Fault]:
     """Yields a fault for a table whose rows are not sorted by ID."""
     for area in check.areas:
-        for table in (area.work, area.issues):
-            numbers = []
-            for entry in table:
-                try:
-                    numbers.append(id_number(entry.ident))
-                except BacklogError:
-                    numbers.append(0)
-            if numbers != sorted(numbers):
-                path = check.store.area_path(area.area)
-                yield Fault(path, 1, "the rows of a table are sorted by ID")
+        numbers = []
+        for entry in area.rows:
+            try:
+                numbers.append(id_number(entry.ident))
+            except BacklogError:
+                numbers.append(0)
+        if numbers != sorted(numbers):
+            yield Fault(check.store.area_path(area.area), 1, "the rows of a table are sorted by ID")
 
 
 def rule_pins(check: BacklogCheck) -> Iterator[Fault]:
-    """Yields a fault for more pins than the ceiling, and a pin that names no open work."""
+    """Yields a fault for more pins than the ceiling, and a pin that names no open entry."""
     if check.config is None:
         return
     path = check.store.folder / K_CONFIG
     if len(check.config.pins) > K_PIN_CEILING:
         yield Fault(path, 1, f"{len(check.config.pins)} pins; the ceiling is {K_PIN_CEILING}")
-    work = {entry.ident: entry for entry in check.work()}
+    found = {entry.ident: entry for entry in check.entries()}
     for pin in check.config.pins:
-        if pin not in work:
-            yield Fault(path, 1, f"the pin {pin} names no open work entry")
-        elif work[pin].state == "decision":
+        if pin not in found:
+            yield Fault(path, 1, f"the pin {pin} names no open entry")
+        elif found[pin].state == "decision":
             yield Fault(path, 1, f"the pin {pin} is a decision; the owner takes it, not an agent")
 
 
@@ -285,22 +290,20 @@ def check_backlog(
     return found
 
 
-def late_entries(store: BacklogStore, today: datetime.date) -> list[WorkEntry]:
-    """Returns every work entry past the age limit of its priority."""
-    return [entry for entry in store.entries() if isinstance(entry, WorkEntry) and is_late(entry, today)]
+def late_entries(store: BacklogStore, today: datetime.date) -> list[Entry]:
+    """Returns every entry past the age limit of its priority."""
+    return [entry for entry in store.entries() if is_late(entry, today)]
 
 
-def _resolves(here: BacklogStore, ids: set[str], owner: str | None, ident: str) -> bool | None:
+def _resolves(check: BacklogCheck, ids: set[str], owner: str | None, ident: str) -> bool | None:
     """Returns whether a reference names an open entry, or None for a sibling not checked out."""
-    if owner is None:
-        return ident in ids
-    root = here.root.resolve()
-    if owner == root.name:
-        return ident in ids
-    store = BacklogStore(root.parent / owner, files=here.files)
+    root = check.store.root.resolve()
+    if owner is None or owner == root.name:
+        return check.id_map.resolve(ident) in ids
+    store = BacklogStore(root.parent / owner, files=check.store.files)
     if not store.exists():
         return None
     try:
-        return ident in {entry.ident for entry in store.entries()}
+        return store.id_map().resolve(ident) in {entry.ident for entry in store.entries()}
     except BacklogError:
         return None

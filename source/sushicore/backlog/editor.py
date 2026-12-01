@@ -2,9 +2,9 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Every change the backlog commands make: add, promote, set, move, close, pin, and the areas.
+"""Every change the backlog commands make: add, set, move, close, pin, and the areas.
 
-Each change reads the store, refuses a result that would break a rule of the entry's kind, and
+Each change reads the store, refuses a result that would break a rule of the backlog, and
 writes the files it touched and the index.
 """
 
@@ -15,8 +15,19 @@ from dataclasses import dataclass
 from typing import final
 
 from .errors import EntryNotFoundError, RefusedChangeError
-from .model import K_ISSUE_PREFIX, K_WORK_PREFIX, IssueEntry, WorkEntry
-from .store import K_PIN_CEILING, AnyEntry, AreaFile, BacklogConfig, BacklogStore, is_area_name
+from .model import K_REFERENCE, K_SIBLING, Entry, normal_origin, split_references
+from .store import (
+    K_CONFIG,
+    K_IDS,
+    K_PIN_CEILING,
+    AreaFile,
+    BacklogConfig,
+    BacklogStore,
+    is_area_name,
+    render_detail,
+)
+
+K_DEFAULT_ISSUE_PRIORITY = "P2"
 
 
 @final
@@ -24,7 +35,7 @@ from .store import K_PIN_CEILING, AnyEntry, AreaFile, BacklogConfig, BacklogStor
 class Closed:
     """What closing an entry did: the entry it deleted and the changelog line to write."""
 
-    entry: AnyEntry
+    entry: Entry
     area: str
     changelog_line: str
 
@@ -39,48 +50,42 @@ class BacklogEditor:
 
     def add_work(
         self, *, area: str, priority: str, title: str, done_when: str, source: str = "",
-        blocked_by: str = "", state: str | None = None,
-    ) -> WorkEntry:
-        """Adds a work entry and returns it with its new ID.
+        blocked_by: str = "", state: str | None = None, origin: str = "",
+    ) -> Entry:
+        """Adds an entry and returns it with its new ID.
 
         @throws RefusedChangeError When a value breaks a rule or the area is unknown.
         """
-        chosen = state or ("blocked" if blocked_by else "open")
-        return self._add(area, K_WORK_PREFIX, lambda ident: WorkEntry(
-            ident, priority, chosen, title, done_when, blocked_by, _source(source), self.store.today(),
+        blocks = self._current_ids(blocked_by)
+        chosen = state or ("blocked" if blocks else "open")
+        return self._add(area, lambda ident: Entry(
+            ident, priority, chosen, title, done_when, blocks, _source(source), normal_origin(origin),
+            self.store.today(),
         ))
 
     def add_issue(
-        self, *, area: str, origin: str, symptom: str, workaround: str, fix: str = "",
-        source: str = "",
-    ) -> IssueEntry:
-        """Adds a known issue and returns it with its new ID.
+        self, *, area: str, title: str, done_when: str, symptom: str, workaround: str,
+        origin: str = "", priority: str = K_DEFAULT_ISSUE_PRIORITY, source: str = "",
+        blocked_by: str = "",
+    ) -> Entry:
+        """Adds an entry for a condition a reader meets, with its symptom and workaround in its detail file.
+
+        An entry whose origin is not the repository's own waits on the fix from where it comes
+        from, so without a block given it is blocked by that origin.
 
         @throws RefusedChangeError When a value breaks a rule or the area is unknown.
         """
-        return self._add(area, K_ISSUE_PREFIX, lambda ident: IssueEntry(
-            ident, origin, symptom, workaround, fix, _source(source), self.store.today(),
-        ))
-
-    def promote(self, ident: str, *, priority: str, title: str, done_when: str) -> WorkEntry:
-        """Opens a work entry from a known issue and writes its ID into the issue's Fix.
-
-        @throws RefusedChangeError When the ID is not an issue, or a value breaks a rule.
-        """
-        located = self.store.find(ident)
-        issue = located.entry
-        if not isinstance(issue, IssueEntry):
-            raise RefusedChangeError(f"{ident} is not a known issue")
-        work = self.add_work(
-            area=located.area, priority=priority, title=title, done_when=done_when,
-            source=issue.source,
+        written = normal_origin(origin)
+        blocks = blocked_by or _origin_block(written)
+        entry = self.add_work(
+            area=area, priority=priority, title=title, done_when=done_when, source=source,
+            blocked_by=blocks, origin=written,
         )
-        area = self.store.read_area(located.area)
-        area.put(issue.with_value("Fix", work.ident))
-        self._save(area)
-        return work
+        facts = [("Symptom", symptom), ("Workaround", workaround)]
+        self.store.write_detail(entry.ident, render_detail(entry.ident, entry.title, facts))
+        return entry
 
-    def set_value(self, ident: str, column: str, value: str) -> AnyEntry:
+    def set_value(self, ident: str, column: str, value: str) -> Entry:
         """Changes one column of an entry and returns it.
 
         A state other than ``blocked`` also clears Blocked by, so an entry can leave a block in one change.
@@ -88,8 +93,8 @@ class BacklogEditor:
         @throws RefusedChangeError When the new value breaks a rule.
         """
         located = self.store.find(ident)
-        changed = located.entry.with_value(column, _source(value) if column == "Source" else value)
-        if column == "State" and value != "blocked" and isinstance(changed, WorkEntry):
+        changed = located.entry.with_value(column, self._cell(column, value))
+        if column == "State" and value != "blocked":
             changed = changed.with_value("Blocked by", "")
         _refuse_problems(changed)
         area = self.store.read_area(located.area)
@@ -106,39 +111,42 @@ class BacklogEditor:
         @throws RefusedChangeError When another open entry cites the ID.
         """
         located = self.store.find(ident)
-        citing = [entry.ident for entry in self.store.entries() if ident in entry.cited()]
-        if citing:
-            raise RefusedChangeError(f"{ident} is cited by {', '.join(citing)}; change those first")
-        area = self.store.read_area(located.area)
-        area.drop(ident)
-        ledger = self.store.ledger()
-        ledger.close(ident)
-        self.store.write_ledger(ledger)
-        detail = self.store.detail_path(ident)
-        self.store.files.remove(detail)
-        config = self.store.config()
-        if ident in config.pins:
-            self.store.write_config(BacklogConfig(config.areas, tuple(p for p in config.pins if p != ident)))
-        self._save(area)
         entry = located.entry
-        title = entry.title if isinstance(entry, WorkEntry) else entry.symptom
-        where = f"{ident}, `{commit}`" if commit else ident
-        line = f"- {self.store.today().isoformat()} — {located.area.lower()}: {title} ({where})."
+        id_map = self.store.id_map()
+        citing = [
+            other.ident for other in self.store.entries()
+            if entry.ident in {id_map.resolved(cited) for cited in other.cited()}
+        ]
+        if citing:
+            raise RefusedChangeError(f"{entry.ident} is cited by {', '.join(citing)}; change those first")
+        area = self.store.read_area(located.area)
+        area.drop(entry.ident)
+        ledger = self.store.ledger()
+        ledger.close(entry.ident)
+        self.store.write_ledger(ledger)
+        self.store.files.remove(self.store.detail_path(entry.ident))
+        config = self.store.config()
+        if entry.ident in config.pins:
+            self.store.write_config(
+                BacklogConfig(config.areas, tuple(p for p in config.pins if p != entry.ident)))
+        self._save(area)
+        where = f"{entry.ident}, `{commit}`" if commit else entry.ident
+        line = f"- {self.store.today().isoformat()} — {located.area.lower()}: {entry.title} ({where})."
         return Closed(entry, located.area, line)
 
     def pin(self, ident: str, position: int | None = None) -> tuple[str, ...]:
-        """Puts a work entry in the owner's pins, at a position or last, and returns the pins.
+        """Puts an entry in the owner's pins, at a position or last, and returns the pins.
 
-        @throws RefusedChangeError When the entry is not work, is a decision, or the pins are full.
+        @throws RefusedChangeError When the entry is a decision, or the pins are full.
         """
         entry = self.store.find(ident).entry
-        if not isinstance(entry, WorkEntry) or entry.state == "decision":
-            raise RefusedChangeError(f"{ident} is not work an agent can take")
+        if entry.state == "decision":
+            raise RefusedChangeError(f"{entry.ident} is not work an agent can take")
         config = self.store.config()
-        pins = [pin for pin in config.pins if pin != ident]
+        pins = [pin for pin in config.pins if pin != entry.ident]
         if len(pins) >= K_PIN_CEILING:
             raise RefusedChangeError(f"the pins are full at {K_PIN_CEILING}; unpin one first")
-        pins.insert(len(pins) if position is None else max(position - 1, 0), ident)
+        pins.insert(len(pins) if position is None else max(position - 1, 0), entry.ident)
         return self._write_pins(config, tuple(pins))
 
     def unpin(self, ident: str) -> tuple[str, ...]:
@@ -147,9 +155,10 @@ class BacklogEditor:
         @throws EntryNotFoundError When the ID is not pinned.
         """
         config = self.store.config()
-        if ident not in config.pins:
+        wanted = self.store.id_map().resolved(ident)
+        if wanted not in config.pins:
             raise EntryNotFoundError(f"{ident} is not pinned")
-        return self._write_pins(config, tuple(pin for pin in config.pins if pin != ident))
+        return self._write_pins(config, tuple(pin for pin in config.pins if pin != wanted))
 
     def add_area(self, area: str) -> tuple[str, ...]:
         """Adds an area to the configuration, writes its empty file and returns the areas.
@@ -158,13 +167,13 @@ class BacklogEditor:
         """
         if not is_area_name(area):
             raise RefusedChangeError(f"'{area}' is not an area name: upper case words joined by _")
-        has_config = self.store.files.is_file(self.store.folder / "backlog.toml")
+        has_config = self.store.files.is_file(self.store.folder / K_CONFIG)
         config = self.store.config() if has_config else BacklogConfig(())
         if area in config.areas:
             raise RefusedChangeError(f"the area {area} exists")
         areas = tuple(sorted((*config.areas, area)))
         self.store.write_config(BacklogConfig(areas, config.pins))
-        if not self.store.files.is_file(self.store.folder / "ids.toml"):
+        if not self.store.files.is_file(self.store.folder / K_IDS):
             self.store.write_ledger(self.store.ledger())
         self.store.write_area(self.store.read_area(area))
         self.store.write_index()
@@ -178,7 +187,7 @@ class BacklogEditor:
         self._known_area(area)
         located = self.store.find(ident)
         source = self.store.read_area(located.area)
-        source.drop(ident)
+        source.drop(located.entry.ident)
         target = self.store.read_area(area)
         target.put(located.entry)
         self.store.write_area(source)
@@ -212,17 +221,37 @@ class BacklogEditor:
             raise RefusedChangeError(
                 f"'{area}' is not an area; the areas are {', '.join(self.store.config().areas)}")
 
-    def _add(self, area: str, prefix: str, build: Callable[[str], AnyEntry]) -> AnyEntry:
-        """Takes the next ID of a kind, builds the entry, refuses it on a problem and writes it."""
+    def _add(self, area: str, build: Callable[[str], Entry]) -> Entry:
+        """Takes the next ID, builds the entry, refuses it on a problem and writes it."""
         self._known_area(area)
         ledger = self.store.ledger()
-        entry = build(ledger.take(prefix))
+        entry = build(ledger.take())
         _refuse_problems(entry)
         parsed = self.store.read_area(area)
         parsed.put(entry)
         self.store.write_ledger(ledger)
         self._save(parsed)
         return entry
+
+    def _cell(self, column: str, value: str) -> str:
+        """Returns the cell a given value is written as in its column."""
+        if column == "Source":
+            return _source(value)
+        if column == "Origin":
+            return normal_origin(value)
+        if column == "Blocked by":
+            return self._current_ids(value)
+        return value
+
+    def _current_ids(self, blocked_by: str) -> str:
+        """Returns a Blocked by cell with each local ID from before `B-<n>` written as the ID it took."""
+        id_map = self.store.id_map()
+        items = []
+        for item in split_references(blocked_by):
+            match = K_REFERENCE.match(item)
+            local = match is not None and match["owner"] is None
+            items.append((id_map.resolve(item) or item) if local else item)
+        return ", ".join(items)
 
     def _write_pins(self, config: BacklogConfig, pins: tuple[str, ...]) -> tuple[str, ...]:
         """Writes the pins and the index."""
@@ -236,8 +265,17 @@ class BacklogEditor:
         self.store.write_index()
 
 
-def _refuse_problems(entry: AnyEntry) -> None:
-    """Raises when the entry breaks a rule of its kind."""
+def _origin_block(origin: str) -> str:
+    """Returns what an entry of another origin waits on: the sibling's entry, or the fix from outside."""
+    if not origin:
+        return ""
+    if K_SIBLING.match(origin):
+        return origin
+    return f"external: the fix from the {origin}"
+
+
+def _refuse_problems(entry: Entry) -> None:
+    """Raises when the entry breaks a rule of the backlog."""
     problems = entry.problems()
     if problems:
         raise RefusedChangeError(f"{entry.ident}: " + "; ".join(problems))

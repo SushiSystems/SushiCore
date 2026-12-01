@@ -25,6 +25,7 @@ from tests.tools.repo_builder import Repo, without_commit_dates  # noqa: E402
 
 K_PATTERN = r"[A-Z]{2}-[0-9]+"
 K_KNOWN = frozenset({"AB-1", "AB-22"})
+K_B_PATTERN = r"(?:B|RW|KI)-[0-9]+"
 K_GOOD = "fix: a thing\n\nBacklog: AB-1\n"
 K_PAGE = "# Guide\n\n**Describes:** `src/a.py`\n\nText.\n"
 K_TABLE_SIBLING = "| ID | Pri |\n| --- | --- |\n| AB-9 | P1 |\n"
@@ -243,7 +244,10 @@ class NamedIdsTest(unittest.TestCase):
 
 
 class AdmissionHookTest(unittest.TestCase):
-    """Runs the hook on a repository whose store the backlog commands wrote, with RW-1 on src/a.py."""
+    """Runs the hook on a repository whose store the backlog commands wrote, with B-1 on src/a.py.
+
+    The repository's settings name `B-<n>` in `K_BACKLOG_ID_PATTERN`, with the IDs from before it.
+    """
 
     K_TEST_SIZE = "medium"
 
@@ -269,6 +273,7 @@ class AdmissionHookTest(unittest.TestCase):
         os.chdir(self.repo.root)
         try:
             with (mock.patch.object(check_backlog_trailer, "K_SINCE", self.base),
+                  mock.patch.object(check_backlog_trailer, "K_ID_PATTERN", K_B_PATTERN),
                   mock.patch.object(docs_follow, "K_SINCE", ""),
                   mock.patch.object(tooling_bridge, "K_PACKAGE", "sushicore"),
                   mock.patch.dict(os.environ, without_commit_dates(), clear=True),
@@ -282,11 +287,18 @@ class AdmissionHookTest(unittest.TestCase):
         self.repo.write("src/a.py", "x = 2\n")
         code, errors = self._run("fix: change a\n\nTests: none (the hook test)\nBacklog: none (a test)\n")
         self.assertEqual(code, 1)
-        self.assertIn("changes the Source of RW-1 (Fix a)", errors)
+        self.assertIn("changes the Source of B-1 (Fix a)", errors)
 
     def test_the_hook_accepts_a_change_that_names_the_entry(self) -> None:
         self.repo.write("src/a.py", "x = 2\n")
-        self.assertEqual(self._run("fix: change a\n\nTests: none (the hook test)\nBacklog: RW-1\n"), (0, ""))
+        self.assertEqual(self._run("fix: change a\n\nTests: none (the hook test)\nBacklog: B-1\n"), (0, ""))
+
+    def test_the_hook_accepts_an_old_id_the_id_map_gives_to_the_entry(self) -> None:
+        from sushicore.backlog import BacklogStore, IdMap
+
+        BacklogStore(self.repo.root).write_id_map(IdMap({"KI-7": "B-1"}))
+        self.repo.write("src/a.py", "x = 2\n")
+        self.assertEqual(self._run("fix: change a\n\nTests: none (the hook test)\nBacklog: KI-7\n"), (0, ""))
 
     def test_the_hook_refuses_a_fourth_entry_opened_on_a_file_the_commit_changes(self) -> None:
         self.repo.write("src/a.py", "x = 2\n")
@@ -294,7 +306,7 @@ class AdmissionHookTest(unittest.TestCase):
             self.editor.add_work(
                 area="GENERAL", priority="P3", title=f"Finish a, part {number}", done_when="it passes",
                 source="src/a.py")
-        code, errors = self._run("fix: change a\n\nTests: none (the hook test)\nBacklog: RW-1\n")
+        code, errors = self._run("fix: change a\n\nTests: none (the hook test)\nBacklog: B-1\n")
         self.assertEqual(code, 1)
         self.assertIn("this commit opens 4 entries on files it changes", errors)
 

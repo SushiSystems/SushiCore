@@ -1,5 +1,5 @@
 # licence.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Reads the licence a repository's source files carry from tools/settings.py.
@@ -22,7 +22,10 @@ from sushicore.tools import repo_settings as settings  # noqa: E402
 
 @dataclass(frozen=True, slots=True)
 class Licence:
-    """Holds the holder, the addresses and the licence text of one repository, open and closed."""
+    """Holds the holder, the addresses, the licence text and the project name of one repository.
+
+    An empty *project* names no project, and the block's project row is then not checked.
+    """
 
     holder: str
     company: str
@@ -32,6 +35,7 @@ class Licence:
     open_box_lines: tuple[str, ...]
     closed_box_lines: tuple[str, ...]
     closed: bool
+    project: str = ""
 
     @property
     def copyright_line(self) -> re.Pattern[str]:
@@ -66,8 +70,11 @@ class Licence:
         return frozenset(row.strip() for row in rows if row.strip())
 
 
-def from_module(module: ModuleType) -> Licence | None:
-    """Returns the licence a settings module describes, or None when it names no holder."""
+def from_module(module: ModuleType, folder_name: str = "") -> Licence | None:
+    """Returns the licence a settings module describes, or None when it names no holder.
+
+    The project is K_LICENSE_PROJECT of the settings, else *folder_name*, the repository's root folder.
+    """
     holder: str = getattr(module, "K_LICENSE_HOLDER", "")
     if not holder:
         return None
@@ -80,12 +87,13 @@ def from_module(module: ModuleType) -> Licence | None:
         open_box_lines=tuple(getattr(module, "K_LICENSE_OPEN_BOX_LINES", ())),
         closed_box_lines=tuple(getattr(module, "K_LICENSE_CLOSED_BOX_LINES", ())),
         closed=bool(getattr(module, "K_CLOSED", False)),
+        project=getattr(module, "K_LICENSE_PROJECT", "") or folder_name,
     )
 
 
 def load() -> Licence | None:
     """Returns the licence the settings describe, or None when they name no holder."""
-    return from_module(settings)
+    return from_module(settings, settings.settings_path(Path.cwd().resolve()).parent.parent.name)
 
 
 K_UNSET_MESSAGE = "tools/settings.py sets no K_LICENSE_HOLDER, so the license block rules cannot run"

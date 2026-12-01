@@ -23,7 +23,7 @@ from .verification import GitVerification
 if TYPE_CHECKING:
     import typer
 
-K_HELP = "Read and change the backlog: remaining work and known issues, in docs/backlog/."
+K_HELP = "Read and change the backlog: one table of B-<n> entries per area, in docs/backlog/."
 
 
 def register_backlog_commands(
@@ -36,11 +36,13 @@ def register_backlog_commands(
     group_cls: type | None = None,
     unverified: Callable[[Path], frozenset[str] | None] = GitVerification().unverified,
     history: Callable[[Path], Recorded | None] = GitHistory().read,
+    invocation: str | None = None,
 ) -> None:
     """Adds the `backlog` group to *app* under *panel*, with examples that name *program*.
 
     Args:
         app: The application to add the group to.
+        invocation: The command line an example starts with; `<program> backlog` when None.
         project_root: Returns the repository root; called when a command runs.
         report: Prints one line of the result the way the CLI prints.
         unverified: Returns the IDs named after the verification stamp, or None without a stamp.
@@ -56,10 +58,10 @@ def register_backlog_commands(
         return typer.Typer(**options)
 
     context = CommandContext(
-        program=program, project_root=project_root, report=report, unverified=unverified,
+        invocation=invocation or f"{program} {K_BACKLOG}", project_root=project_root, report=report, unverified=unverified,
         history=history)
     backlog_app = typer_app(K_HELP)
-    add_app = typer_app("Add a work entry or a known issue.")
+    add_app = typer_app("Add an entry of work, or one for a condition a reader meets.")
     area_app = typer_app("List or add the areas of the backlog.")
 
     command_read.register_list(backlog_app, context)
@@ -71,7 +73,6 @@ def register_backlog_commands(
     command_read.register_stale(backlog_app, context)
     command_write.register_add_work(add_app, context)
     command_write.register_add_issue(add_app, context)
-    command_write.register_promote(backlog_app, context)
     command_write.register_set(backlog_app, context)
     command_write.register_close(backlog_app, context)
     command_write.register_pin(backlog_app, context)
@@ -81,6 +82,7 @@ def register_backlog_commands(
     command_write.register_move(backlog_app, context)
     command_write.register_area_merge(area_app, context)
     command_write.register_renumber(backlog_app, context)
+    command_write.register_migrate(backlog_app, context)
     command_read.register_check(backlog_app, context)
 
     backlog_app.add_typer(add_app, name="add")

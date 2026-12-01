@@ -15,25 +15,23 @@ import argparse
 import json
 import re
 import sys
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
+import tomllib
 import xml.etree.ElementTree as ElementTree
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
 
-from sushicore.tools import repo_settings as settings  # noqa: E402
 from sushicore.tools.commits.check_backlog_trailer import K_ID_PATTERN, open_ids  # noqa: E402
 from sushicore.tools.commits.history import commits_since  # noqa: E402
 from sushicore.tools.testing.added_tests import added_cases  # noqa: E402
 from sushicore.tools.testing.nunit_results import K_ROOT_TAG, parse_nunit  # noqa: E402
 from sushicore.tools.testing.timing import Timing  # noqa: E402
 
-K_BUDGET: dict[str, float] = getattr(settings, "K_TEST_TIMES", {})
-K_NOISE_FACTOR: float = getattr(settings, "K_TEST_NOISE_FACTOR", 1.25)
+#: The budgets of the `testing` skill, in seconds: one test of each size and the pre-merge run.
+K_BUDGET: dict[str, float] = {"small_test_s": 0.1, "medium_test_s": 5.0, "large_test_s": 30.0, "pre_merge_s": 600.0}
+#: How far over the pre-merge budget a run's wall time may go before it is a finding.
+K_NOISE_FACTOR = 1.25
 K_SIZES = ("small", "medium", "large")
 K_TEST_LIMITS = {"small": "small_test_s", "medium": "medium_test_s", "large": "large_test_s"}
 K_EXIT_CLEAN = 0
@@ -191,7 +189,7 @@ def evaluate(timings: list[Timing], *, programs: dict[str, str], exemptions: dic
     """Applies the time limits to a run and returns its line, its findings and the tests to rerun.
 
     Each size has a per-test limit; only `small` and `medium` count toward the pre-merge total.
-    *budget* holds the limits and defaults to K_TEST_TIMES of the settings.
+    *budget* holds the limits and defaults to K_BUDGET.
     """
     budget = K_BUDGET if budget is None else budget
     alone = {timing.name: timing.seconds for timing in rerun or []}
@@ -334,13 +332,13 @@ def main(argv: list[str] | None = None, *, budget: dict[str, float] | None = Non
     then only a test over its limit alone is a finding. --rerun may be given more than once, and
     --list-over writes the names of that `rerun:` line to a file for a caller that reads them, printing
     nothing. Without --gate the exit code is 0. *budget* holds
-    the limits and defaults to K_TEST_TIMES of the settings.
+    the limits and defaults to K_BUDGET.
     """
     budget = K_BUDGET if budget is None else budget
     arguments = _arguments(sys.argv[1:] if argv is None else argv)
     missing = missing_limits(budget)
     if missing:
-        print(f"K_TEST_TIMES in tools/settings.py lacks {', '.join(missing)}", file=sys.stderr)
+        print(f"the budget lacks {', '.join(missing)}", file=sys.stderr)
         return K_EXIT_USAGE
     exemptions = (parse_exemptions(arguments.exemptions.read_text(encoding="utf-8"), current_platform())
                   if arguments.exemptions else {})

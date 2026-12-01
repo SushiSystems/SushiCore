@@ -1,6 +1,6 @@
 # Installing
 
-SushiCore is a Python library, published on PyPI as `sushicore`. It needs Python 3.10 or later
+SushiCore is a Python library, published on PyPI as `sushicore`. It needs Python 3.11 or later
 and installs no console script.
 
 ## From PyPI
@@ -39,7 +39,7 @@ python -m pytest tests -q
 ```
 
 The `test` extra adds pytest, pytest-timeout, Typer and Click. CI runs the tests job,
-`python -m pytest -q -m "(small or medium) and not quarantined"`, on Ubuntu and Windows with Python 3.10 and 3.11,
+`python -m pytest -q -m "(small or medium) and not quarantined"`, on Ubuntu and Windows with Python 3.11,
 and the `checks` job, `python -m sushicore.tools check .`, on Ubuntu and Windows with Python 3.11 (`.github/workflows/ci.yml`).
 
 ## Running the checkers

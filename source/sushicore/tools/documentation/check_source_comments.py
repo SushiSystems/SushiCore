@@ -42,6 +42,7 @@ K_HISTORY = re.compile(r"\b(TODO|FIXME|HACK|XXX)\b|\b(previously|formerly|fixed 
 K_DATE_TAG = re.compile(r"[@\\]date\b")
 K_LICENSE_LINE = re.compile(r"^/\*.*\*/\s*$")
 K_PART_OF = "This file is part of:"
+K_PROJECT_ROW = re.compile(r"^(?P<name>\S+) - (?P<address>\S+)$")
 K_PYTHON_PREAMBLE = re.compile(r"^#(!|.*coding[:=])")
 K_BYTE_ORDER_MARK = "﻿"
 
@@ -188,6 +189,25 @@ def _license_texts(source: CheckedSource) -> list[str]:
     return _license_texts_python(source) if source.is_python else _license_texts_c(source)
 
 
+def _project_names(source: CheckedSource, texts: Sequence[str]) -> list[str]:
+    """Returns the project names a license block gives: its project row and the end of its repository address.
+
+    The `#` form gives `<name> - <address>` as its second row; the boxed form gives the name and
+    then the addresses below `This file is part of:`, the licence's site among them.
+    """
+    if source.is_python:
+        found = K_PROJECT_ROW.match(texts[1]) if len(texts) > 1 else None
+        name, address = (found.group("name"), found.group("address")) if found else ("", "")
+    else:
+        at = texts.index(K_PART_OF) + 1 if K_PART_OF in texts else len(texts)
+        name = texts[at] if at < len(texts) else ""
+        address = texts[at + 1] if at + 1 < len(texts) else ""
+    names = [name] if name else []
+    if address.startswith("http") and address != source.licence.site:
+        names.append(address.rstrip("/").rsplit("/", 1)[-1])
+    return names
+
+
 def rule_license_block(source: CheckedSource) -> Iterator[Issue]:
     """Yields an issue when the file does not open with the repository's license block."""
     texts = _license_texts(source)
@@ -201,6 +221,10 @@ def rule_license_block(source: CheckedSource) -> Iterator[Issue]:
     wanted = [line.strip() for line in lines if line.strip()]
     if not source.is_python and K_PART_OF not in texts:
         yield Issue(source.path, 1, f"license block lacks '{K_PART_OF}'")
+    project = licence.project
+    foreign = [name for name in _project_names(source, texts) if project and name.casefold() != project.casefold()]
+    if foreign:
+        yield Issue(source.path, 1, f"license block names the project '{foreign[0]}', not this repository's '{project}'")
     if not any(licence.copyright_line.match(text) for text in texts):
         yield Issue(source.path, 1, f"license block lacks '{licence.copyright_shape}'")
     for expected in wanted:

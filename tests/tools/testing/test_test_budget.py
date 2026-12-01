@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Tests tools/testing/test_budget.py: its rules on values in memory, its command line once on files on disk."""
+"""Tests sushicore.tools.testing.test_budget: its rules on values in memory, its command line once on files on disk."""
 
 from __future__ import annotations
 
@@ -293,7 +293,7 @@ class TestMainCommand(unittest.TestCase):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
             code = main([str(self.junit)], budget={"small_test_s": 1, "medium_test_s": 10, "pre_merge_s": 300})
-        self.assertEqual((code, err.getvalue().strip()), (2, "K_TEST_TIMES in tools/settings.py lacks large_test_s"))
+        self.assertEqual((code, err.getvalue().strip()), (2, "the budget lacks large_test_s"))
 
     def test_list_over_writes_the_tests_over_a_limit_and_prints_nothing(self) -> None:
         listed = Path(self._folder.name) / "over.txt"

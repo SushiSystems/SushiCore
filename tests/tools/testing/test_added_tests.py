@@ -1,5 +1,5 @@
 # test_added_tests.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Tests tools/testing/added_tests.py: its rules on the text of each file in memory, its listing once on a throwaway repository."""

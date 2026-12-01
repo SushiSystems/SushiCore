@@ -1,5 +1,5 @@
 # summarize_dispatches.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Sums the dispatch lines of every REPORT.md, per model and effort, for the model-routing skill.

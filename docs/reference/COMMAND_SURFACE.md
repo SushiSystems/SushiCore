@@ -82,11 +82,11 @@ flaky, and the exit code stays CTest's. A failed shard reruns only its failing c
 which the reader gets as `--rerun`. Any other failed test, and a shard whose cases cannot be read or whose module has no
 `run_program`, reruns whole by `ctest -R` into a JUnit file of its own.
 
-The budget line comes from `test_budget.py`, in the testing folder of the shared tools below the module's root, and is printed only when
-the repository carries it. The JUnit file is `junit.xml` in the tree's `Testing` folder; a run that wrote none prints
+The budget line comes from the budget reader of the package, `python -m sushicore.tools.testing.test_budget`, which
+holds the budgets of the `testing` skill; a repository carries no copy of it. The JUnit file is `junit.xml` in the tree's `Testing` folder; a run that wrote none prints
 a warning instead. The reader first lists the tests over a limit, which run again alone, one at a time, into
 `test_results/slow`; it then judges each by its time alone. When CTest passed, a broken limit ends the run with exit
-code 1, and a reader that cannot judge the run, such as one older than the CLI, with 2; when CTest failed, the code
+code 1, and a reader that cannot judge the run, such as one given a results file it cannot parse, with 2; when CTest failed, the code
 stays CTest's. A run the module does not report as current (a sanitizer run always is) ends its line with
 "(not rebuilt)" and never gates; the repository's budget exemption file, `budget_exemptions.toml` in its tests folder
 when present, is handed to the reader. An entry there is `"Suite.Case" = "RW-12"`, or

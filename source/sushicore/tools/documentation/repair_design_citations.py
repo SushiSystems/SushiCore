@@ -1,5 +1,5 @@
 # repair_design_citations.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Repairs the citations of design documents that moved, between a file and a folder or into and out of _REVISION.

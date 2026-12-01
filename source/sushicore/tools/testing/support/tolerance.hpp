@@ -2,8 +2,8 @@
 /* tolerance.hpp                                                          */
 /**************************************************************************/
 /*                          This file is part of:                         */
-/*                               SushiSkills                              */
-/*               https://github.com/SushiSystems/SushiSkills              */
+/*                                SushiCore                               */
+/*                https://github.com/SushiSystems/SushiCore               */
 /*                         https://sushisystems.io                        */
 /**************************************************************************/
 /* Copyright (c) 2026-present Mustafa Garip & Sushi Systems               */

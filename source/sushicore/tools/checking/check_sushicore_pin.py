@@ -2,22 +2,20 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Checks that a repository requires sushicore with a lower bound only.
+"""Checks that sushicore is required with a lower bound only, and that the settings name that bound.
 
-An upper bound makes every SushiCore release force a release of the repository, and two CLIs
-installed side by side fail when their bounds do not meet.
+An upper bound forces a release on every SushiCore release. `K_TOOLING_MINIMUM_VERSION` equals
+the bound in `cli/pyproject.toml`, or in the root `pyproject.toml` where there is no `cli/`.
 
 Usage: python -m sushicore.tools.checking.check_sushicore_pin [repository root] [--report] [--rule NAME]
 """
 
 from __future__ import annotations
 
+import ast
 import re
 import sys
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
+import tomllib
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,20 +23,30 @@ from pathlib import Path
 
 from sushicore.tools.checking.checker import Checker, Issue, run  # noqa: E402
 
-K_PROJECT_FILES = (Path("cli/pyproject.toml"), Path("pyproject.toml"))
+K_CLI_FOLDER = Path("cli")
+K_PROJECT_FILES = (K_CLI_FOLDER / "pyproject.toml", Path("pyproject.toml"))
+K_SETTINGS_FILE = Path("tools") / "settings.py"
+K_MINIMUM_NAME = "K_TOOLING_MINIMUM_VERSION"
 K_REQUIREMENT = re.compile(r"^\s*sushicore(?![A-Za-z0-9_.-])\s*(?:\[[^\]]*\])?\s*(?P<spec>[^;]*)")
 K_UPPER = re.compile(r"(<|<=|==|~=|===)\s*[0-9]")
+K_LOWER = re.compile(r">=\s*(?P<version>[0-9][0-9A-Za-z.]*)")
 
 
 @dataclass(frozen=True, slots=True)
 class ProjectFile:
-    """Holds one pyproject.toml and the dependency strings it declares."""
+    """Holds one pyproject.toml, the dependency strings it declares and what the settings say of it.
+
+    *pins* is true for the file whose sushicore bound the settings must name, and *minimum* is the
+    value `K_TOOLING_MINIMUM_VERSION` has in the repository's settings, or None when they set none.
+    """
 
     path: Path
     dependencies: tuple[str, ...]
+    pins: bool = False
+    minimum: str | None = None
 
 
-def _read(path: Path) -> ProjectFile | None:
+def _read(path: Path, pins: bool, minimum: str | None) -> ProjectFile | None:
     """Returns the project file at *path* with its dependencies, or None when it is not one."""
     if not path.is_file():
         return None
@@ -47,13 +55,47 @@ def _read(path: Path) -> ProjectFile | None:
     except tomllib.TOMLDecodeError:
         return None
     dependencies = project.get("dependencies", [])
-    return ProjectFile(path, tuple(item for item in dependencies if isinstance(item, str)))
+    return ProjectFile(path, tuple(item for item in dependencies if isinstance(item, str)), pins, minimum)
+
+
+def settings_minimum(text: str) -> str | None:
+    """Returns the string a settings text assigns to `K_TOOLING_MINIMUM_VERSION`, or None."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return None
+    for node in tree.body:
+        if (isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
+                and isinstance(node.value.value, str)
+                and any(isinstance(target, ast.Name) and target.id == K_MINIMUM_NAME for target in node.targets)):
+            return node.value.value
+    return None
+
+
+def pin_file(root: Path) -> Path:
+    """Returns the project file whose sushicore bound the settings of *root* must name."""
+    return root / K_PROJECT_FILES[0] if (root / K_CLI_FOLDER).is_dir() else root / K_PROJECT_FILES[1]
 
 
 def collect(paths: list[Path]) -> Iterable[ProjectFile]:
     """Returns the project files of each repository root given."""
     roots = [path if path.is_dir() else path.parent for path in paths]
-    return [found for root in roots for name in K_PROJECT_FILES if (found := _read(root / name)) is not None]
+    found: list[ProjectFile] = []
+    for root in roots:
+        settings = root / K_SETTINGS_FILE
+        minimum = settings_minimum(settings.read_text(encoding="utf-8")) if settings.is_file() else None
+        pinned = pin_file(root)
+        found += [project for name in K_PROJECT_FILES
+                  if (project := _read(root / name, root / name == pinned, minimum)) is not None]
+    return found
+
+
+def _version(text: str) -> tuple[int | str, ...]:
+    """Returns *text* as a version to compare, numbers as numbers and trailing zeros dropped."""
+    parts: list[int | str] = [int(part) if part.isdigit() else part for part in text.split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
 
 
 def rule_no_upper_bound(project: ProjectFile) -> Iterator[Issue]:
@@ -64,10 +106,23 @@ def rule_no_upper_bound(project: ProjectFile) -> Iterator[Issue]:
             yield Issue(project.path, 1, f"'{dependency}' bounds sushicore from above; keep the lower bound only")
 
 
+def rule_minimum_is_the_pin(project: ProjectFile) -> Iterator[Issue]:
+    """Yields an issue when `K_TOOLING_MINIMUM_VERSION` differs from the lower bound the pin file sets."""
+    if not project.pins or project.minimum is None:
+        return
+    for dependency in project.dependencies:
+        match = K_REQUIREMENT.match(dependency)
+        lower = K_LOWER.search(match.group("spec")) if match is not None else None
+        if lower is not None and _version(lower.group("version")) != _version(project.minimum):
+            yield Issue(project.path, 1,
+                        f"{K_MINIMUM_NAME} is '{project.minimum}' but '{dependency}' requires "
+                        f"{lower.group('version')}; set one value in both")
+
+
 K_CHECKER = Checker(
-    description="Checks that sushicore is required with a lower bound only.",
+    description="Checks that sushicore is required with a lower bound only, and that the settings name it.",
     collect=collect,
-    rules={"rule_no_upper_bound": rule_no_upper_bound},
+    rules={"rule_no_upper_bound": rule_no_upper_bound, "rule_minimum_is_the_pin": rule_minimum_is_the_pin},
 )
 
 if __name__ == "__main__":

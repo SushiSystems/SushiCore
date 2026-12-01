@@ -1,5 +1,5 @@
 # tooling_bridge.py
-# SushiSkills - https://github.com/SushiSystems/SushiSkills
+# SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 """Loads the tooling packages that own the backlog and the design rules, for the checkers that call them.

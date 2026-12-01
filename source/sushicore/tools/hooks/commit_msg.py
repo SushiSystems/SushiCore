@@ -83,7 +83,17 @@ def _read_known(root: Path, parent: str) -> frozenset[str] | None:
     """Returns the IDs open at *parent* or on disk, or None when no base is set for the `Backlog:` line."""
     if not check_backlog_trailer.K_SINCE:
         return None
-    return check_backlog_trailer.open_ids(root, parent) | check_backlog_trailer.open_ids(root, None)
+    known = check_backlog_trailer.open_ids(root, parent) | check_backlog_trailer.open_ids(root, None)
+    return known | _old_names(root, known)
+
+
+def _old_names(root: Path, known: frozenset[str]) -> frozenset[str]:
+    """Returns each old ID that `ID_MAP.md` gives to one of *known*; none without the tooling package."""
+    backlog = tooling_bridge.load("backlog", root)
+    if backlog is None:
+        return frozenset()
+    renames = backlog.BacklogStore(root).id_map().renames
+    return frozenset(old for old, new in renames.items() if new in known)
 
 
 def named_ids(message: str) -> frozenset[str]:
@@ -107,9 +117,11 @@ def _read_admission(root: Path, message: str, parent: str) -> list[str]:
     if store is None or not store.exists():
         return []
     listing = git(root, "diff", "--cached", "--name-only", "--no-renames", parent) or ""
+    id_map = store.id_map()
     change = backlog.StagedChange(
         tuple(line for line in listing.splitlines() if line),
-        check_backlog_trailer.open_ids(root, parent), named_ids(message))
+        frozenset(id_map.resolved(ident) for ident in check_backlog_trailer.open_ids(root, parent)),
+        frozenset(id_map.resolved(ident) for ident in named_ids(message)))
     try:
         entries = store.entries()
     except backlog.BacklogError as error:
