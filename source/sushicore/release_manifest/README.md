@@ -20,8 +20,8 @@ A module's packaging writes it and SushiHub reads it, so both import it from her
 | `seal_release`, `verify_release` | `verification.py` | Write the manifest of a tree; prove an unpacked or placed tree is the signed one |
 
 `ed25519.py` imports the `cryptography` package at first use; the `release` extra of SushiCore
-installs it. Without it, every public name of `ed25519.py` raises `ReleaseManifestError` naming
-the extra. Nothing else in the package needs it.
+installs it. Without it, a signer or verifier given a key of the right length raises `ReleaseManifestError`
+naming the extra. Nothing else in the package needs it.
 
 ## Verifying a release
 

@@ -106,7 +106,7 @@ regenerates `README.md`. `close` refuses an ID another open entry cites in `Bloc
 `Origin`; its changelog line is for the caller to write into `CHANGELOG.md`. A refusal is a
 `BacklogError`, which a CLI prints as one line.
 
-`list` and `next` mark an open entry `unverified` when a commit after the last green
+`list`, `next` and `here` mark an open entry `unverified` when a commit after the last green
 `source/sushicore/tools/check_all.py` run names it in its `Backlog:` line; their JSON carries it as
 `"Unverified"`. A commit that changes nothing but `docs/backlog/` and `docs/reference/CHANGELOG.md`,
 closes or records entries and carries no work, so it marks nothing. That run writes the commit it checked to `.git/sushicore/verified`, a stamp that is

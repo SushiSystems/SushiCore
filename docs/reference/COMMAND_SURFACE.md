@@ -130,5 +130,5 @@ address,thread`, exits `2` before the CLI's service runs; otherwise the exit cod
 | --- | --- | --- |
 | `backlog` | Reads and changes the backlog; `check` exits `1` on a finding | [Backlog](BACKLOG.md) |
 | `design` | Reads and changes the design topics; `check` exits `1` on a finding | [Design topics](DESIGN.md) |
-| `check`, `install-hooks` | Runs every shared checker on a repository, and points git at its hooks; `python -m sushicore.tools` runs them | [Shared tools](../../source/sushicore/tools/README.md) |
+| `check` | Runs every shared checker on a repository; `python -m sushicore.tools` runs them, and its `install-hooks` points git at the hooks | [Shared tools](../../source/sushicore/tools/README.md) |
 | `docs bundle` | Bundles the published documentation for a release | [Documentation bundle](DOCS_BUNDLE.md) |

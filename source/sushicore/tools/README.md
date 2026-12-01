@@ -7,7 +7,7 @@ files and its own checker tests, when it has them, run after them.
 
 | Path | Checks | Takes |
 | --- | --- | --- |
-| `check_all.py` | Nothing itself; runs the eleven checkers, then the repository's own `<area>/check_<what>.py` files and the tests, and prints only what failed | Repository root |
+| `check_all.py` | Nothing itself; runs every checker in `K_CHECKERS`, then the repository's own `<area>/check_<what>.py` files and the tests, and prints only what failed | Repository root |
 | `checking/checker.py` | Nothing itself; runs a checker's rule table and prints findings | |
 | `repo_settings.py` | Nothing itself; loads the checked repository's `tools/settings.py` | |
 | `__main__.py` | Nothing itself; runs `check` or `install-hooks` | Repository root |
@@ -16,7 +16,7 @@ files and its own checker tests, when it has them, run after them.
 | `documentation/check_source_comments.py` | C++, GLSL, TypeScript and Python: license block, file header, block ceiling, `//` and `#` runs, separators, history words, `@date` | Files or folders |
 | `documentation/check_docs_layout.py` | `docs/` entries, required documents, document names, work folders, status lines in the four forms, design ceiling, links under `docs/`, reachability from `docs/README.md`, READMEs under `modules/<tier>/`, archive candidates by the date in the status line, roadmap, journal, handover, milestone, priority and to-do files | Repository root |
 | `documentation/check_changelog.py` | Headings and entry shape, releases kept live, length, one sentence, nesting, cited places | Repository root |
-| `documentation/check_backlog.py` | The store in `docs/backlog/`, through `backlog check`: shape, IDs and the counter, paths, references here and in siblings checked out beside the repository; `--report` lists the siblings read and the entries naming one | Repository root |
+| `documentation/check_backlog.py` | The store in `docs/backlog/`, through `backlog check`: shape, IDs and the counter, paths, references here and in siblings checked out beside the repository; `--report` counts the findings per rule and exits 0 | Repository root |
 | `documentation/check_design_format.py` | Design documents: the five sections in order, a status line of at most 160 characters, the phase table and its states, no commit hash, no line that dates built or merged work | Repository root |
 | `documentation/design_status.py` | Nothing itself; finds the design documents and work folders and reads their status lines | |
 | `documentation/check_docs_truth.py` | The manual against the source: named symbols, cited paths, example sources, history words, page length, duplicated passages, em dashes, the allow-list | Repository root, `--source` |

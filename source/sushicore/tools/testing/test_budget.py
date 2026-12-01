@@ -151,7 +151,7 @@ def current_platform() -> str:
 def parse_exemptions(text: str, platform: str) -> dict[str, str]:
     """Returns the test name and backlog ID of each entry under `[exempt]` that holds on *platform*.
 
-    An entry is `"Suite.Case" = "RW-12"`, or `{ id = "RW-12", platforms = ["linux"] }` to hold only there.
+    An entry is `"Suite.Case" = "B-12"`, or `{ id = "RW-12", platforms = ["linux"] }` to hold only there.
     """
     found = {}
     for name, entry in tomllib.loads(text).get("exempt", {}).items():
