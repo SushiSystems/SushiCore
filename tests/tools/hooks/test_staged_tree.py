@@ -42,7 +42,7 @@ class StagedTreeTest(unittest.TestCase):
         with StagedTree(self.repo.root, self.environ) as tree:
             tree.write()
             folder = tree.path
-        self.assertEqual((folder.parent, folder.exists()), (Path(tempfile.gettempdir()).resolve(), False))
+        self.assertEqual((folder.parent.resolve(), folder.exists()), (Path(tempfile.gettempdir()).resolve(), False))
 
     def test_the_working_tree_keeps_its_unstaged_edit(self) -> None:
         with StagedTree(self.repo.root, self.environ) as tree:

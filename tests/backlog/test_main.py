@@ -66,4 +66,4 @@ def test_every_printed_example_runs_as_printed_in_module_form(store):
 def test_the_usage_line_names_the_command_in_module_form(store):
     """The usage `--help` prints runs as printed: the module, then the command, with no group between."""
     result = CliRunner().invoke(build_command(store.root), ["next", "--help"], prog_name=K_PROGRAM)
-    assert f"Usage: {K_PROGRAM} next [OPTIONS]" in result.output
+    assert f"Usage: {K_PROGRAM} next [OPTIONS]" in click.unstyle(result.output)

@@ -100,7 +100,7 @@ class PreCommitTest(unittest.TestCase):
         self.repo.write("src/a.py", "x = 2\n")
         self._run()
         [(folder, _)] = self._logged()
-        self.assertEqual(folder.parent, Path(tempfile.gettempdir()).resolve())
+        self.assertEqual(folder.parent.resolve(), Path(tempfile.gettempdir()).resolve())
 
     def test_the_temporary_folder_is_removed_after_the_checks(self) -> None:
         self.repo.write("src/a.py", "x = 2\n")
