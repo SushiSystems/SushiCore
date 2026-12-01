@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-## v0.21.0 — 2026-12-01
+## v0.21.1 — 2026-12-01
+
+- 2026-12-01 — release: Released the changes tagged v0.21.0, which CI held back and never published (`.github/workflows/release.yml`).
 
 - 2026-12-01 — checkers: Made `backlog check` fail an entry past the age limit of its priority (B-226, `source/sushicore/backlog/check.py`).
 - 2026-12-01 — hooks: Refused a commit subject that does not follow `type(scope): sentence` with an allowed type (B-227, `source/sushicore/tools/commits/commit_subject.py`).
