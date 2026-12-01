@@ -32,6 +32,13 @@
 | RW-204 | P2 | open | Read cited paths under tools/build in check_docs_truth | check_docs_truth reports a missing path cited under tools/build in a test tree |  | `source/sushicore/tools/documentation/check_docs_truth.py` | 2026-11-28 |
 | RW-205 | P2 | open | Make check_test_mirror finish inside a minute on SushiEngine's tree | check_test_mirror runs on SushiEngine's tree in under 60 s, measured on the dev machine |  | `source/sushicore/tools/testing/check_test_mirror.py` | 2026-11-28 |
 | RW-206 | P3 | open | Give check_test_mirror a scoped mode for one module and its tests | check_test_mirror takes a module path and reports findings for that module and its tests only |  | `source/sushicore/tools/testing/check_test_mirror.py` | 2026-11-28 |
+| RW-212 | P1 | open | Make the pre-commit hook check the staged copy, not the working tree | a test stages a file, edits it unstaged and the hook judges the staged text |  | `source/sushicore/tools/hooks` | 2026-12-01 |
+| RW-213 | P1 | open | Rewrite the agent block in AGENTS.md on every settings run | a test reruns apply_settings on a stale block in AGENTS.md and gets the template; module keys only in modules |  | `source/sushicore/tools` | 2026-12-01 |
+| RW-214 | P1 | open | Ship the budget reader and tolerance.hpp so no repository holds a copy | the test command runs in a repository without tools/testing/ and reads budgets from the package |  | `source/sushicore/testing/budget.py` | 2026-12-01 |
+| RW-215 | P1 | open | Make K_TOOLING_MINIMUM_VERSION equal the CLI pin and check it | check_sushicore_pin fails a fixture whose constant and CLI pin differ |  | `source/sushicore/tools/checking/check_sushicore_pin.py` | 2026-12-01 |
+| RW-217 | P1 | open | Name SushiCore in its own licence headers and reject a foreign project name | check passes on SushiCore and a fixture with another project's header fails check_source_comments |  | `source/sushicore` | 2026-12-01 |
+| RW-218 | P1 | open | Test SushiCore against each conformance row of the standard | one test per conformance row C1 to C23 of sushiskills project-tools passes |  | `tests` | 2026-12-01 |
+| RW-219 | P1 | open | Run the check command from the source tree inside SushiCore itself | python -m sushicore.tools check . in SushiCore runs source/, not the installed package |  | `source/sushicore/tools/check_all.py` | 2026-12-01 |
 
 ## Known issues
 

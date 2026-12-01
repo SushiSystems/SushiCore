@@ -26,6 +26,7 @@
 | RW-123 | P3 | open | Give install_adaptivecpp a parameter object instead of about 20 parameters | install_adaptivecpp takes at most five parameters |  | `source/sushicore/provision/toolchains/adaptivecpp.py` | 2026-11-17 |
 | RW-144 | P3 | open | Move RecordingApiBuild and FixedCommit out of the shipped package into the tests | no test double sits under source/sushicore |  | `source/sushicore/docs_bundle/api_reference.py` | 2026-11-21 |
 | RW-145 | P3 | open | Ask the Renderer whether it is machine mode, and read the environment through Environment | Console tests no concrete renderer, and stack_config and build_admission read no os.environ |  | `source/sushicore/console.py` | 2026-11-21 |
+| RW-216 | P1 | open | Require Python 3.11 and read TOML with tomllib only | pyproject requires >=3.11 and no module imports tomli |  | `pyproject.toml` | 2026-12-01 |
 
 ## Known issues
 
