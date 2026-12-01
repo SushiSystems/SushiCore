@@ -31,10 +31,10 @@ from sushicore.tools.commits.check_backlog_trailer import (  # noqa: E402
 )
 
 K_AREA = "docs/backlog/GENERAL.md"
-K_TABLE = "| ID | Pri |\n| --- | --- |\n| AB-1 | P1 |\n| AB-22 | P2 |\n"
-K_KNOWN = frozenset({"AB-1", "AB-22"})
+K_TABLE = "| ID | Pri |\n| --- | --- |\n| B-1 | P1 |\n| B-22 | P2 |\n"
+K_KNOWN = frozenset({"B-1", "B-22"})
 K_SHA = "0123456789abcdef"
-K_PATTERN = r"[A-Z]{2}-[0-9]+"
+K_PATTERN = r"(?:B|RW|KI)-[0-9]+"
 
 
 def _check(message: str, known: frozenset[str] = K_KNOWN, id_pattern: str = K_PATTERN) -> TrailerCheck:
@@ -50,14 +50,14 @@ class TrailerProblemsTest(unittest.TestCase):
         self.assertIn("no `Backlog:` line", trailer_problems("fix: a thing\n", K_KNOWN, K_PATTERN)[0])
 
     def test_ids_pass_when_each_is_open(self) -> None:
-        for line in ("AB-1", "AB-1, AB-22"):
+        for line in ("B-1", "B-1, B-22"):
             with self.subTest(line=line):
                 self.assertEqual(trailer_problems(f"fix: a thing\n\nBacklog: {line}\n", K_KNOWN, K_PATTERN), [])
 
     def test_an_id_that_is_not_open_is_refused(self) -> None:
-        problems = trailer_problems("fix: a thing\n\nBacklog: AB-9\n", K_KNOWN, K_PATTERN)
+        problems = trailer_problems("fix: a thing\n\nBacklog: B-9\n", K_KNOWN, K_PATTERN)
         self.assertEqual(len(problems), 1)
-        self.assertIn("AB-9", problems[0])
+        self.assertIn("B-9", problems[0])
 
     def test_text_that_is_no_id_is_refused(self) -> None:
         self.assertIn("not a backlog ID", trailer_problems("x\n\nBacklog: later\n", K_KNOWN, K_PATTERN)[0])
@@ -76,22 +76,22 @@ class TrailerProblemsTest(unittest.TestCase):
     def test_the_shape_of_an_id_is_the_pattern_given(self) -> None:
         known = frozenset({"TASK-7"})
         self.assertEqual(trailer_problems("x\n\nBacklog: TASK-7\n", known, r"TASK-[0-9]+"), [])
-        self.assertIn("not a backlog ID", trailer_problems("x\n\nBacklog: AB-1\n", K_KNOWN, r"TASK-[0-9]+")[0])
+        self.assertIn("not a backlog ID", trailer_problems("x\n\nBacklog: B-1\n", K_KNOWN, r"TASK-[0-9]+")[0])
 
     def test_the_pattern_must_match_the_whole_item(self) -> None:
-        self.assertIn("not a backlog ID", trailer_problems("x\n\nBacklog: AB-1x\n", K_KNOWN, K_PATTERN)[0])
+        self.assertIn("not a backlog ID", trailer_problems("x\n\nBacklog: B-1x\n", K_KNOWN, K_PATTERN)[0])
 
     def test_the_last_line_counts(self) -> None:
-        message = "x\n\nBacklog: AB-9\n\nBacklog: AB-1\n"
+        message = "x\n\nBacklog: B-9\n\nBacklog: B-1\n"
         self.assertEqual(trailer_problems(message, K_KNOWN, K_PATTERN), [])
 
     def test_an_entry_of_a_sibling_is_taken_on_trust_without_a_lookup(self) -> None:
-        for line in ("Other AB-9", "AB-1, Other AB-9", "other-repo AB-9, other-repo AB-10"):
+        for line in ("Other B-9", "B-1, Other B-9", "other-repo B-9, other-repo B-10"):
             with self.subTest(line=line):
                 self.assertEqual(trailer_problems(f"x\n\nBacklog: {line}\n", K_KNOWN, K_PATTERN), [])
 
     def test_a_sibling_entry_the_lookup_denies_is_refused_and_one_it_knows_or_cannot_see_passes(self) -> None:
-        message = "x\n\nBacklog: Other AB-9\n"
+        message = "x\n\nBacklog: Other B-9\n"
         denied = trailer_problems(message, K_KNOWN, K_PATTERN, lambda repository, ident: False)
         self.assertEqual(len(denied), 1)
         self.assertIn("not an open entry of Other", denied[0])
@@ -101,11 +101,11 @@ class TrailerProblemsTest(unittest.TestCase):
 
     def test_a_sibling_is_asked_for_its_own_name_and_entry(self) -> None:
         asked: list[tuple[str, str]] = []
-        trailer_problems("x\n\nBacklog: Other AB-9\n", K_KNOWN, K_PATTERN, lambda r, i: asked.append((r, i)))
-        self.assertEqual(asked, [("Other", "AB-9")])
+        trailer_problems("x\n\nBacklog: Other B-9\n", K_KNOWN, K_PATTERN, lambda r, i: asked.append((r, i)))
+        self.assertEqual(asked, [("Other", "B-9")])
 
     def test_a_sibling_citation_does_not_make_a_local_id_open(self) -> None:
-        self.assertIn("not an entry open", trailer_problems("x\n\nBacklog: Other AB-9, AB-9\n", K_KNOWN, K_PATTERN)[0])
+        self.assertIn("not an entry open", trailer_problems("x\n\nBacklog: Other B-9, B-9\n", K_KNOWN, K_PATTERN)[0])
 
 
 class TrailerRuleTest(unittest.TestCase):
@@ -121,7 +121,7 @@ class TrailerRuleTest(unittest.TestCase):
         self.assertEqual(issues[0].path.name, f"commit-{K_SHA[:9]}")
 
     def test_an_id_closed_before_the_commit_is_refused(self) -> None:
-        issues = list(rule_trailer(_check("fix: again\n\nBacklog: AB-9\n", frozenset({"AB-22"}))))
+        issues = list(rule_trailer(_check("fix: again\n\nBacklog: B-9\n", frozenset({"B-22"}))))
         self.assertEqual(len(issues), 1)
 
     def test_the_rule_judges_the_id_by_the_pattern_of_the_commit(self) -> None:
@@ -179,19 +179,19 @@ class RepositoryTest(unittest.TestCase):
             self.assertEqual(open_ids(Path(empty), None), frozenset())
 
     def test_a_commit_that_names_an_entry_closed_earlier_is_refused(self) -> None:
-        self._write(K_AREA, "| ID | Pri |\n| --- | --- |\n| AB-22 | P2 |\n")
-        self._commit("fix: close AB-1\n\nBacklog: AB-1")
-        self._commit("fix: again\n\nBacklog: AB-1")
+        self._write(K_AREA, "| ID | Pri |\n| --- | --- |\n| B-22 | P2 |\n")
+        self._commit("fix: close B-1\n\nBacklog: B-1")
+        self._commit("fix: again\n\nBacklog: B-1")
         self.assertEqual(len(self._findings()), 1)
 
     def test_a_commit_that_closes_its_entry_passes(self) -> None:
-        self._write(K_AREA, "| ID | Pri |\n| --- | --- |\n| AB-22 | P2 |\n")
-        self._commit("fix: close AB-1\n\nBacklog: AB-1")
+        self._write(K_AREA, "| ID | Pri |\n| --- | --- |\n| B-22 | P2 |\n")
+        self._commit("fix: close B-1\n\nBacklog: B-1")
         self.assertEqual(self._findings(), [])
 
     def test_a_commit_that_adds_an_entry_passes(self) -> None:
-        self._write(K_AREA, "| ID | Pri |\n| --- | --- |\n| AB-1 | P1 |\n| AB-23 | P1 |\n")
-        self._commit("fix: add AB-23\n\nBacklog: AB-23")
+        self._write(K_AREA, "| ID | Pri |\n| --- | --- |\n| B-1 | P1 |\n| B-23 | P1 |\n")
+        self._commit("fix: add B-23\n\nBacklog: B-23")
         self.assertEqual(self._findings(), [])
 
     def test_a_commit_without_the_line_is_reported_with_its_hash(self) -> None:

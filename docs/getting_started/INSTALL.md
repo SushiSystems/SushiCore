@@ -1,5 +1,7 @@
 # Installing
 
+**Describes:** `pyproject.toml`
+
 SushiCore is a Python library, published on PyPI as `sushicore`. It needs Python 3.11 or later
 and installs no console script.
 

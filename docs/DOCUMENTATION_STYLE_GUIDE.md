@@ -1,5 +1,7 @@
 # Documentation style guide
 
+**Describes:** `source/sushicore/tools/documentation/check_docs_truth.py`, `source/sushicore/tools/documentation/check_changelog.py`
+
 Prose in this repository follows the `humanizer` skill, in the language it is written in. Where
 a document goes follows the `documentation` skill. Neither is restated here.
 

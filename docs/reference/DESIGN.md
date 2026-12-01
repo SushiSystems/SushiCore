@@ -1,5 +1,7 @@
 # Design topics
 
+**Describes:** `source/sushicore/design`
+
 A design topic is the folder `docs/design/<TOPIC>/`, whose `README.md` says what is being built
 and why. One subject has one topic, and one module belongs to one topic. The `design` commands
 open topics, pages and phases, and find and merge the topics that describe one subject. Every

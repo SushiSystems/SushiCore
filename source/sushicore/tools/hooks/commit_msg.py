@@ -84,16 +84,22 @@ def _read_known(root: Path, parent: str) -> frozenset[str] | None:
     if not check_backlog_trailer.K_SINCE:
         return None
     known = check_backlog_trailer.open_ids(root, parent) | check_backlog_trailer.open_ids(root, None)
-    return known | _old_names(root, known)
+    return known | _other_names(root, known)
 
 
-def _old_names(root: Path, known: frozenset[str]) -> frozenset[str]:
-    """Returns each old ID that `ID_MAP.md` gives to one of *known*; none without the tooling package."""
+def _other_names(root: Path, known: frozenset[str]) -> frozenset[str]:
+    """Returns the other name of each of *known* through `ID_MAP.md`: an old ID's `B-<n>` and a `B-<n>`'s old IDs.
+
+    A commit that migrates the store closes RW and KI entries under their `B-<n>`, so either name is
+    accepted; none without the tooling package.
+    """
     backlog = tooling_bridge.load("backlog", root)
     if backlog is None:
         return frozenset()
-    renames = backlog.BacklogStore(root).id_map().renames
-    return frozenset(old for old, new in renames.items() if new in known)
+    id_map = backlog.BacklogStore(root).id_map()
+    older = {old for old, new in id_map.renames.items() if new in known}
+    newer = {id_map.resolve(ident) for ident in known}
+    return frozenset(older | {ident for ident in newer if ident is not None})
 
 
 def named_ids(message: str) -> frozenset[str]:

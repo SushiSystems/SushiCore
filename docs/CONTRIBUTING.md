@@ -1,5 +1,7 @@
 # Contributing
 
+**Describes:** `source/sushicore/tools/check_all.py`, `tools/hooks`
+
 SushiCore follows the Sushi Systems skills: `documentation`, `source-comments`,
 `python-code-style`, `testing`, `commits`, `api-stability`, `versioning-and-release` and
 `project-tools`. This page says what they mean here and does not restate them.

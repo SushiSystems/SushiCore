@@ -23,12 +23,11 @@ from sushicore.tools.hooks import commit_msg  # noqa: E402
 from sushicore.tools.hooks.commit_msg import commit_problems, is_merge, refusal_lines, strip_comments  # noqa: E402
 from tests.tools.repo_builder import Repo, without_commit_dates  # noqa: E402
 
-K_PATTERN = r"[A-Z]{2}-[0-9]+"
-K_KNOWN = frozenset({"AB-1", "AB-22"})
-K_B_PATTERN = r"(?:B|RW|KI)-[0-9]+"
-K_GOOD = "fix: a thing\n\nBacklog: AB-1\n"
+K_PATTERN = r"(?:B|RW|KI)-[0-9]+"
+K_KNOWN = frozenset({"B-1", "B-22"})
+K_GOOD = "fix: a thing\n\nBacklog: B-1\n"
 K_PAGE = "# Guide\n\n**Describes:** `src/a.py`\n\nText.\n"
-K_TABLE_SIBLING = "| ID | Pri |\n| --- | --- |\n| AB-9 | P1 |\n"
+K_TABLE_SIBLING = "| ID | Pri |\n| --- | --- |\n| B-9 | P1 |\n"
 
 
 def _follow(message: str, page_changed: bool = False) -> Follow:
@@ -53,7 +52,7 @@ class MessageTest(unittest.TestCase):
     K_TEST_SIZE = "small"
 
     def test_git_comment_lines_are_removed(self) -> None:
-        self.assertEqual(strip_comments("fix: a\n# comment\n\nBacklog: AB-1\n#last\n"), "fix: a\n\nBacklog: AB-1")
+        self.assertEqual(strip_comments("fix: a\n# comment\n\nBacklog: B-1\n#last\n"), "fix: a\n\nBacklog: B-1")
 
     def test_a_hash_inside_a_line_stays(self) -> None:
         self.assertEqual(strip_comments("fix: a # b\n"), "fix: a # b")
@@ -91,9 +90,9 @@ class CommitProblemsTest(unittest.TestCase):
         self.assertIn("no `Backlog:` line", problems[0])
 
     def test_an_id_that_is_not_open_is_refused(self) -> None:
-        problems = commit_problems("fix: a\n\nBacklog: AB-9\n", K_KNOWN, K_PATTERN, None)
+        problems = commit_problems("fix: a\n\nBacklog: B-9\n", K_KNOWN, K_PATTERN, None)
         self.assertEqual(len(problems), 1)
-        self.assertIn("AB-9", problems[0])
+        self.assertIn("B-9", problems[0])
 
     def test_the_shape_of_an_id_is_the_pattern_given(self) -> None:
         self.assertEqual(commit_problems("x\n\nBacklog: TASK-7\n", frozenset({"TASK-7"}), r"TASK-[0-9]+", None), [])
@@ -134,7 +133,7 @@ class HookTest(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = Repo()
         self.addCleanup(self.repo.close)
-        self.repo.write("docs/backlog/GENERAL.md", "| ID | Pri |\n| --- | --- |\n| AB-1 | P1 |\n")
+        self.repo.write("docs/backlog/GENERAL.md", "| ID | Pri |\n| --- | --- |\n| B-1 | P1 |\n")
         self.repo.write("docs/GUIDE.md", K_PAGE)
         self.repo.write("src/a.py", "x = 1\n")
         self.base = self.repo.commit("first").sha
@@ -162,9 +161,9 @@ class HookTest(unittest.TestCase):
         return code, errors.getvalue()
 
     def _close_ab1_in_a_commit(self) -> dict[str, str]:
-        """Commits the removal of AB-1 and returns the environment git gives an amend of that commit."""
+        """Commits the removal of B-1 and returns the environment git gives an amend of that commit."""
         self.repo.write("docs/backlog/GENERAL.md", "| ID | Pri |\n| --- | --- |\n")
-        self.repo.commit("fix: close it\n\nBacklog: AB-1\n")
+        self.repo.commit("fix: close it\n\nBacklog: B-1\n")
         date = self.repo.git("log", "-1", "--format=%ad", "--date=raw", "HEAD").strip()
         return {"GIT_AUTHOR_DATE": f"@{date}"}
 
@@ -173,15 +172,15 @@ class HookTest(unittest.TestCase):
         self.repo.write("src/a.py", "x = 2\n")
         self.repo.write("docs/GUIDE.md", K_PAGE + "More.\n")
         self.repo.git("add", "-A")
-        code, errors = self._run("fix: again\n\nTests: none (the hook test)\nBacklog: AB-1\n")
+        code, errors = self._run("fix: again\n\nTests: none (the hook test)\nBacklog: B-1\n")
         self.assertEqual(code, 1)
-        self.assertIn("AB-1", errors)
+        self.assertIn("B-1", errors)
 
     def test_the_hook_judges_an_amend_against_the_parent_of_the_commit_it_replaces(self) -> None:
         amend = self._close_ab1_in_a_commit()
         self.repo.git("add", "-A")
         later = float(amend["GIT_AUTHOR_DATE"].lstrip("@").split()[0]) + 60
-        message = "fix: close it, reworded\n\nTests: none (the hook test)\nBacklog: AB-1\n"
+        message = "fix: close it, reworded\n\nTests: none (the hook test)\nBacklog: B-1\n"
         self.assertEqual(self._run(message, amend, later), (0, ""))
 
     def test_a_new_commit_in_the_second_of_its_parent_is_not_an_amend(self) -> None:
@@ -190,7 +189,7 @@ class HookTest(unittest.TestCase):
         self.repo.write("docs/GUIDE.md", K_PAGE + "More.\n")
         self.repo.git("add", "-A")
         now = float(same_second["GIT_AUTHOR_DATE"].lstrip("@").split()[0])
-        code, _ = self._run("fix: again\n\nTests: none (the hook test)\nBacklog: AB-1\n", same_second, now)
+        code, _ = self._run("fix: again\n\nTests: none (the hook test)\nBacklog: B-1\n", same_second, now)
         self.assertEqual(code, 1)
 
     def test_the_hook_accepts_an_entry_of_a_sibling_that_holds_it_and_refuses_one_that_does_not(self) -> None:
@@ -202,24 +201,24 @@ class HookTest(unittest.TestCase):
         self.repo.write("docs/GUIDE.md", K_PAGE + "More.\n")
         self.repo.git("add", "-A")
         name = sibling.name
-        accepted = self._run(f"fix: change a\n\nTests: none (the hook test)\nBacklog: {name} AB-9\n")
-        refused = self._run(f"fix: change a\n\nTests: none (the hook test)\nBacklog: {name} AB-8\n")
+        accepted = self._run(f"fix: change a\n\nTests: none (the hook test)\nBacklog: {name} B-9\n")
+        refused = self._run(f"fix: change a\n\nTests: none (the hook test)\nBacklog: {name} B-8\n")
         self.assertEqual((accepted, refused[0]), ((0, ""), 1))
         self.assertIn(f"not an open entry of {name}", refused[1])
 
     def test_the_hook_refuses_a_staged_change_without_its_page(self) -> None:
         self.repo.write("src/a.py", "x = 2\n")
         self.repo.git("add", "-A")
-        code, errors = self._run("fix: change a\n\nBacklog: AB-1\n")
+        code, errors = self._run("fix: change a\n\nBacklog: B-1\n")
         self.assertEqual(code, 1)
         self.assertIn("commit refused: docs/GUIDE.md describes src/a.py", errors)
 
     def test_the_hook_accepts_a_backlog_line_with_an_open_id_and_a_staged_page(self) -> None:
         self.repo.write("src/a.py", "x = 2\n")
         self.repo.write("docs/GUIDE.md", K_PAGE + "More.\n")
-        self.repo.write("docs/backlog/GENERAL.md", "| ID | Pri |\n| --- | --- |\n| AB-1 | P1 |\n| AB-30 | P1 |\n")
+        self.repo.write("docs/backlog/GENERAL.md", "| ID | Pri |\n| --- | --- |\n| B-1 | P1 |\n| B-30 | P1 |\n")
         self.repo.git("add", "-A")
-        self.assertEqual(self._run("fix: change a\n\nTests: none (the hook test)\nBacklog: AB-30\n# Please enter the message\n"), (0, ""))
+        self.assertEqual(self._run("fix: change a\n\nTests: none (the hook test)\nBacklog: B-30\n# Please enter the message\n"), (0, ""))
 
     def test_the_hook_refuses_a_message_without_the_line(self) -> None:
         self.assertEqual(self._run("fix: change a\n")[0], 1)
@@ -273,7 +272,7 @@ class AdmissionHookTest(unittest.TestCase):
         os.chdir(self.repo.root)
         try:
             with (mock.patch.object(check_backlog_trailer, "K_SINCE", self.base),
-                  mock.patch.object(check_backlog_trailer, "K_ID_PATTERN", K_B_PATTERN),
+                  mock.patch.object(check_backlog_trailer, "K_ID_PATTERN", K_PATTERN),
                   mock.patch.object(docs_follow, "K_SINCE", ""),
                   mock.patch.object(tooling_bridge, "K_PACKAGE", "sushicore"),
                   mock.patch.dict(os.environ, without_commit_dates(), clear=True),
@@ -299,6 +298,15 @@ class AdmissionHookTest(unittest.TestCase):
         BacklogStore(self.repo.root).write_id_map(IdMap({"KI-7": "B-1"}))
         self.repo.write("src/a.py", "x = 2\n")
         self.assertEqual(self._run("fix: change a\n\nTests: none (the hook test)\nBacklog: KI-7\n"), (0, ""))
+
+    def test_the_hook_accepts_the_new_id_of_an_entry_the_parent_held_under_its_old_one(self) -> None:
+        area = self.repo.root / "docs" / "backlog" / "GENERAL.md"
+        migrated = area.read_text(encoding="utf-8")
+        area.write_text(migrated.replace("| B-1 |", "| RW-1 |"), encoding="utf-8")
+        self.repo.commit("before the move")
+        area.write_text(migrated, encoding="utf-8")
+        self.editor.close("B-1")
+        self.assertEqual(self._run("docs: close a\n\nTests: none (the hook test)\nBacklog: B-1\n"), (0, ""))
 
     def test_the_hook_refuses_a_fourth_entry_opened_on_a_file_the_commit_changes(self) -> None:
         self.repo.write("src/a.py", "x = 2\n")

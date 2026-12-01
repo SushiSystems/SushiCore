@@ -1,5 +1,7 @@
 # CLI integration
 
+**Describes:** `source/sushicore/aliases.py`, `source/sushicore/cli_console.py`, `source/sushicore/command_surface`, `source/sushicore/diag_commands.py`, `source/sushicore/entry.py`, `source/sushicore/errors.py`, `source/sushicore/job_resolution.py`, `source/sushicore/provision/commands.py`, `source/sushicore/provision/package_command.py`, `source/sushicore/root_options.py`, `source/sushicore/testing`, `source/sushicore/typer_help.py`
+
 How a Sushi CLI takes its console, its help screen and its shared commands from SushiCore. The
 CLI is a Typer application; install SushiCore with the `typer` extra.
 

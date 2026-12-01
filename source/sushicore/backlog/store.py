@@ -322,8 +322,9 @@ class BacklogStore:
         return parse_id_map(self.files.read_text(path)) if self.files.is_file(path) else IdMap()
 
     def write_id_map(self, id_map: IdMap) -> None:
-        """Writes `ID_MAP.md`."""
+        """Writes `ID_MAP.md` and the index, which links it."""
         self._write(self.folder / K_ID_MAP, id_map.render())
+        self.write_index()
 
     def area_path(self, area: str) -> Path:
         """Returns the file of an area."""

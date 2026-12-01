@@ -53,17 +53,59 @@ reporting, 2 on a bad path. Python 3.11, standard library only.
 
 ## Per-repository settings
 
-`settings.py` holds them. `check_layering.py` does nothing until `K_TIER_ORDER` lists the
-repository's tiers, lowest first. `K_DOMAIN_TIERS` names the tiers that share a rank and never
-include each other. `K_MODULE_FUNCTION` names the CMake function that declares a module; when it
-is set, the dependencies its `K_PUBLIC_DEPENDS` and `K_PRIVATE_DEPENDS` keywords list are checked
-against the includes and are the allowed edges between modules of one tier, and a module marked
-`K_INTERNAL_MARK` may not be included by an installed header. Without the function,
-`K_SAME_TIER_EDGES` lists each `(includer, included)` pair of one tier. `K_CLOSED` makes
-`check_source_comments.py` expect the closed licence lines, and the same checker reports a licence
-block whose project row names a project other than `K_LICENSE_PROJECT`, or the repository's root
-folder when that is unset, compared without case. `check_docs_truth.py` takes a
-repository's macro prefixes from the source unless `K_MACRO_PREFIXES` names them.
+A repository's `tools/settings.py` holds them, and `repo_settings.py` loads it. The table lists
+every key the package reads. A key with no default is imported by name, so a checker that reads
+it fails to load when the file leaves it out.
+
+| Key | Default | Read by | Means |
+| --- | --- | --- | --- |
+| `K_TIER_ORDER` | none | `check_layering.py` | The tiers, lowest first; the checker does nothing while it is empty |
+| `K_DOMAIN_TIERS` | none | `check_layering.py` | The tiers that share a rank and never include each other |
+| `K_MODULE_FUNCTION` | none | `check_layering.py` | The CMake function that declares a module; when set, the dependencies its keywords list are checked against the includes and are the allowed edges between modules of one tier |
+| `K_PUBLIC_DEPENDS`, `K_PRIVATE_DEPENDS` | none | `check_layering.py` | The keywords of that function that list a module's public and private dependencies |
+| `K_PRIVATE_DEPENDS_ALSO` | none | `check_layering.py` | Further keywords read as private dependencies |
+| `K_INTERNAL_MARK` | none | `check_layering.py` | The word in a module's declaring call that marks it internal; an installed header may not include it |
+| `K_SAME_TIER_EDGES` | none | `check_layering.py` | Without the function, each allowed `(includer, included)` pair of one tier |
+| `K_INCLUDE_DOORS` | `()` | `check_layering.py` | Pairs of an include prefix and the path prefixes whose files alone may include it |
+| `K_FOREIGN_INCLUDE_ROOTS` | `{}` | `check_layering.py` | An include root outside the modules, such as `Runtime`, mapped to the module that owns it |
+| `K_FOREIGN_INCLUDE_PROVIDERS` | `{}` | `check_layering.py` | An external target mapped to the foreign root it provides; a module that links it needs no edge to the owner |
+| `K_AGNOSTIC_PATHS` | `()` | `check_agnostic.py` | The folders that must name no product, company tool, identity or machine path; none set means nothing is checked |
+| `K_AGNOSTIC_TERMS` | `""` | `check_agnostic.py` | The file that lists those names |
+| `K_TECHNOLOGY_EXEMPT` | `()` | `check_agnostic.py` | The folders exempt from the technology rules |
+| `K_MACRO_PREFIXES` | none | `check_docs_truth.py` | The macro prefixes of the repository; empty means they are read from the source |
+| `K_LOG_PREFIX` | none | `check_logging.py` | The prefix of the C++ log macros, `<prefix>_LOG_<LEVEL>`; empty turns the log-call rules off |
+| `K_CONSOLE_PATHS` | none | `check_logging.py` | The files and folders allowed to write to the console |
+| `K_LOGGER_MACRO_PREFIX`, `K_LOGGER_NAMESPACE`, `K_LOGGER_C_PREFIX` | `""` | `check_logging.py` | The macro prefix, the C++ namespace and the C prefix of the shared logger |
+| `K_CLOSED` | `False` | `check_source_comments.py`, `write_license_block.py` | The repository is closed and takes the closed licence lines |
+| `K_LICENSE_HOLDER` | `""` | `check_source_comments.py`, `write_license_block.py` | The holder in the copyright row; empty turns the licence rules off |
+| `K_LICENSE_COMPANY` | `""` | `check_source_comments.py` | The company name that only the repository's own licence rows may hold |
+| `K_LICENSE_SITE` | `""` | `check_source_comments.py`, `write_license_block.py` | The licence's site, the address a block may give beside the project's own |
+| `K_LICENSE_PROJECT` | the root folder's name | `check_source_comments.py`, `write_license_block.py` | The project the block's project row names, compared without case |
+| `K_LICENSE_OPEN_LINES`, `K_LICENSE_CLOSED_LINES` | `()` | `check_source_comments.py`, `write_license_block.py` | The licence rows of the `#` form, open and closed |
+| `K_LICENSE_OPEN_BOX_LINES`, `K_LICENSE_CLOSED_BOX_LINES` | `()` | `check_source_comments.py`, `write_license_block.py` | The licence rows of the boxed form, open and closed |
+| `K_DESIGN_TOPICS` | `False` | `check_design_topics.py` | The repository keeps design topics, each with a glossary entry and a row in the topic map |
+| `K_FOLDER_CEILING` | `0` | `check_design_topics.py` | The most entries `docs/design/` and `docs/agent/` may hold; `0` is no ceiling |
+| `K_ARCHIVE_UNTRACKED` | `False` | `check_design_topics.py` | The repository does not track `docs/archive/`, so no line may cite it |
+| `K_CLOSED_GRACE_DAYS` | `90` | `check_docs_layout.py` | The days a closed work folder or design stays before it is an archive candidate |
+| `K_DOCS_FOLLOW_SINCE` | `""` | `docs_follow.py` | The commit after which a commit that changes a described file must update the page or say why not; empty is off |
+| `K_DOCS_FOLLOW_IGNORED` | `docs/agent`, `docs/design`, `docs/backlog`, `docs/archive`, `third_party` | `docs_follow.py` | The folders whose pages are not followed |
+| `K_MODULE_MANIFEST` | `""` | `check_module_install.py` | The module manifest; with none set and no CLI package the repository is not a module |
+| `K_MODULE_DEPENDENCY_FILE` | `""` | `check_module_install.py` | The module's dependency declaration |
+| `K_MODULE_INSTALL_PAGE` | `docs/getting_started/INSTALL.md` | `check_module_install.py` | The page that holds the install headings |
+| `K_MODULE_HEADINGS` | `("## Standalone",)` | `check_module_install.py` | The headings the install page carries |
+| `K_MODULE_WORKSPACE_READ` | `""` | `check_module_install.py` | The pattern of a line that reads the workspace tool's state, which code and build files may not hold |
+| `K_TOOLING_PACKAGE` | `""` | `tooling_bridge.py` | The package whose `backlog` and `design` modules hold those rules; empty means the rules cannot run |
+| `K_TOOLING_MINIMUM_VERSION` | `""` | `tooling_bridge.py`, `check_sushicore_pin.py` | The lowest release of that package; it equals the lower bound the CLI's pin sets |
+| `K_TOOLING_SIBLING_SOURCE` | `""` | `tooling_bridge.py` | The source folder of a checkout beside the repository, used when the package is not installed |
+| `K_TRAILER_SINCE` | `""` | `check_backlog_trailer.py` | The commit after which every commit carries a `Backlog:` line; empty is off |
+| `K_BACKLOG_ID_PATTERN` | `(?:B\|RW\|KI)-[0-9]+` | `check_backlog_trailer.py`, `known_findings.py` | The pattern of a backlog ID |
+| `K_TESTS_LINE` | `False` | `tests_trailer.py` | A `fix` or `feat` commit stages a test or carries a `Tests:` line |
+| `K_EXTRA_TEST_FOLDERS` | `()` | `check_all.py` | Test folders run beside the repository's own checker tests |
+| `K_PACKAGE_CHECKERS` | `()` | `check_all.py` | The package checkers the repository runs beside the shared list |
+| `K_TEST_VALUE_SINCE` | `""` | `check_test_value.py` | The commit after which a written or edited test case is judged; empty is off |
+| `K_SMALL_FORBIDDEN_EXTRA` | `()` | `check_test_value.py` | Patterns a small test may not hold, beside the shared ones |
+| `K_TEST_ADDITIONS_SINCE` | `""` | `added_tests.py` | The revision before the first commit whose added tests are listed |
+| `K_TEST_PROGRAM_PATTERN` | `add_test_program` or `add_executable` at a line start | `added_tests.py` | The pattern of a line that adds a test program |
 
 Every other `K_` constant sits at the top of its checker and is the same in every repository.
 `K_LINE_CEILINGS` in `check_docs_truth.py` is compared by a test with the table in the

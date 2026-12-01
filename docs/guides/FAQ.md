@@ -177,8 +177,9 @@ software.
 
 ## What is known not to work?
 
-The open defects a user can meet are read with `python -m sushicore.backlog list --kind issue`,
-and `show <ID>` gives each one's symptom and workaround. Beside them:
+The open entries are read with `python -m sushicore.backlog list`, and
+`python -m sushicore.backlog show <ID>` prints an entry with its detail file, which holds the
+symptom and workaround of a condition a user meets. Beside them:
 
 - A fragment entry without a `sha256` is downloaded and extracted or run unverified, and `doctor`
   names it. Downloads inside a shell pipeline and git clones of third-party code are not verified at

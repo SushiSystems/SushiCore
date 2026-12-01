@@ -1,5 +1,7 @@
 # JSON events
 
+**Describes:** `source/sushicore/events.py`, `source/sushicore/renderer.py`
+
 In machine mode a console writes one JSON object per line to stdout, in UTF-8. A program reads
 the stream; the SushiHub desktop application is the reader it was designed for, and its schema
 depends on the keys below.

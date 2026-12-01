@@ -1,5 +1,7 @@
 # Dependency fragment
 
+**Describes:** `source/sushicore/deps_fragment.py`, `source/sushicore/provision/fragments.py`, `source/sushicore/provision/manifests/base.deps.toml`
+
 A fragment is a `sushistack.deps.toml` file. It holds one table per dependency, keyed by the
 dependency's name, and two reserved tables, `[module]` and `[sushisystems]`; no dependency can be
 named `module` or `sushisystems`. The old name `[sushi]` is read as `[sushisystems]` with a deprecation warning. `sushicore/deps_fragment.py` is its one

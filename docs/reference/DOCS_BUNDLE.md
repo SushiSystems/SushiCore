@@ -1,5 +1,7 @@
 # Documentation bundle
 
+**Describes:** `source/sushicore/docs_bundle`
+
 A documentation bundle is the archive a repository publishes to `docs.sushisystems.io`. The
 site reads `bundle.json` and nothing else about a repository, so a repository may change its
 `docs/` layout or its API generator and the site keeps working while the bundle keeps this

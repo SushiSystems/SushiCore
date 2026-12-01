@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-01 — documentation: Documented every tools/settings.py key the checkers read, gave the manual pages their Describes lines and rewrote the backlog reference for one B-<n> table (B-220, `docs/reference/BACKLOG.md`).
+- 2026-12-01 — hooks: Accepted either name of an entry the ID map renames in the `Backlog:` line, and ran the package's own tests in its check (B-225, `source/sushicore/tools/hooks/commit_msg.py`).
+- 2026-12-01 — tests: Added one test per conformance row C1 to C23, five of them strict expected failures that name a gap (B-218, `tests/support/test_conformance.py`).
 - 2026-12-01 — backlog: Gave every entry one B-<n> ID in one table per area, removed `promote` and the known-issue columns, and added `backlog migrate`, which writes `ID_MAP.md` so old IDs still resolve (B-210, `source/sushicore/backlog`).
 - 2026-12-01 — command_line: Printed every backlog and design help example and usage line in the form that runs, `python -m sushicore.backlog next` (B-211, `source/sushicore/design/__main__.py`).
 - 2026-12-01 — hooks: Made the pre-commit hook check the staged copy in a temporary folder when the disk differs from the index (B-212, `source/sushicore/tools/hooks/staged_tree.py`).

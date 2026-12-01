@@ -1,5 +1,7 @@
 # Configuration
 
+**Describes:** `source/sushicore/config.py`, `source/sushicore/aliases.py`, `source/sushicore/build_admission.py`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/provision/gpu/cuda_vendor.py`, `source/sushicore/provision/gpu/rocm_vendor.py`, `source/sushicore/provision/home.py`, `source/sushicore/provision/sushi_packages/default_resolver.py`, `source/sushicore/provision/sushi_packages/forced_packages.py`, `source/sushicore/provision/sushi_packages/package_environment.py`, `source/sushicore/provision/sushi_sources.py`, `source/sushicore/provision/target/windows.py`, `source/sushicore/provision/vs_locator.py`, `source/sushicore/stack_config.py`, `source/sushicore/terminal_background.py`
+
 What SushiCore reads from a CLI's config files and from the environment.
 
 ## The `[cli]` table
