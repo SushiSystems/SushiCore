@@ -6,29 +6,38 @@
 
 from __future__ import annotations
 
+import importlib
+from types import ModuleType
 from typing import final
 
 from .errors import ReleaseManifestError
 
 K_KEY_BYTES = 32
-K_MISSING_LIBRARY = ("signing a release needs the `cryptography` package; install it with "
-                     "`pip install sushicore[release]`")
+K_MISSING_LIBRARY = ("Ed25519 signing and checking need the `cryptography` package; install it "
+                     "with `pip install sushicore[release]`")
 
 
-def _keys():
-    """Returns the Ed25519 module of `cryptography`, imported at first use."""
+def _cryptography(name: str) -> ModuleType:
+    """Returns the module `cryptography.<name>`, imported at first use.
+
+    Raises:
+        ReleaseManifestError: The `cryptography` package is not installed.
+    """
     try:
-        from cryptography.hazmat.primitives.asymmetric import ed25519
+        return importlib.import_module(f"cryptography.{name}")
     except ImportError as error:
         raise ReleaseManifestError(K_MISSING_LIBRARY) from error
-    return ed25519
+
+
+def _keys() -> ModuleType:
+    """Returns the Ed25519 module of `cryptography`."""
+    return _cryptography("hazmat.primitives.asymmetric.ed25519")
 
 
 def generate_key_pair() -> tuple[bytes, bytes]:
     """Returns a new private key and its public key, 32 raw bytes each."""
-    from cryptography.hazmat.primitives import serialization
-
     private = _keys().Ed25519PrivateKey.generate()
+    serialization = _cryptography("hazmat.primitives.serialization")
     return (
         private.private_bytes(serialization.Encoding.Raw, serialization.PrivateFormat.Raw,
                               serialization.NoEncryption()),
@@ -67,10 +76,9 @@ class Ed25519Verifier:
 
     def is_signed_by_publisher(self, payload: bytes, signature: bytes) -> bool:
         """Reports whether *signature* is this key's signature of *payload*."""
-        from cryptography.exceptions import InvalidSignature
-
+        invalid_signature = _cryptography("exceptions").InvalidSignature
         try:
             self._key.verify(signature, payload)
-        except InvalidSignature:
+        except invalid_signature:
             return False
         return True

@@ -77,7 +77,7 @@ K_LAYERED = (
         name="sushicore.release_manifest",
         layers={
             "errors": 0, "file_digest": 0, "signing": 0,
-            "manifest": 1, "tree_digest": 1, "ed25519": 1,
+            "manifest": 1, "tree_digest": 1, "ed25519": 1, "install_additions": 1,
             "reader": 2, "writer": 2, "verification": 3,
         },
         strict=True,

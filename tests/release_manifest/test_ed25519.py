@@ -4,6 +4,8 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Tests the Ed25519 signer and verifier of a release manifest."""
 
+import sys
+
 import pytest
 
 from sushicore.release_manifest.ed25519 import Ed25519Signer, Ed25519Verifier, generate_key_pair
@@ -49,3 +51,21 @@ def test_a_generated_pair_signs_and_verifies():
 def test_a_key_that_is_not_32_bytes_is_refused(build):
     with pytest.raises(ReleaseManifestError, match="is 32 bytes; this one is 3"):
         build(b"abc")
+
+
+@pytest.fixture
+def without_cryptography(monkeypatch):
+    """Makes every import of the `cryptography` package fail, as without the `release` extra."""
+    loaded = [name for name in sys.modules if name.startswith("cryptography.")]
+    for name in ["cryptography", *loaded]:
+        monkeypatch.setitem(sys.modules, name, None)
+
+
+@pytest.mark.parametrize("call", [
+    generate_key_pair,
+    lambda: Ed25519Signer(K_PRIVATE),
+    lambda: Ed25519Verifier(K_PUBLIC),
+], ids=["generate_key_pair", "Ed25519Signer", "Ed25519Verifier"])
+def test_an_entry_without_cryptography_names_the_release_extra(without_cryptography, call):
+    with pytest.raises(ReleaseManifestError, match=r"pip install sushicore\[release\]"):
+        call()

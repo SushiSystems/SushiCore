@@ -8,18 +8,41 @@ A module's packaging writes it and SushiHub reads it, so both import it from her
 
 | Name | File | Does |
 | --- | --- | --- |
-| `ReleaseManifestError` | `errors.py` | The failure every function here reports as one line |
+| `ReleaseManifestError`, `ReleaseRefusal`, `FileProblem`, `FileDifference` | `errors.py` | The failure every function here reports as one line; a refusal of `verify_release` also carries its reason and the files that differ |
 | `FileDigest` | `file_digest.py` | One file of a release: path, SHA-256, size |
 | `ReleaseSigner`, `ReleaseVerifier` | `signing.py` | The interfaces of what signs and what checks |
 | `ReleaseManifest`, `K_FILE_NAME`, `K_FORMAT_VERSION` | `manifest.py` | The manifest and the bytes a signature covers |
-| `digest_tree`, `tree_problems` | `tree_digest.py` | Hash a tree; list the files that differ from recorded digests |
+| `digest_tree`, `tree_differences`, `tree_problems` | `tree_digest.py` | Hash a tree; list the files that differ from recorded digests, as records or as lines |
+| `InstallAdditions` | `install_additions.py` | The exact files and whole folders a placed install may hold beyond its manifest |
 | `parse_release_manifest`, `read_release_manifest` | `reader.py` | Read a manifest of a version this module has written |
 | `render_release_manifest`, `write_release_manifest` | `writer.py` | Write a manifest in the current version, through a partial file |
 | `Ed25519Signer`, `Ed25519Verifier`, `generate_key_pair` | `ed25519.py` | The one kind of signer and verifier: Ed25519 |
-| `seal_release`, `verify_release` | `verification.py` | Write the manifest of a tree; prove an unpacked tree is the signed one |
+| `seal_release`, `verify_release` | `verification.py` | Write the manifest of a tree; prove an unpacked or placed tree is the signed one |
 
 `ed25519.py` imports the `cryptography` package at first use; the `release` extra of SushiCore
-installs it. Nothing else in the package needs it.
+installs it. Without it, every public name of `ed25519.py` raises `ReleaseManifestError` naming
+the extra. Nothing else in the package needs it.
+
+## Verifying a release
+
+`verify_release(root, verifier)` checks the signature, then compares every file under `root` with
+the manifest. A file the manifest names must be present with its size and digest; any other file
+refuses the tree. The refusal's `reason` is a `ReleaseRefusal`, its `problems` lists each
+`FileProblem` (relative path and `FileDifference`), and its text names neither `root` nor any
+absolute path, so a caller that verified a staging folder names the release itself.
+
+A placed install holds files its release did not seal, such as a licence written beside the
+manifest and folders a program writes while it runs. The caller names them:
+
+```python
+verify_release(root, verifier, additions=InstallAdditions(
+    files=frozenset({"sushi-licence.jwt"}), folders=frozenset({"local", "logs"})))
+```
+
+`files` are exact paths and `folders` excuse every file below them; neither takes a glob, `.`,
+`..` or a drive. An addition excuses only a file the manifest does not name, so a sealed file
+that changed or went missing is refused wherever it lies, and `logs.txt` beside an allowed
+`logs` folder is refused as unnamed.
 
 ## The format
 

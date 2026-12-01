@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- 2026-11-30 — release_manifest: Added `InstallAdditions`, the files and folders a placed install gains, to `verify_release`, and gave its refusals their reason and files as data (`source/sushicore/release_manifest`).
+
 ## v0.20.0 — 2026-11-30
 
 - 2026-11-29 — release_manifest: Added the release manifest of a binary install: its format, its file digests and its Ed25519 signature (`source/sushicore/release_manifest`).

@@ -11,14 +11,16 @@ import binascii
 from collections.abc import Mapping
 from pathlib import Path
 
-from .errors import ReleaseManifestError
+from .errors import ReleaseManifestError, ReleaseRefusal
+from .install_additions import InstallAdditions
 from .manifest import K_FILE_NAME, ReleaseManifest
-from .reader import read_release_manifest
+from .reader import parse_release_manifest
 from .signing import ReleaseSigner, ReleaseVerifier
-from .tree_digest import digest_tree, tree_problems
+from .tree_digest import digest_tree, tree_differences
 from .writer import write_release_manifest
 
 K_REPORTED_PROBLEMS = 5
+K_NO_ADDITIONS = InstallAdditions()
 
 
 def seal_release(root: Path, product: str, version: str, platform: str,
@@ -43,29 +45,56 @@ def seal_release(root: Path, product: str, version: str, platform: str,
     return manifest
 
 
-def verify_release(root: Path, verifier: ReleaseVerifier) -> ReleaseManifest:
+def _read_manifest(root: Path) -> ReleaseManifest:
+    """Returns the manifest at the top of *root*, refusing it without naming *root*."""
+    try:
+        text = (root / K_FILE_NAME).read_text(encoding="utf-8")
+    except OSError as error:
+        raise ReleaseManifestError(
+            f"its {K_FILE_NAME} cannot be read: {error.strerror or type(error).__name__}",
+            reason=ReleaseRefusal.MANIFEST_UNREADABLE) from error
+    try:
+        return parse_release_manifest(text)
+    except ReleaseManifestError as error:
+        raise ReleaseManifestError(str(error), reason=ReleaseRefusal.MANIFEST_MALFORMED) \
+            from error
+
+
+def verify_release(root: Path, verifier: ReleaseVerifier, *,
+                   additions: InstallAdditions = K_NO_ADDITIONS) -> ReleaseManifest:
     """Reads the manifest of the release at *root* and proves the tree is the one it signs.
+
+    The error's text names neither *root* nor any absolute path; the caller names the release.
+
+    Args:
+        additions: Files and folders the tree may hold beyond the manifest, such as what an
+            install gains once placed; none by default. A file the manifest names is compared
+            with its digest whatever *additions* says of it.
 
     Returns:
         The manifest, once its signature and every file digest hold.
 
     Raises:
         ReleaseManifestError: The manifest is unreadable or unsigned, its signature is not the
-            publisher's, or a file of the tree differs from it.
+            publisher's, or a file of the tree differs from it; `reason` says which, and
+            `problems` names the files that differ.
     """
-    manifest = read_release_manifest(root / K_FILE_NAME)
+    manifest = _read_manifest(root)
     if not manifest.is_signed():
-        raise ReleaseManifestError(f"the release at {root} is not signed")
+        raise ReleaseManifestError("the release is not signed", reason=ReleaseRefusal.UNSIGNED)
     try:
         signature = base64.b64decode(manifest.signature, validate=True)
     except (binascii.Error, ValueError) as error:
-        raise ReleaseManifestError(f"the signature of the release at {root} is not base64") \
-            from error
+        raise ReleaseManifestError("the signature of the release is not base64",
+                                   reason=ReleaseRefusal.SIGNATURE_NOT_BASE64) from error
     if not verifier.is_signed_by_publisher(manifest.signed_payload(), signature):
-        raise ReleaseManifestError(f"the release at {root} is not signed by its publisher")
-    problems = tree_problems(root, manifest.files, skipped=(K_FILE_NAME,))
+        raise ReleaseManifestError("the release is not signed by its publisher",
+                                   reason=ReleaseRefusal.NOT_SIGNED_BY_PUBLISHER)
+    problems = tree_differences(root, manifest.files, skipped=(K_FILE_NAME,),
+                                excused=additions.covers)
     if problems:
-        shown = "; ".join(problems[:K_REPORTED_PROBLEMS])
+        shown = "; ".join(problem.describe() for problem in problems[:K_REPORTED_PROBLEMS])
         raise ReleaseManifestError(
-            f"the release at {root} differs from its manifest in {len(problems)} file(s): {shown}")
+            f"the release differs from its manifest in {len(problems)} file(s): {shown}",
+            reason=ReleaseRefusal.FILES_DIFFER, problems=problems)
     return manifest
