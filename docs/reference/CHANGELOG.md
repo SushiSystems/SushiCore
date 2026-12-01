@@ -3,6 +3,8 @@
 ## Unreleased
 
 - 2026-11-30 — release_manifest: Added `InstallAdditions`, the files and folders a placed install gains, to `verify_release`, and gave its refusals their reason and files as data (`source/sushicore/release_manifest`).
+- 2026-11-30 — provision: Installed LLVM's licence text into every llvm-sycl install `install_intel_llvm` returns, one already on disk included, and warned once where it cannot (`source/sushicore/provision/toolchains/intel_llvm.py`).
+- 2026-11-30 — provision: Installed intel/llvm's own licence text into an llvm-sycl install that lacks it, from the adapter build's checkout at the pinned commit (`source/sushicore/provision/gpu/adapter_builder.py`).
 
 ## v0.20.0 — 2026-11-30
 

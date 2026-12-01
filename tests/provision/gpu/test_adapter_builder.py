@@ -30,6 +30,7 @@ _COMMIT = "d5f649b706f63b5c74e1929bc95db8de91085560"
 _OTHER_COMMIT = "0123456789abcdef0123456789abcdef01234567"
 _PIN = GitPin("unified-runtime", "nightly-test", _COMMIT)
 _LICENCE_TEXT = "Apache License 2.0\n\n--- LLVM Exceptions to the Apache 2.0 License ----\n"
+_LLVM_LICENCE_TEXT = "LLVM Project\n\n--- LLVM Exceptions to the Apache 2.0 License ----\n"
 
 
 @dataclasses.dataclass(frozen=True)
@@ -160,18 +161,33 @@ def _plant_runtime_licence(source_dir: Path) -> None:
     (folder / "LICENSE.TXT").write_text(_LICENCE_TEXT, encoding="utf-8")
 
 
+def _plant_llvm_licence(source_dir: Path) -> None:
+    """Write the llvm/LICENSE.TXT a checkout whose sparse set names it holds."""
+    folder = source_dir / "llvm"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "LICENSE.TXT").write_text(_LLVM_LICENCE_TEXT, encoding="utf-8")
+
+
+def _plant_checkout(source_dir: Path) -> None:
+    """Write both licence texts a complete sparse checkout of intel/llvm holds."""
+    _plant_runtime_licence(source_dir)
+    _plant_llvm_licence(source_dir)
+
+
 class _CheckoutRunner:
-    """Runs commands through *inner* and, on the checkout, writes the licence the checkout would bring."""
+    """Runs commands through *inner* and writes the files a passing git step would bring."""
 
     def __init__(self, inner: InMemoryBuildStepExecutor) -> None:
         """Wrap *inner*, whose recorded calls stay the ones the tests read."""
         self._inner = inner
 
     def run(self, argv: list[str], cwd: Path | None, env: dict[str, str] | None) -> int:
-        """Run *argv* through the wrapped executor and plant the runtime licence on a passing checkout."""
+        """Run *argv* and plant the LLVM text on a sparse set, both texts on a checkout."""
         code = self._inner.run(argv, cwd, env)
+        if code == 0 and argv[:3] == ["git", "sparse-checkout", "set"] and cwd is not None:
+            _plant_llvm_licence(cwd)
         if code == 0 and argv[:2] == ["git", "checkout"] and cwd is not None:
-            _plant_runtime_licence(cwd)
+            _plant_checkout(cwd)
         return code
 
 
@@ -206,7 +222,7 @@ def _configure_call(scene: _Scene) -> list[str]:
 @pytest.mark.medium
 def test_a_build_fetches_the_sources_with_a_sparse_checkout_of_the_commit(
         tmp_path, short_work_root, recording_console):
-    """Check that a build fetches only unified-runtime at the commit, in five git steps."""
+    """Check that a build fetches unified-runtime and LLVM's licence at the commit, in five steps."""
     _produce(short_work_root, ["ur_adapter_fake.dll"])
 
     scene = _run(_builder(tmp_path, short_work_root, console=recording_console))
@@ -215,7 +231,7 @@ def test_a_build_fetches_the_sources_with_a_sparse_checkout_of_the_commit(
     assert fetch_calls == [
         ["git", "init"],
         ["git", "remote", "add", "origin", "https://github.com/intel/llvm.git"],
-        ["git", "sparse-checkout", "set", "--no-cone", "/unified-runtime/"],
+        ["git", "sparse-checkout", "set", "--no-cone", "/unified-runtime/", "/llvm/LICENSE.TXT"],
         ["git", "fetch", "--depth", "1", "--filter=blob:none", "origin", _COMMIT],
         ["git", "checkout", "FETCH_HEAD"],
     ]
@@ -547,7 +563,7 @@ def test_a_reused_source_that_holds_the_patch_is_not_patched_again(
         tmp_path, short_work_root, recording_console):
     """Check that a passing reverse check skips the apply on a reused source directory."""
     _produce(short_work_root, ["ur_adapter_fake.dll"])
-    _plant_runtime_licence(short_work_root / f"s-{_COMMIT[:8]}")
+    _plant_checkout(short_work_root / f"s-{_COMMIT[:8]}")
 
     scene = _run(_patched_scene(tmp_path, short_work_root, recording_console,
                                 InMemoryBuildStepExecutor()),
@@ -741,3 +757,67 @@ def test_a_stamped_build_without_licence_texts_is_built_again(
     assert len(scene.runner.calls) > calls_before
     assert (scene.toolchain_root / "share" / "licenses" / "llvm-sycl" / "unified-runtime"
             / "LICENSE.TXT").is_file()
+
+
+@pytest.mark.medium
+def test_a_full_build_installs_the_llvm_licence_text_from_the_checkout(
+        tmp_path, short_work_root, recording_console):
+    """Check that the checkout's llvm/LICENSE.TXT lands as the llvm component's text."""
+    _produce(short_work_root, ["ur_adapter_fake.dll"])
+
+    scene = _run(_builder(tmp_path, short_work_root, console=recording_console))
+
+    installed = scene.toolchain_root / "share" / "licenses" / "llvm-sycl" / "llvm" / "LICENSE.TXT"
+    assert scene.result is True
+    assert installed.read_text(encoding="utf-8") == _LLVM_LICENCE_TEXT
+
+
+@pytest.mark.medium
+def test_a_stamped_build_lacking_only_the_llvm_licence_text_is_built_again(
+        tmp_path, short_work_root, recording_console):
+    """Check that an install whose only missing text is LLVM's is rebuilt and receives it."""
+    _produce(short_work_root, ["ur_adapter_fake.dll"])
+    scene = _run(_builder(tmp_path, short_work_root, console=recording_console))
+    llvm_text = scene.toolchain_root / "share" / "licenses" / "llvm-sycl" / "llvm" / "LICENSE.TXT"
+    llvm_text.unlink()
+    scene.runner.calls.clear()
+
+    again = _run(scene)
+
+    assert again.result is True
+    assert any(c[:2] == ["cmake", "--build"] for c in again.runner.calls)
+    assert llvm_text.read_text(encoding="utf-8") == _LLVM_LICENCE_TEXT
+
+
+@pytest.mark.medium
+def test_a_stamped_build_with_all_three_licence_texts_is_not_built_again(
+        tmp_path, short_work_root, recording_console):
+    """Check that an install holding the llvm, runtime and framework texts runs no command."""
+    _produce(short_work_root, ["ur_adapter_fake.dll"])
+    scene = _run(_builder(tmp_path, short_work_root, console=recording_console))
+    licences = scene.toolchain_root / "share" / "licenses" / "llvm-sycl"
+    held = sorted(p.parent.name for p in licences.glob("*/LICENSE.TXT"))
+    scene.runner.calls.clear()
+
+    again = _run(scene)
+
+    assert held == ["llvm", "unified-memory-framework", "unified-runtime"]
+    assert again.result is True
+    assert again.runner.calls == []
+
+
+@pytest.mark.medium
+def test_a_reused_checkout_without_the_llvm_licence_text_widens_its_sparse_set(
+        tmp_path, short_work_root, recording_console):
+    """Check that a checkout without the LLVM path gets it in one git step, not a new fetch."""
+    _produce(short_work_root, ["ur_adapter_fake.dll"])
+    _plant_runtime_licence(short_work_root / f"s-{_COMMIT[:8]}")
+
+    scene = _run(_builder(tmp_path, short_work_root, console=recording_console))
+
+    git_calls = [c for c in scene.runner.calls if c[0] == "git"]
+    installed = scene.toolchain_root / "share" / "licenses" / "llvm-sycl" / "llvm" / "LICENSE.TXT"
+    assert scene.result is True
+    assert git_calls == [
+        ["git", "sparse-checkout", "set", "--no-cone", "/unified-runtime/", "/llvm/LICENSE.TXT"]]
+    assert installed.read_text(encoding="utf-8") == _LLVM_LICENCE_TEXT

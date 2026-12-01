@@ -27,6 +27,9 @@ _RAW_PREFIX = "https://raw.githubusercontent.com/intel/llvm/"
 _LICENCE_TEXT = "Apache License 2.0\n\n--- LLVM Exceptions to the Apache 2.0 License ----\n"
 _LICENCE_PATH = Path("share") / "licenses" / "llvm-sycl" / "llvm" / "LICENSE.TXT"
 
+#: A bundle with two top-level folders, so extraction keeps ``bin/clang++`` where it is.
+_BUNDLE = ("bin/clang++", "lib/libsomething.so")
+
 
 class _Pinner:
     """Answers a pin lookup with a fixed tag and counts the lookups."""
@@ -93,14 +96,40 @@ def _install_clang(root: Path) -> None:
     (root / "bin" / "clang++").touch()
 
 
+def _plant_licence(root: Path, text: str = _LICENCE_TEXT) -> None:
+    """Put LLVM's licence text where an earlier install would have left it."""
+    (root / _LICENCE_PATH).parent.mkdir(parents=True)
+    (root / _LICENCE_PATH).write_text(text, encoding="utf-8")
+
+
+class _CommitReader:
+    """Answers a fixed commit for any compiler and lists the compilers it was asked about."""
+
+    def __init__(self, commit: str | None) -> None:
+        """Answer *commit*, which may be None for a compiler that names no intel/llvm commit."""
+        self._commit = commit
+        self.asked: list[Path] = []
+
+    def __call__(self, clang: Path) -> str | None:
+        """Record *clang* and answer the fixed commit."""
+        self.asked.append(clang)
+        return self._commit
+
+
+def _licence_warnings(console) -> list[str]:
+    """Return every warning that names the licence text."""
+    return [text for text in console.texts("warn") if "licence text" in text]
+
+
 def test_install_intel_llvm_reuses_an_existing_bundle(provision_home, recording_console):
     """Check that an installed bundle is returned with a warning and no release lookup."""
     root = toolchains_dir() / "llvm-sycl"
     _install_clang(root)
+    _plant_licence(root)
     pinner = _Pinner()
 
     result = intel_llvm.install_intel_llvm(
-        _linux_cfg(), dry_run=False, pin=pinner, console=recording_console)
+        _linux_cfg(), dry_run=False, pin=pinner, fetch=_Fetcher(), console=recording_console)
 
     assert result == str(root)
     assert pinner.lookups == 0
@@ -220,7 +249,7 @@ def test_a_first_install_fetches_llvms_licence_text_at_the_pinned_tag(
         provision_home, recording_console):
     """Check that a bundle without a licence file gets LLVM's text from intel/llvm at its pinned tag."""
     root = toolchains_dir() / "llvm-sycl"
-    fetcher = _Fetcher(("bin/clang++",))
+    fetcher = _Fetcher(_BUNDLE)
 
     intel_llvm.install_intel_llvm(
         _linux_cfg(), dry_run=False, pin=_Pinner("nightly-2"), fetch=fetcher,
@@ -245,30 +274,138 @@ def test_a_licence_file_the_bundle_carries_is_installed_without_a_fetch(
     assert fetcher.licence_urls == []
 
 
-def test_a_licence_text_that_cannot_be_fetched_fails_the_install_and_removes_the_bundle(
+def test_a_licence_text_that_cannot_be_fetched_warns_once_and_keeps_the_bundle(
         provision_home, recording_console):
-    """Check that a failed licence fetch returns None, names the licence and leaves no bundle."""
+    """Check that a failed licence fetch leaves the installed bundle and one warning naming the text."""
     root = toolchains_dir() / "llvm-sycl"
 
     result = intel_llvm.install_intel_llvm(
         _linux_cfg(), dry_run=False, pin=_Pinner(),
-        fetch=_Fetcher(("bin/clang++",), licence_error=OSError("offline")),
+        fetch=_Fetcher(_BUNDLE, licence_error=OSError("offline")),
         console=recording_console)
 
-    assert result is None
-    assert not root.exists()
-    assert any("licence text" in text for text in recording_console.texts("error"))
+    assert result == str(root)
+    assert (root / "bin" / "clang++").is_file()
+    assert len(_licence_warnings(recording_console)) == 1
 
 
 @pytest.mark.parametrize("text", ["", "an unrelated page\n", "Apache License 2.0 without the clause\n"])
 def test_a_fetched_text_that_is_not_the_licence_is_never_installed(
         provision_home, recording_console, text):
-    """Check that an empty or foreign text fails the install and writes no licence file."""
+    """Check that an empty or foreign text writes no licence file and the bundle is still returned."""
     root = toolchains_dir() / "llvm-sycl"
 
     result = intel_llvm.install_intel_llvm(
         _linux_cfg(), dry_run=False, pin=_Pinner(),
-        fetch=_Fetcher(("bin/clang++",), licence_text=text), console=recording_console)
+        fetch=_Fetcher(_BUNDLE, licence_text=text), console=recording_console)
 
-    assert result is None
+    assert result == str(root)
     assert not (root / _LICENCE_PATH).exists()
+    assert len(_licence_warnings(recording_console)) == 1
+
+
+def test_a_present_install_without_the_licence_text_gets_it_at_its_stamped_tag(
+        provision_home, recording_console):
+    """Check that a bundle already on disk with no licence text gets it from intel/llvm at its tag."""
+    root = toolchains_dir() / "llvm-sycl"
+    _install_clang(root)
+    write_toolchain_stamp(root, "intel/llvm", "nightly-5")
+    pinner = _Pinner()
+    fetcher = _Fetcher()
+
+    result = intel_llvm.install_intel_llvm(
+        _linux_cfg(), dry_run=False, pin=pinner, fetch=fetcher, console=recording_console)
+
+    assert result == str(root)
+    assert (root / _LICENCE_PATH).read_text(encoding="utf-8") == _LICENCE_TEXT
+    assert fetcher.licence_urls == [
+        "https://raw.githubusercontent.com/intel/llvm/nightly-5/llvm/LICENSE.TXT"]
+    assert pinner.lookups == 0
+
+
+def test_a_present_install_with_the_licence_text_fetches_nothing(provision_home, recording_console):
+    """Check that a bundle that already holds the licence text is left as it is, with no fetch."""
+    root = toolchains_dir() / "llvm-sycl"
+    _install_clang(root)
+    _plant_licence(root, _LICENCE_TEXT + "kept\n")
+    fetcher = _Fetcher()
+    reader = _CommitReader("a" * 40)
+
+    intel_llvm.install_intel_llvm(
+        _linux_cfg(), dry_run=False, pin=_Pinner(), fetch=fetcher, console=recording_console,
+        commit_reader=reader)
+
+    assert fetcher.licence_urls == []
+    assert reader.asked == []
+    assert (root / _LICENCE_PATH).read_text(encoding="utf-8") == _LICENCE_TEXT + "kept\n"
+
+
+def test_a_present_install_with_no_stamped_tag_gets_the_text_at_its_compilers_commit(
+        provision_home, recording_console):
+    """Check that an unstamped bundle's licence text is fetched at the commit its compiler names."""
+    root = toolchains_dir() / "llvm-sycl"
+    _install_clang(root)
+    fetcher = _Fetcher()
+    reader = _CommitReader("0123456789abcdef0123456789abcdef01234567")
+
+    intel_llvm.install_intel_llvm(
+        _linux_cfg(), dry_run=False, pin=_Pinner(), fetch=fetcher, console=recording_console,
+        commit_reader=reader)
+
+    assert fetcher.licence_urls == [
+        "https://raw.githubusercontent.com/intel/llvm/"
+        "0123456789abcdef0123456789abcdef01234567/llvm/LICENSE.TXT"]
+    assert reader.asked == [root / "bin" / "clang++"]
+    assert (root / _LICENCE_PATH).read_text(encoding="utf-8") == _LICENCE_TEXT
+
+
+def test_a_same_tag_refresh_gets_the_missing_licence_text(provision_home, recording_console):
+    """Check that a refresh that downloads nothing still installs the licence text at the tag."""
+    root = toolchains_dir() / "llvm-sycl"
+    _install_clang(root)
+    write_toolchain_stamp(root, "intel/llvm", "nightly-1")
+    fetcher = _Fetcher()
+
+    result = intel_llvm.install_intel_llvm(
+        _linux_cfg(), dry_run=False, refresh=True,
+        pin=_Pinner("nightly-1"), fetch=fetcher, console=recording_console)
+
+    assert result == str(root)
+    assert fetcher.downloads == 0
+    assert fetcher.licence_urls == [
+        "https://raw.githubusercontent.com/intel/llvm/nightly-1/llvm/LICENSE.TXT"]
+    assert (root / _LICENCE_PATH).read_text(encoding="utf-8") == _LICENCE_TEXT
+
+
+def test_a_present_install_with_no_ref_and_no_network_warns_once_and_is_returned(
+        provision_home, recording_console):
+    """Check that an unstamped bundle whose compiler names no commit warns once and stays usable."""
+    root = toolchains_dir() / "llvm-sycl"
+    _install_clang(root)
+    fetcher = _Fetcher(licence_error=OSError("offline"))
+
+    result = intel_llvm.install_intel_llvm(
+        _linux_cfg(), dry_run=False, pin=_Pinner(), fetch=fetcher, console=recording_console,
+        commit_reader=_CommitReader(None))
+
+    assert result == str(root)
+    assert fetcher.licence_urls == []
+    assert len(_licence_warnings(recording_console)) == 1
+    assert not (root / _LICENCE_PATH).exists()
+
+
+def test_a_present_install_whose_fetched_text_lacks_the_marker_gets_no_licence_file(
+        provision_home, recording_console):
+    """Check that a text without the LLVM Exceptions clause is not installed into a present bundle."""
+    root = toolchains_dir() / "llvm-sycl"
+    _install_clang(root)
+    write_toolchain_stamp(root, "intel/llvm", "nightly-5")
+
+    result = intel_llvm.install_intel_llvm(
+        _linux_cfg(), dry_run=False, pin=_Pinner(),
+        fetch=_Fetcher(licence_text="Apache License 2.0 without the clause\n"),
+        console=recording_console)
+
+    assert result == str(root)
+    assert not (root / _LICENCE_PATH).exists()
+    assert len(_licence_warnings(recording_console)) == 1

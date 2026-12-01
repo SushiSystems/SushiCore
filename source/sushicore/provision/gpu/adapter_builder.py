@@ -43,7 +43,23 @@ _COMMIT_PREFIX_LENGTH = 8
 _RECOVERABLE_ERRORS = (OSError, ValueError, TypeError, UnicodeError, json.JSONDecodeError)
 
 _UR_REPO_URL = "https://github.com/intel/llvm.git"
-_UR_SPARSE_PATH = "/unified-runtime/"
+
+#: Each licence text the sparse checkout of intel/llvm holds, by component, relative to it.
+_CHECKOUT_LICENCES = {
+    "llvm": Path("llvm") / LICENCE_FILE,
+    "unified-runtime": Path("unified-runtime") / LICENCE_FILE,
+}
+
+#: Each licence text the configure step's fetched dependencies hold, by component.
+_FETCHED_LICENCES = {
+    "unified-memory-framework": Path("unified-memory-framework-src") / LICENCE_FILE,
+}
+
+#: Every component whose licence text the adapter build installs under the toolchain root.
+_LICENCE_COMPONENTS = (*_CHECKOUT_LICENCES, *_FETCHED_LICENCES)
+
+#: The paths of intel/llvm the sparse checkout holds: the runtime sources and LLVM's licence text.
+_UR_SPARSE_PATHS = ("/unified-runtime/", "/" + _CHECKOUT_LICENCES["llvm"].as_posix())
 
 #: The entry of the base fragment that pins the intel/llvm commit the adapters are built from.
 K_UR_PIN = "unified-runtime"
@@ -108,9 +124,15 @@ def _adapters_present(toolchain_root: Path, spec: "GpuBackendSpec",
 
 
 def _licences_present(toolchain_root: Path) -> bool:
-    """Report whether the Unified Runtime and Unified Memory Framework licence texts are installed."""
+    """Report whether every licence text the adapter build installs is under *toolchain_root*."""
     return all(licence_path(toolchain_root, component).is_file()
-               for component in ("unified-runtime", "unified-memory-framework"))
+               for component in _LICENCE_COMPONENTS)
+
+
+def _checkout_complete(src_dir: Path) -> bool:
+    """Report whether *src_dir* holds the runtime sources and every checkout licence text."""
+    return (src_dir / "unified-runtime").is_dir() and all(
+        (src_dir / relative).is_file() for relative in _CHECKOUT_LICENCES.values())
 
 
 @typing.final
@@ -235,13 +257,14 @@ class AdapterBuilder:
     def _licence_sources(self, src_dir: Path, commit: str) -> dict[str, Path]:
         """Return each component's licence file in the source trees this build reads."""
         fetched = self.work_root / f"d-{commit[:_COMMIT_PREFIX_LENGTH]}"
-        return {
-            "unified-runtime": src_dir / "unified-runtime" / LICENCE_FILE,
-            "unified-memory-framework": fetched / "unified-memory-framework-src" / LICENCE_FILE,
-        }
+        sources = {component: src_dir / relative
+                   for component, relative in _CHECKOUT_LICENCES.items()}
+        sources.update({component: fetched / relative
+                        for component, relative in _FETCHED_LICENCES.items()})
+        return sources
 
     def _install_licences(self, toolchain_root: Path, src_dir: Path, commit: str) -> bool:
-        """Install the Unified Runtime and Unified Memory Framework licence texts, or report why not."""
+        """Install every component's licence text from the build's sources, or report why not."""
         for component, source in self._licence_sources(src_dir, commit).items():
             try:
                 install_licence(toolchain_root, component, source)
@@ -260,17 +283,24 @@ class AdapterBuilder:
 
     def _fetch_sources(self, src_dir: Path, commit: str,
                        env: dict[str, str]) -> bool:
-        """Sparse-checkout ``unified-runtime/`` at *commit* into *src_dir*."""
-        if (src_dir / "unified-runtime").is_dir():
+        """Sparse-checkout the paths of :data:`_UR_SPARSE_PATHS` at *commit* into *src_dir*.
+
+        A reused checkout that lacks one of those paths has its sparse set widened in place.
+        """
+        if _checkout_complete(src_dir):
             return True
-        src_dir.mkdir(parents=True, exist_ok=True)
-        steps = [
-            ["git", "init"],
-            ["git", "remote", "add", "origin", _UR_REPO_URL],
-            ["git", "sparse-checkout", "set", "--no-cone", _UR_SPARSE_PATH],
-            ["git", "fetch", "--depth", "1", "--filter=blob:none", "origin", commit],
-            ["git", "checkout", "FETCH_HEAD"],
-        ]
+        sparse_set = ["git", "sparse-checkout", "set", "--no-cone", *_UR_SPARSE_PATHS]
+        if (src_dir / "unified-runtime").is_dir():
+            steps = [sparse_set]
+        else:
+            src_dir.mkdir(parents=True, exist_ok=True)
+            steps = [
+                ["git", "init"],
+                ["git", "remote", "add", "origin", _UR_REPO_URL],
+                sparse_set,
+                ["git", "fetch", "--depth", "1", "--filter=blob:none", "origin", commit],
+                ["git", "checkout", "FETCH_HEAD"],
+            ]
         for argv in steps:
             if self._run(argv, src_dir, env) != 0:
                 self.console.warn(f"Fetching unified-runtime sources failed at: {argv}")
