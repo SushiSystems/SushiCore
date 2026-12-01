@@ -19,7 +19,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from sushicore.tools.hooks.staged_tree import StagedTree, differing_files
-from sushicore.tools.repo_settings import K_ROOT_VARIABLE, K_SETTINGS
+from sushicore.tools.repo_settings import K_GIT_ROOT_VARIABLE, K_ROOT_VARIABLE, K_SETTINGS
 
 #: The module that runs every check.
 K_CHECK_ALL = "sushicore.tools.check_all"
@@ -94,9 +94,10 @@ def run(root: Path, environ: Mapping[str, str] | None = None, check: Sequence[st
     index written to a temporary folder otherwise, so a change left unstaged is not judged. The
     checkers that read every commit are left out: a commit is not in the history yet, and the
     `commit-msg` hook judges its message and its pages. *check* is the command that runs the checks,
-    the root and the option following it; `python -m sushicore.tools.check_all` when None.
+    the root and the option following it; `python -m sushicore.tools.check_all` when None. The checks
+    are told the repository's root, so a name read from it is not the temporary folder's.
     """
-    environ = dict(os.environ if environ is None else environ)
+    environ = {**(os.environ if environ is None else environ), K_GIT_ROOT_VARIABLE: str(root.resolve())}
     git_dir = absolute_git_dir(root, environ)
     if git_dir is None:
         print(f"pre-commit: {root} is not a git repository", file=sys.stderr)

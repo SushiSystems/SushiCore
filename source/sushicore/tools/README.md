@@ -80,7 +80,7 @@ it fails to load when the file leaves it out.
 | `K_LICENSE_HOLDER` | `""` | `check_source_comments.py`, `write_license_block.py` | The holder in the copyright row; empty turns the licence rules off |
 | `K_LICENSE_COMPANY` | `""` | `check_source_comments.py` | The company name that only the repository's own licence rows may hold |
 | `K_LICENSE_SITE` | `""` | `check_source_comments.py`, `write_license_block.py` | The licence's site, the address a block may give beside the project's own |
-| `K_LICENSE_PROJECT` | the root folder's name | `check_source_comments.py`, `write_license_block.py` | The project the block's project row names, compared without case |
+| `K_LICENSE_PROJECT` | the git root folder's name, also when the hook checks a staged copy | `check_source_comments.py`, `write_license_block.py` | The project the block's project row names, compared without case |
 | `K_LICENSE_OPEN_LINES`, `K_LICENSE_CLOSED_LINES` | `()` | `check_source_comments.py`, `write_license_block.py` | The licence rows of the `#` form, open and closed |
 | `K_LICENSE_OPEN_BOX_LINES`, `K_LICENSE_CLOSED_BOX_LINES` | `()` | `check_source_comments.py`, `write_license_block.py` | The licence rows of the boxed form, open and closed |
 | `K_DESIGN_TOPICS` | `False` | `check_design_topics.py` | The repository keeps design topics, each with a glossary entry and a row in the topic map |

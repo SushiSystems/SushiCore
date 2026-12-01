@@ -10,6 +10,7 @@ a holder, a licence text or an address of its own.
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 from dataclasses import dataclass
@@ -73,7 +74,7 @@ class Licence:
 def from_module(module: ModuleType, folder_name: str = "") -> Licence | None:
     """Returns the licence a settings module describes, or None when it names no holder.
 
-    The project is K_LICENSE_PROJECT of the settings, else *folder_name*, the repository's root folder.
+    The project is K_LICENSE_PROJECT of the settings, else *folder_name*, the name of the git root.
     """
     holder: str = getattr(module, "K_LICENSE_HOLDER", "")
     if not holder:
@@ -91,9 +92,12 @@ def from_module(module: ModuleType, folder_name: str = "") -> Licence | None:
     )
 
 
-def load() -> Licence | None:
-    """Returns the licence the settings describe, or None when they name no holder."""
-    return from_module(settings, settings.settings_path(Path.cwd().resolve()).parent.parent.name)
+def load(environ: dict[str, str] | os._Environ[str] = os.environ) -> Licence | None:
+    """Returns the licence the settings describe, or None when they name no holder.
+
+    The project falls back to the name of the git root *environ* leads to, not of the folder checked.
+    """
+    return from_module(settings, settings.git_root(Path.cwd().resolve(), environ).name)
 
 
 K_UNSET_MESSAGE = "tools/settings.py sets no K_LICENSE_HOLDER, so the license block rules cannot run"

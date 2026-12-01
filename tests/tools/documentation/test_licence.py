@@ -9,14 +9,17 @@ from __future__ import annotations
 import contextlib
 import io
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 
 from sushicore.tools.documentation import check_source_comments, licence  # noqa: E402
 from sushicore.tools.documentation.licence import K_UNSET_MESSAGE  # noqa: E402
 from sushicore.tools.licensing import write_license_block  # noqa: E402
+from sushicore.tools.repo_settings import K_GIT_ROOT_VARIABLE  # noqa: E402
 
 K_SETTINGS = SimpleNamespace(
     K_LICENSE_HOLDER="Jane Doe & Acme Corp",
@@ -61,6 +64,11 @@ class LicenceTest(unittest.TestCase):
         self.assertEqual([licence.from_module(named, "acme-worktree").project,
                           licence.from_module(K_SETTINGS, "acmeskills").project,
                           licence.from_module(K_SETTINGS).project], ["AcmeSkills", "acmeskills", ""])
+
+    def test_the_project_falls_back_to_the_git_root_not_the_folder_checked(self) -> None:
+        environ = {K_GIT_ROOT_VARIABLE: str(Path(tempfile.gettempdir()) / "acmeskills")}
+        with mock.patch.object(licence.settings, "K_LICENSE_PROJECT", ""):
+            self.assertEqual(licence.load(environ).project, "acmeskills")
 
     def test_settings_without_a_holder_describe_no_licence(self) -> None:
         self.assertIsNone(licence.from_module(SimpleNamespace()))

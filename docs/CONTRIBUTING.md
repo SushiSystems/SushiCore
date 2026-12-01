@@ -48,7 +48,8 @@ and its pages. CI runs them in full.
 When every tracked file on disk matches the index, the hook checks the repository in place and
 writes nothing. When one differs, git writes the index into a temporary folder in the system's temp
 directory, the checks run there and the folder is removed, so a change left unstaged is not judged.
-Submodules and ignored folders are not in that folder.
+Submodules and ignored folders are not in that folder. The hook sets `SUSHICORE_GIT_ROOT` to the
+repository's root, so a name the checks take from the root folder is not the temporary folder's.
 
 `check_changelog.py`, `check_docs_layout.py` and `check_source_comments.py` print nothing when the
 repository is clean, and a change adds no finding to them. A claim that a check passed carries the

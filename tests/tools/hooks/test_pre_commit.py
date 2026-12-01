@@ -29,7 +29,8 @@ if (root / "third_party" / "sub" / "marker.txt").is_file():
     seen.append("submodule")
 if (root / "notes.log").is_file():
     seen.append("ignored")
-fields = [str(root), os.environ.get("GIT_INDEX_FILE", ""), " ".join(sys.argv[2:]), ",".join(seen)]
+fields = [str(root), os.environ.get("GIT_INDEX_FILE", ""), " ".join(sys.argv[2:]), ",".join(seen),
+          os.environ.get("SUSHICORE_GIT_ROOT", "")]
 with open(os.environ["PRE_COMMIT_TEST_LOG"], "a", encoding="utf-8") as log:
     log.write("\\t".join(fields) + "\\n")
 red = (root / "bad.txt").exists() or "BAD" in (root / "src" / "a.py").read_text(encoding="utf-8")
@@ -78,6 +79,10 @@ class PreCommitTest(unittest.TestCase):
         lines = self.log.read_text(encoding="utf-8").splitlines()
         return [line.split("\t")[3] for line in lines]
 
+    def _logged_git_roots(self) -> list[Path]:
+        lines = self.log.read_text(encoding="utf-8").splitlines()
+        return [Path(line.split("\t")[4]) for line in lines]
+
     def _git_dir(self) -> Path:
         return Path(self.repo.git("rev-parse", "--absolute-git-dir").strip())
 
@@ -101,6 +106,11 @@ class PreCommitTest(unittest.TestCase):
         self._run()
         [(folder, _)] = self._logged()
         self.assertEqual(folder.parent.resolve(), Path(tempfile.gettempdir()).resolve())
+
+    def test_the_checks_in_a_temporary_folder_are_told_the_git_root(self) -> None:
+        self.repo.write("src/a.py", "x = 2\n")
+        self._run()
+        self.assertEqual(self._logged_git_roots(), [self.repo.root.resolve()])
 
     def test_the_temporary_folder_is_removed_after_the_checks(self) -> None:
         self.repo.write("src/a.py", "x = 2\n")

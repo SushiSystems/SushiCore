@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-02 — checkers: Made the licence project fall back to the git root's name, not the pre-commit hook's temporary folder (B-234, `source/sushicore/tools/documentation/licence.py`).
+
 ## v0.21.1 — 2026-12-01
 
 - 2026-12-01 — release: Released the changes tagged v0.21.0, which CI held back and never published (`.github/workflows/release.yml`).
