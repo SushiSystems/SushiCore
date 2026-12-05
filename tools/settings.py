@@ -61,3 +61,4 @@ K_DOCS_FOLLOW_SINCE = "56ddb6fd3199ff0b7995d7a62127f89b5c84b55f"
 
 #: The test folders the check runs beside the tools' own: the package's whole suite.
 K_EXTRA_TEST_FOLDERS = ("tests",)
+K_TEST_TIMES = {'small_test_s': 0.1, 'medium_test_s': 5, 'large_test_s': 30, 'pre_merge_s': 600}
