@@ -198,11 +198,15 @@ its `lines()`, `definitions()` and `run_dirs(platform)`. The design and its deci
 | `package.py`, `package_store.py`, `package_locks.py`, `stable_link.py`, `link_publisher.py` | The store under `<home>/packages`, its three locks and the consumer's link |
 | `wall_clock.py`, `monotonic_clock.py` and their `system_` and `_memory` adapters | `IWallClock`, which the store reads, and `IMonotonicClock`, which the resolver reads; `ManualWallClock` and `ManualMonotonicClock` move only when told to |
 | `consumer_build.py` | What a consumer CLI takes from a `PackageSet`: `configure_arguments`, and `RunDirs`, which keeps the run-time folders in the build tree for the commands that run it |
+| `built_digests.py`, `stale_objects.py` | `DigestRecord` and `MemoryDigestRecord`, which keep the package digests a build tree was compiled against, and `StaleObjectGuard`, which runs the tree's clean target when they differ from the resolved set |
 | `forced_packages.py`, `package_choices.py`, `package_resolver.py`, `package_set.py`, `default_resolver.py` | Packages handed to a nested build, the one-key-per-library check, the resolver, its result and its assembly |
 
 The source part of the key is the SHA-256 of the path and bytes of every tracked and every
-untracked, not ignored file, without `docs/`, `build/`, `build-*/`, `*.md` and the module's
-`package_exclude`. A commit that changes only documentation changes no key. The other parts are
+untracked, not ignored file, without the top-level folders no install copies (`applications/`,
+`build/`, `cli/`, `docs/`, `tests/`, `tools/`, `.github/`, named once in `K_EXCLUDED_FOLDERS`),
+`build-*/`, `*.md` and the module's `package_exclude`. The dependency fragment
+`cli/sushistack.deps.toml` stays in (`K_KEPT_FILES`). A commit that changes only documentation,
+the CLI or the tests changes no key. The other parts are
 the SYCL compiler's identity (the hash of its `--version` and its toolchain tag), the build type,
 the extra `build` arguments, the recipe (`lean-1` and the SushiCore version), the configure inputs
 (`cli/config.local.toml`, `vcpkg.json`, `vcpkg-configuration.json`, the vcpkg HEAD and triplet,

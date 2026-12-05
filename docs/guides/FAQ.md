@@ -111,8 +111,9 @@ under `<home>/packages/<name>/`. A match is reused and compiles nothing. A miss 
 the library's own CLI, named by `[module] cli`, in its own tree `build/pkg-<id>`, and installed.
 The build prints one line per library, `reused <short>` or `built <short> in <s>s`. The store
 keeps the three packages of a library that were chosen most recently; `package_keep` or
-`SUSHISTACK_PACKAGE_KEEP` changes the count. A change under `docs/` or in a `*.md` file does
-not change the key. The key, the store and the locks are in
+`SUSHISTACK_PACKAGE_KEEP` changes the count. A change under `docs/`, `cli/`, `tests/`, `tools/`,
+`applications/` or `.github/`, or in a `*.md` file, does not change the key; one in
+`cli/sushistack.deps.toml` does. The key, the store and the locks are in
 [`sushicore/provision/README.md`](../../source/sushicore/provision/README.md).
 
 ## What do `setup` and `doctor` do?

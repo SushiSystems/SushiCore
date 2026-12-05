@@ -13,10 +13,14 @@ from typing import Mapping, Protocol, Sequence, final
 
 from ...proc import CommandRunner, did_not_run
 from ...quiet_runner import quiet_runner
+from ..closure import DEFAULT_FRAGMENT
 from .package_error import PackageError
 
-#: The top-level folders whose content never enters the hash.
-K_EXCLUDED_FOLDERS = ("docs", "build")
+#: The top-level folders whose content never enters the hash, because no install copies it.
+K_EXCLUDED_FOLDERS = ("applications", "build", "cli", "docs", "tests", "tools", ".github")
+
+#: The files inside an excluded folder that still enter the hash, because they change a package.
+K_KEPT_FILES = (DEFAULT_FRAGMENT,)
 
 #: The prefix of the build folders that never enter the hash, such as ``build-asan``.
 K_BUILD_PREFIX = "build-"
@@ -85,10 +89,13 @@ class GitSourceInspector:
 def is_excluded(relative: Path, excludes: Sequence[str]) -> bool:
     """Report whether *relative* stays out of the hash.
 
-    The built-in exclusions are ``docs/``, ``build/``, ``build-*/`` and every ``*.md``. An entry
-    of *excludes* ending in ``/`` is a folder prefix; any other entry is a glob over the path.
+    The built-in exclusions are the folders of :data:`K_EXCLUDED_FOLDERS`, ``build-*/`` and every
+    ``*.md``; a file of :data:`K_KEPT_FILES` stays in. An entry of *excludes* ending in ``/`` is
+    a folder prefix; any other entry is a glob over the path.
     """
     posix = PurePosixPath(relative.as_posix())
+    if posix.as_posix() in K_KEPT_FILES:
+        return False
     first = posix.parts[0] if posix.parts else ""
     if first in K_EXCLUDED_FOLDERS and len(posix.parts) > 1:
         return True

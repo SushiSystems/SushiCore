@@ -35,7 +35,7 @@ installers.
 | --- | --- |
 | `depends_on` | The modules this one builds on. `setup` reads the fragment of each one it can find |
 | `cli` | The command of the module's own CLI, such as `sr`. A consumer that needs a built package of this module has sushicore run `<cli> build` and `<cli> package` in its checkout |
-| `package_exclude` | Git pathspecs the source hash of a package build leaves out, besides `docs/`, `*.md`, `build/` and `build-*/`. A pathspec ending in `/` is a folder prefix; any other is a glob |
+| `package_exclude` | Git pathspecs the source hash of a package build leaves out, besides `applications/`, `build/`, `cli/` (but `cli/sushistack.deps.toml`), `docs/`, `tests/`, `tools/`, `.github/`, `build-*/` and `*.md`. A pathspec ending in `/` is a folder prefix; any other is a glob |
 
 ## The `[sushisystems.<name>]` pins
 

@@ -99,6 +99,27 @@ def test_the_build_folders_never_enter_the_hash(source):
 
 
 @pytest.mark.medium
+def test_a_change_only_under_cli_or_tests_leaves_the_hash(source):
+    """Check that a commit touching only the CLI and the tests changes no package digest."""
+    source.add("cli/tool/main.py", "1")
+    source.add("tests/test_a.cpp", "1")
+    before = source.hash()
+    source.write("cli/tool/main.py", "2")
+    source.write("tests/test_a.cpp", "2")
+    source.add("tests/test_b.cpp", "new")
+    assert source.hash() == before
+
+
+@pytest.mark.medium
+def test_the_dependency_fragment_under_cli_still_enters_the_hash(source):
+    """Check that a change of the fragment, which names the dependencies, changes the hash."""
+    source.add("cli/sushistack.deps.toml", "[module]\n")
+    before = source.hash()
+    source.write("cli/sushistack.deps.toml", "[module]\ncli = \"x\"\n")
+    assert source.hash() != before
+
+
+@pytest.mark.medium
 def test_a_package_exclude_entry_is_left_out(source):
     """Check that a folder prefix and a glob of package_exclude are left out."""
     source.add("bench/b.cpp", "1")
@@ -120,6 +141,11 @@ def test_a_folder_that_is_not_a_repository_raises():
 @pytest.mark.parametrize("name, excluded", [
     ("docs/a.txt", True), ("build/x", True), ("build-asan/x", True), ("a.md", True),
     ("src/build/x", False), ("src/a.cpp", False), ("docs", False),
+    ("cli/a.py", True), ("tests/a.cpp", True), ("tools/a.py", True),
+    ("applications/a.cpp", True), (".github/workflows/ci.yml", True),
+    ("cli/sushistack.deps.toml", False), ("CMakeLists.txt", False), ("cmake/a.cmake", False),
+    ("modules/a/a.hpp", False), ("include/a.hpp", False), ("third_party/a.h", False),
+    ("sushi-module.toml", False), ("CMakePresets.json", False), ("source/a.cpp", False),
 ])
 def test_the_built_in_exclusions(name, excluded):
     """Check which paths the built-in exclusions leave out."""

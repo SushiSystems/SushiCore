@@ -51,6 +51,12 @@ def test_lines_follow_the_dependency_order(values):
         "sushilog: built aaaaaaaaaaaa in 2.3s", "sushiruntime: reused bbbbbbbbbbbb"]
 
 
+@pytest.mark.small
+def test_digests_name_the_package_of_each_library(values):
+    """Check that each library maps to the digest of its package."""
+    assert PackageSet(values).digests() == {"sushilog": "a" * 64, "sushiruntime": "b" * 64}
+
+
 @pytest.mark.medium
 def test_definitions_use_the_spelling_of_each_package_and_the_closure(items):
     """Check one -D<Package>_DIR per package, with the library's own case."""

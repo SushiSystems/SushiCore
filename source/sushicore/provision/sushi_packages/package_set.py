@@ -66,6 +66,10 @@ class PackageSet:
         """Return the resolved package of *name*, or None."""
         return next((item for item in self.packages if item.name == name), None)
 
+    def digests(self) -> dict[str, str]:
+        """Return the digest of each library's package, by name."""
+        return {item.name: item.package.digest for item in self.packages}
+
     def lines(self) -> list[str]:
         """Return one ``reused`` or ``built`` line per library, in dependency order."""
         return [item.line() for item in self.packages]

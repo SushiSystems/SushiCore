@@ -536,13 +536,18 @@ file holds one job, so a rule changes in one place: the key (`package_key`), the
 its pruning, the per-consumer link, the builder that drives the library's own CLI, and the
 resolver that composes them bottom-up. The resolver takes every collaborator through its
 constructor, so each is replaced in a test and none starts a process there. The source hash is
-of content and not of a commit, so a commit that touches only documentation changes no key.
+of content and not of a commit, and it leaves out the folders no install copies, so a commit
+that touches only documentation, the CLI or the tests changes no key.
 The key lists the packages below it, so a library never links a dependency built against
 another one than the closure's.
 
 `RunDirs` keeps the run-time folders of the packages a tree linked in a file of that tree, so the
 commands that run the tree resolve nothing again. `RunDirs.for_module(<module>)` names the file
 `.<module>_package_dirs.json`, the name every module CLI uses.
+
+A link that moves to another digest keeps the include paths, so `StaleObjectGuard.prepare` runs
+between configure and build and cleans the tree when `PackageSet.digests()` differs from the set
+`DigestRecord.for_module(<module>)` recorded, or none is recorded.
 
 ### `theme`
 
