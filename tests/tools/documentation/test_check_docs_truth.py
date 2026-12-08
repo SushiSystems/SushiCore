@@ -481,6 +481,15 @@ class ShellTest(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(main([folder, "--rule", "rule_cited_paths"]), 0)
 
+    def test_a_path_under_a_bracketed_placeholder_is_not_checked(self) -> None:
+        """Leaves `<name>/...` and `<name>\\...` alone in either slash form."""
+        page = ("# Guide\n\n`<download>/set/file.sofa`\n\n`<download>\\set`\n\n"
+                "`tools/<download>/x.py`\n")
+        with tempfile.TemporaryDirectory() as folder:
+            _write_tree(folder, {"tools/run.py": "\n", "docs/guides/GUIDE.md": page})
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main([folder, "--rule", "rule_cited_paths"]), 0)
+
     def test_report_counts_the_unverified_examples(self) -> None:
         """Prints the number of blocks marked not compiled after the rule counts."""
         page = "# Guide\n\n```cpp\nfuture_call();\n```\nSource: not compiled\n"
