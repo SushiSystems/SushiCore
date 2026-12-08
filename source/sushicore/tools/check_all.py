@@ -68,6 +68,7 @@ K_CHECKERS = (
     "documentation/check_docs_facts.py",
     "layering/check_layering.py",
     "layering/check_agnostic.py",
+    "layering/check_umbrella.py",
     "commits/check_backlog_trailer.py",
     "testing/check_test_mirror.py",
     "testing/check_test_sizes.py",

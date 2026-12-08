@@ -21,6 +21,7 @@ files and its own checker tests, when it has them, run after them.
 | `documentation/design_status.py` | Nothing itself; finds the design documents and work folders and reads their status lines | |
 | `documentation/check_docs_truth.py` | The manual against the source: named symbols, cited paths, example sources, history words, page length, duplicated passages, em dashes, the allow-list | Repository root, `--source` |
 | `layering/check_layering.py` | Declared tiers and domains, upward includes from a module or its tests, cross-domain and unlisted same-tier includes, reaches into another module's `source/`, dependencies the build file lists, internal headers in installed ones | Repository root |
+| `layering/check_umbrella.py` | The umbrella-header rule: no module header, source or test includes an umbrella, an umbrella holds no excluded header and no other umbrella, and every public header that is not excluded is in at least one umbrella; nothing while no umbrella is listed | Repository root |
 | `layering/check_package_layers.py` | SushiCore's own: the layer tables of `docs_bundle` and `provision`, the imports they forbid, and the shape of every `ui` component | Repository root |
 | `provision/check_config_reads.py` | SushiCore's own: every `cfg.<name>` the `provision` package reads is declared by `ProvisionConfig` | Repository root |
 | `testing/check_test_mirror.py` | `tests/` mirrors the source: one `test_<name>` file per header or source file (`<name>.test.ts` in TypeScript), no test without a unit, no folder without a counterpart, no test that includes a header under `source/`; in a Unity repository, `Assets/<Product>/Tests/` with `<Name>Tests.cs` | Repository root |
@@ -69,6 +70,12 @@ it fails to load when the file leaves it out.
 | `K_INCLUDE_DOORS` | `()` | `check_layering.py` | Pairs of an include prefix and the path prefixes whose files alone may include it |
 | `K_FOREIGN_INCLUDE_ROOTS` | `{}` | `check_layering.py` | An include root outside the modules, such as `Runtime`, mapped to the module that owns it |
 | `K_FOREIGN_INCLUDE_PROVIDERS` | `{}` | `check_layering.py` | An external target mapped to the foreign root it provides; a module that links it needs no edge to the owner |
+| `K_UMBRELLA_HEADERS` | `()` | `check_umbrella.py` | The root-relative paths of the repository's own umbrella headers; empty means the checker passes without reading anything |
+| `K_UMBRELLA_INCLUDE_NAMES` | `()` | `check_umbrella.py` | The include spellings of every umbrella, the repository's own and lower repositories'; matched against `<...>` and `"..."` includes |
+| `K_UMBRELLA_USERS` | `()` | `check_umbrella.py` | Root-relative globs of the files that may include an umbrella: examples, the package consumer test, the umbrella's own compile test |
+| `K_UMBRELLA_SCANNED` | `modules/**/*.hpp`, `modules/**/*.cpp`, `tests/**/*.cpp`, `tests/**/*.hpp` | `check_umbrella.py` | Root-relative globs of the files that may not include an umbrella unless `K_UMBRELLA_USERS` matches them |
+| `K_UMBRELLA_PUBLIC` | `()` | `check_umbrella.py` | Root-relative globs of the public headers; an include is matched to one by the part of its path after `/include/` |
+| `K_UMBRELLA_EXCLUDED` | `()` | `check_umbrella.py` | Root-relative globs of the public headers an umbrella must not hold and need not hold, such as one that launches a device kernel |
 | `K_AGNOSTIC_PATHS` | `()` | `check_agnostic.py` | The folders that must name no product, company tool, identity or machine path; none set means nothing is checked |
 | `K_AGNOSTIC_TERMS` | `""` | `check_agnostic.py` | The file that lists those names |
 | `K_TECHNOLOGY_EXEMPT` | `()` | `check_agnostic.py` | The folders exempt from the technology rules |
