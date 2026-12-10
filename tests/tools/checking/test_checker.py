@@ -16,7 +16,7 @@ import unittest
 from pathlib import Path
 
 
-from sushicore.tools.checking.checker import Checker, Finding, run  # noqa: E402
+from sushicore.tools.checking.checker import Checker, Finding, Issue, run  # noqa: E402
 
 K_CHECKER = Checker(description="Checks nothing.", collect=lambda paths: [],
                     rules={"rule_first": lambda subject: iter(()), "rule_second": lambda subject: iter(())})
@@ -33,6 +33,32 @@ class CheckerTest(unittest.TestCase):
         with contextlib.redirect_stdout(output):
             code = run(K_CHECKER, ["--list-rules"])
         self.assertEqual((code, output.getvalue()), (0, "rule_first\nrule_second\n"))
+
+
+class ReportRuleTest(unittest.TestCase):
+    """Runs a checker whose only finding comes from a report rule."""
+
+    def setUp(self) -> None:
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        root = Path(self.folder.name)
+        self.checker = Checker(description="Reports one thing.", collect=lambda paths: [paths[0]],
+                               rules={"rule_none": lambda subject: iter(())},
+                               reports={"rule_dated": lambda subject: iter((
+                                   Issue(root / "old.md", 1, "closed long ago"),))})
+
+    def _run(self, *arguments: str) -> tuple[int, str]:
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = run(self.checker, [self.folder.name, *arguments])
+        return code, output.getvalue()
+
+    def test_a_report_rule_never_fails_the_checker(self) -> None:
+        self.assertEqual(self._run(), (0, ""))
+
+    def test_report_prints_the_findings_of_a_report_rule(self) -> None:
+        self.assertEqual(self._run("--report"),
+                         (0, "rule_none: 0\ntotal: 0\nold.md:1: rule_dated: closed long ago\n"))
 
 
 class FindingFormatTest(unittest.TestCase):

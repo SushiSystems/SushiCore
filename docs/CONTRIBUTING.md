@@ -42,15 +42,11 @@ python -m sushicore.tools.documentation.check_source_comments .
 python -m pytest tests/tools
 ```
 
-The pre-commit hook runs `check_all.py` with `--skip-history`, which leaves out `check_docs_follow.py`,
-the checker that reads every commit: a commit is not in the history yet, and the `commit-msg` hook
-judges its message and its pages. CI runs it in full.
-
-When every tracked file on disk matches the index, the hook checks the repository in place and
-writes nothing. When one differs, git writes the index into a temporary folder in the system's temp
-directory, the checks run there and the folder is removed, so a change left unstaged is not judged.
-Submodules and ignored folders are not in that folder. The hook sets `SUSHICORE_GIT_ROOT` to the
-repository's root, so a name the checks take from the root folder is not the temporary folder's.
+The checkers run through `python -m sushicore.tools check .` and in CI. The one git hook is
+`commit-msg`, which judges a commit's subject, the pages that follow its change and its tests
+trailer; `python -m sushicore.tools install-hooks .` installs it once per clone. A rule whose result
+changes with the date, the backlog's age limits and the grace of closed work, is reported and fails
+nothing: `python -m sushicore.backlog check --report` and `check_docs_layout.py --report` print them.
 
 `check_changelog.py`, `check_docs_layout.py` and `check_source_comments.py` print nothing when the
 repository is clean, and a change adds no finding to them. A claim that a check passed carries the

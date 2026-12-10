@@ -13,8 +13,8 @@ import argparse
 import os
 import sys
 from collections import Counter
-from collections.abc import Callable, Iterable, Iterator, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Generic, TypeVar
 
@@ -65,31 +65,37 @@ Rule = Callable[[Subject], Iterator[Issue]]
 
 @dataclass(frozen=True, slots=True)
 class Checker(Generic[Subject]):
-    """Describes one checker: its purpose, how it finds subjects and its rule table."""
+    """Describes one checker: its purpose, how it finds subjects, its rule table and its report table.
+
+    A report rule is one whose result changes with the date and no change to the tree; `--report`
+    prints its findings and they never fail the checker.
+    """
 
     description: str
     collect: Callable[[list[Path]], Iterable[Subject]]
     rules: Mapping[str, Rule]
+    reports: Mapping[str, Rule] = field(default_factory=dict)
 
 
 def _parse_arguments(checker: Checker[Subject], argv: list[str]) -> argparse.Namespace:
     """Returns the parsed command line for a checker."""
     parser = argparse.ArgumentParser(description=checker.description)
     parser.add_argument("paths", nargs="*", type=Path, help="files or folders; default: .")
-    parser.add_argument("--report", action="store_true", help="print counts per rule, exit 0")
+    parser.add_argument("--report", action="store_true",
+                        help="print counts per rule and the findings of the report rules, exit 0")
     parser.add_argument("--rule", action="append", choices=sorted(checker.rules), help="run this rule only; repeatable")
     parser.add_argument("--list-rules", action="store_true", help="print the rule names, one a line, exit 0")
     return parser.parse_args(argv)
 
 
 def _collect_findings(
-    checker: Checker[Subject], paths: list[Path], rule_names: list[str]
+    subjects: Sequence[Subject], rules: Mapping[str, Rule], rule_names: list[str]
 ) -> list[Finding]:
-    """Returns every finding of the selected rules over every subject."""
+    """Returns every finding of the selected rules of a table over every subject."""
     findings: list[Finding] = []
-    for subject in checker.collect(paths):
+    for subject in subjects:
         for name in rule_names:
-            for issue in checker.rules[name](subject):
+            for issue in rules[name](subject):
                 findings.append(Finding(issue.path, issue.line, name, issue.message))
     return sorted(findings, key=lambda finding: (str(finding.path), finding.line, finding.rule))
 
@@ -107,7 +113,8 @@ def run(checker: Checker[Subject], argv: list[str] | None = None) -> int:
         return K_EXIT_USAGE
 
     rule_names = arguments.rule or list(checker.rules)
-    findings = _collect_findings(checker, paths, rule_names)
+    subjects = list(checker.collect(paths))
+    findings = _collect_findings(subjects, checker.rules, rule_names)
     root = paths[0] if paths[0].is_dir() else paths[0].parent
 
     if arguments.report:
@@ -115,6 +122,8 @@ def run(checker: Checker[Subject], argv: list[str] | None = None) -> int:
         for name in rule_names:
             print(f"{name}: {counts.get(name, 0)}")
         print(f"total: {len(findings)}")
+        for finding in _collect_findings(subjects, checker.reports, list(checker.reports)):
+            print(finding.format(root))
         return K_EXIT_CLEAN
 
     for finding in findings:

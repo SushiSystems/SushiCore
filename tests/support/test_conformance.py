@@ -43,7 +43,7 @@ from sushicore.tools.documentation import (
 from sushicore.tools.documentation.check_module_install import Module as InstallModule
 from sushicore.tools.documentation.check_module_install import ModuleSettings, rule_elements
 from sushicore.tools.documentation.docs_follow import Change, Follow, page_facts, page_problems
-from sushicore.tools.hooks import commit_msg, pre_commit
+from sushicore.tools.hooks import commit_msg
 from sushicore.tools.hooks.install_hooks import hooks_path_command
 from sushicore.tools.layering.check_layering import (
     Layout,
@@ -129,12 +129,9 @@ def test_c1_check_command_plans_the_tests_and_exits_one_printing_only_the_failur
 
 
 @pytest.mark.small
-def test_c2_hooks_point_git_at_the_tracked_folder_and_check_the_staged_index():
-    environment = pre_commit.checked_environment(Path("git"), Path("tree"), {})
-    assert (hooks_path_command(Path("r"))[-2:], environment["GIT_INDEX_FILE"],
-            commit_msg.refusal_lines(["no trailer"])) == (
-        ["core.hooksPath", "tools/hooks"], str(Path("git") / "index"),
-        ["commit refused: no trailer"])
+def test_c2_hooks_point_git_at_the_tracked_commit_msg_hook():
+    assert (hooks_path_command(Path("r"))[-2:], commit_msg.refusal_lines(["no trailer"])) == (
+        ["core.hooksPath", "tools/hooks"], ["commit refused: no trailer"])
 
 
 @pytest.mark.small

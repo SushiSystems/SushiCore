@@ -19,7 +19,7 @@ python -m pytest                          the tests; small and medium run anywhe
 python -m sushicore.tools check .         every checker and the repository's own tests
 python -m sushicore.backlog next          what to do next
 python -m sushicore.design owner <path>   which design topic owns a path
-python -m sushicore.tools install-hooks . once per clone, so git runs the checks before a commit
+python -m sushicore.tools install-hooks . once per clone, so git judges each commit message
 ```
 
 A build tool of another repository is never run from here; a repository is built through its own

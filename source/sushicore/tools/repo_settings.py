@@ -35,10 +35,10 @@ def settings_path(start: Path, environ: dict[str, str] | os._Environ[str] = os.e
 
 
 def git_root(start: Path, environ: dict[str, str] | os._Environ[str] = os.environ) -> Path:
-    """Return the root of the git repository being checked, which a staged copy of it does not change.
+    """Return the root of the git repository being checked, which a copy of it written elsewhere keeps.
 
-    The pre-commit hook names it in *environ* when the checks run on the index written elsewhere;
-    otherwise it is the folder whose `tools/settings.py` `settings_path` finds.
+    *environ* names it when the checks run on such a copy; otherwise it is the folder whose
+    `tools/settings.py` `settings_path` finds.
     """
     named = environ.get(K_GIT_ROOT_VARIABLE)
     return Path(named) if named else settings_path(start, environ).parent.parent

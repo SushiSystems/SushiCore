@@ -342,7 +342,8 @@ def rule_module_readmes(repository: Repository) -> Iterator[Issue]:
 def rule_closed_work(repository: Repository) -> Iterator[Issue]:
     """Yields an issue for each closed work folder or design that is past the grace.
 
-    A shipped design stays: it is the record of its decisions and graduates in size, not in place.
+    A report rule: `--report` prints its findings and they never fail the checker. A shipped design
+    stays: it is the record of its decisions and graduates in size, not in place.
     """
     today = repository.today
     grace = repository.closed_grace_days
@@ -447,9 +448,9 @@ K_CHECKER = Checker(
         "rule_link_anchors": rule_link_anchors,
         "rule_reachable_from_index": rule_reachable_from_index,
         "rule_module_readmes": rule_module_readmes,
-        "rule_closed_work": rule_closed_work,
         "rule_forbidden_kinds": rule_forbidden_kinds,
     },
+    reports={"rule_closed_work": rule_closed_work},
 )
 
 if __name__ == "__main__":

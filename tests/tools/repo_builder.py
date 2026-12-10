@@ -21,7 +21,7 @@ K_COMMIT_DATES = ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE")
 def without_commit_dates() -> dict[str, str]:
     """Returns the environment with the dates a running `git commit` hands its hooks left out.
 
-    A test that runs inside the pre-commit hook would otherwise date the commits of its throwaway
+    A test run from inside a `git commit` would otherwise date the commits of its throwaway
     repository with the commit that runs it, and look to the commit-msg hook like an amend.
     """
     return {name: value for name, value in os.environ.items() if name not in K_COMMIT_DATES}

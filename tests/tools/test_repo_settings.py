@@ -41,6 +41,6 @@ def test_the_git_root_is_the_settings_folder_when_no_variable_names_one(tmp_path
 
 
 def test_the_git_root_variable_names_the_root_over_the_folder_checked(tmp_path):
-    _repository(tmp_path / "sushicore-pre-commit-x1")
+    _repository(tmp_path / "staged-copy-x1")
     environ = {K_GIT_ROOT_VARIABLE: str(tmp_path / "acme")}
-    assert git_root(tmp_path / "sushicore-pre-commit-x1", environ) == tmp_path / "acme"
+    assert git_root(tmp_path / "staged-copy-x1", environ) == tmp_path / "acme"

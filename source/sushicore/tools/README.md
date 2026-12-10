@@ -14,7 +14,7 @@ files and its own checker tests, when it has them, run after them.
 | `checking/ignored_paths.py` | Nothing itself; names the files and folders git ignores, which no checker reads | |
 | `checking/check_sushicore_pin.py` | The sushicore requirement of the CLI's pyproject.toml: a lower bound only, so a SushiCore release forces no release of the repository | Repository root |
 | `documentation/check_source_comments.py` | C++, GLSL, TypeScript and Python: license block, file header, block ceiling, `//` and `#` runs, separators, history words, `@date` | Files or folders |
-| `documentation/check_docs_layout.py` | `docs/` entries, required documents, document names, work folders, status lines in the four forms, design ceiling, links under `docs/`, reachability from `docs/README.md`, READMEs under `modules/<tier>/`, archive candidates by the date in the status line, roadmap, journal, handover, milestone, priority and to-do files | Repository root |
+| `documentation/check_docs_layout.py` | `docs/` entries, required documents, document names, work folders, status lines in the four forms, design ceiling, links under `docs/`, reachability from `docs/README.md`, READMEs under `modules/<tier>/`, roadmap, journal, handover, milestone, priority and to-do files; `--report` also lists the archive candidates by the date in the status line, which fail nothing | Repository root |
 | `documentation/check_changelog.py` | Headings and entry shape, releases kept live, length, one sentence, nesting, cited places | Repository root |
 | `documentation/check_backlog.py` | The store in `docs/backlog/`, through `backlog check`: shape, IDs and the counter, paths, references here and in siblings checked out beside the repository; `--report` counts the findings per rule and exits 0 | Repository root |
 | `documentation/check_design_format.py` | Design documents: the six sections in order, a status line of at most 160 characters, the phase table, its ids 1, 2, 3 and its states, no commit hash, no line that dates built or merged work | Repository root |
@@ -50,7 +50,8 @@ second kind. `docs/.docs_truth_allow` holds one regular expression per line with
 after it, for names and paths the source cannot hold.
 
 Every checker takes `--report` and `--rule NAME`, exits 1 on findings, 0 when clean or
-reporting, 2 on a bad path. Python 3.11, standard library only.
+reporting, 2 on a bad path. A rule in a checker's `reports` table reads the date: it runs only under
+`--report`, which prints its findings, and never fails. Python 3.11, standard library only.
 
 ## Per-repository settings
 
@@ -87,13 +88,13 @@ it fails to load when the file leaves it out.
 | `K_LICENSE_HOLDER` | `""` | `check_source_comments.py`, `write_license_block.py` | The holder in the copyright row; empty turns the licence rules off |
 | `K_LICENSE_COMPANY` | `""` | `check_source_comments.py` | The company name that only the repository's own licence rows may hold |
 | `K_LICENSE_SITE` | `""` | `check_source_comments.py`, `write_license_block.py` | The licence's site, the address a block may give beside the project's own |
-| `K_LICENSE_PROJECT` | the git root folder's name, also when the hook checks a staged copy | `check_source_comments.py`, `write_license_block.py` | The project the block's project row names, compared without case |
+| `K_LICENSE_PROJECT` | the git root folder's name | `check_source_comments.py`, `write_license_block.py` | The project the block's project row names, compared without case |
 | `K_LICENSE_OPEN_LINES`, `K_LICENSE_CLOSED_LINES` | `()` | `check_source_comments.py`, `write_license_block.py` | The licence rows of the `#` form, open and closed |
 | `K_LICENSE_OPEN_BOX_LINES`, `K_LICENSE_CLOSED_BOX_LINES` | `()` | `check_source_comments.py`, `write_license_block.py` | The licence rows of the boxed form, open and closed |
 | `K_DESIGN_TOPICS` | `False` | `check_design_topics.py` | The repository keeps design topics, each with a glossary entry and a row in the topic map |
 | `K_FOLDER_CEILING` | `0` | `check_design_topics.py` | The most entries `docs/design/` and `docs/agent/` may hold; `0` is no ceiling |
 | `K_ARCHIVE_UNTRACKED` | `False` | `check_design_topics.py` | The repository does not track `docs/archive/`, so no line may cite it |
-| `K_CLOSED_GRACE_DAYS` | `90` | `check_docs_layout.py` | The days a closed work folder or design stays before it is an archive candidate |
+| `K_CLOSED_GRACE_DAYS` | `90` | `check_docs_layout.py` | The days a closed work folder or design stays before `--report` lists it as an archive candidate |
 | `K_DOCS_FOLLOW_SINCE` | `""` | `docs_follow.py` | The commit after which a commit that changes a described file must update the page or say why not; empty is off |
 | `K_DOCS_FOLLOW_IGNORED` | `docs/agent`, `docs/design`, `docs/backlog`, `docs/archive`, `third_party` | `docs_follow.py` | The folders whose pages are not followed |
 | `K_MODULE_MANIFEST` | `""` | `check_module_install.py` | The module manifest; with none set and no CLI package the repository is not a module |

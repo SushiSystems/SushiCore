@@ -9,6 +9,7 @@ it.
 | Topic | State | About |
 | --- | --- | --- |
 | [BACKLOG](BACKLOG/README.md) | Shipped | The backlog commands read and change the entries of a repository's backlog, and keep the store readable after a merge. |
+| [COMMIT_GATE](COMMIT_GATE/README.md) | Open | What the git hooks judge in a commit and a push, and what is left to the check command and CI |
 | [GPU_TOOLKIT_SELECTION](GPU_TOOLKIT_SELECTION/README.md) | Shipped | Setup installs the CUDA or ROCm release that this machine's own graphics card supports, instead of one release pinned for every machine. |
 | [PROVISION](PROVISION/README.md) | Shipped | A Sushi module installs its build tools into one dependency root with setup and checks them with doctor, on any machine. |
 | [RELEASE_TRAIN](RELEASE_TRAIN/README.md) | Shipped | How a SushiCore change reaches every Sushi library without a release of each one |

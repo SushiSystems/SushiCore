@@ -42,6 +42,8 @@ The list is generated in `docs/design/README.md`.
 
 **BACKLOG**: The backlog commands read and change the entries; `close` takes no commit, and a store that holds merge conflict markers is one fault. See [the design](../design/BACKLOG/README.md).
 
+**COMMIT_GATE**: A hook that judged the whole tree refused every commit for any old finding; the topic leaves only the commit-msg hook at commit and runs every checker through `check` and CI. See [the design](../design/COMMIT_GATE/README.md).
+
 **GPU_TOOLKIT_SELECTION**: The estate pinned CUDA 12.6.3 on every machine, for one reason: CUDA 13 dropped Pascal (sm_6x), and the owner develops on a Pascal card, so a newer toolkit broke that build at the ptxas... See [the design](../design/GPU_TOOLKIT_SELECTION/README.md).
 
 **RELEASE_TRAIN**: A one-line SushiCore fix took a release of every Sushi library in dependency order; the topic removes the upper bound, the copied checkers and the hand walk that caused it. See [the design](../design/RELEASE_TRAIN/README.md).

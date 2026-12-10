@@ -329,6 +329,11 @@ class ClosedWorkTest(unittest.TestCase):
             _names(rule_closed_work(dataclasses.replace(repository, closed_grace_days=90))), [],
         )
 
+    def test_closed_work_is_reported_and_never_fails_the_checker(self) -> None:
+        """Runs the rule from the report table, not from the rules that fail the checker."""
+        self.assertEqual(("rule_closed_work" in K_CHECKER.rules, K_CHECKER.reports.get("rule_closed_work")),
+                         (False, rule_closed_work))
+
 
 class ForbiddenKindsTest(unittest.TestCase):
     """Covers the files that repeat the backlog or the changelog."""
