@@ -1,6 +1,6 @@
 # Commit gate
 
-**Status:** Open — option A ruled; phase 2 built, phases 1, 3, 5, 6 and 7 planned, phase 4 withdrawn
+**Status:** Open — option A ruled; phase 2 built, phases 1, 5 and 7 planned, phases 3, 4 and 6 withdrawn
 **About:** What the commit-msg hook judges in a commit, and what is left to the check command and CI
 **Modules:** `source/sushicore/tools/hooks`, `source/sushicore/tools/checking`
 
@@ -85,13 +85,11 @@ merge.
 ### Answered questions
 
 1. Option A or option B for the commit: A, by the owner's ruling above.
-2. Does the CI list of commits that bypassed `commit-msg` fail the pull request? No: it reports
-   only.
-3. Does the nightly job fail on a date rule (a P1 past 14 days)? No: it reports only.
-4. Do `source/sushicore/tools/hooks` and `source/sushicore/tools/checking` move from RELEASE_TRAIN
+2. Does the nightly job fail on a date rule (a P1 past 14 days)? No: it reports only.
+3. Do `source/sushicore/tools/hooks` and `source/sushicore/tools/checking` move from RELEASE_TRAIN
    to this topic? Yes: hooks and checking move to COMMIT_GATE. RELEASE_TRAIN keeps
    `source/sushicore/tools`, and `design owner` takes the deepest named module.
-5. Is `SUSHI_HOOK_SKIP` allowed? No skip mechanism is needed: there is nothing to skip, and
+4. Is `SUSHI_HOOK_SKIP` allowed? No skip mechanism is needed: there is nothing to skip, and
    `commit-msg` is fast.
 
 ## Literature review
@@ -198,18 +196,6 @@ docs commit citing code that a later commit of the same branch adds passes, beca
 resolves at the tip. Commits in between may hold a dangling citation; that costs nothing to
 bisection, which concerns builds and tests.
 
-### Time budget and its measure
-
-| Gate | Budget, 95th percentile | Over budget |
-| --- | --- | --- |
-| commit-msg | 1 s | A line names the slowest check; the commit is not refused for time |
-
-Each hook appends one JSON line per run to `<git dir>/sushicore/hook_times.jsonl`: the gate, the
-wall time, the file count and each checker's time. That file lives in the git folder, so no checker
-reads it and no commit holds it. `python -m sushicore.tools hook-times` prints the 50th and 95th
-percentiles per gate and per checker. The reference machine is the owner's Windows workstation,
-where a Python start costs the most.
-
 ### The baseline
 
 `tools/known_findings.toml` keeps its shape: checker, rule, path, count, backlog. CI reads it
@@ -220,19 +206,12 @@ lowers each count to what is found and removes entries found zero times. It neve
 Raising one, or adding an entry, stays `--write --backlog ID`, so a person or an agent writes it
 by hand and the change shows in review.
 
-### Commits that bypass the hook
-
-`git commit --no-verify` cannot be stopped locally. CI runs the file checkers and the commit-msg
-checks on each commit of the pull request's range and lists every commit that fails them. The list
-reports and fails nothing.
-
 ### SOLID seams
 
 `check` and CI select checkers by their declared class and never name one (open for a new
 checker, closed for the gates). The scope arithmetic, counting by (checker, rule, scope) against
 the baseline, is one pure function shared by `check` and CI, with the caller supplying the
-scope. The timing record is written by the gate runner, not by checkers, so a checker stays a pure
-rule table. A date rule is a second table of the same `Checker`, so a checker moves a rule between
+scope. A date rule is a second table of the same `Checker`, so a checker moves a rule between
 gating and reporting without the runner naming it. `check_all` keeps its role as the full run,
 which also closes the need behind backlog entry B-197 (`check_all`'s plan in its own module).
 
@@ -251,10 +230,10 @@ which also closes the need behind backlog entry B-197 (`check_all`'s plan in its
 | --- | --- | --- |
 | 1 | Every shared checker and every own checker of SushiCore and SushiEngine declares a class and whether it reads the date; acceptance: a test fails when a checker `check_all` plans has none | planned |
 | 2 | Date rules leave every gate; acceptance: `check` on an unchanged tree gives the same result with the clock set 365 days ahead | built |
-| 3 | The hooks record their time; acceptance: `python -m sushicore.tools hook-times` prints the 95th percentile of commit-msg from 20 recorded commits | planned |
+| 3 | The hooks record their time; acceptance: `python -m sushicore.tools hook-times` prints the 95th percentile of commit-msg from 20 recorded commits | withdrawn |
 | 4 | Pre-push judges ratchet and tree checkers at the tip of each pushed ref; acceptance: a push whose first commit cites a file its third commit adds passes, and one whose tip leaves the citation dangling is refused | withdrawn |
 | 5 | The baseline is judged per scope in CI and tightened by command; acceptance: fixing a baselined finding in passing never fails a commit, and the pull request's CI fails until `known_findings --tighten` has lowered the count | planned |
-| 6 | The CI list of commits that bypassed the hook; acceptance: a commit made with `--no-verify` that breaks a file rule appears by hash in the CI job's output, and the job passes | planned |
+| 6 | The CI list of commits that bypassed the hook; acceptance: a commit made with `--no-verify` that breaks a file rule appears by hash in the CI job's output, and the job passes | withdrawn |
 | 7 | Every Sushi repository with `tools/hooks/` carries `commit-msg` as its only hook, and CI runs the full check, at the SushiCore release that ships this topic; acceptance: the release train's walk ends with each repository's pin at that release, `tools/hooks/` holding `commit-msg` alone, and its CI workflow running `python -m sushicore.tools check .` | planned |
 
 Phase 7 covers the 18 repositories under the owner's workspace that held `tools/hooks/pre-commit`;
