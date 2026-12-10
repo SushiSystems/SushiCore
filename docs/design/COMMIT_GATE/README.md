@@ -1,6 +1,6 @@
 # Commit gate
 
-**Status:** Open — option A ruled; phase 2 built, phases 1 and 3 to 7 planned
+**Status:** Open — option A ruled; phase 2 built, phases 1, 3, 5, 6 and 7 planned, phase 4 withdrawn
 **About:** What the git hooks judge in a commit and a push, and what is left to the check command and CI
 **Modules:** `source/sushicore/tools/hooks`, `source/sushicore/tools/checking`
 
@@ -40,6 +40,10 @@ every Sushi repository. The commit-msg hook stays: the subject grammar, the page
 change, the tests trailer. Tree-wide and file checkers run only through
 `python -m sushicore.tools check .` and CI. A rule whose result changes with the date (the backlog
 age limit, the grace of closed work) never fails a gate; it reports.
+
+Owner's ruling, 2026-12-10, on push: there is no pre-push hook. Checkers run only through
+`python -m sushicore.tools check .` and CI; `commit-msg` is the one git hook. Phase 4, which ran
+ratchet and tree checkers at push, is withdrawn.
 
 The direction: **the hook judges the change, not the tree.** A finding refuses a commit only when
 the commit caused it. What depends on several files is judged at the tip of a branch and in CI.
@@ -260,16 +264,15 @@ which also closes the need behind backlog entry B-197 (`check_all`'s plan in its
 | 1 | Every shared checker and every own checker of SushiCore and SushiEngine declares a class and whether it reads the date; acceptance: a test fails when a checker `check_all` plans has none | planned |
 | 2 | Date rules leave every gate; acceptance: `check` on an unchanged tree gives the same result with the clock set 365 days ahead | built |
 | 3 | The hooks record their time; acceptance: `python -m sushicore.tools hook-times` prints the 95th percentile of commit-msg from 20 recorded commits | planned |
-| 4 | Pre-push judges ratchet and tree checkers at the tip of each pushed ref; acceptance: a push whose first commit cites a file its third commit adds passes, and one whose tip leaves the citation dangling is refused | planned |
-| 5 | The baseline is judged per scope and tightened by command; acceptance: fixing a baselined finding in passing never fails a push, and the pull request's CI fails until `known_findings --tighten` has lowered the count | planned |
+| 4 | Pre-push judges ratchet and tree checkers at the tip of each pushed ref; acceptance: a push whose first commit cites a file its third commit adds passes, and one whose tip leaves the citation dangling is refused | withdrawn |
+| 5 | The baseline is judged per scope in CI and tightened by command; acceptance: fixing a baselined finding in passing never fails a commit, and the pull request's CI fails until `known_findings --tighten` has lowered the count | planned |
 | 6 | The CI list of commits that bypassed the hook; acceptance: a commit made with `--no-verify` that breaks a file rule appears by hash in the CI job's output, and the job passes | planned |
-| 7 | Every Sushi repository with `tools/hooks/` carries `commit-msg` and `pre-push` at the SushiCore release that ships them; acceptance: the release train's walk ends with each repository's pin at that release and its `tools/hooks/pre-push` present | planned |
+| 7 | Every Sushi repository with `tools/hooks/` carries `commit-msg` as its only hook, and CI runs the full check, at the SushiCore release that ships this topic; acceptance: the release train's walk ends with each repository's pin at that release, `tools/hooks/` holding `commit-msg` alone, and its CI workflow running `python -m sushicore.tools check .` | planned |
 
 Phase 7 covers the 18 repositories under the owner's workspace that held `tools/hooks/pre-commit`;
-that file is removed from each of them. Each needs its pin moved, a `pre-push` script beside
-`commit-msg`, and its baseline written for the rules phase 1 reclassifies.
+that file is removed from each of them. Each needs its pin moved and its baseline written for the
+rules phase 1 reclassifies.
 
 ## Open questions
 
-1. Does the pre-push hook (Design, phase 4) stay? The ruling says tree-wide and file checkers run
-   only through `check` and CI, and phase 4 runs ratchet and tree checkers at push.
+None.
