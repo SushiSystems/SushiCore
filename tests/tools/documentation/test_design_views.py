@@ -55,7 +55,7 @@ class RenderTest(unittest.TestCase):
     def test_lists_only_open_work_that_names_the_topic(self) -> None:
         """Lists an open folder with its phases and leaves a closed one out."""
         body = render_topic_work(tree_of(K_FILES), "docs", "AUDIO", "docs/design/AUDIO.md")
-        self.assertEqual(body, "- [2026_10_20_SPATIALIZER](../agent/2026_10_20_SPATIALIZER/SPEC.md): A1")
+        self.assertEqual(body, "- [2026_10_20_SPATIALIZER](../agent/2026_10_20_SPATIALIZER/SPEC.md): 2")
 
     def test_says_when_no_work_is_open(self) -> None:
         """Writes a fixed sentence when no open folder names the topic."""
@@ -70,7 +70,7 @@ class RenderTest(unittest.TestCase):
     def test_state_of_names_the_state_word_of_a_status_line(self) -> None:
         """Reads Shipped, Superseded and Withdrawn from the status word of a topic."""
         rows = (
-            ("Open — phase A1 is building", "Open"),
+            ("Open — phase 2 is building", "Open"),
             ("Shipped — 2026-10-01", "Shipped"),
             ("Superseded — 2026-10-01 by VIDEO", "Superseded"),
             ("Withdrawn — 2026-10-01, no longer wanted", "Withdrawn"),
@@ -119,7 +119,7 @@ class BlockTest(unittest.TestCase):
         """Adds the Work block after the phase table and before the next section."""
         topic = insert_block(K_TOPIC, "work", None)
         self.assertIsNotNone(topic)
-        self.assertLess(topic.index("| A1 |"), topic.index("### Work"))
+        self.assertLess(topic.index("| 2 |"), topic.index("### Work"))
         self.assertLess(topic.index("### Work"), topic.index("## Open questions"))
 
 

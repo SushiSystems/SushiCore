@@ -17,7 +17,7 @@ files and its own checker tests, when it has them, run after them.
 | `documentation/check_docs_layout.py` | `docs/` entries, required documents, document names, work folders, status lines in the four forms, design ceiling, links under `docs/`, reachability from `docs/README.md`, READMEs under `modules/<tier>/`, archive candidates by the date in the status line, roadmap, journal, handover, milestone, priority and to-do files | Repository root |
 | `documentation/check_changelog.py` | Headings and entry shape, releases kept live, length, one sentence, nesting, cited places | Repository root |
 | `documentation/check_backlog.py` | The store in `docs/backlog/`, through `backlog check`: shape, IDs and the counter, paths, references here and in siblings checked out beside the repository; `--report` counts the findings per rule and exits 0 | Repository root |
-| `documentation/check_design_format.py` | Design documents: the five sections in order, a status line of at most 160 characters, the phase table and its states, no commit hash, no line that dates built or merged work | Repository root |
+| `documentation/check_design_format.py` | Design documents: the six sections in order, a status line of at most 160 characters, the phase table, its ids 1, 2, 3 and its states, no commit hash, no line that dates built or merged work | Repository root |
 | `documentation/design_status.py` | Nothing itself; finds the design documents and work folders and reads their status lines | |
 | `documentation/check_docs_truth.py` | The manual against the source: named symbols, cited paths, example sources, history words, page length, duplicated passages, em dashes, the allow-list | Repository root, `--source` |
 | `layering/check_layering.py` | Declared tiers and domains, upward includes from a module or its tests, cross-domain and unlisted same-tier includes, reaches into another module's `source/`, dependencies the build file lists, internal headers in installed ones | Repository root |
@@ -104,8 +104,7 @@ it fails to load when the file leaves it out.
 | `K_TOOLING_PACKAGE` | `""` | `tooling_bridge.py` | The package whose `backlog` and `design` modules hold those rules; empty means the rules cannot run |
 | `K_TOOLING_MINIMUM_VERSION` | `""` | `tooling_bridge.py`, `check_sushicore_pin.py` | The lowest release of that package; it equals the lower bound the CLI's pin sets |
 | `K_TOOLING_SIBLING_SOURCE` | `""` | `tooling_bridge.py` | The source folder of a checkout beside the repository, used when the package is not installed |
-| `K_TRAILER_SINCE` | `""` | `check_backlog_trailer.py` | The commit after which every commit carries a `Backlog:` line; empty is off |
-| `K_BACKLOG_ID_PATTERN` | `(?:B\|RW\|KI)-[0-9]+` | `check_backlog_trailer.py`, `known_findings.py` | The pattern of a backlog ID in a `Backlog:` line; reading backlog rows uses the fixed shape in `commits/backlog_ids.py` |
+| `K_BACKLOG_ID_PATTERN` | `(?:B\|RW\|KI)-[0-9]+` | `known_findings.py` | The pattern of the backlog ID a known finding names; reading backlog rows uses the fixed shape in `commits/backlog_ids.py` |
 | `K_TESTS_LINE` | `False` | `tests_trailer.py` | A `fix` or `feat` commit stages a test or carries a `Tests:` line |
 | `K_CI_CHECK_COMMAND` | `python -m sushicore.tools check` | `check_workflows.py` | The command some job of every workflow runs, unless the workflow calls one of the repository's own |
 | `K_CI_PLATFORMS` | `("ubuntu", "windows")` | `check_workflows.py` | The runner label prefixes; for each, a job that runs the check command runs on a label that starts with it |

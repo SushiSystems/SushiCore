@@ -10,18 +10,22 @@ import pytest
 
 from sushicore.design.model import (
     Phase,
+    misplaced_phases,
+    next_phase_id,
+    open_status,
     parse_topic,
     render_topic,
     replace_field,
     replace_phases,
     replace_status,
+    split_phase_reference,
 )
 
 pytestmark = pytest.mark.small
 
 K_DOCUMENT = """# Atmosphere
 
-**Status:** Open — phase A2 to be built
+**Status:** Open — phases 1, 2 to be verified
 **About:** The air.
 **Modules:** `modules/atmosphere`, `modules/clouds`
 
@@ -29,7 +33,11 @@ K_DOCUMENT = """# Atmosphere
 
 The sky is flat.
 
-## Decision
+## Solution
+
+None.
+
+## Literature review
 
 None.
 
@@ -43,8 +51,8 @@ None.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| A1 | Scatter | built |
-| A2 | Clouds | planned |
+| 1 | Scatter | built |
+| 2 | Clouds | planned |
 
 <!-- work:begin -->
 <!-- work:end -->
@@ -69,12 +77,12 @@ def test_parse_reads_the_modules_line():
 def test_parse_leaves_a_heading_inside_a_fence_out_of_the_sections():
     """A heading inside a fenced block is not a section."""
     names = [name for _, name in parse_topic(K_DOCUMENT).sections]
-    assert names == ["Problem", "Decision", "Design", "Phases", "Open questions"]
+    assert names == ["Problem", "Solution", "Literature review", "Design", "Phases", "Open questions"]
 
 
 def test_parse_reads_the_phase_rows():
     """Each row of the phase table is a phase with its state."""
-    assert [(p.ident, p.state) for p in parse_topic(K_DOCUMENT).phases] == [("A1", "built"), ("A2", "planned")]
+    assert [(p.ident, p.state) for p in parse_topic(K_DOCUMENT).phases] == [("1", "built"), ("2", "planned")]
 
 
 def test_modules_none_is_an_empty_list():
@@ -87,10 +95,11 @@ def test_a_missing_modules_line_is_none():
     assert parse_topic("# T\n\n**Status:** Open — x\n").modules() is None
 
 
-def test_render_writes_the_five_sections():
-    """A new topic carries the five sections and nothing else."""
+def test_render_writes_the_six_sections():
+    """A new topic carries the six sections, in order, and nothing else."""
     document = parse_topic(render_topic("Atmosphere", "The air.", ["modules/atmosphere"], []))
-    assert [name for _, name in document.sections] == ["Problem", "Decision", "Design", "Phases", "Open questions"]
+    assert [name for _, name in document.sections] == [
+        "Problem", "Solution", "Literature review", "Design", "Phases", "Open questions"]
 
 
 def test_render_writes_the_modules_line_and_the_empty_status():
@@ -101,21 +110,21 @@ def test_render_writes_the_modules_line_and_the_empty_status():
 
 def test_replace_phases_rewrites_the_table_and_keeps_the_generated_block():
     """Only the table changes; the generated block stays."""
-    phases = [Phase("A1", "Scatter", "built"), Phase("A2", "Clouds", "built")]
+    phases = [Phase("1", "Scatter", "built"), Phase("2", "Clouds", "built")]
     text = replace_phases(K_DOCUMENT, phases)
-    assert ("| A2 | Clouds | built |" in text, "<!-- work:begin -->" in text, text.count("| Id | Phase | State |")) == (True, True, 1)
+    assert ("| 2 | Clouds | built |" in text, "<!-- work:begin -->" in text, text.count("| Id | Phase | State |")) == (True, True, 1)
 
 
 def test_replace_phases_keeps_the_prose():
     """The prose around the table is not lost."""
-    text = replace_phases(K_DOCUMENT, [Phase("A1", "Scatter", "built")])
+    text = replace_phases(K_DOCUMENT, [Phase("1", "Scatter", "built")])
     assert "The sky is flat." in text and "## Open questions\n\nNone." in text
 
 
 def test_replace_phases_fills_a_section_that_said_none():
     """`None.` gives way to the first table."""
     text = render_topic("T", "x", [], [])
-    assert "| B1 | Start | planned |" in replace_phases(text, [Phase("B1", "Start", "planned")])
+    assert "| 1 | Start | planned |" in replace_phases(text, [Phase("1", "Start", "planned")])
 
 
 def test_replace_status_rewrites_the_status_line():
@@ -127,3 +136,31 @@ def test_replace_field_rewrites_a_metadata_line():
     """A metadata line is rewritten in place."""
     text = replace_field(K_DOCUMENT, "Modules", "`modules/atmosphere`")
     assert parse_topic(text).modules() == ["modules/atmosphere"]
+
+
+def test_open_status_names_a_built_phase_as_still_to_be_verified():
+    """A built phase is not proven, so the topic stays open on it; a verified one is closed."""
+    phases = [Phase("1", "Scatter", "verified"), Phase("2", "Clouds", "built"), Phase("3", "Rain", "withdrawn")]
+    assert open_status(phases) == "Open — phases 2 to be verified"
+
+
+def test_next_phase_id_is_one_more_than_the_phases_before_it():
+    """Phase ids are the integers 1, 2, 3 in table order."""
+    assert (next_phase_id([]), next_phase_id([Phase("1", "Scatter", "planned")])) == ("1", "2")
+
+
+def test_misplaced_phases_names_a_letter_id_and_a_gap_with_their_places():
+    """An id other than its place in the table is out of place."""
+    phases = [Phase("1", "a", "planned"), Phase("A2", "b", "planned"), Phase("4", "c", "planned")]
+    assert [(phase.ident, place) for phase, place in misplaced_phases(phases)] == [("A2", "2"), ("4", "3")]
+
+
+@pytest.mark.parametrize(("item", "expected"), [
+    ("ATMOSPHERE 3", ("ATMOSPHERE", "3")),
+    ("ATMOSPHERE phase 3", ("ATMOSPHERE", "3")),
+    ("ATMOSPHERE", ("ATMOSPHERE", "")),
+    ("ATMOSPHERE#A1", None),
+])
+def test_split_phase_reference_reads_a_topic_and_its_number(item, expected):
+    """A reference is `TOPIC <n>`, the word `phase` allowed between; a `#` form is none."""
+    assert split_phase_reference(item) == expected

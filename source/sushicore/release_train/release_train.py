@@ -80,7 +80,7 @@ class ReleaseTrain:
         if moved:
             self._pin(repo, moved)
             self._git.commit_all(repo, "build(deps): pin " + ", ".join(f"{m.name} {m.version.tag}" for m in moved)
-                                 + "\n\nBacklog: none (release train)\n")
+                                 + "\n")
         old = self._git.latest_release(repo)
         new = old.next(part)
         self._report(f"{name}: {old.tag} -> {new.tag}")
@@ -93,7 +93,7 @@ class ReleaseTrain:
         changelog = repo / K_CHANGELOG
         self._files.write_text(changelog, close_changelog(self._files.read_text(changelog), new, self._date,
                                                           (note,) if note else ()))
-        self._git.commit_all(repo, f"chore(release): {new.tag}\n\nBacklog: none (release)\n")
+        self._git.commit_all(repo, f"chore(release): {new.tag}\n")
         commit = self._git.head(repo)
         self._git.push(repo)
         self._wait(name, "CI", self._forge.ci_passed(repo, commit))

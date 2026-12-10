@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import datetime
 import json
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
 from ..command_groups import K_DESIGN
 from ..files import Files
+from ..renderer import force_utf8
 from .check import check_design
 from .merge import TopicMerger, find_overlap
 from .model import K_CLOSED_PHASE_STATES, split_values
@@ -88,10 +90,14 @@ def register_design_commands(
     @design_app.command("show", epilog=f"{prefix} show PHYSICS")
     def show(name: str = typer.Argument(..., help="The topic.")) -> None:
         """Print a topic's document and list its pages."""
-        topic = store().topic(name)
-        report(topic.path.read_text(encoding="utf-8-sig").rstrip("\n"))
+        current = store()
+        topic = current.topic(name)
+        force_utf8((sys.stdout, sys.stderr))
+        report(current.files.read_text(topic.path).rstrip("\n"))
         if topic.path.name == "README.md":
-            pages = sorted(p.name for p in topic.path.parent.glob("*.md") if p.name != "README.md")
+            pages = sorted(
+                p.name for p in current.files.children(topic.path.parent)
+                if p.suffix == ".md" and p.name != "README.md" and current.files.is_file(p))
             report("")
             report(f"pages: {', '.join(pages) or 'none'}")
 
@@ -120,24 +126,23 @@ def register_design_commands(
         current = store()
         report(current.relative(current.add_page(name, page_name)))
 
-    @design_app.command("phase", epilog=f"{prefix} phase ATMOSPHERE A3 \"Clouds cast shadows\"")
+    @design_app.command("phase", epilog=f"{prefix} phase ATMOSPHERE \"Clouds cast shadows\"")
     def phase(
         name: str = typer.Argument(..., help="The topic."),
-        ident: str = typer.Argument(..., help="The phase id."),
         text: str = typer.Argument(..., help="What the phase delivers."),
     ) -> None:
-        """Add a planned phase to a topic."""
-        added = store().add_phase(name, ident, text)
-        report(f"{name}#{added.ident} planned")
+        """Add a planned phase to a topic; it takes the next number of the table."""
+        added = store().add_phase(name, text)
+        report(f"{name} {added.ident} planned")
 
-    @design_app.command("phase-state", epilog=f"{prefix} phase-state ATMOSPHERE A3 built")
+    @design_app.command("phase-state", epilog=f"{prefix} phase-state ATMOSPHERE 3 verified")
     def phase_state(
         name: str = typer.Argument(..., help="The topic."),
-        ident: str = typer.Argument(..., help="The phase id."),
-        state: str = typer.Argument(..., help="planned, building, built or withdrawn."),
+        number: int = typer.Argument(..., min=1, help="The phase number."),
+        state: str = typer.Argument(..., help="planned, building, built, verified or withdrawn."),
     ) -> None:
-        """Move a phase to a state; the topic ships when every phase is built or withdrawn."""
-        report(store().set_phase_state(name, ident, state))
+        """Move a phase to a state; the topic ships when every phase is verified or withdrawn."""
+        report(store().set_phase_state(name, number, state))
 
     @design_app.command("overlap", epilog=f"{prefix} overlap")
     def overlap(as_json: bool = json_option) -> None:
@@ -169,7 +174,7 @@ def register_design_commands(
         result = TopicMerger(current).merge(into, source)
         report(current.relative(result.page))
         for old, new in result.renamed_phases:
-            report(f"phase {source}#{old} -> {into}#{new}")
+            report(f"phase {source} {old} -> {into} {new}")
         unplaced = [r for r in result.rewrites if r.new is None]
         report(f"citations rewritten: {len(result.rewrites) - len(unplaced)}")
         for rewrite in unplaced:

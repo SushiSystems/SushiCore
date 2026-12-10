@@ -25,10 +25,10 @@ def _atmosphere(store) -> None:
 
 
 def _atmosphere_with_two_phases(store) -> None:
-    """Opens ATMOSPHERE with the planned phases A1 and A2."""
+    """Opens ATMOSPHERE with the planned phases 1 and 2."""
     _atmosphere(store)
-    store.add_phase("ATMOSPHERE", "A1", "Scatter light")
-    store.add_phase("ATMOSPHERE", "A2", "Draw clouds")
+    store.add_phase("ATMOSPHERE", "Scatter light")
+    store.add_phase("ATMOSPHERE", "Draw clouds")
 
 
 def test_a_path_inside_a_module_is_owned_by_its_topic(memory_store):
@@ -88,34 +88,53 @@ def test_a_page_sits_beside_the_readme(memory_store):
     assert memory_store.add_page("ATMOSPHERE", "clouds") == memory_store.design / "ATMOSPHERE" / "CLOUDS.md"
 
 
-def test_a_phase_id_taken_is_refused(memory_store):
-    """A topic has each phase id once."""
+def test_a_new_phase_takes_the_next_number_of_the_table(memory_store):
+    """Phase ids are 1, 2, 3 in table order."""
+    _atmosphere_with_two_phases(memory_store)
+    assert memory_store.add_phase("ATMOSPHERE", "Rain").ident == "3"
+
+
+def test_a_phase_without_text_is_refused(memory_store):
+    """A phase says what it delivers."""
     _atmosphere(memory_store)
-    memory_store.add_phase("ATMOSPHERE", "A1", "Scatter light")
-    with pytest.raises(DesignError, match="has a phase A1"):
-        memory_store.add_phase("ATMOSPHERE", "A1", "Again")
+    with pytest.raises(DesignError, match="says what it delivers"):
+        memory_store.add_phase("ATMOSPHERE", " ")
+
+
+def test_a_phase_number_the_topic_lacks_is_refused(memory_store):
+    """A state is set on a phase the table holds."""
+    _atmosphere_with_two_phases(memory_store)
+    with pytest.raises(DesignError, match="has no phase 3"):
+        memory_store.set_phase_state("ATMOSPHERE", 3, "built")
 
 
 def test_a_topic_with_a_phase_left_stays_open(memory_store):
-    """Building one of two phases leaves the topic open."""
+    """Verifying one of two phases leaves the topic open."""
     _atmosphere_with_two_phases(memory_store)
-    assert memory_store.set_phase_state("ATMOSPHERE", "A1", "built").startswith("Open")
+    assert memory_store.set_phase_state("ATMOSPHERE", 1, "verified").startswith("Open")
 
 
-def test_a_topic_ships_when_its_last_phase_is_built_or_withdrawn(memory_store):
-    """The status is Shipped, dated by the clock, once no phase is open."""
+def test_a_topic_ships_when_its_last_phase_is_verified_or_withdrawn(memory_store):
+    """The status is Shipped, dated by the clock, once every phase is verified or withdrawn."""
     _atmosphere_with_two_phases(memory_store)
-    memory_store.set_phase_state("ATMOSPHERE", "A1", "built")
-    assert memory_store.set_phase_state("ATMOSPHERE", "A2", "withdrawn") == "Shipped — 2026-10-28"
+    memory_store.set_phase_state("ATMOSPHERE", 1, "verified")
+    assert memory_store.set_phase_state("ATMOSPHERE", 2, "withdrawn") == "Shipped — 2026-10-28"
+
+
+def test_a_topic_whose_phases_are_built_does_not_ship(memory_store):
+    """A built phase has no recorded run that proves it, so the topic stays open."""
+    _atmosphere_with_two_phases(memory_store)
+    memory_store.set_phase_state("ATMOSPHERE", 1, "built")
+    assert memory_store.set_phase_state("ATMOSPHERE", 2, "built").startswith("Open")
 
 
 def test_a_new_phase_reopens_a_shipped_topic(memory_store):
     """A phase added to a shipped topic opens it again."""
     _atmosphere(memory_store)
-    memory_store.add_phase("ATMOSPHERE", "A1", "Scatter light")
-    memory_store.set_phase_state("ATMOSPHERE", "A1", "built")
-    memory_store.add_phase("ATMOSPHERE", "A3", "Rain")
-    assert memory_store.topic("ATMOSPHERE").document.status == "**Status:** Open — phases A3 to be built"
+    memory_store.add_phase("ATMOSPHERE", "Scatter light")
+    memory_store.set_phase_state("ATMOSPHERE", 1, "verified")
+    memory_store.add_phase("ATMOSPHERE", "Rain")
+    assert memory_store.topic("ATMOSPHERE").document.status == "**Status:** Open — phases 2 to be verified"
 
 
 def test_open_documents_leave_out_topics_under_revision(memory_store):

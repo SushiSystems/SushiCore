@@ -21,11 +21,11 @@ from .errors import DesignError, OwnedModuleError, TopicNotFoundError
 from .model import (
     K_CLOSED_PHASE_STATES,
     K_MODULES_FIELD,
-    K_PHASE_ID,
     K_PHASE_STATES,
     Phase,
     TopicDocument,
     is_topic_name,
+    next_phase_id,
     open_status,
     parse_topic,
     render_topic,
@@ -204,22 +204,22 @@ class DesignStore:
         self.write_file(path, f"# {stem.replace('_', ' ').capitalize()}\n")
         return path
 
-    def add_phase(self, name: str, ident: str, text: str) -> Phase:
-        """Adds a planned phase to a topic and reopens it when it had shipped.
+    def add_phase(self, name: str, text: str) -> Phase:
+        """Adds a planned phase at the end of a topic's table and reopens a shipped topic.
 
-        @throws DesignError When the id is taken or out of shape.
+        The phase takes the next number of the table.
+
+        @throws DesignError When the text is empty.
         """
         topic = self.topic(name)
-        if not K_PHASE_ID.match(ident):
-            raise DesignError(f"'{ident}' is not a phase id: a letter, then letters, digits, . _ or -")
-        if any(phase.ident == ident for phase in topic.document.phases):
-            raise DesignError(f"{name} has a phase {ident}")
-        phase = Phase(ident, " ".join(text.split()), "planned")
+        if not text.strip():
+            raise DesignError("a phase says what it delivers")
+        phase = Phase(next_phase_id(topic.document.phases), " ".join(text.split()), "planned")
         self._write_phases(topic, [*topic.document.phases, phase])
         return phase
 
-    def set_phase_state(self, name: str, ident: str, state: str) -> str:
-        """Moves a phase to a state and returns the topic's status line after it.
+    def set_phase_state(self, name: str, number: int, state: str) -> str:
+        """Moves the phase of a number to a state and returns the topic's status line after it.
 
         @throws DesignError When the state is unknown or the topic has no such phase.
         """
@@ -227,6 +227,7 @@ class DesignStore:
             raise DesignError(f"a phase state is one of {', '.join(K_PHASE_STATES)}")
         topic = self.topic(name)
         phases = topic.document.phases
+        ident = str(number)
         if not any(phase.ident == ident for phase in phases):
             raise DesignError(f"{name} has no phase {ident}")
         changed = [Phase(p.ident, p.text, state) if p.ident == ident else p for p in phases]

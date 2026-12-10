@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from .admission import StagedChange, admission_problems, entries_on
+from .admission import entries_on
 from .check import check_backlog, late_entries
 from .commands import register_backlog_commands
 from .editor import BacklogEditor, Closed
@@ -40,9 +40,7 @@ __all__ = [
     "RefusedChangeError",
     "RenumberResult",
     "RowError",
-    "StagedChange",
     "StaleWork",
-    "admission_problems",
     "check_backlog",
     "decisions",
     "entries_on",

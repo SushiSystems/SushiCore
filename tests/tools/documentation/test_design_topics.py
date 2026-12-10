@@ -83,7 +83,7 @@ class TestPhases(unittest.TestCase):
     K_TEST_SIZE = "small"
 
     def test_each_row_of_the_phase_table_gives_its_id(self) -> None:
-        self.assertEqual(phase_ids(K_TOPIC), {"A0", "A1"})
+        self.assertEqual(phase_ids(K_TOPIC), {"1", "2"})
 
     def test_the_header_row_and_the_rule_row_give_no_id(self) -> None:
         ids = phase_ids(K_TOPIC)
@@ -91,14 +91,17 @@ class TestPhases(unittest.TestCase):
         self.assertNotIn("---", ids)
 
     def test_an_id_loses_its_code_and_bold_marks(self) -> None:
-        text = "# T\n\n## Phases\n\n| Id | Phase |\n| --- | --- |\n| **`B1`** | x |\n"
-        self.assertEqual(phase_ids(text), {"B1"})
+        text = "# T\n\n## Phases\n\n| Id | Phase |\n| --- | --- |\n| **`1`** | x |\n"
+        self.assertEqual(phase_ids(text), {"1"})
 
     def test_a_document_without_phases_has_no_ids(self) -> None:
         self.assertEqual(phase_ids("# T\n\n## Problem\n\nNone.\n"), set())
 
     def test_a_reference_splits_into_its_topic_and_phase(self) -> None:
-        self.assertEqual(split_reference("AUDIO#A1"), ("AUDIO", "A1"))
+        self.assertEqual(split_reference("AUDIO 2"), ("AUDIO", "2"))
+
+    def test_a_reference_may_put_the_word_phase_before_the_number(self) -> None:
+        self.assertEqual(split_reference("AUDIO phase 2"), ("AUDIO", "2"))
 
     def test_a_reference_without_a_phase_has_an_empty_one(self) -> None:
         self.assertEqual(split_reference(" AUDIO "), ("AUDIO", ""))

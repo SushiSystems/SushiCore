@@ -27,7 +27,9 @@ from .model import (
     K_SECTIONS,
     K_STATUS_CEILING,
     body_lines,
+    misplaced_phases,
     parse_topic,
+    split_phase_reference,
     split_values,
 )
 from .store import DesignStore, Topic
@@ -69,7 +71,7 @@ def rule_topic_folder(check: DesignCheck) -> Iterator[Finding]:
 
 
 def rule_sections(check: DesignCheck) -> Iterator[Finding]:
-    """Yields a finding for a section that is not one of the five, one missing, and a wrong order."""
+    """Yields a finding for a section that is not one of the six, one missing, and a wrong order."""
     for topic in check.topics:
         names = [name for _, name in topic.document.sections]
         for number, name in topic.document.sections:
@@ -92,7 +94,7 @@ def rule_status_length(check: DesignCheck) -> Iterator[Finding]:
 
 
 def rule_phase_table(check: DesignCheck) -> Iterator[Finding]:
-    """Yields a finding for a Phases section without its table, with other columns, or an unknown state."""
+    """Yields a finding for a Phases section without its table, other columns, a misplaced id or a bad state."""
     for topic in check.topics:
         document = topic.document
         heading = next((number for number, name in document.sections if name == K_PHASES), None)
@@ -109,6 +111,9 @@ def rule_phase_table(check: DesignCheck) -> Iterator[Finding]:
             continue
         for line, message in document.phase_faults:
             yield Finding(topic.path, line, message)
+        for phase, place in misplaced_phases(document.phases):
+            message = f"the phase id '{phase.ident}' is {place}: ids are 1, 2, 3 in table order"
+            yield Finding(topic.path, phase.line, message)
         for phase in document.phases:
             if phase.state not in K_PHASE_STATES:
                 yield Finding(topic.path, phase.line, f"a phase state is one of {', '.join(K_PHASE_STATES)}")
@@ -175,11 +180,15 @@ def rule_work_references(check: DesignCheck) -> Iterator[Finding]:
                 continue
             number, value = found
             for item in split_values(value):
-                topic, _, phase = (part.strip() for part in item.partition("#"))
+                reference = split_phase_reference(item)
+                if reference is None:
+                    yield Finding(path, number, f"'{item}' is not a topic, or a topic and a phase written TOPIC <n>")
+                    continue
+                topic, phase = reference
                 if topic not in known:
                     yield Finding(path, number, f"'{topic}' is not a design topic")
                 elif name == K_IMPLEMENTS_FIELD and not phase:
-                    yield Finding(path, number, f"'{item}' names a topic and no phase; write TOPIC#PHASE")
+                    yield Finding(path, number, f"'{item}' names a topic and no phase; write TOPIC <n>")
                 elif phase and phase not in {p.ident for p in known[topic].document.phases}:
                     yield Finding(path, number, f"'{topic}' has no phase '{phase}'")
 

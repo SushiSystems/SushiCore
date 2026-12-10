@@ -14,20 +14,39 @@ module CLI registers the group (`sr design new`); a repository without a CLI run
 ```
 # <Title>
 
-**Status:** Open — phases A2, A3 to be built
+**Status:** Open — phases 2, 3 to be verified
 **About:** One sentence saying what the topic is.
 **Modules:** `modules/atmosphere`, `modules/presentation/clouds`
 
 ## Problem
-## Decision
+## Solution
+## Literature review
 ## Design
 ## Phases
 ## Open questions
 ```
 
-The tool writes the frame: the title, the status line, the metadata lines, the five headings and
+The tool writes the frame: the title, the status line, the metadata lines, the six headings and
 the phase table. The prose inside a section is the author's. The format of each part is the
-design format of the SushiSkills `documentation` skill.
+design format of the SushiSkills `documentation` skill. The owner's ruling and its reason are
+written under `Solution`; a section with nothing to say holds `None.`
+
+## Phases
+
+`## Phases` holds one table with the columns `Id`, `Phase` and `State`. The ids are the integers
+`1`, `2`, `3` in table order, with no letter code; a command or a work folder names a phase as
+`<TOPIC> <n>`.
+
+| State | Means |
+| --- | --- |
+| `planned` | Not started |
+| `building` | Code exists, incomplete or never run |
+| `built` | Complete, but no recorded test run or hand check proves it |
+| `verified` | A recorded test run or hand check proves it |
+| `withdrawn` | Cancelled by the owner |
+
+A topic is `Shipped` once every phase is `verified` or `withdrawn`; a `built` phase keeps it open.
+The Open status line names the phases still to be verified.
 
 ## Ownership
 
@@ -46,12 +65,12 @@ and its pages and phases.
 | Command | Does |
 | --- | --- |
 | `design list [--json]` | Every topic with its status, its modules and its open phases |
-| `design show <TOPIC>` | The topic's document, and its pages listed |
+| `design show <TOPIC>` | The topic's document, and its pages listed; standard output is switched to UTF-8 first, so a cp1252 console prints every character |
 | `design owner <path>` | The topic that owns the module holding the path, or `none` |
 | `design new <TOPIC> --modules <paths> --about <text>` | Writes the topic with its frame; refuses an owned module |
 | `design page <TOPIC> <PAGE>` | Adds an empty page beside the topic's `README.md` |
-| `design phase <TOPIC> <Id> <text>` | Adds a planned phase; a shipped topic opens again |
-| `design phase-state <TOPIC> <Id> <state>` | Moves a phase; the topic is `Shipped` once every phase is `built` or `withdrawn` |
+| `design phase <TOPIC> <text>` | Adds a planned phase with the next number of the table; a shipped topic opens again |
+| `design phase-state <TOPIC> <n> <state>` | Moves phase `n`; the topic is `Shipped` once every phase is `verified` or `withdrawn` |
 | `design overlap [--json]` | Every module two topics name, every named module inside another's, and topic names that share a word |
 | `design merge <INTO> <FROM>` | Makes `FROM` a page of `INTO` and deletes `FROM` |
 | `design check` | Checks every rule below |
@@ -63,11 +82,11 @@ and its pages and phases.
 - writes `FROM`'s document, without its status, metadata and phase table, as the page `FROM.md`
   in `INTO`'s folder, and moves `FROM`'s other pages beside it, a page whose name `INTO`
   already uses taking `FROM_` in front;
-- appends `FROM`'s phases to `INTO`'s table, an id `INTO` already uses taking `FROM-` in front;
+- appends `FROM`'s phases to `INTO`'s table, numbered on after `INTO`'s last phase;
 - joins the modules of both on `INTO`'s `**Modules:**` line, and opens `INTO` again when a joined
-  phase is still to be built;
-- rewrites `FROM#<phase>` and `FROM` on the `**Implements:**` and `**Designs:**` lines of every
-  work folder;
+  phase is neither `verified` nor `withdrawn`;
+- rewrites `FROM <n>` and `FROM` on the `**Implements:**` and `**Designs:**` lines of every
+  work folder, `<n>` taking the phase's new number;
 - deletes `FROM` and rewrites every citation of its files in the manual and the source, printing
   each citation it cannot place.
 
@@ -79,12 +98,14 @@ afterwards.
 `design check` fails:
 
 - a design document loose in `docs/design/`;
-- a `##` section that is not one of the five, one missing, and the five out of order;
+- a `##` section that is not one of the six, one missing, and the six out of order;
 - a status line longer than 160 characters;
-- a `## Phases` section without its table or `None.`, a table with other columns, and a phase
-  state that is not `planned`, `building`, `built` or `withdrawn`;
+- a `## Phases` section without its table or `None.`, a table with other columns, a phase id
+  that is not its place in the table, and a phase state that is not `planned`, `building`,
+  `built`, `verified` or `withdrawn`;
 - a commit hash, and a line outside the status that dates when work was built, merged or reviewed;
 - a topic without a `**Modules:**` line, and a topic of no module without an `**About:**` line;
 - a module path that is not in the repository;
 - a module two topics name;
-- an `**Implements:**` or `**Designs:**` item of a work folder that names no topic or phase.
+- an `**Implements:**` or `**Designs:**` item of a work folder that names no topic or phase, or
+  is not written `TOPIC` or `TOPIC <n>`; the word `phase` may stand between the two.

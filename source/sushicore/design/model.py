@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""The frame of a design topic: its title, status line, metadata, five sections and phase table.
+"""The frame of a design topic: its title, status line, metadata, six sections and phase table.
 
 The tool writes the frame; the prose inside a section is the author's. The rules are in
 `docs/reference/DESIGN.md`.
@@ -17,11 +17,11 @@ from typing import final
 
 from .errors import DesignError
 
-K_SECTIONS = ("Problem", "Decision", "Design", "Phases", "Open questions")
+K_SECTIONS = ("Problem", "Solution", "Literature review", "Design", "Phases", "Open questions")
 K_PHASES = "Phases"
 K_PHASE_COLUMNS = ("Id", "Phase", "State")
-K_PHASE_STATES = ("planned", "building", "built", "withdrawn")
-K_CLOSED_PHASE_STATES = frozenset({"built", "withdrawn"})
+K_PHASE_STATES = ("planned", "building", "built", "verified", "withdrawn")
+K_CLOSED_PHASE_STATES = frozenset({"verified", "withdrawn"})
 K_NONE = "none"
 K_NO_PHASES = "None."
 K_STATUS_CEILING = 160
@@ -31,12 +31,12 @@ K_IMPLEMENTS_FIELD = "Implements"
 K_DESIGNS_FIELD = "Designs"
 K_STATUS_PREFIX = "**Status:** "
 K_TOPIC_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
-K_PHASE_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]*$")
 K_FIELD = re.compile(r"^\*\*(?P<name>[A-Za-z][A-Za-z ]*):\*\*\s*(?P<value>.*?)\s*$")
 K_FENCE = re.compile(r"^(`{3,}|~{3,})")
 K_SECTION = re.compile(r"^## (\S.*?)\s*$")
 K_TABLE_ROW = re.compile(r"^\|(.*)\|\s*$")
 K_TABLE_RULE = re.compile(r"^\|[\s:|-]+\|\s*$")
+K_PHASE_REFERENCE = re.compile(r"^(?P<topic>[A-Z][A-Z0-9_]*)(?:\s+(?:phase\s+)?(?P<phase>\S+))?$")
 K_STATUS_FORMS = re.compile(
     r"^\*\*Status:\*\* (?:(?P<open>Open) — \S"
     r"|Shipped — (?P<shipped>\d{4}-\d{2}-\d{2})(?:$|\. \S)"
@@ -143,7 +143,7 @@ def parse_topic(text: str) -> TopicDocument:
 
 
 def render_topic(title: str, about: str, modules: list[str], phases: list[Phase]) -> str:
-    """Returns a new topic document: the status line, the metadata and the five sections."""
+    """Returns a new topic document: the status line, the metadata and the six sections."""
     module_value = ", ".join(f"`{path}`" for path in modules) if modules else K_NONE
     lines = [
         f"# {title}",
@@ -163,11 +163,32 @@ def render_topic(title: str, about: str, modules: list[str], phases: list[Phase]
 
 
 def open_status(phases: list[Phase]) -> str:
-    """Returns the Open form of the status line, naming the phases still to be built."""
+    """Returns the Open form of the status line, naming the phases still to be verified."""
     remaining = [phase.ident for phase in phases if phase.state not in K_CLOSED_PHASE_STATES]
     if not remaining:
         return "Open — no phase planned yet"
-    return "Open — phases " + ", ".join(remaining) + " to be built"
+    return "Open — phases " + ", ".join(remaining) + " to be verified"
+
+
+def next_phase_id(phases: list[Phase]) -> str:
+    """Returns the id the next phase of a table takes: one more than the phases before it."""
+    return str(len(phases) + 1)
+
+
+def misplaced_phases(phases: list[Phase]) -> list[tuple[Phase, str]]:
+    """Returns each phase whose id is not its place in the table, 1, 2, 3 in order, with that place."""
+    return [(phase, str(place)) for place, phase in enumerate(phases, start=1) if phase.ident != str(place)]
+
+
+def split_phase_reference(item: str) -> tuple[str, str] | None:
+    """Returns the topic and the phase of a `TOPIC <n>` item, the phase empty when there is none.
+
+    The word `phase` may stand between the two. Returns None when the item has neither form.
+    """
+    match = K_PHASE_REFERENCE.match(item.strip())
+    if match is None:
+        return None
+    return match["topic"], match["phase"] or ""
 
 
 def shipped_status(today: datetime.date) -> str:

@@ -22,7 +22,6 @@ from pathlib import Path
 from unittest import mock
 
 
-from sushicore.tools.commits import check_backlog_trailer  # noqa: E402
 from sushicore.tools.documentation import check_docs_follow, docs_follow  # noqa: E402
 from sushicore.tools.documentation.check_docs_follow import CommitFollow  # noqa: E402
 from sushicore.tools.documentation.docs_follow import (  # noqa: E402
@@ -298,7 +297,6 @@ class TestRepository(unittest.TestCase):
         os.chdir(self.root)
         try:
             with (mock.patch.object(docs_follow, "K_SINCE", self.base),
-                  mock.patch.object(check_backlog_trailer, "K_SINCE", ""),
                   mock.patch.dict(os.environ, without_commit_dates(), clear=True),
                   contextlib.redirect_stderr(errors)):
                 code = commit_msg.main([str(path)])

@@ -33,7 +33,7 @@ from sushicore.tools.checking.checker import Checker, run
 from sushicore.tools.checking.known_findings import Entry, apply_baseline
 from sushicore.tools.checking.source_file import SourceFile
 from sushicore.tools.ci import check_workflows
-from sushicore.tools.commits.check_backlog_trailer import K_ID_PATTERN
+from sushicore.tools.commits.backlog_ids import K_ID_PATTERN
 from sushicore.tools.documentation import (
     check_changelog,
     check_docs_layout,
@@ -65,7 +65,8 @@ K_MIRROR = "testing/check_test_mirror.py"
 K_UNTESTED = "rule_untested_unit"
 K_TOPIC = (
     "# {name}\n\n**Status:** Open\n**Modules:** `modules/sky`\n\n## Problem\n\nP.\n\n"
-    "## Decision\n\nD.\n\n## Design\n\nD.\n\n## Phases\n\nNone.\n\n## Open questions\n\nNone.\n"
+    "## Solution\n\nD.\n\n## Literature review\n\nNone.\n\n## Design\n\nD.\n\n## Phases\n\nNone.\n\n"
+    "## Open questions\n\nNone.\n"
 )
 K_TERSE_TOPIC = "# GAMMA\n\n**Status:** Open\n**Modules:** none\n**About:** a note\n"
 K_GUIDE = "# Guide\n\n**Describes:** `src/a.py`\n\nText.\n"
@@ -168,11 +169,10 @@ def test_c5_backlog_check_fails_a_malformed_entry_and_a_late_one():
 
 
 @pytest.mark.small
-def test_c6_commit_message_check_refuses_a_missing_trailer_and_a_bad_subject():
-    known = frozenset({"B-1"})
-    missing = commit_msg.commit_problems("fix(core): mend it\n", known, K_ID_PATTERN, None)
-    subject = commit_msg.commit_problems("mended it\n\nBacklog: B-1\n", known, K_ID_PATTERN, None)
-    assert (bool(missing), bool(subject)) == (True, True)
+def test_c6_commit_message_check_refuses_a_bad_subject_and_asks_for_no_backlog_entry():
+    plain = commit_msg.commit_problems("fix(core): mend it\n", None)
+    subject = commit_msg.commit_problems("mended it\n", None)
+    assert (plain, bool(subject)) == ([], True)
 
 
 @pytest.mark.small

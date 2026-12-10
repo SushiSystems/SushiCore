@@ -24,14 +24,14 @@ The gaps this design closes:
   `~/.sushisystems`.
 - `sd` and `st` each repeat a loop that moves the four registered commands into a help panel.
 
-## Decision
+## Solution
 
 Every module CLI gets the same four commands from `sushicore.provision`, what hub still owns
 alone moves into sushicore, and hub stays the place that runs the same machinery over a whole
 workspace.
 
 It builds on `docs/design/PROVISION/README.md` and replaces one line of it: "`sr`, `se`, `sa` and
-`sb` gain `doctor` only". Phase B of that design, the move of hub's tree to `~/.sushisystems`,
+`sb` gain `doctor` only". Phase 2 of that design, the move of hub's tree to `~/.sushisystems`,
 runs after this work (`docs/agent/2026_09_25_HUB_ROOT_MIGRATION/PLAN.md`).
 
 | Question | Decision |
@@ -42,6 +42,10 @@ runs after this work (`docs/agent/2026_09_25_HUB_ROOT_MIGRATION/PLAN.md`).
 | What a bare `setup` installs | Enough to build. A `provides` group that something on the machine already satisfies installs nothing; otherwise its first declared member installs. More comes on request. Hub's `install` follows the same rule. |
 | `se` in a binary install | `doctor` only. `setup`, `link` and `unlink` need a source tree and are absent. The fix it names is `hub install`. |
 | Where shared code lives | sushicore. A module CLI keeps only what is its own: its identity, its checks, where its siblings are. |
+
+## Literature review
+
+None.
 
 ## Design
 
@@ -221,12 +225,12 @@ every CLI keeps running from its editable install on the owner's machine. The pl
 
 | Id | Phase | State |
 | --- | --- | --- |
-| S1 | sushicore 0.7.0: the bricks above, with tests; the owner tags and publishes, 0.5.0 and 0.6.0 are skipped | built |
-| S2 | The six module CLIs | built |
-| S3 | Hub reads the selection rule from sushicore | built |
-| S4 | The owner runs each module's real `setup` and build; kept outside the repository | withdrawn |
+| 1 | sushicore 0.7.0: the bricks above, with tests; the owner tags and publishes, 0.5.0 and 0.6.0 are skipped | built |
+| 2 | The six module CLIs | built |
+| 3 | Hub reads the selection rule from sushicore | built |
+| 4 | The owner runs each module's real `setup` and build; kept outside the repository | withdrawn |
 
-The dependency-root migration that follows is phase B of `docs/design/PROVISION/README.md`; its sushicore
+The dependency-root migration that follows is phase 2 of `docs/design/PROVISION/README.md`; its sushicore
 bump becomes 0.8.0.
 
 ### Work

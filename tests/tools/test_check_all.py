@@ -232,7 +232,7 @@ class ShellTest(unittest.TestCase):
             code = check_all.main([folder, "--skip-history"], recording_run(planned))
         self.assertEqual(
             (code, set(planned) & check_all.K_HISTORY_CHECKERS,
-             out.getvalue().splitlines()[-1].endswith("; 2 history checkers skipped")),
+             out.getvalue().splitlines()[-1].endswith("; 1 history checker skipped")),
             (0, set(), True))
 
     def test_a_run_without_the_option_plans_the_history_checkers(self) -> None:

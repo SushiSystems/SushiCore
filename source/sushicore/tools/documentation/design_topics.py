@@ -31,7 +31,7 @@ K_MODULES_FIELD = "Modules"
 K_IMPLEMENTS_FIELD = "Implements"
 K_DESIGNS_FIELD = "Designs"
 K_PHASES_SECTION = "Phases"
-K_REFERENCE_SEPARATOR = "#"
+K_REFERENCE = re.compile(r"^\s*(?P<topic>\S+?)(?:\s+(?:phase\s+)?(?P<phase>\S+))?\s*$")
 K_VALUE_SEPARATOR = ","
 
 
@@ -99,6 +99,11 @@ def work_documents(tree: Tree, docs: str = "docs") -> list[str]:
 
 
 def split_reference(item: str) -> tuple[str, str]:
-    """Returns the topic and the phase of a `TOPIC#PHASE` item; the phase is empty when there is none."""
-    topic, _, phase = item.partition(K_REFERENCE_SEPARATOR)
-    return topic.strip(), phase.strip()
+    """Returns the topic and the phase of a `TOPIC <n>` item; the phase is empty when there is none.
+
+    The word `phase` may stand between the topic and its number.
+    """
+    match = K_REFERENCE.match(item)
+    if match is None:
+        return "", ""
+    return match["topic"], match["phase"] or ""

@@ -12,8 +12,9 @@ SushiCore follows the Sushi Systems skills: `documentation`, `source-comments`,
    `api-stability` first and say what breaks in the changelog entry.
 2. Write the test with the change. `tests/` mirrors the package: `tests/provision/` covers
    `sushicore/provision/`, `tests/ui/` covers `sushicore/ui/`.
-3. Update what the change made false, in the same commit: the module README, the manual page,
-   the design document's status line and the backlog entry, through the `backlog` commands.
+3. Update what the change made false, in the same commit: the module README, the manual page and
+   the design document's status line. A backlog entry is closed through the `backlog` commands once
+   its work is done, apart from any commit.
 4. Add one line under `## Unreleased` in [the changelog](reference/CHANGELOG.md).
 5. Run the checks below.
 
@@ -27,7 +28,7 @@ SushiCore follows the Sushi Systems skills: `documentation`, `source-comments`,
 | Adds or changes a JSON event | [JSON events](reference/JSON_EVENTS.md); the keys are a contract with the desktop application |
 | Changes a field of `bundle.json` or a key of `docs/publish.toml` | [Documentation bundle](reference/DOCS_BUNDLE.md) and `K_SCHEMA_VERSION`; the documentation site reads both |
 | Finishes a phase of a design | The status line of the document under `docs/design/` and the row in [the design map](design/README.md) |
-| Fixes a recorded defect | Its entry closed with `python -m sushicore.backlog close <ID>`, in the same commit |
+| Fixes a recorded defect | Its entry closed with `python -m sushicore.backlog close <ID>` once the fix is in; the commit names no entry |
 | Introduces a word a reader has to learn | [The glossary](reference/GLOSSARY.md) |
 
 ## Checks
@@ -41,9 +42,9 @@ python -m sushicore.tools.documentation.check_source_comments .
 python -m pytest tests/tools
 ```
 
-The pre-commit hook runs `check_all.py` with `--skip-history`, which leaves out the two checkers that
-read every commit: a commit is not in the history yet, and the `commit-msg` hook judges its message
-and its pages. CI runs them in full.
+The pre-commit hook runs `check_all.py` with `--skip-history`, which leaves out `check_docs_follow.py`,
+the checker that reads every commit: a commit is not in the history yet, and the `commit-msg` hook
+judges its message and its pages. CI runs it in full.
 
 When every tracked file on disk matches the index, the hook checks the repository in place and
 writes nothing. When one differs, git writes the index into a temporary folder in the system's temp

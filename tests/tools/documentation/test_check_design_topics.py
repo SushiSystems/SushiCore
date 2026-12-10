@@ -34,14 +34,18 @@ K_REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 
 K_TOPIC = """# Audio
 
-**Status:** Open — phase A1 is building
+**Status:** Open — phase 2 is building
 **Modules:** modules/domain/audio, modules/domain/dsp
 
 ## Problem
 
 None.
 
-## Decision
+## Solution
+
+None.
+
+## Literature review
 
 None.
 
@@ -53,8 +57,8 @@ None.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| A0 | The mixer | built |
-| A1 | The spatializer | building |
+| 1 | The mixer | built |
+| 2 | The spatializer | building |
 
 ## Open questions
 
@@ -64,7 +68,7 @@ None.
 K_WORK = """# Spatializer
 
 **Status:** Open — under way
-**Implements:** AUDIO#A1, AUDIO#A0
+**Implements:** AUDIO 2, AUDIO phase 1
 **Designs:** AUDIO
 
 ## Problem

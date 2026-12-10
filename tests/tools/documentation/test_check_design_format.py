@@ -25,15 +25,19 @@ rule_status_length = K_CHECKER.rules["rule_status_length"]
 
 K_DOCUMENT = """# Kernels
 
-**Status:** Open — phase K1 is building
+**Status:** Open — phase 2 is building
 
 ## Problem
 
 The kernels wait on a recorder.
 
-## Decision
+## Solution
 
 One recorder serves every kernel.
+
+## Literature review
+
+None.
 
 ## Design
 
@@ -45,8 +49,8 @@ One recorder serves every kernel.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| K0 | The recorder | built |
-| K1 | The first kernel | building |
+| 1 | The recorder | built |
+| 2 | The first kernel | building |
 
 ## Open questions
 
@@ -125,16 +129,16 @@ class ValidDocumentTest(unittest.TestCase):
 
 
 class SectionsTest(unittest.TestCase):
-    """Covers the five sections and their order."""
+    """Covers the six sections and their order."""
 
     def test_reports_a_foreign_section_and_a_missing_one(self) -> None:
-        """Reports a section outside the five and one of the five that is absent."""
+        """Reports a section outside the six and one of the six that is absent."""
         text = K_DOCUMENT.replace("## Design\n", "## Notes\n")
         self.assertEqual(len(_check(rule_sections, text)), 2)
 
     def test_reports_the_wrong_order(self) -> None:
-        """Reports the five sections in another order."""
-        text = K_DOCUMENT.replace("## Decision\n", "## Temp\n").replace("## Design\n", "## Decision\n").replace("## Temp\n", "## Design\n")
+        """Reports the six sections in another order."""
+        text = K_DOCUMENT.replace("## Solution\n", "## Temp\n").replace("## Design\n", "## Solution\n").replace("## Temp\n", "## Design\n")
         self.assertEqual(len(_check(rule_sections, text)), 1)
 
     def test_ignores_a_heading_inside_a_fence(self) -> None:
@@ -147,13 +151,13 @@ class StatusLengthTest(unittest.TestCase):
 
     def test_reports_a_long_status(self) -> None:
         """Reports a status line above 160 characters."""
-        text = K_DOCUMENT.replace("phase K1 is building", "x" * 160)
+        text = K_DOCUMENT.replace("phase 2 is building", "x" * 160)
         self.assertEqual(len(_check(rule_status_length, text)), 1)
 
     def test_accepts_a_status_at_the_ceiling(self) -> None:
         """Accepts a status line of exactly 160 characters."""
         line = "**Status:** Open — "
-        text = K_DOCUMENT.replace(line + "phase K1 is building", line + "x" * (160 - len(line)))
+        text = K_DOCUMENT.replace(line + "phase 2 is building", line + "x" * (160 - len(line)))
         self.assertEqual(_check(rule_status_length, text), [])
 
 
@@ -166,8 +170,12 @@ class PhaseTableTest(unittest.TestCase):
         self.assertEqual(len(_check(rule_phase_table, text)), 1)
 
     def test_reports_an_unknown_state(self) -> None:
-        """Reports a state outside the four."""
+        """Reports a state outside the five."""
         self.assertEqual(len(_check(rule_phase_table, K_DOCUMENT.replace("| building |", "| soon |"))), 1)
+
+    def test_reports_a_letter_id(self) -> None:
+        """Reports an id that is not its place in the table."""
+        self.assertEqual(len(_check(rule_phase_table, K_DOCUMENT.replace("| 2 | The first", "| K1 | The first"))), 1)
 
     def test_reports_a_section_with_neither_table_nor_none(self) -> None:
         """Reports prose where the table goes."""
@@ -208,7 +216,7 @@ class ExecutionRecordTest(unittest.TestCase):
 
     def test_leaves_a_ruling_and_the_status_alone(self) -> None:
         """Does not read an approval date or the status line as a record of work."""
-        text = K_DOCUMENT.replace("phase K1 is building", "built 2026-09-29")
+        text = K_DOCUMENT.replace("phase 2 is building", "built 2026-09-29")
         text += "\nThe owner approved it on 2026-10-04.\n"
         self.assertEqual(_check(rule_no_execution_record, text), [])
 

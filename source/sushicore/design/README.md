@@ -18,8 +18,9 @@ rule and every command are in [Design topics](../../../docs/reference/DESIGN.md)
 
 ## What it depends on
 
-`sushicore.errors` and `sushicore.citations`. Nothing in `sushicore.backlog`. `commands.py`
-imports Typer inside `register_design_commands`. Inside the package a file imports only files in
+`sushicore.errors`, `sushicore.files` and `sushicore.citations`, and `force_utf8` of
+`sushicore.renderer`, which `show` calls before it prints. Nothing in `sushicore.backlog`.
+`commands.py` imports Typer inside `register_design_commands`. Inside the package a file imports only files in
 a lower layer; `tools/layering/check_package_layers.py` holds the layers.
 
 ## Using it

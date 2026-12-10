@@ -56,9 +56,6 @@ detail file.
 | `unmeasured` | Built work whose acceptance is a run or a measurement rather than a commit |
 | `decision` | Waits on the owner's ruling; never given to an agent |
 
-`unverified` is not a state. It is a mark `list` and `next` derive on each read, described under
-the commands below, and it is told apart from `unmeasured`, which is stored.
-
 ## Priority and order
 
 | Priority | Means | Age limit |
@@ -106,14 +103,6 @@ regenerates `README.md`. `close` refuses an ID another open entry cites in `Bloc
 `Origin`; its changelog line is for the caller to write into `CHANGELOG.md`. A refusal is a
 `BacklogError`, which a CLI prints as one line.
 
-`list`, `next` and `here` mark an open entry `unverified` when a commit after the last green
-`source/sushicore/tools/check_all.py` run names it in its `Backlog:` line; their JSON carries it as
-`"Unverified"`. A commit that changes nothing but `docs/backlog/` and `docs/reference/CHANGELOG.md`,
-closes or records entries and carries no work, so it marks nothing. That run writes the commit it checked to `.git/sushicore/verified`, a stamp that is
-never committed. Without a stamp nothing is marked and the text output ends with one line saying
-so. The state is derived on each read and never stored; `docs/design/BACKLOG/README.md` holds the
-ruling.
-
 ## Moving a store to `B-<n>`
 
 A store that still holds the two tables, remaining work as `RW-<n>` and known issues as `KI-<n>`,
@@ -135,17 +124,12 @@ check read an old ID through `ID_MAP.md`, in this repository and in a sibling's.
 
 ## A commit and the backlog
 
-A `Source` covers a path when it names the path or a folder that holds it. A path under `docs/` is
-a citation, not a place of work, so neither rule below reads it. In a repository that sets
-`K_TRAILER_SINCE`, the `commit-msg` hook refuses a commit that:
+A commit names no backlog entry, and the `commit-msg` hook reads nothing from the backlog. An entry
+is closed with `python -m sushicore.backlog close <ID>` once its work is done, in the commit that
+finishes it or in any later one.
 
-- changes a path an open entry's `Source` covers, and neither closes that entry nor names it in
-  its `Backlog:` line, so work an agent touched is closed or left open on purpose;
-- opens more than three entries whose `Source` covers a path it changes, the remainder of its own
-  change; that work is finished in the commit, or kept in the one entry of its work folder.
-
-`StagedChange` and `admission_problems` hold the two rules; the hook reads the change and the
-store and prints each refusal.
+A `Source` covers a path when it names the path or a folder that holds it; `here` lists the open
+entries that cover the paths it is given, and `entries_on` is that match.
 
 ## Flow and triage
 

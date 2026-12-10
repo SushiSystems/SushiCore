@@ -2,11 +2,11 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Refuses a commit message whose subject breaks the form or that does not name the backlog entry it serves.
+"""Refuses a commit message whose subject breaks the form, or whose change leaves a page or a test behind.
 
 Usage: python -m sushicore.tools.hooks.commit_msg MESSAGE_FILE
 
-Git runs it as the commit-msg hook: the subject, the `Backlog:` line, the entries touched, the pages, the test.
+Git runs it as the commit-msg hook: the subject, the pages, the test.
 An amend is judged against the parent of the commit it replaces, since HEAD is that commit.
 """
 
@@ -19,9 +19,9 @@ from collections.abc import Mapping
 from pathlib import Path
 
 
-from sushicore.tools.commits import check_backlog_trailer, commit_subject, tests_trailer  # noqa: E402
+from sushicore.tools.commits import commit_subject, tests_trailer  # noqa: E402
 from sushicore.tools.commits.history import git  # noqa: E402
-from sushicore.tools.documentation import docs_follow, tooling_bridge  # noqa: E402
+from sushicore.tools.documentation import docs_follow  # noqa: E402
 from sushicore.tools.documentation.docs_follow import Follow  # noqa: E402
 
 K_EXIT_CLEAN = 0
@@ -56,19 +56,12 @@ def is_amend(root: Path, environ: Mapping[str, str], now: float | None = None) -
     return (time.time() if now is None else now) - int(head.split()[0]) > K_AMEND_MIN_AGE_S
 
 
-def commit_problems(
-    message: str, known: frozenset[str] | None, id_pattern: str, follow: Follow | None,
-    siblings: check_backlog_trailer.SiblingLookup | None = None,
-) -> list[str]:
+def commit_problems(message: str, follow: Follow | None) -> list[str]:
     """Returns what is wrong with a commit being made; empty when the hook accepts it.
 
-    *known* is the IDs open at HEAD or on disk, and None when the `Backlog:` line is not required.
     *follow* is the staged change as the page rules read it, and None when pages need not follow.
-    *siblings* looks up an entry cited as `<repository> <ID>`; without it such a citation is taken on trust.
     """
     problems = commit_subject.subject_problems(message)
-    if known is not None:
-        problems += check_backlog_trailer.trailer_problems(message, known, id_pattern, siblings)
     if follow is not None:
         problems += docs_follow.page_problems(follow)
     return problems
@@ -77,62 +70,6 @@ def commit_problems(
 def refusal_lines(problems: list[str]) -> list[str]:
     """Returns the line printed for each problem."""
     return [f"commit refused: {problem}" for problem in problems]
-
-
-def _read_known(root: Path, parent: str) -> frozenset[str] | None:
-    """Returns the IDs open at *parent* or on disk, or None when no base is set for the `Backlog:` line."""
-    if not check_backlog_trailer.K_SINCE:
-        return None
-    known = check_backlog_trailer.open_ids(root, parent) | check_backlog_trailer.open_ids(root, None)
-    return known | _other_names(root, known)
-
-
-def _other_names(root: Path, known: frozenset[str]) -> frozenset[str]:
-    """Returns the other name of each of *known* through `ID_MAP.md`: an old ID's `B-<n>` and a `B-<n>`'s old IDs.
-
-    A commit that migrates the store closes RW and KI entries under their `B-<n>`, so either name is
-    accepted; none without the tooling package.
-    """
-    backlog = tooling_bridge.load("backlog", root)
-    if backlog is None:
-        return frozenset()
-    id_map = backlog.BacklogStore(root).id_map()
-    older = {old for old, new in id_map.renames.items() if new in known}
-    newer = {id_map.resolve(ident) for ident in known}
-    return frozenset(older | {ident for ident in newer if ident is not None})
-
-
-def named_ids(message: str) -> frozenset[str]:
-    """Returns the IDs of this repository that the `Backlog:` line of a message names."""
-    value = check_backlog_trailer.trailer_value(message) or ""
-    if value.startswith("none"):
-        return frozenset()
-    return frozenset(item.strip() for item in value.split(",") if " " not in item.strip())
-
-
-def _read_admission(root: Path, message: str, parent: str) -> list[str]:
-    """Returns why the backlog refuses the staged change; nothing without a base for the `Backlog:` line.
-
-    Without the tooling package or a store there is nothing to judge; the pre-commit checks report a
-    package that cannot be loaded.
-    """
-    if not check_backlog_trailer.K_SINCE:
-        return []
-    backlog = tooling_bridge.load("backlog", root)
-    store = backlog.BacklogStore(root) if backlog is not None else None
-    if store is None or not store.exists():
-        return []
-    listing = git(root, "diff", "--cached", "--name-only", "--no-renames", parent) or ""
-    id_map = store.id_map()
-    change = backlog.StagedChange(
-        tuple(line for line in listing.splitlines() if line),
-        frozenset(id_map.resolved(ident) for ident in check_backlog_trailer.open_ids(root, parent)),
-        frozenset(id_map.resolved(ident) for ident in named_ids(message)))
-    try:
-        entries = store.entries()
-    except backlog.BacklogError as error:
-        return [f"the backlog cannot be read: {error}"]
-    return backlog.admission_problems(entries, change)
 
 
 def _read_follow(root: Path, message: str, parent: str) -> Follow | None:
@@ -154,10 +91,7 @@ def main(argv: list[str] | None = None) -> int:
         return K_EXIT_CLEAN
     root = Path.cwd()
     parent = K_AMENDED_PARENT if is_amend(root, os.environ) else K_PARENT
-    problems = commit_problems(
-        message, _read_known(root, parent), check_backlog_trailer.K_ID_PATTERN,
-        _read_follow(root, message, parent), check_backlog_trailer.sibling_lookup(root))
-    problems += _read_admission(root, message, parent)
+    problems = commit_problems(message, _read_follow(root, message, parent))
     if tests_trailer.K_TESTS_LINE:
         staged = (git(root, "diff", "--cached", "--name-only") or "").splitlines()
         problems += tests_trailer.tests_problems(message, staged)

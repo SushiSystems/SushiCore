@@ -18,7 +18,6 @@ from ..command_groups import K_BACKLOG
 from . import command_read, command_write
 from .command_context import CommandContext
 from .history import GitHistory, Recorded
-from .verification import GitVerification
 
 if TYPE_CHECKING:
     import typer
@@ -34,7 +33,6 @@ def register_backlog_commands(
     project_root: Callable[[], Path],
     report: Callable[[str], None] = print,
     group_cls: type | None = None,
-    unverified: Callable[[Path], frozenset[str] | None] = GitVerification().unverified,
     history: Callable[[Path], Recorded | None] = GitHistory().read,
     invocation: str | None = None,
 ) -> None:
@@ -45,7 +43,6 @@ def register_backlog_commands(
         invocation: The command line an example starts with; `<program> backlog` when None.
         project_root: Returns the repository root; called when a command runs.
         report: Prints one line of the result the way the CLI prints.
-        unverified: Returns the IDs named after the verification stamp, or None without a stamp.
         history: Returns what git recorded of the backlog, or None when git cannot read it.
     """
     import typer
@@ -58,7 +55,7 @@ def register_backlog_commands(
         return typer.Typer(**options)
 
     context = CommandContext(
-        invocation=invocation or f"{program} {K_BACKLOG}", project_root=project_root, report=report, unverified=unverified,
+        invocation=invocation or f"{program} {K_BACKLOG}", project_root=project_root, report=report,
         history=history)
     backlog_app = typer_app(K_HELP)
     add_app = typer_app("Add an entry of work, or one for a condition a reader meets.")

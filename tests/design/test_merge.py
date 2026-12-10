@@ -10,7 +10,7 @@ import pytest
 
 from sushicore.design import DesignError, TopicMerger, check_design, find_overlap
 
-K_WORK_SPEC = "# Clouds\n\n**Status:** Open — x\n**Implements:** VOLUMETRIC_CLOUDS#A1\n"
+K_WORK_SPEC = "# Clouds\n\n**Status:** Open — x\n**Implements:** VOLUMETRIC_CLOUDS 1\n"
 K_README_CITING = "See docs/design/VOLUMETRIC_CLOUDS/README.md and docs/design/VOLUMETRIC_CLOUDS/MARCH.md.\n"
 
 
@@ -32,9 +32,9 @@ def _two_topics(store) -> None:
     """Writes ATMOSPHERE and VOLUMETRIC_CLOUDS, which both name the clouds module."""
     store.create("ATMOSPHERE", modules=["modules/atmosphere"], about="The air.")
     store.create("VOLUMETRIC_CLOUDS", modules=["modules/clouds"], about="The clouds.")
-    store.add_phase("ATMOSPHERE", "A1", "Scatter light")
-    store.add_phase("VOLUMETRIC_CLOUDS", "A1", "March the clouds")
-    store.add_phase("VOLUMETRIC_CLOUDS", "C2", "Shadow the clouds")
+    store.add_phase("ATMOSPHERE", "Scatter light")
+    store.add_phase("VOLUMETRIC_CLOUDS", "March the clouds")
+    store.add_phase("VOLUMETRIC_CLOUDS", "Shadow the clouds")
     clouds = store.topic("VOLUMETRIC_CLOUDS").path
     clouds.write_text(
         clouds.read_text(encoding="utf-8").replace("`modules/clouds`", "`modules/clouds`, `modules/atmosphere`")
@@ -86,11 +86,11 @@ def test_merge_deletes_the_folder_of_the_merged_topic(store):
 
 
 @pytest.mark.medium
-def test_merge_joins_the_phases_and_prefixes_a_clashing_id(store):
-    """A phase id both topics have is prefixed by the merged topic."""
+def test_merge_numbers_the_joined_phases_on_after_the_last_of_the_topic(store):
+    """The merged topic's phases 1 and 2 follow ATMOSPHERE's phase 1 as 2 and 3."""
     result = _merged(store)
-    assert result.renamed_phases == (("A1", "VOLUMETRIC_CLOUDS-A1"),)
-    assert [p.ident for p in store.topic("ATMOSPHERE").document.phases] == ["A1", "VOLUMETRIC_CLOUDS-A1", "C2"]
+    assert result.renamed_phases == (("1", "2"), ("2", "3"))
+    assert [p.ident for p in store.topic("ATMOSPHERE").document.phases] == ["1", "2", "3"]
 
 
 @pytest.mark.medium
@@ -105,7 +105,7 @@ def test_merge_rewrites_the_phase_citation_of_a_work_folder(store):
     """A work folder that implemented a renamed phase cites the new id."""
     _merged(store)
     work = store.root / "docs" / "agent" / "2026_10_28_CLOUDS" / "SPEC.md"
-    assert "ATMOSPHERE#VOLUMETRIC_CLOUDS-A1" in work.read_text(encoding="utf-8")
+    assert "**Implements:** ATMOSPHERE 2\n" in work.read_text(encoding="utf-8")
 
 
 @pytest.mark.medium

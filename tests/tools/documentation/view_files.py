@@ -12,7 +12,7 @@ from sushicore.tools.documentation.design_status import Tree
 
 K_TOPIC = """# Audio
 
-**Status:** Open — phase A1 is building
+**Status:** Open — phase 2 is building
 **About:** The sound the engine makes.
 **Modules:** modules/domain/audio
 
@@ -20,7 +20,11 @@ K_TOPIC = """# Audio
 
 None.
 
-## Decision
+## Solution
+
+None.
+
+## Literature review
 
 None.
 
@@ -32,8 +36,8 @@ None.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| A0 | The mixer | built |
-| A1 | The spatializer | building |
+| 1 | The mixer | built |
+| 2 | The spatializer | building |
 
 ## Open questions
 
@@ -43,7 +47,7 @@ None.
 K_OPEN_WORK = """# Spatializer
 
 **Status:** Open — under way
-**Implements:** AUDIO#A1
+**Implements:** AUDIO 2
 
 ## Problem
 
@@ -56,7 +60,7 @@ K_FILES = {
     "docs/design/README.md": "# Design\n\nThe topics.\n",
     "docs/design/AUDIO.md": K_TOPIC,
     "docs/agent/2026_10_20_SPATIALIZER/SPEC.md": K_OPEN_WORK,
-    "docs/agent/2026_09_01_MIXER/SPEC.md": K_CLOSED_WORK.replace("AUDIO#A1", "AUDIO#A0"),
+    "docs/agent/2026_09_01_MIXER/SPEC.md": K_CLOSED_WORK.replace("AUDIO 2", "AUDIO 1"),
     "modules/domain/audio/README.md": "# Audio\n\nThe module.\n",
 }
 

@@ -15,7 +15,7 @@ and tied the whole estate to one machine. On Linux it needed an apt repository c
 The aim of the estate is to depend on hardware as little as possible. Writing a version into
 the code is the opposite of that.
 
-## Decision
+## Solution
 
 The toolkit release a machine gets is chosen from its own cards and driver. No release number is
 written in the code.
@@ -54,6 +54,10 @@ The cards come from the amdgpu kernel driver. Each agent under
 - The second run on the same hardware does not go to the network.
 - `SUSHISYSTEMS_CUDA_RELEASE=12.6` installs the newest 12.6 release in place of the choice.
   Use it when a build has to target a card that is not in the machine.
+
+## Literature review
+
+None.
 
 ## Design
 
@@ -134,9 +138,9 @@ file is rewritten.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| G1 | The shared locator, the CUDA rule and its installer | built |
-| G2 | The ROCm rule and installer, Linux only | built |
-| G3 | Real builds on hardware: `sr` against CUDA 13, on the Pascal machine with 12.9 and on an AMD card under Linux; the owner keeps these runs outside the repository | withdrawn |
+| 1 | The shared locator, the CUDA rule and its installer | built |
+| 2 | The ROCm rule and installer, Linux only | built |
+| 3 | Real builds on hardware: `sr` against CUDA 13, on the Pascal machine with 12.9 and on an AMD card under Linux; the owner keeps these runs outside the repository | withdrawn |
 
 ### Work
 

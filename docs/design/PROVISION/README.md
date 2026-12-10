@@ -11,7 +11,7 @@ Every Sushi Systems repository must build after one command on any machine. In S
 no such command: `st` has a hand-written `doctor` and no installer, `sd` has a `setup` that
 reads its fragment but installs nothing into a shared place.
 
-## Decision
+## Solution
 
 The machinery hub already has moves into sushicore, gets one dependency root per machine, and lets
 every module CLI expose the same `setup`, `doctor`, `link` and `unlink` commands without
@@ -24,8 +24,12 @@ depending on hub.
 | Where the code lives | A subpackage of sushicore, `sushicore.provision`. Not a separate package, not hub as a library. |
 | Must hub be installed for a module to link | No. sushicore owns the reader and writer of `workspace.toml`. |
 | What linking means | Record the module under `[modules]` and layer the workspace's `[tool]` selection into its config. Sharing already happens without linking. |
-| Breaking hub | Only in phase B, announced to the owner first, after SushiEngine work is paused. |
+| Breaking hub | Only in phase 2, announced to the owner first, after SushiEngine work is paused. |
 | Local breakage | None allowed. Old absolute paths keep resolving through a junction until nothing uses them. |
+
+## Literature review
+
+None.
 
 ## Design
 
@@ -37,7 +41,7 @@ Each gets its own plan.
 1. `sushicore.provision`: the moved machinery, the dependency root, the doctor framework, the
    `workspace.toml` owner and the CLI command registration.
 2. Hub migration: hub consumes `sushicore.provision` and moves its tree to `~/.sushisystems/`
-   (phase B below).
+   (phase 2 below).
 3. Module adoption: `st` and `sd` gain `setup`, `doctor`, `link`, `unlink`; `st` drops its own
    `proc.py`, `services/discovery.py`, the CMake driving in `services/build.py` and
    `services/tests.py`, and the vcvars snapshot in `env.py`, for the sushicore equivalents
@@ -141,7 +145,7 @@ source list.
 
 ### Migration
 
-#### Phase A: nothing breaks
+#### Phase 1: nothing breaks
 
 Covers sub-projects 1 and 3.
 
@@ -153,7 +157,7 @@ Covers sub-projects 1 and 3.
 - `st` and `sd` gain their four commands. `sr`, `se`, `sa` and `sb` gain `doctor` only; their
   build paths do not change.
 
-#### Phase B: hub's tree moves
+#### Phase 2: hub's tree moves
 
 The owner is told before this starts and pauses SushiEngine work first.
 
@@ -193,8 +197,8 @@ that interrupts the move halfway.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| A | `sushicore.provision` ships, hub re-exports it at its old paths, `st` and `sd` gain the four commands, `sr`, `se`, `sa` and `sb` gain `doctor` | built |
-| B | Hub's tree moves to the dependency root: `hub migrate` with `plan`, `migrate`, `rollback` and `finalize`; the owner's real move is kept outside the repository | built |
+| 1 | `sushicore.provision` ships, hub re-exports it at its old paths, `st` and `sd` gain the four commands, `sr`, `se`, `sa` and `sb` gain `doctor` | built |
+| 2 | Hub's tree moves to the dependency root: `hub migrate` with `plan`, `migrate`, `rollback` and `finalize`; the owner's real move is kept outside the repository | built |
 
 ### Work
 
@@ -204,6 +208,6 @@ No open work.
 
 ## Open questions
 
-- Steps 1 and 5 of phase B on the owner's machine, and the rest of step 6, have not run.
+- Steps 1 and 5 of phase 2 on the owner's machine, and the rest of step 6, have not run.
 - `sushiruntime/cli/build/lib/` holds a stale copy of an old `setup/` package. It is not ours to
   delete without approval.

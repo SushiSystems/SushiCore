@@ -17,9 +17,9 @@ from pathlib import Path
 from typing import final
 
 from .admission import covers
+from .git_runner import run_git
 from .model import K_ID, K_LEGACY_ID, K_PREFIX, Entry, split_row
 from .store import K_FOLDER, BacklogStore, IdMap
-from .verification import run_git
 
 K_RECORD = "\x1e"
 K_DATED_FORMAT = f"--format={K_RECORD}%ad"

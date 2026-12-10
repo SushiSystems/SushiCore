@@ -32,7 +32,7 @@ from sushicore.tools.checking.known_findings import (  # noqa: E402
     read_baseline,
     summary,
 )
-from sushicore.tools.commits.check_backlog_trailer import open_ids  # noqa: E402
+from sushicore.tools.commits.backlog_ids import open_ids  # noqa: E402
 from sushicore.tools.own_source import K_RUNNING_PACKAGE, own_source, relaunch  # noqa: E402
 from sushicore.tools.repo_settings import K_ROOT_VARIABLE  # noqa: E402
 
@@ -69,7 +69,6 @@ K_CHECKERS = (
     "layering/check_layering.py",
     "layering/check_agnostic.py",
     "layering/check_umbrella.py",
-    "commits/check_backlog_trailer.py",
     "testing/check_test_mirror.py",
     "testing/check_test_sizes.py",
     "testing/check_test_value.py",
@@ -83,7 +82,6 @@ K_CHECKERS = (
 
 K_HISTORY_CHECKERS = frozenset({
     "documentation/check_docs_follow.py",
-    "commits/check_backlog_trailer.py",
 })
 K_SKIP_HISTORY = "--skip-history"
 
@@ -181,7 +179,8 @@ def main(argv: list[str] | None = None,
         return 1
     checks, results = run_plan(root, run, skipped)
     names = [check.name for check in checks if not check.is_suite] + sorted(skipped)
-    note = f"; {len(skipped)} history checkers skipped" if skipped else ""
+    plural = "" if len(skipped) == 1 else "s"
+    note = f"; {len(skipped)} history checker{plural} skipped" if skipped else ""
     lines, code = report(checks, _judged(root, checks, results, entries),
                          summary(entries) + note, orphan_lines(entries, names))
     for line in lines:

@@ -23,6 +23,7 @@ from .model import (
     K_CLOSED_PHASE_STATES,
     K_FIELD,
     Phase,
+    next_phase_id,
     open_status,
     replace_phases,
     replace_status,
@@ -140,13 +141,14 @@ class TopicMerger:
         return moves, renames
 
     def _rename_references(self, source: str, into: str, phases: dict[str, str]) -> None:
-        """Rewrites `SOURCE#PHASE` and `Designs: SOURCE` in every work folder's first file."""
-        pattern = re.compile(rf"(?<![A-Z0-9_]){re.escape(source)}(?:#(?P<phase>[A-Za-z0-9_.-]+))?(?![A-Z0-9_])")
+        """Rewrites `SOURCE <n>` and `Designs: SOURCE` in every work folder's first file."""
+        pattern = re.compile(
+            rf"(?<![A-Z0-9_]){re.escape(source)}(?![A-Z0-9_])(?:(?P<gap>\s+(?:phase\s+)?)(?P<phase>\d+)\b)?")
 
         def replace(match: re.Match[str]) -> str:
             """Returns the reference to the topic the merged one became part of."""
             phase = match["phase"]
-            return into if phase is None else f"{into}#{phases.get(phase, phase)}"
+            return into if phase is None else f"{into}{match['gap']}{phases.get(phase, phase)}"
 
         for path in self.store.work_documents():
             lines = path.read_text(encoding="utf-8").split("\n")
@@ -162,15 +164,13 @@ class TopicMerger:
 
 
 def _joined_phases(target: Topic, merged: Topic) -> tuple[list[Phase], dict[str, str]]:
-    """Returns the target's phases followed by the merged ones, a clashing id prefixed by its topic."""
-    taken = {phase.ident for phase in target.document.phases}
+    """Returns the target's phases followed by the merged ones, numbered on after the target's last."""
     phases = list(target.document.phases)
     renames: dict[str, str] = {}
     for phase in merged.document.phases:
-        ident = phase.ident if phase.ident not in taken else f"{merged.name}-{phase.ident}"
+        ident = next_phase_id(phases)
         if ident != phase.ident:
             renames[phase.ident] = ident
-        taken.add(ident)
         phases.append(Phase(ident, phase.text, phase.state))
     return phases, renames
 

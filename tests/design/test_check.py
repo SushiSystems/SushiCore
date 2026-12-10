@@ -27,7 +27,7 @@ def _edit(store, name: str, old: str, new: str) -> None:
 def _atmosphere(store) -> None:
     """Opens the topic ATMOSPHERE on the module atmosphere with one phase."""
     store.create("ATMOSPHERE", modules=["modules/atmosphere"], about="The air.")
-    store.add_phase("ATMOSPHERE", "A1", "Scatter light")
+    store.add_phase("ATMOSPHERE", "Scatter light")
 
 
 def test_a_module_two_topics_name_is_a_finding(memory_store):
@@ -61,11 +61,42 @@ def test_none_needs_an_about_line(memory_store):
     assert any("About:" in m for m in _messages(memory_store))
 
 
-def test_a_section_that_is_not_one_of_the_five_is_a_finding(memory_store):
-    """The five sections are the only ones."""
+def test_decision_is_not_one_of_the_six_sections(memory_store):
+    """The six sections are the only ones; the owner's ruling is written under Solution."""
     _atmosphere(memory_store)
-    _edit(memory_store, "ATMOSPHERE", "## Decision", "## Ruling")
-    assert any("'## Ruling' is not one of the sections" in m for m in _messages(memory_store))
+    _edit(memory_store, "ATMOSPHERE", "## Solution", "## Decision")
+    assert any("'## Decision' is not one of the sections" in m for m in _messages(memory_store))
+
+
+def test_a_missing_literature_review_is_a_finding(memory_store):
+    """Every topic carries the Literature review section."""
+    _atmosphere(memory_store)
+    _edit(memory_store, "ATMOSPHERE", "## Literature review\n\nNone.\n\n", "")
+    assert _messages(memory_store) == ["the section '## Literature review' is missing"]
+
+
+def test_the_six_sections_out_of_order_are_a_finding(memory_store):
+    """Solution comes before Literature review."""
+    _atmosphere(memory_store)
+    _edit(memory_store, "ATMOSPHERE", "## Solution", "## Placeholder")
+    _edit(memory_store, "ATMOSPHERE", "## Literature review", "## Solution")
+    _edit(memory_store, "ATMOSPHERE", "## Placeholder", "## Literature review")
+    assert any("the sections are in the order" in m for m in _messages(memory_store))
+
+
+def test_a_letter_phase_id_is_a_finding(memory_store):
+    """Phase ids are the integers 1, 2, 3 in table order."""
+    _atmosphere(memory_store)
+    _edit(memory_store, "ATMOSPHERE", "| 1 | Scatter light |", "| A1 | Scatter light |")
+    assert _messages(memory_store) == ["the phase id 'A1' is 1: ids are 1, 2, 3 in table order"]
+
+
+@pytest.mark.parametrize("state", ["planned", "building", "built", "verified", "withdrawn"])
+def test_each_of_the_phase_states_is_clean(memory_store, state):
+    """The four states and `withdrawn` pass the check."""
+    _atmosphere(memory_store)
+    _edit(memory_store, "ATMOSPHERE", "| planned |", f"| {state} |")
+    assert _messages(memory_store) == []
 
 
 def test_an_unknown_phase_state_is_a_finding(memory_store):
@@ -99,5 +130,19 @@ def test_a_work_folder_naming_no_phase_or_topic_is_a_finding(memory_store):
     """Implements names a topic's phase."""
     _atmosphere(memory_store)
     work = memory_store.root / "docs" / "agent" / "2026_10_28_WORK" / "SPEC.md"
-    memory_store.files.write_text(work, "# Work\n\n**Status:** Open — x\n**Implements:** ATMOSPHERE#A9, RAIN#R1\n")
-    assert _messages(memory_store) == ["'ATMOSPHERE' has no phase 'A9'", "'RAIN' is not a design topic"]
+    implements = "**Implements:** ATMOSPHERE 9, RAIN 1, ATMOSPHERE#1"
+    memory_store.files.write_text(work, f"# Work\n\n**Status:** Open — x\n{implements}\n")
+    assert _messages(memory_store) == [
+        "'ATMOSPHERE' has no phase '9'",
+        "'RAIN' is not a design topic",
+        "'ATMOSPHERE#1' is not a topic, or a topic and a phase written TOPIC <n>",
+    ]
+
+
+@pytest.mark.parametrize("item", ["ATMOSPHERE 1", "ATMOSPHERE phase 1"])
+def test_a_work_folder_naming_a_phase_by_its_number_is_clean(memory_store, item):
+    """Implements names a phase as `TOPIC <n>`, the word `phase` allowed between."""
+    _atmosphere(memory_store)
+    work = memory_store.root / "docs" / "agent" / "2026_10_28_WORK" / "SPEC.md"
+    memory_store.files.write_text(work, f"# Work\n\n**Status:** Open — x\n**Implements:** {item}\n")
+    assert _messages(memory_store) == []
