@@ -104,11 +104,6 @@ class PlanChecksTest(unittest.TestCase):
                                          ("py", "-m", "sushicore.tools.checking.run_suite",
                                           str(K_ROOT / "gui" / "tests")), True))
 
-    def test_a_skipped_checker_is_not_planned(self) -> None:
-        skipped = frozenset({K_CHECKERS[0]})
-        names = [check.name for check in plan_checks(K_ROOT, K_TOOLS, "py", [], [], skipped)]
-        self.assertEqual(names, [*K_CHECKERS[1:], *K_PACKAGE_CHECKERS])
-
 
 class ReportTest(unittest.TestCase):
     """Covers the lines and the exit code for a clean run, a failed run and several failures."""
@@ -225,34 +220,16 @@ class ShellTest(unittest.TestCase):
         self.assertEqual(out.getvalue().splitlines()[-1].split(";", 1)[1],
                          " 1 known finding in 1 entry")
 
-    def test_skip_history_leaves_the_history_checkers_out_and_says_so(self) -> None:
-        planned: list[str] = []
-        out = io.StringIO()
-        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(out):
-            code = check_all.main([folder, "--skip-history"], recording_run(planned))
-        self.assertEqual(
-            (code, set(planned) & check_all.K_HISTORY_CHECKERS,
-             out.getvalue().splitlines()[-1].endswith("; 1 history checker skipped")),
-            (0, set(), True))
-
-    def test_a_run_without_the_option_plans_the_history_checkers(self) -> None:
+    def test_every_shared_checker_is_planned(self) -> None:
         planned: list[str] = []
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()):
             check_all.main([folder], recording_run(planned))
-        self.assertEqual(set(planned) & check_all.K_HISTORY_CHECKERS, check_all.K_HISTORY_CHECKERS)
+        self.assertEqual(set(planned) & set(K_CHECKERS), set(K_CHECKERS))
 
-    def test_an_unknown_option_returns_one(self) -> None:
+    def test_an_option_returns_one(self) -> None:
         with contextlib.redirect_stdout(io.StringIO()) as out:
             code = check_all.main([".", "--nope"], recording_run([]))
-        self.assertEqual((code, "--skip-history" in out.getvalue()), (1, True))
-
-    def test_a_baseline_entry_for_a_skipped_checker_is_not_an_orphan(self) -> None:
-        text = K_BASELINE_TEXT.replace("check_source_comments", "check_docs_follow")
-        with tempfile.TemporaryDirectory() as folder:
-            self.write_baseline(folder, text)
-            with contextlib.redirect_stdout(io.StringIO()):
-                code = check_all.main([folder, "--skip-history"], recording_run([]))
-        self.assertEqual(code, 0)
+        self.assertEqual((code, "takes no option" in out.getvalue()), (1, True))
 
     def test_a_baseline_entry_for_no_checker_fails(self) -> None:
         text = K_BASELINE_TEXT.replace("documentation/check_source_comments.py", "nope/check_x.py")

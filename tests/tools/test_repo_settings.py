@@ -6,7 +6,7 @@
 
 import pytest
 
-from sushicore.tools.repo_settings import K_GIT_ROOT_VARIABLE, K_ROOT_VARIABLE, K_SETTINGS, git_root, settings_path
+from sushicore.tools.repo_settings import K_ROOT_VARIABLE, K_SETTINGS, settings_path
 
 pytestmark = pytest.mark.medium
 
@@ -33,14 +33,3 @@ def test_the_variable_names_the_repository_over_the_start(tmp_path):
 def test_no_settings_raise_naming_where_it_looked(tmp_path):
     with pytest.raises(ImportError, match="no tools/settings.py"):
         settings_path(tmp_path, {K_ROOT_VARIABLE: str(tmp_path)})
-
-
-def test_the_git_root_is_the_settings_folder_when_no_variable_names_one(tmp_path):
-    _repository(tmp_path / "acme")
-    assert git_root(tmp_path / "acme", {}) == tmp_path / "acme"
-
-
-def test_the_git_root_variable_names_the_root_over_the_folder_checked(tmp_path):
-    _repository(tmp_path / "staged-copy-x1")
-    environ = {K_GIT_ROOT_VARIABLE: str(tmp_path / "acme")}
-    assert git_root(tmp_path / "staged-copy-x1", environ) == tmp_path / "acme"

@@ -80,12 +80,6 @@ K_CHECKERS = (
 )
 
 
-K_HISTORY_CHECKERS = frozenset({
-    "documentation/check_docs_follow.py",
-})
-K_SKIP_HISTORY = "--skip-history"
-
-
 @dataclass(frozen=True, slots=True)
 class Check:
     """Holds one check: its name, the command that runs it and whether it is a test suite."""
@@ -111,19 +105,15 @@ def module_of(name: str) -> str:
 
 
 def plan_checks(root: Path, tools: Path, interpreter: str, own: Sequence[str],
-                suite_folders: Sequence[Path],
-                skipped: frozenset[str] = frozenset()) -> list[Check]:
-    """Returns each check with its command: shared checkers, own ones, then test suites.
-
-    A checker named in *skipped* is left out.
-    """
+                suite_folders: Sequence[Path]) -> list[Check]:
+    """Returns each check with its command: shared checkers, own ones, then test suites."""
     shared = [
         Check(name, (interpreter, "-m", module_of(name), str(root)), False)
-        for name in (*K_CHECKERS, *K_PACKAGE_CHECKERS) if name not in skipped
+        for name in (*K_CHECKERS, *K_PACKAGE_CHECKERS)
     ]
     owned = [
         Check(name, (interpreter, str(tools / name), str(root)), False)
-        for name in own if name not in skipped
+        for name in own
     ]
     suites = [
         Check(_suite_name(root, tools, folder),
@@ -158,15 +148,14 @@ def main(argv: list[str] | None = None,
 
     The checks read the repository and write nothing, so they run side by side; their output
     is printed in the order they are listed. *run* runs the planned checks; it defaults to the
-    thread pool. `--skip-history` leaves out the checkers that read every commit of the history.
+    thread pool.
     """
     arguments = sys.argv[1:] if argv is None else argv
     flags = [argument for argument in arguments if argument.startswith("--")]
     paths = [argument for argument in arguments if not argument.startswith("--")]
-    if any(flag != K_SKIP_HISTORY for flag in flags):
-        print(f"check_all: the only option is {K_SKIP_HISTORY}")
+    if flags:
+        print("check_all: takes no option")
         return 1
-    skipped = K_HISTORY_CHECKERS if K_SKIP_HISTORY in flags else frozenset()
     root = Path(paths[0]) if paths else Path.cwd()
     source = own_source(root, K_RUNNING_PACKAGE)
     if source is not None:
@@ -177,12 +166,10 @@ def main(argv: list[str] | None = None,
     except KnownFindingsError as error:
         print(error)
         return 1
-    checks, results = run_plan(root, run, skipped)
-    names = [check.name for check in checks if not check.is_suite] + sorted(skipped)
-    plural = "" if len(skipped) == 1 else "s"
-    note = f"; {len(skipped)} history checker{plural} skipped" if skipped else ""
+    checks, results = run_plan(root, run)
+    names = [check.name for check in checks if not check.is_suite]
     lines, code = report(checks, _judged(root, checks, results, entries),
-                         summary(entries) + note, orphan_lines(entries, names))
+                         summary(entries), orphan_lines(entries, names))
     for line in lines:
         print(line)
     if code == 0:
@@ -218,12 +205,11 @@ def _git_output(root: Path, *arguments: str) -> str | None:
 
 def run_plan(root: Path,
              run: Callable[[Sequence[Check]], list[tuple[int, str]]] | None = None,
-             skipped: frozenset[str] = frozenset(),
              ) -> tuple[list[Check], list[tuple[int, str]]]:
     """Plans every check over a root, runs them and returns the checks with their raw results."""
     tools = root / K_REPO_TOOLS
     checks = plan_checks(root, tools, sys.executable, own_checker_names(_read_found(tools)),
-                         _read_suite_folders(root), skipped)
+                         _read_suite_folders(root))
     return checks, (run or _run_all)(checks)
 
 

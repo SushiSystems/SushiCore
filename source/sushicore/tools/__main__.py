@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Runs the shared tools on a repository: `python -m sushicore.tools`.
 
-Usage: python -m sushicore.tools check [ROOT] [--skip-history]
+Usage: python -m sushicore.tools check [ROOT]
        python -m sushicore.tools install-hooks [ROOT]
 """
 
@@ -13,7 +13,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Sequence
 
-K_USAGE = "usage: python -m sushicore.tools check [ROOT] [--skip-history] | install-hooks [ROOT]"
+K_USAGE = "usage: python -m sushicore.tools check [ROOT] | install-hooks [ROOT]"
 K_EXIT_USAGE = 2
 
 

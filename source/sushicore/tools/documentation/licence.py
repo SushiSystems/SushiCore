@@ -74,7 +74,7 @@ class Licence:
 def from_module(module: ModuleType, folder_name: str = "") -> Licence | None:
     """Returns the licence a settings module describes, or None when it names no holder.
 
-    The project is K_LICENSE_PROJECT of the settings, else *folder_name*, the name of the git root.
+    The project is K_LICENSE_PROJECT of the settings, else *folder_name*, the name of the repository folder.
     """
     holder: str = getattr(module, "K_LICENSE_HOLDER", "")
     if not holder:
@@ -95,9 +95,10 @@ def from_module(module: ModuleType, folder_name: str = "") -> Licence | None:
 def load(environ: dict[str, str] | os._Environ[str] = os.environ) -> Licence | None:
     """Returns the licence the settings describe, or None when they name no holder.
 
-    The project falls back to the name of the git root *environ* leads to, not of the folder checked.
+    The project falls back to the name of the folder that holds the settings *environ* leads to.
     """
-    return from_module(settings, settings.git_root(Path.cwd().resolve(), environ).name)
+    folder = settings.settings_path(Path.cwd().resolve(), environ).parent.parent
+    return from_module(settings, folder.name)
 
 
 K_UNSET_MESSAGE = "tools/settings.py sets no K_LICENSE_HOLDER, so the license block rules cannot run"

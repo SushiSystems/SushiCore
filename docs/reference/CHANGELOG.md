@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-10 — checkers: Removed what only the pre-commit hook used, which breaks a caller of `check --skip-history` or `SUSHICORE_GIT_ROOT`; `check` takes no option (`check_all.py`, `repo_settings.py`).
 - 2026-12-10 — checkers: Removed the pre-commit hook, which breaks a caller of `sushicore.tools.hooks.pre_commit` or `staged_tree`; `install-hooks` installs the commit-msg hook and deletes the old pre-commit one (`install_hooks.py`).
 - 2026-12-10 — backlog: Made the age limit report instead of fail: `backlog check` passes a late entry, `rule_late` is gone, and `--report` lists the late entries beside other faults too (`check.py`, `command_read.py`).
 - 2026-12-10 — checkers: Added the `reports` table of `Checker`, whose rules `--report` prints and which never fail, and moved the closed-work grace of `check_docs_layout` into it (`checker.py`).

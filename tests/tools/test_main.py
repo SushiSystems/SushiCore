@@ -21,6 +21,6 @@ def test_each_command_hands_its_arguments_to_its_runner(monkeypatch):
     calls = []
     monkeypatch.setattr("sushicore.tools.check_all.main", lambda argv: calls.append(("check", argv)) or 0)
     monkeypatch.setattr("sushicore.tools.hooks.install_hooks.main", lambda argv: calls.append(("hooks", argv)) or 0)
-    assert tools_main.main(["check", ".", "--skip-history"]) == 0
+    assert tools_main.main(["check", "."]) == 0
     assert tools_main.main(["install-hooks", "."]) == 0
-    assert calls == [("check", [".", "--skip-history"]), ("hooks", ["."])]
+    assert calls == [("check", ["."]), ("hooks", ["."])]
