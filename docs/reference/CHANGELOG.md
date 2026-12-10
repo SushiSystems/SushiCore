@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-10 — build: Added `keep_jit_cache`, which keeps the SYCL runtime's compiled kernels in the build tree a program runs from (`sycl_jit_cache.py`).
 ## v0.24.0 — 2026-12-10
 
 - 2026-12-10 — checkers: Removed what only the pre-commit hook used, which breaks a caller of `check --skip-history` or `SUSHICORE_GIT_ROOT`; `check` takes no option (`check_all.py`, `repo_settings.py`).
