@@ -24,7 +24,7 @@ from .model import (
     id_number,
     source_path,
 )
-from .order import K_AGE_LIMITS, age, is_late, is_ready
+from .order import is_late, is_ready
 from .store import (
     K_CONFIG,
     K_DETAIL,
@@ -201,18 +201,6 @@ def rule_blocked_ready(check: BacklogCheck) -> Iterator[Fault]:
             yield Fault(item.path, item.line, f"{entry.ident}: every block is closed; set State to open")
 
 
-def rule_late(check: BacklogCheck) -> Iterator[Fault]:
-    """Yields a fault for each entry past the age limit of its priority."""
-    today = check.store.today()
-    for item in check.located:
-        entry = item.entry
-        if is_late(entry, today):
-            limit = K_AGE_LIMITS[entry.priority]
-            yield Fault(item.path, item.line, (
-                f"{entry.ident}: {age(entry, today)} days old, past the {limit}-day limit of "
-                f"{entry.priority}; do it, or change its priority with `backlog set`"))
-
-
 def rule_sorted(check: BacklogCheck) -> Iterator[Fault]:
     """Yields a fault for a table whose rows are not sorted by ID."""
     for area in check.areas:
@@ -268,7 +256,6 @@ K_RULES: dict[str, Callable[[BacklogCheck], Iterator[Fault]]] = {
     "sources": rule_sources,
     "references": rule_references,
     "blocked_ready": rule_blocked_ready,
-    "late": rule_late,
     "sorted": rule_sorted,
     "pins": rule_pins,
     "details": rule_details,
@@ -304,7 +291,7 @@ def check_backlog(
 
 
 def late_entries(store: BacklogStore, today: datetime.date) -> list[Entry]:
-    """Returns every entry past the age limit of its priority."""
+    """Returns every entry past the age limit of its priority; `backlog check --report` lists them."""
     return [entry for entry in store.entries() if is_late(entry, today)]
 
 

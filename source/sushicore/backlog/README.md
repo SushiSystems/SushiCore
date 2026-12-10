@@ -12,7 +12,7 @@ command are in [Backlog](../../../docs/reference/BACKLOG.md).
 | `Entry` | `model.py` | The entry, its columns, its values and one row read or written |
 | `BacklogStore`, `BacklogConfig`, `IdLedger`, `IdMap`, `Fault` | `store.py` | Read and write the area files, `ids.toml`, `backlog.toml`, `ID_MAP.md`, the details and the index |
 | `next_work`, `decisions`, `is_late` | `order.py` | The age limits and the order of `next` |
-| `check_backlog`, `late_entries` | `check.py` | Every rule of `backlog check` |
+| `check_backlog`, `late_entries` | `check.py` | Every rule of `backlog check`, and the late entries its `--report` lists |
 | `covers`, `entries_on` | `admission.py` | Match entries to paths through their `Source` cells |
 | `GitHistory`, `Recorded`, `EntryLife`, `PathChange` | `history.py` | Read from git when each entry opened and closed and which paths each commit changed |
 | `Flow`, `measure_flow` | `flow.py` | The measures of `backlog flow` over a window of days |

@@ -159,13 +159,13 @@ def test_c4_backlog_write_never_reuses_a_closed_id_and_close_prints_the_changelo
 
 
 @pytest.mark.small
-def test_c5_backlog_check_fails_a_malformed_entry_and_a_late_one():
+def test_c5_backlog_check_fails_a_malformed_entry_and_passes_a_late_one():
     broken = _memory_backlog(MemoryFiles())
     broken.files.write_text(broken.area_path("CORE"), "| B-1 | broken |\n")
     files = MemoryFiles()
     _add(_memory_backlog(files), "P0")
     late = _memory_backlog(files, K_DAY + datetime.timedelta(days=30))
-    assert (bool(check_backlog(broken)), bool(check_backlog(late))) == (True, True)
+    assert (bool(check_backlog(broken)), bool(check_backlog(late))) == (True, False)
 
 
 @pytest.mark.small

@@ -12,12 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.backlog import BacklogStore, Entry, check_backlog
+from sushicore.backlog import BacklogStore, Entry, check_backlog, late_entries
 from sushicore.backlog.check import (
     BacklogCheck,
     rule_blocked_ready,
     rule_ids,
-    rule_late,
     rule_pins,
     rule_references,
     rule_sorted,
@@ -199,18 +198,23 @@ def test_a_blocked_entry_whose_blocks_closed_must_be_opened(memory_store):
 
 
 @pytest.mark.small
-def test_an_entry_past_the_age_limit_of_its_priority_is_a_fault(memory_store):
-    """A P2 entry opened 91 days ago is one day past its 90-day limit."""
-    late = dataclasses.replace(_entry("B-1"), opened=K_DAY - datetime.timedelta(days=91))
-    found = _faults(rule_late, memory_store, located=_located(late))
-    assert found == ["B-1: 91 days old, past the 90-day limit of P2; do it, or change its priority with `backlog set`"]
+def test_an_entry_past_the_age_limit_of_its_priority_is_listed_and_not_a_fault(
+    memory_editor, memory_store,
+):
+    """A P0 entry past its 2-day limit is reported as late; the date never fails the check."""
+    _work(memory_editor, priority="P0")
+    later = BacklogStore(memory_store.root, lambda: memory_store.today() + datetime.timedelta(days=3),
+                         memory_store.files)
+    late = [entry.ident for entry in late_entries(later, later.today())]
+    assert (late, _messages(later)) == (["B-1"], [])
 
 
 @pytest.mark.small
-def test_an_entry_at_the_age_limit_of_its_priority_is_clean(memory_store):
-    """A P2 entry opened 90 days ago is at its limit, not past it."""
-    due = dataclasses.replace(_entry("B-1"), opened=K_DAY - datetime.timedelta(days=90))
-    assert _faults(rule_late, memory_store, located=_located(due)) == []
+def test_an_entry_at_the_age_limit_of_its_priority_is_not_late(memory_editor, memory_store):
+    """A P0 entry 2 days old is at its limit, not past it."""
+    _work(memory_editor, priority="P0")
+    today = memory_store.today() + datetime.timedelta(days=2)
+    assert late_entries(memory_store, today) == []
 
 
 @pytest.mark.small

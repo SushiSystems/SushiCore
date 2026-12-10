@@ -197,7 +197,7 @@ def register_check(group: "typer.Typer", context: CommandContext) -> None:
         faults = check_backlog(current)
         for fault in faults:
             context.report(f"{shown_path(fault.path, root)}:{fault.line}: {fault.message}")
-        if report_flag and not faults and current.exists():
+        if report_flag and current.exists():
             today = current.today()
             late = late_entries(current, today)
             context.report(f"late: {len(late)}")

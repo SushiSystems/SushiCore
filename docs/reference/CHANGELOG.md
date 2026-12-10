@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-10 — backlog: Made the age limit report instead of fail: `backlog check` passes a late entry, `rule_late` is gone, and `--report` lists the late entries beside other faults too (`check.py`, `command_read.py`).
+
 ## v0.23.0 — 2026-12-10
 
 - 2026-12-10 — docs: Moved the five design topics to the six sections and numbered phases, and dropped the unverified mark from the backlog topic and reference (`docs/design/`, `BACKLOG.md`, `DESIGN.md`).
