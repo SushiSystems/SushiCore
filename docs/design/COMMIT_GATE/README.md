@@ -1,7 +1,7 @@
 # Commit gate
 
 **Status:** Open — option A ruled; phase 2 built, phases 1, 3, 5, 6 and 7 planned, phase 4 withdrawn
-**About:** What the git hooks judge in a commit and a push, and what is left to the check command and CI
+**About:** What the commit-msg hook judges in a commit, and what is left to the check command and CI
 **Modules:** `source/sushicore/tools/hooks`, `source/sushicore/tools/checking`
 
 ## Problem
@@ -69,7 +69,7 @@ merge.
 
 - Every checker declares one class: **file**, **ratchet** or **tree**. The class decides where it
   runs. No list of checkers lives in the hooks.
-- `tools/known_findings.toml` stays as the baseline, judged per scope: a push or a CI run fails
+- `tools/known_findings.toml` stays as the baseline, judged per scope: a CI run fails
   only when the count in a scope it touches grows. A count that falls never fails one.
 - A rule whose result changes with the date and no commit (the backlog age limit, `K_AGE_LIMITS`
   in `source/sushicore/backlog/order.py`, and `K_CLOSED_GRACE_DAYS` in `check_docs_layout.py`)
@@ -96,13 +96,9 @@ merge.
 
 ## Literature review
 
-- **Git hooks.** `pre-commit` takes no parameters; `commit-msg` takes the message file; `pre-push`
-  reads `<local-ref> SP <local-object-name> SP <remote-ref> SP <remote-object-name> LF` on stdin,
-  with an all-zero remote object for a new ref ([githooks](https://git-scm.com/docs/githooks)).
-  `git commit --no-verify` bypasses both commit hooks and `git push --no-verify` bypasses pre-push
-  ([git-push](https://git-scm.com/docs/git-push)). Taken: the pre-push stdin gives the range each
-  push adds, which is where cross-file checks belong. Taken: no local hook can be made unskippable,
-  so the backstop is CI.
+- **Git hooks.** `pre-commit` takes no parameters; `commit-msg` takes the message file
+  ([githooks](https://git-scm.com/docs/githooks)). `git commit --no-verify` bypasses both commit
+  hooks. Taken: no local hook can be made unskippable, so the backstop is CI.
 - **The pre-commit framework** ([pre-commit.com](https://pre-commit.com/)) passes each hook the
   staged file names, stashes unstaged changes, assigns hooks to `stages` such as `pre-push`, and
   skips named hooks through `SKIP=<id,...>` instead of `--no-verify`, which skips all. Taken: file
@@ -195,26 +191,18 @@ reads only the message and the staged change. `python -m sushicore.tools install
 `core.hooksPath` at `tools/hooks`, which holds `commit-msg`, and deletes a `pre-commit` file in
 `tools/hooks` or in the git folder's `hooks` whose text runs `sushicore.tools.hooks.pre_commit`.
 
-### The push hook and cross-file references
+### Cross-file references
 
-A new `tools/hooks/pre-push` runs `python -m sushicore.tools.hooks.pre_push`. For each line on
-stdin it takes the range from the remote object, or from the merge base with the default branch for
-a new ref, to the local object. It writes the local object's tree to a temporary folder, runs the
-ratchet checkers on the modules the range touches and every tree checker that fits the push budget,
-and judges them against the baseline at that tip. Open question 1 asks whether this hook stays
-under the ruling.
-
-Cross-file references are judged at the tip only. A docs commit citing code that a later commit of
-the same push adds passes, because the citation resolves at the tip. Commits in between may hold a
-dangling citation; that costs nothing to bisection, which concerns builds and tests. Tree checkers
-over the push budget run in CI, which gates merge.
+Cross-file references are judged at the tip of the branch, in CI, and by `check` on a clone. A
+docs commit citing code that a later commit of the same branch adds passes, because the citation
+resolves at the tip. Commits in between may hold a dangling citation; that costs nothing to
+bisection, which concerns builds and tests.
 
 ### Time budget and its measure
 
 | Gate | Budget, 95th percentile | Over budget |
 | --- | --- | --- |
 | commit-msg | 1 s | A line names the slowest check; the commit is not refused for time |
-| pre-push | 60 s | The checker that pushes it over moves to CI-only through its class settings |
 
 Each hook appends one JSON line per run to `<git dir>/sushicore/hook_times.jsonl`: the gate, the
 wall time, the file count and each checker's time. That file lives in the git folder, so no checker
@@ -224,8 +212,8 @@ where a Python start costs the most.
 
 ### The baseline
 
-`tools/known_findings.toml` keeps its shape: checker, rule, path, count, backlog. The push hook
-reads it per scope as above. A ratchet entry's path is the module folder. CI on the pull request
+`tools/known_findings.toml` keeps its shape: checker, rule, path, count, backlog. CI reads it
+per scope as above. A ratchet entry's path is the module folder. CI on the pull request
 judges the whole file, as `apply_baseline` does today: a grown group, an entry that is gone or
 shrank, and an entry whose backlog ID is closed each fail CI. `known_findings ROOT --tighten`
 lowers each count to what is found and removes entries found zero times. It never raises a count.
@@ -240,9 +228,9 @@ reports and fails nothing.
 
 ### SOLID seams
 
-The push hook and CI select checkers by their declared class and never name one (open for a new
+`check` and CI select checkers by their declared class and never name one (open for a new
 checker, closed for the gates). The scope arithmetic, counting by (checker, rule, scope) against
-the baseline, is one pure function shared by the push hook and CI, with the gate supplying the
+the baseline, is one pure function shared by `check` and CI, with the caller supplying the
 scope. The timing record is written by the gate runner, not by checkers, so a checker stays a pure
 rule table. A date rule is a second table of the same `Checker`, so a checker moves a rule between
 gating and reporting without the runner naming it. `check_all` keeps its role as the full run,
