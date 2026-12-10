@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.23.0 — 2026-12-10
+
 - 2026-12-10 — docs: Moved the five design topics to the six sections and numbered phases, and dropped the unverified mark from the backlog topic and reference (`docs/design/`, `BACKLOG.md`, `DESIGN.md`).
 - 2026-12-10 — design: Fixed `design show` raising UnicodeEncodeError on a cp1252 console; it switches standard output to UTF-8 first and reads the topic through the store's files (`commands.py`).
 - 2026-12-10 — design: Numbered phases 1, 2, 3 in table order; the phase commands, Implements lines and merge name a phase by its topic and number (`store.py`, `merge.py`, `commands.py`).
@@ -15,7 +17,3 @@
 - 2026-12-08 — checkers: Made the docs truth check leave a path under `<name>/` or `<name>\` alone with its opening bracket, so a page reads the same on Linux and Windows (`check_docs_truth.py`).
 - 2026-12-06 — checkers: Added the umbrella-header checker: an umbrella included outside its users, an excluded or nested include in one, a public header in none (`source/sushicore/tools/layering/check_umbrella.py`).
 
-## v0.22.0 — 2026-12-06
-
-- 2026-12-06 — sushi_packages: Left a library's CLI, tests, tools and applications out of its package's source hash, keeping its deps fragment, so such a commit rebuilds no consumer (`source_state.py`).
-- 2026-12-06 — sushi_packages: Added `StaleObjectGuard`, which cleans a consumer tree whose package links name other digests than it was built against (`stale_objects.py`).
