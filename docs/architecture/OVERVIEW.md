@@ -545,9 +545,10 @@ another one than the closure's.
 commands that run the tree resolve nothing again. `RunDirs.for_module(<module>)` names the file
 `.<module>_package_dirs.json`, the name every module CLI uses.
 
-A link that moves to another digest keeps the include paths, so `StaleObjectGuard.prepare` runs
-between configure and build and cleans the tree when `PackageSet.digests()` differs from the set
-`DigestRecord.for_module(<module>)` recorded, or none is recorded.
+Each consumer compiles from its own copy, `<packages>/<name>/@<tree>-<consumer>`, kept by
+`PackageMirror`, because a shared folder has no file times right for every consumer. When the digest
+changes, an unchanged file keeps its time and a changed one takes the copy's, so only what includes
+it compiles again and the tree is never cleaned; an old directory link becomes a copy.
 
 ### `theme`
 

@@ -12,7 +12,7 @@ from typing import final
 from .package import Package
 from .package_error import PackageError
 from .package_locks import PackageLocks
-from .stable_link import ILinkStore
+from .package_mirror import ILinkStore
 
 
 @final

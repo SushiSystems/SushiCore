@@ -10,13 +10,13 @@ import os
 
 import pytest
 
-from sushicore.provision import links
 from sushicore.provision.sushi_packages.build_tree import BuildTree
 from sushicore.provision.sushi_packages.package_environment import K_MARKER
 from sushicore.provision.sushi_packages.package_error import (
     PackageConflictError,
     PackageError,
 )
+from sushicore.provision.sushi_packages.package_mirror import K_DIGEST_FILE
 
 from .package_fakes import Rig
 
@@ -152,7 +152,7 @@ def test_a_forced_package_is_named_through_the_nested_build_link(rig):
     assert blas.link is not None
     assert blas.link.name.startswith("@") and blas.link.name.endswith("-package")
     assert blas.link != first.get("sushiblas").link
-    assert links.link_target(blas.link).name == blas.package.digest
+    assert (blas.link / K_DIGEST_FILE).read_text(encoding="utf-8") == blas.package.digest
     assert str(blas.config_folder()).startswith(str(blas.link))
 
 
@@ -199,8 +199,8 @@ def test_the_key_of_a_library_is_the_same_with_and_without_the_filter(rig):
     assert len(rig.builder.requests) == 3
 
 
-def test_a_new_install_keeps_the_times_of_the_files_it_did_not_change(rig):
-    """A second install of a library gives its unchanged file the first package's time."""
+def test_a_new_digest_keeps_the_times_of_the_consumer_files_it_did_not_change(rig):
+    """A move to a new digest leaves the consumer's copy of an unchanged file at its old time."""
     original = rig.builder.build
 
     def build_with_headers(request):
@@ -213,12 +213,13 @@ def test_a_new_install_keeps_the_times_of_the_files_it_did_not_change(rig):
         (include / "changing.hpp").write_text(source, encoding="utf-8")
 
     rig.builder.build = build_with_headers
-    first = rig.resolver.resolve(rig.request()).get("sushiruntime").package
-    for path in first.prefix.rglob("*"):
+    first = rig.resolver.resolve(rig.request()).get("sushiruntime")
+    for path in first.link.rglob("*"):
         if path.is_file():
             os.utime(path, (K_LONG_AGO, K_LONG_AGO))
     rig.edit("sushiruntime", "src/a.cpp", "// changed")
-    second = rig.resolver.resolve(rig.request()).get("sushiruntime").package
-    assert second.digest != first.digest
-    assert (second.prefix / "include" / "same.hpp").stat().st_mtime == K_LONG_AGO
-    assert (second.prefix / "include" / "changing.hpp").stat().st_mtime > K_LONG_AGO
+    second = rig.resolver.resolve(rig.request()).get("sushiruntime")
+    assert second.package.digest != first.package.digest
+    include = second.link / "prefix" / "include"
+    assert (include / "same.hpp").stat().st_mtime == K_LONG_AGO
+    assert (include / "changing.hpp").stat().st_mtime > K_LONG_AGO

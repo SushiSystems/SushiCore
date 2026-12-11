@@ -24,12 +24,12 @@ from sushicore.provision.sushi_packages.package import Package
 from sushicore.provision.sushi_packages.package_builder import RecordingBuilder
 from sushicore.provision.sushi_packages.package_key import PackageKey
 from sushicore.provision.sushi_packages.package_locks import MemoryLocks, PackageLocks
+from sushicore.provision.sushi_packages.package_mirror import PackageMirror
 from sushicore.provision.sushi_packages.package_request import PackageRequest
 from sushicore.provision.sushi_packages.package_resolver import PackageResolver
 from sushicore.provision.sushi_packages.package_store import PackageStore
 from sushicore.provision.sushi_packages.source_locator import SushiSourceLocator
 from sushicore.provision.sushi_packages.source_state import MemoryInspector
-from sushicore.provision.sushi_packages.stable_link import StableLink
 from sushicore.provision.sushi_packages.toolchain_identity import MemoryIdentity
 
 #: The spelling of each library's package, as its config folder carries it.
@@ -118,7 +118,7 @@ class Rig:
         return PackageResolver(
             ClosureWalk(SushiSourceLocator()), keys, self.store, self.builder,
             ForcedPackages(env, self.store, self.warnings), locks,
-            LinkPublisher(locks, StableLink(self.root)), self.lines,
+            LinkPublisher(locks, PackageMirror(self.root)), self.lines,
             self.monotonic_clock)
 
     def nested(self, env) -> None:

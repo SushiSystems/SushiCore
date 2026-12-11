@@ -23,11 +23,11 @@ from .package_builder import CliPackageBuilder, Run, run_process
 from .package_environment import PackageEnvironment
 from .package_error import PackageError
 from .package_locks import PackageLocks
+from .package_mirror import PackageMirror
 from .package_resolver import PackageResolver
 from .package_store import K_DEFAULT_KEEP, PackageStore
 from .source_locator import SushiSourceLocator
 from .source_state import GitSourceInspector, ISourceInspector
-from .stable_link import StableLink
 from .toolchain_identity import compiler_identity
 
 #: The environment variable that overrides the configured keep count.
@@ -90,4 +90,4 @@ def default_resolver(keep: int, report: Callable[[str], None], warn: Callable[[s
     return PackageResolver(
         ClosureWalk(SushiSourceLocator(home=home)), keys, store, builder,
         ForcedPackages(environment, store, warn), locks,
-        LinkPublisher(locks, StableLink(root)), report)
+        LinkPublisher(locks, PackageMirror(root)), report)
