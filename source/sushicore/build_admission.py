@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 from typing import Sequence
 
+from . import build_gate
 from .errors import SushiCoreError
 
 #: The folder beside a checkout's build trees where the gate keeps its ledger and measured peaks.
@@ -27,7 +28,7 @@ K_STOP_FILE = "stop"
 #: The hardware threads a default job count leaves to the rest of the machine.
 K_RESERVED_THREADS = 4
 
-#: The file in the state folder that lists the units whose compiles are time-traced.
+#: The file in the state folder that lists the objects whose compiles are time-traced.
 K_TIME_TRACE_FILE = "time_trace.txt"
 
 
@@ -72,14 +73,17 @@ def compiler_cache(configured: str = "") -> str:
     return shutil.which("ccache") or ""
 
 
-def request_time_traces(build_dir: Path, sources: Sequence[str]) -> Path:
-    """Asks the gate of *build_dir* to time-trace the compiles of *sources* and returns the file.
+def request_time_traces(build_dir: Path, objects: Sequence[Path]) -> Path:
+    """Asks the gate of *build_dir* to time-trace the compiles that write *objects*, and returns
+    the file.
 
-    Keys are written as the gate keys a unit: forward slashes, lower case.
+    Keys are written as the gate keys an object: absolute, forward slashes, lower case. The state
+    folder is shared by every tree beside *build_dir*, and an object path names one tree, so a
+    request never traces a compile of another tree.
     """
     path = state_dir(build_dir) / K_TIME_TRACE_FILE
     path.parent.mkdir(parents=True, exist_ok=True)
-    keys = [source.replace("\\", "/").lower() for source in sources]
+    keys = [build_gate.trace_key(obj) for obj in objects]
     path.write_text("".join(f"{key}\n" for key in keys), encoding="utf-8")
     return path
 

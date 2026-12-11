@@ -60,15 +60,15 @@ def test_a_configured_cache_that_is_missing_is_not_used(tmp_path):
 @pytest.mark.medium
 def test_time_trace_requests_are_written_as_the_gate_keys_a_unit(tmp_path):
     build_dir = tmp_path / "default-debug"
-    path = build_admission.request_time_traces(build_dir, [r"D:\Src\A.cpp", "b/C.cpp"])
+    path = build_admission.request_time_traces(build_dir, [build_dir / "CMakeFiles" / "A.obj"])
     assert path.name == build_gate.K_TIME_TRACE == build_admission.K_TIME_TRACE_FILE
-    assert path.read_text(encoding="utf-8") == "d:/src/a.cpp\nb/c.cpp\n"
+    assert path.read_text(encoding="utf-8") == f"{(build_dir / 'cmakefiles/a.obj').as_posix().lower()}\n"
 
 
 @pytest.mark.medium
 def test_clearing_time_trace_requests_removes_the_file_and_tolerates_none(tmp_path):
     build_dir = tmp_path / "default-debug"
-    path = build_admission.request_time_traces(build_dir, ["a.cpp"])
+    path = build_admission.request_time_traces(build_dir, [build_dir / "a.obj"])
     build_admission.clear_time_traces(build_dir)
     build_admission.clear_time_traces(build_dir)
     assert not path.exists()

@@ -74,7 +74,7 @@ K_LOCK = "gate.lock"
 #: While this file exists in the state folder, the gate admits nothing.
 K_STOP = "stop"
 
-#: The units a build traces, one key per line; the gate adds `-ftime-trace` to their compiles.
+#: The absolute object paths, one a line, whose compiles the gate gives `-ftime-trace`.
 K_TIME_TRACE = "time_trace.txt"
 
 K_LEVELS = ("-O0", "-O1", "-O2", "-O3", "-Os")
@@ -96,10 +96,17 @@ def edge_of(command: list[str]) -> tuple[str, str]:
     return kind, key.replace("\\", "/").lower() + (f" {level}" if level else "")
 
 
+def trace_key(path: Path | str) -> str:
+    """Returns the key a time-trace request holds for the object *path*: absolute, forward
+    slashes, lower case."""
+    return Path(os.path.abspath(path)).as_posix().lower()
+
+
 def wants_time_trace(kind: str, key: str, requested: set[str]) -> bool:
     """Returns whether the edge *key* of *kind* is a compile whose unit is in *requested*.
 
-    The unit is the key without its trailing optimisation level.
+    The unit is the key without its trailing optimisation level. `run` passes the trace key of
+    the compile's object.
     """
     if not kind.endswith("compile"):
         return False
@@ -108,7 +115,7 @@ def wants_time_trace(kind: str, key: str, requested: set[str]) -> bool:
 
 
 def _requested_units(state: Path) -> set[str]:
-    """Returns the unit keys the state folder's `time_trace.txt` lists, none when it is absent."""
+    """Returns the object keys the state folder's `time_trace.txt` lists, none when it is absent."""
     try:
         lines = (state / K_TIME_TRACE).read_text(encoding="utf-8").splitlines()
     except OSError:
@@ -411,8 +418,9 @@ def run(
 ) -> int:
     """Runs *command* once the gate admits it, records its peak and returns its exit code.
 
-    *requested* holds the unit keys whose compiles are time-traced; None reads them from the
-    state folder's `time_trace.txt`. *runner* spawns the command; the real one when None.
+    *requested* holds the trace keys of the objects whose compiles are time-traced; None reads
+    them from the state folder's `time_trace.txt`. The compile runs in its tree, so its object
+    path is taken from the working directory. *runner* spawns the command; the real one when None.
     """
     state.mkdir(parents=True, exist_ok=True)
     kind, key = edge_of(command)
@@ -436,7 +444,9 @@ def run(
         time.sleep(K_POLL)
 
     meter = PeakMeter()
-    traced = wants_time_trace(kind, key, _requested_units(state) if requested is None else requested)
+    written = object_of(command)
+    traced = written is not None and wants_time_trace(
+        kind, trace_key(written), _requested_units(state) if requested is None else requested)
     if traced:
         # A cache hit writes no trace, so a traced compile runs the compiler itself.
         command, cache = [*command, "-ftime-trace"], ""

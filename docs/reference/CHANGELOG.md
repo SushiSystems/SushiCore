@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-12 — build: Made `request_time_traces` take object paths, which breaks a caller that passes sources; a key is absolute, so trees never cross (`build_admission.py`, `build_gate.py`).
 - 2026-12-12 — provision: Removed `StaleObjectGuard` and `DigestRecord`, which breaks a caller of either; each consumer compiles from its own copy that `PackageMirror` keeps (`package_mirror.py`).
 - 2026-12-10 — release_manifest: Added the optional `install_additions` key inside the signed payload, which `seal_release(..., additions)` writes (`manifest.py`).
 - 2026-12-10 — release_manifest: Made `verify_release` apply `install_additions`; a manifest without the key reads and verifies as before (`reader.py`, `verification.py`).

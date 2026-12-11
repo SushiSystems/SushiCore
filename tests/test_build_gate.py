@@ -265,19 +265,33 @@ def test_only_a_compile_of_a_requested_unit_is_traced(kind, key, requested, expe
 
 
 @pytest.mark.medium
-def test_a_requested_compile_runs_with_the_time_trace_flag_and_skips_the_cache(tmp_path):
+def test_a_requested_compile_runs_with_the_time_trace_flag_and_skips_the_cache(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     runner = RecordingRunner(RecordingConsole())
-    build_gate.run(tmp_path / "gate", ["clang++", "-O0", "-c", "a.cpp"], cache="ccache",
-                   requested={"a.cpp"}, runner=runner)
-    assert [c.argv for c in runner.commands] == [("clang++", "-O0", "-c", "a.cpp", "-ftime-trace")]
+    build_gate.run(tmp_path / "gate", ["clang++", "-O0", "-o", "a.obj", "-c", "a.cpp"],
+                   cache="ccache", requested={build_gate.trace_key(tmp_path / "a.obj")}, runner=runner)
+    assert [c.argv for c in runner.commands] == [
+        ("clang++", "-O0", "-o", "a.obj", "-c", "a.cpp", "-ftime-trace")]
 
 
 @pytest.mark.medium
-def test_a_compile_not_requested_runs_through_the_cache_without_the_time_trace_flag(tmp_path):
+def test_a_compile_not_requested_runs_through_the_cache_without_the_time_trace_flag(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     runner = RecordingRunner(RecordingConsole())
-    build_gate.run(tmp_path / "gate", ["clang++", "-O0", "-c", "b.cpp"], cache="ccache",
-                   requested={"a.cpp"}, runner=runner)
-    assert [c.argv for c in runner.commands] == [("ccache", "clang++", "-O0", "-c", "b.cpp")]
+    build_gate.run(tmp_path / "gate", ["clang++", "-O0", "-o", "b.obj", "-c", "b.cpp"],
+                   cache="ccache", requested={build_gate.trace_key(tmp_path / "a.obj")}, runner=runner)
+    assert [c.argv for c in runner.commands] == [
+        ("ccache", "clang++", "-O0", "-o", "b.obj", "-c", "b.cpp")]
+
+
+@pytest.mark.medium
+def test_a_request_for_one_tree_does_not_trace_the_same_object_path_in_another(tmp_path, monkeypatch):
+    (tmp_path / "release").mkdir()
+    monkeypatch.chdir(tmp_path / "release")
+    runner = RecordingRunner(RecordingConsole())
+    build_gate.run(tmp_path / "gate", ["clang++", "-O0", "-o", "a.obj", "-c", "a.cpp"],
+                   requested={build_gate.trace_key(tmp_path / "debug" / "a.obj")}, runner=runner)
+    assert [c.argv for c in runner.commands] == [("clang++", "-O0", "-o", "a.obj", "-c", "a.cpp")]
 
 
 @pytest.mark.small
