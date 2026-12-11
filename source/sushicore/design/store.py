@@ -135,15 +135,11 @@ class DesignStore:
 
     def owner(self, path: str) -> str | None:
         """Returns the topic that owns the module holding *path*, the deepest named module first."""
-        target = PurePosixPath(_normal(path))
-        best: tuple[int, str] | None = None
-        for module, names in self.owners().items():
-            candidate = PurePosixPath(module)
-            if target == candidate or candidate in target.parents:
-                depth = len(candidate.parts)
-                if best is None or depth > best[0]:
-                    best = (depth, names[0])
-        return None if best is None else best[1]
+        return deepest_owner(self.owners(), path)
+
+    def resolver(self) -> TopicResolver:
+        """Returns a resolver that answers which topic a path belongs to, read from the topics once."""
+        return TopicResolver(self.owners(), frozenset(self.topic_paths()), self.relative(self.design))
 
     def claimed(self, modules: list[str]) -> list[tuple[str, str, str]]:
         """Returns each module of *modules* that lies in, holds or is a module a topic names.
@@ -269,6 +265,43 @@ class DesignStore:
     def write_file(self, path: Path, text: str) -> None:
         """Writes a design file with LF line ends."""
         self.files.write_text(path, text)
+
+
+@final
+class TopicResolver:
+    """Answers which topic a path belongs to, from the topics as they were read once."""
+
+    def __init__(self, owners: dict[str, list[str]], names: frozenset[str], design: str) -> None:
+        """Keeps the owner of each module, the topic names and the design folder from the root."""
+        self._owners = owners
+        self._names = names
+        self._design = PurePosixPath(design)
+
+    def topic_of(self, path: str) -> str | None:
+        """Returns the topic a path belongs to, or None.
+
+        A path under docs/design belongs to the topic whose folder or loose file holds it; any
+        other path belongs to the topic that owns its module.
+        """
+        target = PurePosixPath(_normal(path))
+        if self._design not in target.parents:
+            return deepest_owner(self._owners, path)
+        parts = [part for part in target.relative_to(self._design).parts if part != K_REVISION]
+        name = parts[0].removesuffix(".md") if parts else ""
+        return name if name in self._names else None
+
+
+def deepest_owner(owners: dict[str, list[str]], path: str) -> str | None:
+    """Returns the topic naming the deepest module of *owners* that holds *path*, or None."""
+    target = PurePosixPath(_normal(path))
+    best: tuple[int, str] | None = None
+    for module, names in owners.items():
+        candidate = PurePosixPath(module)
+        if target == candidate or candidate in target.parents:
+            depth = len(candidate.parts)
+            if best is None or depth > best[0]:
+                best = (depth, names[0])
+    return None if best is None else best[1]
 
 
 def _normal(path: str) -> str:

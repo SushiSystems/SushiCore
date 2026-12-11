@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-12 — backlog: Each line, `show` and JSON entry names the design topic its `Source` belongs to, and `list --design` filters by it (`command_context.py`, `command_read.py`).
+- 2026-12-12 — design: Added `DesignStore.resolver()` and `TopicResolver`, which read the topics once and name the topic of a path, `docs/design/<TOPIC>/` paths included (`store.py`).
 - 2026-12-12 — cmake: Added `<MACRO>_<TIER>_EXTERN_TEMPLATE_API` for explicit instantiation declarations (`SushiTierExport.hpp.in`).
 - 2026-12-12 — cmake: Made static modules compile with `-Wall -Wextra` and added `SUSHI_TIER_WARNINGS_AS_ERRORS`, off by default (`SushiTierLibraries.cmake`).
 - 2026-12-12 — cmake: Made a SYCL link run as many device-code jobs as memory holds, or `SUSHI_SYCL_DEVICE_LINK_JOBS` (`SushiSyclTarget.cmake`).

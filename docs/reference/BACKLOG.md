@@ -75,7 +75,7 @@ entries of this repository that are closed. A `decision` is never returned;
 
 | Command | Does |
 | --- | --- |
-| `python -m sushicore.backlog list [--area A] [--state S] [--priority P0..P1] [--origin O] [--late] [--json]` | Lists entries; `--origin` takes `own`, `toolchain`, `dependency` or a sibling's repository |
+| `python -m sushicore.backlog list [--area A] [--state S] [--priority P0..P1] [--origin O] [--late] [--design T] [--json]` | Lists entries; `--origin` takes `own`, `toolchain`, `dependency` or a sibling's repository; `--design` takes a design topic, or `none` for entries that belong to no topic |
 | `python -m sushicore.backlog show <ID> [--json]` | Prints an entry and its detail file |
 | `python -m sushicore.backlog next [--count n] [--json]` | Prints the work to take, first to last |
 | `python -m sushicore.backlog here <PATH>... [--json]` | Lists the open entries whose `Source` covers a path, to read before changing it |
@@ -130,6 +130,15 @@ finishes it or in any later one.
 
 A `Source` covers a path when it names the path or a folder that holds it; `here` lists the open
 entries that cover the paths it is given, and `entries_on` is that match.
+
+## The design topic of an entry
+
+Each entry belongs to the design topic its `Source` belongs to, and the commands derive it; no
+column holds it. A path under `docs/design/<TOPIC>/` belongs to that topic, and any other path to
+the topic that owns its module, as `design owner` answers. An entry without a `Source`, or whose
+path no topic holds, belongs to none. A line of `list`, `next`, `decisions`, `here` and `stale`
+prints the topic in brackets after the age, `show` prints a `Design:` line, and the JSON of each
+carries `Design`, null for none.
 
 ## Flow and triage
 

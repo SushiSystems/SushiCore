@@ -106,3 +106,47 @@ def test_stale_lists_old_work_with_its_later_commits(editor, store, invoke):
     recorded = Recorded([], [PathChange(later, ("modules/physics/step.cpp",))])
     _, lines = invoke(store.root, "stale", "--days", "14", history=lambda _root: recorded)
     assert (lines[0].split()[0], lines[0].endswith("(1 later commits to its Source)")) == ("B-1", True)
+
+
+def _physics_topic(store) -> None:
+    """Opens the design topic PHYSICS on the module modules/physics of the fixture repository."""
+    from sushicore.design import DesignStore
+
+    DesignStore(store.root).create("PHYSICS", modules=["modules/physics"], about="The physics.")
+
+
+def test_a_line_names_the_design_topic_of_its_source(editor, store, invoke):
+    """An entry whose Source lies in a topic's module prints the topic in brackets."""
+    _physics_topic(store)
+    editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes",
+                    source="`modules/physics/step.cpp`")
+    _, lines = invoke(store.root, "next")
+    assert lines[0].endswith("d [PHYSICS]: Fix the step")
+
+
+def test_json_carries_the_design_topic_or_null(editor, store, invoke):
+    """`list --json` gives each entry its design topic, null when its Source has none."""
+    _physics_topic(store)
+    editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes",
+                    source="`modules/physics/step.cpp`")
+    editor.add_work(area="BUILD", priority="P1", title="Fix the gate", done_when="it passes")
+    _, lines = invoke(store.root, "list", "--json")
+    assert {entry["ID"]: entry["Design"] for entry in json.loads(lines[0])} == {"B-1": "PHYSICS", "B-2": None}
+
+
+def test_list_design_keeps_the_entries_of_one_topic(editor, store, invoke):
+    """`list --design PHYSICS` keeps the entries of that topic; `--design none` keeps the rest."""
+    _physics_topic(store)
+    editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes",
+                    source="`modules/physics/step.cpp`")
+    editor.add_work(area="BUILD", priority="P1", title="Fix the gate", done_when="it passes")
+    _, topic = invoke(store.root, "list", "--design", "PHYSICS")
+    _, rest = invoke(store.root, "list", "--design", "none")
+    assert ([line.split()[0] for line in topic], [line.split()[0] for line in rest]) == (["B-1"], ["B-2"])
+
+
+def test_show_names_the_design_topic(editor, store, invoke):
+    """`show` prints a Design line, `none` when the Source belongs to no topic."""
+    editor.add_work(area="BUILD", priority="P1", title="Fix the gate", done_when="it passes")
+    _, lines = invoke(store.root, "show", "B-1")
+    assert "Design: none" in lines

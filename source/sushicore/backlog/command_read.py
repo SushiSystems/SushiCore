@@ -32,7 +32,8 @@ def register_list(group: "typer.Typer", context: CommandContext) -> None:
 
     @group.command(
         "list",
-        epilog=f"{context.invocation} list --priority P0..P1\n{context.invocation} list --late --json",
+        epilog=f"{context.invocation} list --priority P0..P1\n{context.invocation} list --design WATER\n"
+               f"{context.invocation} list --late --json",
     )
     def list_entries(
         area: Optional[str] = typer.Option(None, "--area", help="Only this area."),
@@ -41,12 +42,15 @@ def register_list(group: "typer.Typer", context: CommandContext) -> None:
         origin: Optional[str] = typer.Option(
             None, "--origin", help="own, toolchain, dependency or a sibling's repository."),
         late: bool = typer.Option(False, "--late", help="Only work past its age limit."),
+        design_topic: Optional[str] = typer.Option(
+            None, "--design", help="Only entries whose Source belongs to this design topic; none for those without."),
         as_json: bool = json_option(),
     ) -> None:
         """List entries, filtered."""
         current = context.store()
         today = current.today()
         allowed = _priority_range(priority)
+        design = context.designs()
         found = []
         for item in current.located():
             entry = item.entry
@@ -59,6 +63,8 @@ def register_list(group: "typer.Typer", context: CommandContext) -> None:
             if late and not is_late(entry, today):
                 continue
             if origin and not _comes_from(entry.origin, origin):
+                continue
+            if design_topic and (design(entry) or "none") != design_topic:
                 continue
             found.append(item)
         context.emit_entries(found, "", as_json)
@@ -75,9 +81,11 @@ def register_show(group: "typer.Typer", context: CommandContext) -> None:
         item = current.find(ident)
         detail_path = current.detail_path(item.entry.ident)
         detail = detail_path.read_text(encoding="utf-8") if detail_path.is_file() else ""
-        payload = {**entry_payload(item, current.today()), "detail": detail}
+        topic = context.designs()(item.entry)
+        payload = {**entry_payload(item, current.today(), topic), "detail": detail}
         lines = [f"{name}: {value}" for name, value in zip(item.entry.COLUMNS, item.entry.cells())]
         lines.append(f"Area: {item.area}")
+        lines.append(f"Design: {topic or 'none'}")
         if detail:
             lines += ["", detail.rstrip("\n")]
         context.emit(payload, lines, as_json)
@@ -134,11 +142,7 @@ def register_decisions(group: "typer.Typer", context: CommandContext) -> None:
         today = current.today()
         chosen = decisions(current.entries())
         located = {item.entry.ident: item for item in current.located()}
-        context.emit(
-            [entry_payload(located[entry.ident], today) for entry in chosen],
-            [entry_line(entry, today) for entry in chosen] or ["no decision is waiting"],
-            as_json,
-        )
+        context.emit_entries([located[entry.ident] for entry in chosen], "no decision is waiting", as_json)
 
 
 def register_flow(group: "typer.Typer", context: CommandContext) -> None:
@@ -175,9 +179,12 @@ def register_stale(group: "typer.Typer", context: CommandContext) -> None:
         today = current.today()
         found = stale_work(current.entries(), recorded.changes, today, days)
         located = {item.entry.ident: item for item in current.located()}
+        design = context.designs()
         context.emit(
-            [{**entry_payload(located[item.entry.ident], today), "Touches": item.touches} for item in found],
-            [f"{entry_line(item.entry, today)} ({item.touches} later commits to its Source)" for item in found]
+            [{**entry_payload(located[item.entry.ident], today, design(item.entry)), "Touches": item.touches}
+             for item in found],
+            [f"{entry_line(item.entry, today, design(item.entry))} ({item.touches} later commits to its Source)"
+             for item in found]
             or [f"no work is older than {days} days"],
             as_json,
         )

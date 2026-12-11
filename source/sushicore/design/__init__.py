@@ -11,7 +11,7 @@ from .commands import register_design_commands
 from .errors import DesignError, OwnedModuleError, TopicNotFoundError
 from .merge import MergeResult, Overlap, TopicMerger, find_overlap
 from .model import Phase, TopicDocument, parse_topic
-from .store import DesignStore, Topic
+from .store import DesignStore, Topic, TopicResolver
 
 __all__ = [
     "DesignError",
@@ -25,6 +25,7 @@ __all__ = [
     "TopicDocument",
     "TopicMerger",
     "TopicNotFoundError",
+    "TopicResolver",
     "check_design",
     "find_overlap",
     "parse_topic",

@@ -13,9 +13,11 @@ from pathlib import Path
 from typing import Any, final
 
 from .history import Recorded
-from .model import Entry
+from .model import Entry, source_path
 from .order import age, is_late
 from .store import BacklogStore, Located
+
+TopicOf = Callable[[str], "str | None"]
 
 def json_option() -> Any:
     """Returns the `--json` option of a command that can print its result as JSON."""
@@ -32,20 +34,22 @@ def shown_path(path: Path, root: Path) -> str:
         return str(path)
 
 
-def entry_payload(item: Located, today: datetime.date) -> dict:
-    """Returns an entry as a JSON object: its columns, its area, its age and whether it is late."""
+def entry_payload(item: Located, today: datetime.date, design: str | None = None) -> dict:
+    """Returns an entry as a JSON object: its columns, area, design topic, age and whether it is late."""
     entry = item.entry
     payload: dict = dict(zip(entry.COLUMNS, entry.cells()))
     payload["Area"] = item.area
+    payload["Design"] = design
     payload["Age"] = age(entry, today)
     payload["Late"] = is_late(entry, today)
     return payload
 
 
-def entry_line(entry: Entry, today: datetime.date) -> str:
-    """Returns one entry as a line of text."""
+def entry_line(entry: Entry, today: datetime.date, design: str | None = None) -> str:
+    """Returns one entry as a line of text, its design topic in brackets when it has one."""
     late = " late" if is_late(entry, today) else ""
-    return f"{entry.ident} {entry.priority} {entry.state}{late} {age(entry, today)}d: {entry.title}"
+    topic = f" [{design}]" if design else ""
+    return f"{entry.ident} {entry.priority} {entry.state}{late} {age(entry, today)}d{topic}: {entry.title}"
 
 
 @final
@@ -59,16 +63,19 @@ class CommandContext:
         project_root: Callable[[], Path],
         report: Callable[[str], None],
         history: Callable[[Path], Recorded | None],
+        topics: Callable[[Path], TopicOf],
     ) -> None:
         """Keeps what an example starts with, the root, the printer and the history reader.
 
         *invocation* is the command line that runs the group, such as `sx backlog` or
-        `python -m sushicore.backlog`, so each example runs as printed.
+        `python -m sushicore.backlog`, so each example runs as printed. *topics* returns, for a
+        root, what tells the design topic a path belongs to.
         """
         self.invocation = invocation
         self.project_root = project_root
         self.report = report
         self._history = history
+        self._topics = topics
 
     def history(self) -> Recorded | None:
         """Returns what git recorded of the backlog, or None when git cannot read it."""
@@ -77,6 +84,17 @@ class CommandContext:
     def store(self) -> BacklogStore:
         """Returns the store of the repository the CLI runs in."""
         return BacklogStore(self.project_root())
+
+    def designs(self) -> Callable[[Entry], str | None]:
+        """Returns what tells the design topic an entry belongs to, read from its Source once per call."""
+        topic_of = self._topics(self.project_root())
+
+        def design(entry: Entry) -> str | None:
+            """Returns the topic of the entry's Source, or None when it has none."""
+            path = source_path(entry.source)
+            return None if path is None else topic_of(path)
+
+        return design
 
     def emit(self, payload: object, lines: list[str], as_json: bool) -> None:
         """Prints the result as JSON or as lines."""
@@ -89,6 +107,9 @@ class CommandContext:
     def emit_entries(self, chosen: list[Located], empty: str, as_json: bool) -> None:
         """Prints entries, or *empty* when there are none and it is not empty itself."""
         today = self.store().today()
-        payload = [entry_payload(item, today) for item in chosen]
-        lines = [entry_line(item.entry, today) for item in chosen] or ([empty] if empty else [])
+        design = self.designs()
+        topics = [design(item.entry) for item in chosen]
+        payload = [entry_payload(item, today, topic) for item, topic in zip(chosen, topics)]
+        lines = [entry_line(item.entry, today, topic) for item, topic in zip(chosen, topics)]
+        lines = lines or ([empty] if empty else [])
         self.emit(payload, lines, as_json)

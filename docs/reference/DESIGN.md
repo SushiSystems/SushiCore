@@ -55,6 +55,10 @@ code, such as a release; a topic of no module carries an `**About:**` line. A mo
 by at most one topic. A path inside a module belongs to the topic that names the deepest module
 holding it. A topic under `_REVISION/` is frozen until it is rewritten, so it owns no module.
 
+A path under `docs/design/<TOPIC>/` belongs to that topic, though no module holds it.
+`DesignStore.resolver()` reads the topics once and answers both rules for many paths; the
+backlog uses it to name the topic of each entry's `Source`.
+
 `design new` refuses a module that another topic names, or one that lies inside or around a
 module another topic names, and names that topic. A subject such as clouds, inside the
 atmosphere's modules, is a page of `ATMOSPHERE`, not a topic: topics have two levels, the topic

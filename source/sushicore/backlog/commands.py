@@ -15,8 +15,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Callable
 
 from ..command_groups import K_BACKLOG
+from ..design.store import DesignStore
 from . import command_read, command_write
-from .command_context import CommandContext
+from .command_context import CommandContext, TopicOf
 from .history import GitHistory, Recorded
 
 if TYPE_CHECKING:
@@ -35,6 +36,7 @@ def register_backlog_commands(
     group_cls: type | None = None,
     history: Callable[[Path], Recorded | None] = GitHistory().read,
     invocation: str | None = None,
+    topics: Callable[[Path], TopicOf] | None = None,
 ) -> None:
     """Adds the `backlog` group to *app* under *panel*, with examples that name *program*.
 
@@ -44,6 +46,8 @@ def register_backlog_commands(
         project_root: Returns the repository root; called when a command runs.
         report: Prints one line of the result the way the CLI prints.
         history: Returns what git recorded of the backlog, or None when git cannot read it.
+        topics: Returns, for a root, what tells the design topic a path belongs to; the
+            repository's design topics by default.
     """
     import typer
 
@@ -56,7 +60,7 @@ def register_backlog_commands(
 
     context = CommandContext(
         invocation=invocation or f"{program} {K_BACKLOG}", project_root=project_root, report=report,
-        history=history)
+        history=history, topics=topics or _design_topics)
     backlog_app = typer_app(K_HELP)
     add_app = typer_app("Add an entry of work, or one for a condition a reader meets.")
     area_app = typer_app("List or add the areas of the backlog.")
@@ -85,3 +89,8 @@ def register_backlog_commands(
     backlog_app.add_typer(add_app, name="add")
     backlog_app.add_typer(area_app, name="area")
     app.add_typer(backlog_app, name=K_BACKLOG, rich_help_panel=panel)
+
+
+def _design_topics(root: Path) -> TopicOf:
+    """Returns what tells the design topic a path belongs to, from the topics under *root*."""
+    return DesignStore(root).resolver().topic_of

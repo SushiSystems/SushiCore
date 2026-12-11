@@ -172,3 +172,27 @@ def test_a_topic_is_created_and_owned_with_no_disk():
     assert files.is_file(path)
     assert store.owner("modules/atmosphere/sky.cpp") == "ATMOSPHERE"
     assert [topic.name for topic in store.topics()] == ["ATMOSPHERE"]
+
+
+def test_the_resolver_names_the_owner_of_a_module_path(memory_store):
+    """The resolver gives a path in a module the topic that owns the module."""
+    _atmosphere(memory_store)
+    assert memory_store.resolver().topic_of("modules/atmosphere/sky/sky.cpp") == "ATMOSPHERE"
+
+
+def test_the_resolver_names_the_topic_whose_folder_holds_a_design_path(memory_store):
+    """A path under docs/design/<TOPIC>/ belongs to that topic, though no module holds it."""
+    _atmosphere(memory_store)
+    assert memory_store.resolver().topic_of("docs/design/ATMOSPHERE/CLOUDS.md") == "ATMOSPHERE"
+
+
+def test_the_resolver_names_no_topic_for_an_unknown_design_folder(memory_store):
+    """A path under docs/design that no topic holds belongs to no topic."""
+    _atmosphere(memory_store)
+    assert memory_store.resolver().topic_of("docs/design/OCEAN/README.md") is None
+
+
+def test_the_resolver_names_no_topic_outside_every_module(memory_store):
+    """A path that no topic's module holds belongs to no topic."""
+    _atmosphere(memory_store)
+    assert memory_store.resolver().topic_of("tests/world/water.cpp") is None
