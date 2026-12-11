@@ -37,8 +37,37 @@ function(sushi_sycl_device_options out_compile out_link)
     endif()
     list(APPEND compile "SHELL:-Xarch_device -O3")
     list(APPEND link -O3)
+    _sushi_sycl_device_link_jobs(jobs)
+    list(APPEND link "-fsycl-max-parallel-link-jobs=${jobs}")
     set(${out_compile} "${compile}" PARENT_SCOPE)
     set(${out_link} "${link}" PARENT_SCOPE)
+endfunction()
+
+# The largest commit one device-code job of a link was measured at (ptxas -O3 on sm_86, 400 MB to
+# 700 MB on SushiEngine), and the memory a build leaves free.
+set(SUSHI_SYCL_DEVICE_JOB_PEAK_MB 700)
+set(SUSHI_SYCL_BUILD_RESERVE_MB 1536)
+
+# _sushi_sycl_device_link_jobs(<out>)
+#   Sets <out> to the device-code jobs one SYCL link runs at once: SUSHI_SYCL_DEVICE_LINK_JOBS when
+#   it is set, else the jobs the machine's memory holds beside the build reserve, at most one per
+#   logical core and at least one. The build gate measures a link's peak with its jobs, so it
+#   admits fewer links beside one that runs many.
+function(_sushi_sycl_device_link_jobs out)
+    if(SUSHI_SYCL_DEVICE_LINK_JOBS)
+        set(${out} ${SUSHI_SYCL_DEVICE_LINK_JOBS} PARENT_SCOPE)
+        return()
+    endif()
+    cmake_host_system_information(RESULT memory_mb QUERY TOTAL_PHYSICAL_MEMORY)
+    cmake_host_system_information(RESULT cores QUERY NUMBER_OF_LOGICAL_CORES)
+    math(EXPR jobs "(${memory_mb} - ${SUSHI_SYCL_BUILD_RESERVE_MB}) / ${SUSHI_SYCL_DEVICE_JOB_PEAK_MB}")
+    if(jobs GREATER cores)
+        set(jobs ${cores})
+    endif()
+    if(jobs LESS 1)
+        set(jobs 1)
+    endif()
+    set(${out} ${jobs} PARENT_SCOPE)
 endfunction()
 
 # sushi_sycl_source_options(<out> <option>...)

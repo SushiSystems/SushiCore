@@ -1,6 +1,7 @@
 /**
  * @file @SUSHI_EXPORT_NAME@_export.hpp
- * @brief Defines @SUSHI_EXPORT_MACRO@, the mark of a declaration the @SUSHI_EXPORT_NAME@ shared library exports.
+ * @brief Defines @SUSHI_EXPORT_MACRO@, the mark of a declaration the @SUSHI_EXPORT_NAME@ shared library exports,
+ *        and @SUSHI_EXPORT_EXTERN_MACRO@, the mark of its explicit instantiation declarations.
  */
 
 #pragma once
@@ -8,9 +9,12 @@
 #if defined(_WIN32)
     #if defined(@SUSHI_EXPORT_BUILDING@)
         #define @SUSHI_EXPORT_MACRO@ __declspec(dllexport)
+        #define @SUSHI_EXPORT_EXTERN_MACRO@
     #else
         #define @SUSHI_EXPORT_MACRO@ __declspec(dllimport)
+        #define @SUSHI_EXPORT_EXTERN_MACRO@ __declspec(dllimport)
     #endif
 #else
     #define @SUSHI_EXPORT_MACRO@ __attribute__((visibility("default")))
+    #define @SUSHI_EXPORT_EXTERN_MACRO@ __attribute__((visibility("default")))
 #endif

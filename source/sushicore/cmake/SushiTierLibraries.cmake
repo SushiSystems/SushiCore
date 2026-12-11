@@ -102,7 +102,9 @@ endfunction()
 # sushi_tier_export_header(<name> <building define>)
 #   Writes <folder>/<name>_export.hpp into the tier include root, defining <MACRO>_<NAME>_API: an
 #   export where <building define> is set, an import elsewhere on Windows, and default visibility
-#   off Windows. sushi_tier_libraries() writes one per tier; a shared library outside the tiers,
+#   off Windows. It defines <MACRO>_<NAME>_EXTERN_TEMPLATE_API as well, the mark of an explicit
+#   instantiation declaration: none where <building define> is set on Windows, since the library's
+#   explicit instantiation definition carries the export, and otherwise the same as the first. sushi_tier_libraries() writes one per tier; a shared library outside the tiers,
 #   such as an editor, takes its own mark from it.
 function(sushi_tier_export_header name building_define)
     _sushi_tier_setting(SUSHI_TIER_MACRO_PREFIX macro_prefix)
@@ -111,6 +113,7 @@ function(sushi_tier_export_header name building_define)
     string(TOUPPER "${name}" name_upper)
     set(SUSHI_EXPORT_NAME "${name}")
     set(SUSHI_EXPORT_MACRO "${macro_prefix}_${name_upper}_API")
+    set(SUSHI_EXPORT_EXTERN_MACRO "${macro_prefix}_${name_upper}_EXTERN_TEMPLATE_API")
     set(SUSHI_EXPORT_BUILDING "${building_define}")
     configure_file("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/SushiTierExport.hpp.in"
         "${include_root}/${header_folder}/${name}_export.hpp" @ONLY)
@@ -150,6 +153,7 @@ function(sushi_tier_module target tier)
         string(TOUPPER "${prefix}" prefix_upper)
         string(TOUPPER "${tier}" tier_upper)
         target_compile_definitions(${target} PRIVATE ${prefix_upper}_BUILDING_${tier_upper}_TIER)
+        _sushi_tier_warnings(${target})
         set_target_properties(${target} PROPERTIES
             POSITION_INDEPENDENT_CODE ON
             CXX_VISIBILITY_PRESET hidden
@@ -268,6 +272,24 @@ function(sushi_tier_archives)
         endif()
         set_property(TARGET ${target} PROPERTY SUSHI_TIER_ARCHIVES ON)
     endforeach()
+endfunction()
+
+# Whether a warning in a tier module's own code fails its compile. OFF until a build has shown the
+# list of warnings the module code prints; a release tree turns it on.
+option(SUSHI_TIER_WARNINGS_AS_ERRORS "Fail a tier module's compile on any warning" OFF)
+
+# _sushi_tier_warnings(<target>)
+#   Compiles <target>'s own sources with the compiler's common and extra warnings: /W4 through the
+#   MSVC front end, which clang-cl reads as -Wall -Wextra, and -Wall -Wextra through the GNU one.
+#   SUSHI_TIER_WARNINGS_AS_ERRORS makes each of them an error. A header reached through an imported
+#   target is a system header, so third-party code prints none of them.
+function(_sushi_tier_warnings target)
+    if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/W4>")
+    else()
+        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:-Wall;-Wextra>")
+    endif()
+    set_target_properties(${target} PROPERTIES COMPILE_WARNING_AS_ERROR ${SUSHI_TIER_WARNINGS_AS_ERRORS})
 endfunction()
 
 # _sushi_tier_setting(<property> <out>)

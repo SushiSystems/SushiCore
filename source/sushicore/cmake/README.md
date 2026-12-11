@@ -62,7 +62,12 @@ Each tier is one shared library that holds its static modules, linked whole, and
 headers of all its modules to the targets that link it. A tier library links the tier below it
 publicly, so a target that links one tier reaches every tier beneath. A static module compiles
 with `<PREFIX>_BUILDING_<TIER>_TIER`, which makes `<MACRO>_<TIER>_API` export, and with hidden
-visibility, so a symbol leaves its library only through the mark.
+visibility, so a symbol leaves its library only through the mark. An explicit instantiation
+declaration takes `<MACRO>_<TIER>_EXTERN_TEMPLATE_API` instead: no mark inside the library on
+Windows, where the explicit instantiation definition carries the export, and the import outside.
+
+A static module compiles its own sources with `-Wall -Wextra`, `/W4` through the MSVC front end.
+`SUSHI_TIER_WARNINGS_AS_ERRORS`, off by default, makes each of those warnings fail the compile.
 
 Every link to a module goes through `sushi_tier_link`, which resolves it when it is declared: a
 module of the target's own tier is kept for its headers only, through `$<COMPILE_ONLY>`, and a
