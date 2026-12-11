@@ -4,6 +4,8 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Tests sealing a release tree and proving an unpacked one."""
 
+from dataclasses import replace
+
 import pytest
 
 from sushicore.release_manifest.errors import (
@@ -231,3 +233,30 @@ def test_a_malformed_manifest_is_refused_with_its_reason(release):
 
     assert (error.reason, str(error)) == (
         ReleaseRefusal.MANIFEST_MALFORMED, "the release manifest is not a JSON object")
+
+
+def test_a_placed_install_verifies_with_the_additions_its_manifest_carries(tmp_path):
+    (tmp_path / "notes.txt").write_bytes(b"notes")
+    seal_release(tmp_path, "sushiengine", "0.1.0", "windows-x64", {}, _Reversing(), K_PLACED)
+    _place(tmp_path)
+
+    assert verify_release(tmp_path, _Reversing()).install_additions == K_PLACED
+
+
+def test_a_changed_sealed_file_is_refused_though_the_manifest_carries_additions(tmp_path):
+    (tmp_path / "notes.txt").write_bytes(b"notes")
+    seal_release(tmp_path, "sushiengine", "0.1.0", "windows-x64", {}, _Reversing(), K_PLACED)
+    _place(tmp_path)
+    (tmp_path / "notes.txt").write_bytes(b"edited")
+
+    assert _refusal(tmp_path, InstallAdditions()).problems == (
+        FileProblem("notes.txt", FileDifference.CHANGED),)
+
+
+def test_additions_edited_into_a_signed_manifest_are_refused(release):
+    manifest = read_release_manifest(release / K_FILE_NAME)
+    write_release_manifest(release / K_FILE_NAME,
+                           replace(manifest, install_additions=K_PLACED))
+
+    with pytest.raises(ReleaseManifestError, match="is not signed by its publisher"):
+        verify_release(release, _Reversing())

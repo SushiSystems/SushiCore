@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-10 — release_manifest: Added the optional `install_additions` key inside the signed payload, which `seal_release(..., additions)` writes (`manifest.py`).
+- 2026-12-10 — release_manifest: Made `verify_release` apply `install_additions`; a manifest without the key reads and verifies as before (`reader.py`, `verification.py`).
 - 2026-12-10 — build: Added `keep_jit_cache`, which keeps the SYCL runtime's compiled kernels in the build tree a program runs from (`sycl_jit_cache.py`).
 ## v0.24.0 — 2026-12-10
 

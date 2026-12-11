@@ -11,7 +11,8 @@ from pathlib import Path
 
 from .errors import ReleaseManifestError
 from .file_digest import FileDigest
-from .manifest import K_FORMAT_VERSION, K_SIGNATURE_KEY, ReleaseManifest
+from .install_additions import InstallAdditions
+from .manifest import K_ADDITIONS_KEY, K_FORMAT_VERSION, K_SIGNATURE_KEY, ReleaseManifest
 
 K_SHA256_LENGTH = 64
 
@@ -39,6 +40,20 @@ def _file(entry: object) -> FileDigest:
     return FileDigest(path, digest.lower(), size)
 
 
+def _additions(document: dict) -> InstallAdditions:
+    """Returns the install additions of *document*; none when it has no such key."""
+    value = document.get(K_ADDITIONS_KEY, {})
+    if not isinstance(value, dict) or set(value) - {"files", "folders"}:
+        raise ReleaseManifestError(f"the release manifest's {K_ADDITIONS_KEY} is not an object "
+                                   "of `files` and `folders`")
+    lists = {key: value.get(key, []) for key in ("files", "folders")}
+    for key, paths in lists.items():
+        if not isinstance(paths, list) or not all(isinstance(path, str) for path in paths):
+            raise ReleaseManifestError(f"the release manifest's {K_ADDITIONS_KEY} {key} are "
+                                       "not a list of text")
+    return InstallAdditions(files=frozenset(lists["files"]), folders=frozenset(lists["folders"]))
+
+
 def _read_version_1(document: dict) -> ReleaseManifest:
     """Reads a document of format version 1."""
     bundled = document.get("bundled", {})
@@ -56,7 +71,7 @@ def _read_version_1(document: dict) -> ReleaseManifest:
         product=_text(document, "product"), version=_text(document, "version"),
         platform=_text(document, "platform"), bundled=dict(bundled),
         files=tuple(sorted((_file(entry) for entry in files), key=lambda entry: entry.path)),
-        signature=signature)
+        signature=signature, install_additions=_additions(document))
 
 
 def parse_release_manifest(text: str) -> ReleaseManifest:

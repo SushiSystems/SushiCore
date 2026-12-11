@@ -7,6 +7,7 @@
 import pytest
 
 from sushicore.release_manifest.file_digest import FileDigest
+from sushicore.release_manifest.install_additions import InstallAdditions
 from sushicore.release_manifest.manifest import ReleaseManifest
 from sushicore.release_manifest.reader import parse_release_manifest, read_release_manifest
 from sushicore.release_manifest.writer import render_release_manifest, write_release_manifest
@@ -28,3 +29,12 @@ def test_the_file_is_written_whole_and_no_partial_file_is_left(tmp_path):
 
     assert read_release_manifest(path) == K_MANIFEST
     assert [entry.name for entry in tmp_path.iterdir()] == ["sushi-release.json"]
+
+
+@pytest.mark.small
+def test_additions_read_back_as_the_ones_written():
+    added = ReleaseManifest("sushiengine", "0.1.0", "windows-x64", {}, (), "c2ln",
+                            InstallAdditions(files=frozenset({"sushi-licence.jwt"}),
+                                             folders=frozenset({"local"})))
+
+    assert parse_release_manifest(render_release_manifest(added)) == added

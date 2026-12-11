@@ -10,6 +10,7 @@ import pytest
 
 from sushicore.release_manifest.errors import ReleaseManifestError
 from sushicore.release_manifest.file_digest import FileDigest
+from sushicore.release_manifest.install_additions import InstallAdditions
 from sushicore.release_manifest.reader import parse_release_manifest, read_release_manifest
 
 K_DOCUMENT = {
@@ -70,3 +71,26 @@ def test_a_manifest_file_is_read_and_a_missing_one_is_refused(tmp_path):
     assert read_release_manifest(path).product == "sushiengine"
     with pytest.raises(ReleaseManifestError, match="cannot be read"):
         read_release_manifest(tmp_path / "absent.json")
+
+
+@pytest.mark.small
+def test_a_document_without_the_additions_key_reads_as_no_additions():
+    assert parse_release_manifest(_text()).install_additions == InstallAdditions()
+
+
+@pytest.mark.small
+def test_the_additions_of_a_document_are_read():
+    manifest = parse_release_manifest(_text(install_additions={
+        "files": ["sushi-licence.jwt"], "folders": ["local"]}))
+
+    assert manifest.install_additions == InstallAdditions(
+        files=frozenset({"sushi-licence.jwt"}), folders=frozenset({"local"}))
+
+
+@pytest.mark.small
+@pytest.mark.parametrize("additions", [
+    [], "local", {"files": "a"}, {"folders": [3]}, {"globs": []}, {"files": ["../x"]},
+])
+def test_malformed_additions_are_refused(additions):
+    with pytest.raises(ReleaseManifestError):
+        parse_release_manifest(_text(install_additions=additions))

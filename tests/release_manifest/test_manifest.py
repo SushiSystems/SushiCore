@@ -7,6 +7,7 @@
 import pytest
 
 from sushicore.release_manifest.file_digest import FileDigest
+from sushicore.release_manifest.install_additions import InstallAdditions
 from sushicore.release_manifest.manifest import K_FORMAT_VERSION, ReleaseManifest
 
 pytestmark = pytest.mark.small
@@ -51,3 +52,25 @@ def test_any_changed_field_changes_the_signed_payload(changes):
 def test_a_manifest_is_signed_only_when_it_carries_a_signature():
     assert not _manifest().is_signed()
     assert _manifest().with_signature("c2ln").is_signed()
+
+
+K_ADDED = InstallAdditions(files=frozenset({"sushi-licence.jwt"}), folders=frozenset({"local"}))
+
+
+def test_a_manifest_without_additions_writes_no_additions_key():
+    assert "install_additions" not in _manifest().to_document()
+
+
+def test_additions_are_written_sorted_under_their_own_key():
+    added = InstallAdditions(files=frozenset({"b.jwt", "a.jwt"}), folders=frozenset({"local"}))
+
+    assert _manifest(install_additions=added).to_document()["install_additions"] == {
+        "files": ["a.jwt", "b.jwt"], "folders": ["local"]}
+
+
+def test_the_additions_are_covered_by_the_signed_payload():
+    assert _manifest(install_additions=K_ADDED).signed_payload() != _manifest().signed_payload()
+
+
+def test_a_manifest_without_additions_keeps_the_payload_older_readers_signed():
+    assert b"install_additions" not in _manifest().signed_payload()

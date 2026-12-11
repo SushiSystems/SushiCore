@@ -24,11 +24,14 @@ K_NO_ADDITIONS = InstallAdditions()
 
 
 def seal_release(root: Path, product: str, version: str, platform: str,
-                 bundled: Mapping[str, str], signer: ReleaseSigner | None) -> ReleaseManifest:
+                 bundled: Mapping[str, str], signer: ReleaseSigner | None,
+                 additions: InstallAdditions = K_NO_ADDITIONS) -> ReleaseManifest:
     """Writes the manifest of the release tree at *root*, over every file the tree holds.
 
     Args:
         signer: Signs the manifest; None writes an unsigned one, which no verifier accepts.
+        additions: What a placed install gains beyond the sealed files; the manifest carries it
+            under the signature. None by default.
 
     Returns:
         The manifest written to `<root>/sushi-release.json`.
@@ -37,7 +40,8 @@ def seal_release(root: Path, product: str, version: str, platform: str,
         ReleaseManifestError: The manifest cannot be written.
     """
     manifest = ReleaseManifest(product, version, platform, dict(bundled),
-                               digest_tree(root, skipped=(K_FILE_NAME,)))
+                               digest_tree(root, skipped=(K_FILE_NAME,)),
+                               install_additions=additions)
     if signer is not None:
         signature = signer.sign(manifest.signed_payload())
         manifest = manifest.with_signature(base64.b64encode(signature).decode("ascii"))
@@ -67,9 +71,10 @@ def verify_release(root: Path, verifier: ReleaseVerifier, *,
     The error's text names neither *root* nor any absolute path; the caller names the release.
 
     Args:
-        additions: Files and folders the tree may hold beyond the manifest, such as what an
-            install gains once placed; none by default. A file the manifest names is compared
-            with its digest whatever *additions* says of it.
+        additions: Files and folders the tree may hold beyond the manifest and beyond the
+            additions the manifest itself carries (`install_additions`, read only after its
+            signature holds); none by default. A file the manifest names is compared with its
+            digest whatever any addition says of it.
 
     Returns:
         The manifest, once its signature and every file digest hold.
@@ -90,8 +95,13 @@ def verify_release(root: Path, verifier: ReleaseVerifier, *,
     if not verifier.is_signed_by_publisher(manifest.signed_payload(), signature):
         raise ReleaseManifestError("the release is not signed by its publisher",
                                    reason=ReleaseRefusal.NOT_SIGNED_BY_PUBLISHER)
-    problems = tree_differences(root, manifest.files, skipped=(K_FILE_NAME,),
-                                excused=additions.covers)
+    sealed = manifest.install_additions
+
+    def excused(path: str) -> bool:
+        """Reports whether *path* is an addition the manifest or the caller names."""
+        return sealed.covers(path) or additions.covers(path)
+
+    problems = tree_differences(root, manifest.files, skipped=(K_FILE_NAME,), excused=excused)
     if problems:
         shown = "; ".join(problem.describe() for problem in problems[:K_REPORTED_PROBLEMS])
         raise ReleaseManifestError(

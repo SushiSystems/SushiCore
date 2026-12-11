@@ -46,3 +46,9 @@ def test_a_path_that_is_not_exact_and_relative_is_refused(path):
 def test_a_bare_string_in_place_of_a_set_is_refused():
     with pytest.raises(ReleaseManifestError, match="are a set of paths, not the string"):
         InstallAdditions(files="sushi-licence.jwt")
+
+
+def test_additions_are_empty_only_when_no_file_and_no_folder_is_named():
+    assert InstallAdditions().is_empty()
+    assert not InstallAdditions(files=frozenset({"a"})).is_empty()
+    assert not InstallAdditions(folders=frozenset({"local"})).is_empty()

@@ -11,12 +11,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 
 from .file_digest import FileDigest
+from .install_additions import InstallAdditions
 
 #: The file a release carries at its root; the same name as `sushicore.profile.RELEASE_MANIFEST`.
 K_FILE_NAME = "sushi-release.json"
 #: The version this module writes; the reader says which older versions it takes.
 K_FORMAT_VERSION = 1
 K_SIGNATURE_KEY = "signature"
+K_ADDITIONS_KEY = "install_additions"
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +31,9 @@ class ReleaseManifest:
         platform: The platform the release runs on, such as `windows-x64`.
         bundled: The version of each library the release carries inside it, by library name.
         files: Every file of the release but the manifest itself, sorted by path.
+        install_additions: The files and folders a placed install gains beyond `files`, such as its
+            licence file and `local/`. The signature covers them, so the list that excuses a file
+            cannot be edited after sealing. Written only when not empty.
         signature: The publisher's signature of `signed_payload()` in base64; empty when unsigned.
     """
 
@@ -38,10 +43,11 @@ class ReleaseManifest:
     bundled: Mapping[str, str] = field(default_factory=dict)
     files: tuple[FileDigest, ...] = ()
     signature: str = ""
+    install_additions: InstallAdditions = field(default_factory=InstallAdditions)
 
     def to_document(self) -> dict:
         """Returns the manifest as the JSON document the current format version writes."""
-        return {
+        document = {
             "format_version": K_FORMAT_VERSION,
             "product": self.product,
             "version": self.version,
@@ -51,6 +57,10 @@ class ReleaseManifest:
                       for entry in self.files],
             K_SIGNATURE_KEY: self.signature,
         }
+        if not self.install_additions.is_empty():
+            document[K_ADDITIONS_KEY] = {"files": sorted(self.install_additions.files),
+                                         "folders": sorted(self.install_additions.folders)}
+        return document
 
     def signed_payload(self) -> bytes:
         """Returns the bytes a signature covers: the document without its signature.

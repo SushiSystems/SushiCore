@@ -32,7 +32,10 @@ refuses the tree. The refusal's `reason` is a `ReleaseRefusal`, its `problems` l
 absolute path, so a caller that verified a staging folder names the release itself.
 
 A placed install holds files its release did not seal, such as a licence written beside the
-manifest and folders a program writes while it runs. The caller names them:
+manifest and folders a program writes while it runs. The publisher names the ones it knows when
+it seals: `seal_release(..., additions=InstallAdditions(...))` writes them under `install_additions`
+in the manifest, inside the signed payload, and `verify_release` applies them once the signature
+holds. A caller may name more:
 
 ```python
 verify_release(root, verifier, additions=InstallAdditions(
@@ -54,9 +57,17 @@ that changed or went missing is refused wherever it lies, and `logs.txt` beside 
   "platform": "windows-x64",
   "bundled": {"sushiblas": "0.3.1", "sushiruntime": "0.7.2"},
   "files": [{"path": "<path under the root>", "sha256": "<64 hex>", "size": 1234}],
+  "install_additions": {"files": ["sushi-licence.jwt"], "folders": ["local"]},
   "signature": "<base64 of 64 bytes, or empty>"
 }
 ```
+
+`install_additions` is optional and written only when it names something. A manifest without it
+reads as no additions, and its signed payload is the one it had before the key existed, so a
+release sealed earlier still verifies. A reader that predates the key ignores it, then computes a
+payload without it and refuses the signature of a release that carries it. `files` are exact
+paths and `folders` whole folders under the root, with the rules of `InstallAdditions`; the
+reader refuses anything else under the key.
 
 `files` lists every file of the release but the manifest itself, sorted by path, with `/`
 separators. The signature covers the document without its `signature` key, written with sorted
@@ -65,5 +76,5 @@ keys, no optional whitespace and ASCII escapes. An empty signature marks a devel
 
 | Version | What the reader does | Difference from the current one |
 | --- | --- | --- |
-| 1 | reads | the current version |
+| 1 | reads | the current version; `install_additions` is an optional key of it |
 | any other | rejects, naming both versions | |

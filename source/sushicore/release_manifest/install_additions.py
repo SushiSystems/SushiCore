@@ -53,6 +53,10 @@ class InstallAdditions:
         object.__setattr__(self, "files", _checked_paths(self.files, "file"))
         object.__setattr__(self, "folders", _checked_paths(self.folders, "folder"))
 
+    def is_empty(self) -> bool:
+        """Reports whether no file and no folder is named."""
+        return not (self.files or self.folders)
+
     def covers(self, path: str) -> bool:
         """Reports whether *path*, under the release root with `/` separators, is an addition."""
         if path in self.files:
