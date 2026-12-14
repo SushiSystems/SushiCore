@@ -47,6 +47,9 @@ verify_release(root, verifier, additions=InstallAdditions(
 that changed or went missing is refused wherever it lies, and `logs.txt` beside an allowed
 `logs` folder is refused as unnamed.
 
+`covers(path)` reports whether one path is an addition, and `is_empty()` whether the value
+names no file and no folder; a manifest with empty additions writes no `install_additions` key.
+
 ## The format
 
 ```json

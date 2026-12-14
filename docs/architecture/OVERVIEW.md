@@ -190,9 +190,9 @@ with `-fsycl` never does: its object carries device images, and a stale one is a
 run time that no build step would report. The gate writes to standard error, which Ninja shows as
 the edge's output, so it has no logger.
 
-When the state folder holds `time_trace.txt`, one object key per line (`request_time_traces` in
-`build_admission` writes it, `clear_time_traces` removes it), the gate adds `-ftime-trace` to the
-compile of each listed object, uncached. A key is an absolute path, so trees never cross.
+When the state folder holds `time_trace.txt` (`request_time_traces` in `build_admission` writes it,
+`clear_time_traces` removes it), the gate adds `-ftime-trace`, uncached, to the compile of each object
+it lists by `trace_key(path)`: an absolute path, lower case, forward slashes, so trees never cross.
 
 A host compile that succeeds has its object read for a SYCL kernel submission it instantiates,
 `handler::parallel_for` or `single_task` as MSVC or Itanium mangle them. A unit compiled without a

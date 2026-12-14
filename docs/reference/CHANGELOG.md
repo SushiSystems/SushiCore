@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-15 — documentation: Described trace_key, InstallAdditions.is_empty and the 256 KB limit on what an adapter reads (B-243).
 - 2026-12-15 — unlinked: Stopped reporting a private name that a Protocol declares, such as the _ENV_OVERRIDES that sushicore.diag reads (B-245).
 - 2026-12-15 — unlinked: Moved the C++ include graph, the Python private definitions and the Unity scene guard behind FactCollector and StackRule in adapters/ (B-242).
 - 2026-12-15 — design: Made every phase command rewrite an open topic's status from its table, three or more phases in a row as a range (`store.py`, `model.py`).
