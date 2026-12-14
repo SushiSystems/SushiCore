@@ -151,6 +151,13 @@ def test_open_status_writes_three_consecutive_phases_as_a_range():
     assert open_status(phases) == "Open — phases 1-4, 6, 7 to be verified"
 
 
+def test_open_status_keeps_a_misplaced_phase_id_as_written():
+    """An id the format check would refuse still shows, so the status never hides a phase."""
+    phases = [Phase("1", "Step", "planned"), Phase("2", "Step", "planned"), Phase("2a", "Step", "built"),
+              Phase("3", "Step", "planned")]
+    assert open_status(phases) == "Open — phases 1, 2, 2a, 3 to be verified"
+
+
 def test_next_phase_id_is_one_more_than_the_phases_before_it():
     """Phase ids are the integers 1, 2, 3 in table order."""
     assert (next_phase_id([]), next_phase_id([Phase("1", "Scatter", "planned")])) == ("1", "2")

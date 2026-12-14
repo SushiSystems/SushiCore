@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-15 — design: Kept a phase id that is not a number in an open topic's status instead of dropping it (`model.py`).
+
 ## v0.25.2 — 2026-12-15
 
 - 2026-12-15 — backlog: Made the late lines of check --report name the design topic of each entry (`command_read.py`, B-244).

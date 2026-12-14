@@ -167,22 +167,22 @@ def open_status(phases: list[Phase]) -> str:
 
     Three or more consecutive phases are written as a range, `1-8`.
     """
-    remaining = [int(phase.ident) for phase in phases
-                 if phase.state not in K_CLOSED_PHASE_STATES and phase.ident.isdigit()]
+    remaining = [phase.ident for phase in phases if phase.state not in K_CLOSED_PHASE_STATES]
     if not remaining:
         return "Open — no phase planned yet"
     return "Open — phases " + ", ".join(_ranges(remaining)) + " to be verified"
 
 
-def _ranges(numbers: list[int]) -> list[str]:
-    """Returns ascending *numbers* as items, a run of three or more as `first-last`."""
-    runs: list[list[int]] = []
-    for number in numbers:
-        if runs and number == runs[-1][-1] + 1:
-            runs[-1].append(number)
+def _ranges(idents: list[str]) -> list[str]:
+    """Returns *idents* in order, a run of three or more consecutive numbers as `first-last`."""
+    runs: list[list[str]] = []
+    for ident in idents:
+        previous = runs[-1][-1] if runs else ""
+        if ident.isdigit() and previous.isdigit() and int(ident) == int(previous) + 1:
+            runs[-1].append(ident)
         else:
-            runs.append([number])
-    return [f"{run[0]}-{run[-1]}" if len(run) >= 3 else ", ".join(map(str, run)) for run in runs]
+            runs.append([ident])
+    return [f"{run[0]}-{run[-1]}" if len(run) >= 3 else ", ".join(run) for run in runs]
 
 
 def next_phase_id(phases: list[Phase]) -> str:
