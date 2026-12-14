@@ -91,7 +91,7 @@ entries of this repository that are closed. A `decision` is never returned;
 | `python -m sushicore.backlog area list [--json]`, `python -m sushicore.backlog area add <AREA>`, `python -m sushicore.backlog area merge <INTO> <FROM>` | Lists, adds or merges areas |
 | `python -m sushicore.backlog renumber [--target main]` | Merges both sides of a conflicted `ids.toml`, rewrites the index and gives each entry that shares an ID with a different one the next free number |
 | `python -m sushicore.backlog migrate` | Moves a store of `RW-<n>` and `KI-<n>` tables to one table of `B-<n>` per area and writes `ID_MAP.md` |
-| `python -m sushicore.backlog check [--report]` | Checks every rule below; `--report` also lists the late entries, which fail nothing |
+| `python -m sushicore.backlog check [--report]` | Checks every rule below; `--report` also lists the late entries, each with its design topic, and these fail nothing |
 
 `add issue` takes `own` as its origin and `P2` as its priority unless told otherwise. An entry
 whose origin is not `own` is blocked on that origin unless `--blocked-by` names another block: on

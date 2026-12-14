@@ -150,3 +150,12 @@ def test_show_names_the_design_topic(editor, store, invoke):
     editor.add_work(area="BUILD", priority="P1", title="Fix the gate", done_when="it passes")
     _, lines = invoke(store.root, "show", "B-1")
     assert "Design: none" in lines
+
+
+def test_check_report_names_the_design_topic_of_a_late_entry(editor, store, invoke):
+    """A late line of `check --report` carries the topic in brackets, as the listings do."""
+    _physics_topic(store)
+    editor.add_work(area="PHYSICS", priority="P0", title="Fix the step", done_when="it passes",
+                    source="`modules/physics/step.cpp`")
+    _, lines = invoke(store.root, "check", "--report")
+    assert lines[lines.index("late: 1") + 1].endswith("[PHYSICS]: Fix the step")

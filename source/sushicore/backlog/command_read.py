@@ -207,9 +207,10 @@ def register_check(group: "typer.Typer", context: CommandContext) -> None:
         if report_flag and current.exists():
             today = current.today()
             late = late_entries(current, today)
+            design = context.designs()
             context.report(f"late: {len(late)}")
             for entry in late:
-                context.report(f"  {entry_line(entry, today)}")
+                context.report(f"  {entry_line(entry, today, design(entry))}")
         if faults:
             raise typer.Exit(K_EXIT_FINDINGS)
         context.report("clean")
