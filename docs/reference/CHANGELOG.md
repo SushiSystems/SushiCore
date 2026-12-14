@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.25.0 — 2026-12-14
+
 - 2026-12-14 — checkers: Added the unlinked checker to `check`, which fails a repository on an unreferenced file, page, `.meta` file, C++ header or private Python definition (`check_unlinked.py`).
 - 2026-12-14 — cmake: Made a static tier module link into its tier through `SUSHI_WHOLE_ARCHIVE` on Windows, so the archive is named on the link line and a SYCL driver links its device code (`SushiTierLibraries.cmake`).
 - 2026-12-12 — backlog: Each listing line, show and JSON entry, though not a late line of the check report, names the design topic its `Source` belongs to, and `list --design` filters by it (`command_context.py`, `command_read.py`).
@@ -14,10 +16,3 @@
 - 2026-12-10 — release_manifest: Added the optional `install_additions` key inside the signed payload, which `seal_release(..., additions)` writes (`manifest.py`).
 - 2026-12-10 — release_manifest: Made `verify_release` apply `install_additions`; a manifest without the key reads and verifies as before (`reader.py`, `verification.py`).
 - 2026-12-10 — build: Added `keep_jit_cache`, which keeps the SYCL runtime's compiled kernels in the build tree a program runs from (`sycl_jit_cache.py`).
-## v0.24.0 — 2026-12-10
-
-- 2026-12-10 — checkers: Removed what only the pre-commit hook used, which breaks a caller of `check --skip-history` or `SUSHICORE_GIT_ROOT`; `check` takes no option (`check_all.py`, `repo_settings.py`).
-- 2026-12-10 — checkers: Removed the pre-commit hook, which breaks a caller of `sushicore.tools.hooks.pre_commit` or `staged_tree`; `install-hooks` installs the commit-msg hook and deletes the old pre-commit one (`install_hooks.py`).
-- 2026-12-10 — backlog: Made the age limit report instead of fail: `backlog check` passes a late entry, `rule_late` is gone, and `--report` lists the late entries beside other faults too (`check.py`, `command_read.py`).
-- 2026-12-10 — checkers: Added the `reports` table of `Checker`, whose rules `--report` prints and which never fail, and moved the closed-work grace of `check_docs_layout` into it (`checker.py`).
-- 2026-12-10 — docs: Recorded the owner's ruling for option A in COMMIT_GATE, which now owns `tools/hooks` and `tools/checking` and has phase 2 built (`docs/design/COMMIT_GATE/README.md`).
