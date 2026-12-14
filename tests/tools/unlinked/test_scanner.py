@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 from sushicore.tools.unlinked.adapters import default_adapters
-from sushicore.tools.unlinked.adapters.unity_scene_collector import UnitySceneCollector
+from sushicore.tools.unlinked.adapters.unity_binary_reference_collector import UnityBinaryReferenceCollector
 from sushicore.tools.unlinked.model import K_MULTI_FILE
 from sushicore.tools.unlinked.scanner import build_index, extract_tokens
 
@@ -56,9 +56,10 @@ class ScannerTest(unittest.TestCase):
             {"Assets/Main.unity": ""},
             binaries=frozenset({"Assets/Main.unity"}),
         )
-        index = build_index(Path("/repo"), source, default_adapters(), (UnitySceneCollector(),))
+        collector = UnityBinaryReferenceCollector(read_head=lambda path, size: b"")
+        index = build_index(Path("/repo"), source, default_adapters(), (collector,))
         self.assertIn("Assets", index.opaque_dirs)
-        self.assertIn("unity_scenes", index.facts)
+        self.assertIn("unity_binary_references", index.facts)
 
 
 if __name__ == "__main__":

@@ -16,8 +16,9 @@ from sushicore.tools.unlinked.adapters.python_private_collector import (
     contract_private_names,
 )
 from sushicore.tools.unlinked.adapters.rust import RustAdapter
+from sushicore.tools.unlinked.adapters.unity_binary_reference_collector import UnityBinaryReferenceCollector
 from sushicore.tools.unlinked.adapters.unity_cs import UnityCsAdapter
-from sushicore.tools.unlinked.adapters.unity_scene_collector import UnitySceneCollector
+from sushicore.tools.unlinked.adapters.unity_type_discovery_collector import UnityTypeDiscoveryCollector
 from sushicore.tools.unlinked.adapters.universal import UniversalAdapter
 from sushicore.tools.unlinked.adapters.unlinked_cpp_header_rule import UnlinkedCppHeaderRule
 from sushicore.tools.unlinked.adapters.unused_python_private_rule import UnusedPythonPrivateRule
@@ -42,7 +43,8 @@ def default_collectors() -> tuple[FactCollector, ...]:
     return (
         IncludeCollector(),
         PythonPrivateCollector(contract_private_names()),
-        UnitySceneCollector(),
+        UnityBinaryReferenceCollector(),
+        UnityTypeDiscoveryCollector(),
     )
 
 

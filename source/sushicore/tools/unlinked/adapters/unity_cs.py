@@ -58,5 +58,5 @@ class UnityCsAdapter:
         return ()
 
     def opaque_dirs(self, entry: FileEntry, text: str) -> tuple[str, ...]:
-        """Returns no text-derived opaque directories; UnitySceneCollector keeps Assets/ for a binary scene."""
+        """Returns no text-derived opaque directories; UnityBinaryReferenceCollector reads binary files."""
         return ()

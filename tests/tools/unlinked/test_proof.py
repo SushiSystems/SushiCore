@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 from sushicore.tools.unlinked.adapters import default_adapters
+from sushicore.tools.unlinked.model import FileEntry, RepoIndex
 from sushicore.tools.unlinked.proof import unlinked_docs, unlinked_files
 from sushicore.tools.unlinked.scanner import build_index
 
@@ -55,6 +56,12 @@ class ProofTest(unittest.TestCase):
         index = build_index(Path("/repo"), source, default_adapters())
         self.assertEqual([e.rel_path for e in unlinked_files(index)], ["Assets/Scripts/DeadScript.cs"])
 
+
+    def test_unlinked_files_skip_a_path_a_stack_keeps(self) -> None:
+        entry = FileEntry(0, "Assets/Grass.png", Path("/repo/Assets/Grass.png"), True)
+        index = RepoIndex(Path("/repo"), (entry,), {}, frozenset(), {}, (), frozenset(),
+                          kept_paths=frozenset({"Assets/Grass.png"}))
+        self.assertEqual(list(unlinked_files(index)), [])
 
 if __name__ == "__main__":
     unittest.main()

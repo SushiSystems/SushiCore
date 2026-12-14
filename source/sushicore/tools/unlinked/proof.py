@@ -30,8 +30,8 @@ def _is_doc_path(rel_path: str) -> bool:
 
 
 def _is_kept(entry: FileEntry, index: RepoIndex, id_by_path: Mapping[str, int]) -> bool:
-    """Reports whether an opaque folder, a glob or a reference from another file keeps the entry."""
-    if is_in_opaque_dir(entry.rel_path, index.opaque_dirs):
+    """Reports whether a stack's facts, an opaque folder, a glob or a reference from another file keeps the entry."""
+    if entry.rel_path in index.kept_paths or is_in_opaque_dir(entry.rel_path, index.opaque_dirs):
         return True
     if is_glob_matched(entry.rel_path, index.globs):
         return True
