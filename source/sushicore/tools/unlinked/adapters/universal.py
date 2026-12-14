@@ -15,7 +15,7 @@ from sushicore.tools.unlinked.vendored import is_vendored_path
 
 K_ROOT_FILES = frozenset({
     "README.md", "LICENSE", "LICENSE.md", "LICENSE.txt", "NOTICE", "NOTICE.md",
-    "AGENTS.md", "CLAUDE.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
+    "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md",
     "CODE_OF_CONDUCT.md", "Makefile", "Dockerfile", "CMakeLists.txt", "CMakePresets.json",
     "CMakeUserPresets.json", "pyproject.toml", "package.json", "package-lock.json",
     "pnpm-lock.yaml", "yarn.lock", "Cargo.toml", "Cargo.lock", "sushi-module.toml",
