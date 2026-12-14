@@ -14,6 +14,7 @@ it.
 | [PROVISION](PROVISION/README.md) | Shipped | A Sushi module installs its build tools into one dependency root with setup and checks them with doctor, on any machine. |
 | [RELEASE_TRAIN](RELEASE_TRAIN/README.md) | Shipped | How a SushiCore change reaches every Sushi library without a release of each one |
 | [STANDALONE_PROVISIONING](STANDALONE_PROVISIONING/README.md) | Shipped | A person who clones one Sushi module can set it up and build it with that module's own setup command, without installing the hub. |
+| [UNLINKED_CHECKER](UNLINKED_CHECKER/README.md) | Open | Single-pass conservative detection of unlinked files, docs, Unity meta files and unused private Python symbols |
 <!-- topics:end -->
 
 The backlog is [Remaining work](../backlog/README.md).

@@ -49,3 +49,5 @@ The list is generated in `docs/design/README.md`.
 **RELEASE_TRAIN**: A one-line SushiCore fix took a release of every Sushi library in dependency order; the topic removes the upper bound, the copied checkers and the hand walk that caused it. See [the design](../design/RELEASE_TRAIN/README.md).
 
 **STANDALONE_PROVISIONING**: A person who clones one open-source Sushi module must be able to build it after one command, without installing hub. See [the design](../design/STANDALONE_PROVISIONING/README.md).
+
+**UNLINKED_CHECKER**: Single-pass conservative detection of unlinked files, docs, Unity `.meta` files and unused module-private Python definitions without builds or false positives. See [the design](../design/UNLINKED_CHECKER/README.md).
