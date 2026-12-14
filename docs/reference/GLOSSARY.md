@@ -50,4 +50,4 @@ The list is generated in `docs/design/README.md`.
 
 **STANDALONE_PROVISIONING**: A person who clones one open-source Sushi module must be able to build it after one command, without installing hub. See [the design](../design/STANDALONE_PROVISIONING/README.md).
 
-**UNLINKED_CHECKER**: The checker that reports unlinked files, docs pages, Unity `.meta` files, C++ headers and unused module-private Python definitions in one pass, without a build, and only what it proves unreferenced. See [the design](../design/UNLINKED_CHECKER/README.md).
+**UNLINKED_CHECKER**: The checker that reports unlinked files, docs pages, C++ headers and unused module-private Python definitions in one pass, without a build, and only what it proves unreferenced. See [the design](../design/UNLINKED_CHECKER/README.md).

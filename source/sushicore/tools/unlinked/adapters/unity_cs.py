@@ -2,61 +2,43 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Supplies Unity and C# roots and .meta GUID aliasing for scene/prefab references."""
+"""Leaves a Unity project out of the unlinked checker: every file in its folders is a root."""
 
 from __future__ import annotations
 
-import re
-from pathlib import PurePosixPath
 from typing import final
 
 from sushicore.tools.unlinked.model import FileEntry, GlobRule
 
-K_UNITY_ROOT_PREFIXES = (
-    "ProjectSettings/", "Packages/", "UserSettings/",
-    "Assets/Resources/", "Assets/StreamingAssets/", "Assets/Editor/", "Assets/Plugins/",
-)
-K_UNITY_ROOT_EXTS = frozenset({".meta", ".unity", ".asmdef", ".asmref", ".csproj", ".sln"})
-K_GUID_RE = re.compile(r"^guid:\s*([0-9a-fA-F]{32})\s*$", re.MULTILINE)
+#: The folders of a Unity project; nothing in them is ever reported as unlinked.
+K_UNITY_FOLDERS = ("Assets/", "Packages/", "ProjectSettings/", "UserSettings/")
+
+
+def _is_in_unity_folder(rel_path: str) -> bool:
+    """Reports whether a path lies in a Unity project folder, at the root or below another folder."""
+    return rel_path.startswith(K_UNITY_FOLDERS) or any("/" + folder in rel_path for folder in K_UNITY_FOLDERS)
 
 
 @final
 class UnityCsAdapter:
-    """Identifies Unity magic folders, assembly roots and .meta GUID aliases."""
+    """Makes every file of a Unity project a root, so the checker judges none of them."""
 
     def detect(self, paths: frozenset[str]) -> bool:
-        """Reports whether the repository contains Unity assets or .meta files."""
-        return any(
-            path.startswith("Assets/") or path.endswith((".meta", ".unity", ".asmdef"))
-            for path in paths
-        )
+        """Reports whether the repository holds a Unity project."""
+        return any(path.endswith("ProjectSettings/ProjectVersion.txt") or path.startswith("Assets/") for path in paths)
 
     def is_root(self, entry: FileEntry, all_paths: frozenset[str]) -> bool:
-        """Reports whether a Unity/C# file is a magic folder asset, scene, meta or project file."""
-        rel = entry.rel_path
-        posix = PurePosixPath(rel)
-        if posix.suffix.lower() in K_UNITY_ROOT_EXTS:
-            return True
-        if rel.startswith(K_UNITY_ROOT_PREFIXES):
-            return True
-        if "/Resources/" in rel or "/Editor/" in rel or "/Tests/" in rel or "/StreamingAssets/" in rel:
-            return True
-        return False
+        """Reports whether the file lies in a Unity project folder."""
+        return _is_in_unity_folder(entry.rel_path)
 
     def aliases_of(self, entry: FileEntry, text: str | None) -> tuple[tuple[str, str], ...]:
-        """Attaches the 32-hex GUID from a .meta file as an alias of its target asset or script."""
-        if not entry.rel_path.endswith(".meta") or text is None:
-            return ()
-        match = K_GUID_RE.search(text)
-        if match is None:
-            return ()
-        target = entry.rel_path[:-len(".meta")]
-        return ((target, match.group(1)),)
+        """Returns no aliases; a Unity file is a root and needs none."""
+        return ()
 
     def extract_globs(self, entry: FileEntry, text: str) -> tuple[GlobRule, ...]:
-        """Returns no extra globs beyond universal glob extraction."""
+        """Returns no globs."""
         return ()
 
     def opaque_dirs(self, entry: FileEntry, text: str) -> tuple[str, ...]:
-        """Returns no text-derived opaque directories; UnityBinaryReferenceCollector reads binary files."""
+        """Returns no opaque folders."""
         return ()

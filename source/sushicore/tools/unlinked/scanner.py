@@ -136,10 +136,8 @@ def build_index(
                 opaque.update(adapter.opaque_dirs(entry, small_text))
 
     facts = {collector.key: collector.facts() for collector in collectors}
-    kept: set[str] = set()
     for found in facts.values():
         opaque.update(found.opaque_dirs)
-        kept.update(found.kept_paths)
     aliases = {
         id_by_path[rel_path]: tuple(dict.fromkeys(tok for tok in tokens if tok))
         for rel_path, tokens in aliases_by_path.items()
@@ -154,6 +152,5 @@ def build_index(
         globs=tuple(dict.fromkeys(globs)),
         opaque_dirs=frozenset(opaque),
         facts=facts,
-        kept_paths=frozenset(kept),
         is_closed_repo=is_closed_repo,
     )

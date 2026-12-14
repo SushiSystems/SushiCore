@@ -10,11 +10,33 @@ import unittest
 from pathlib import Path
 
 from sushicore.tools.unlinked.adapters import default_adapters
-from sushicore.tools.unlinked.adapters.unity_binary_reference_collector import UnityBinaryReferenceCollector
+from sushicore.tools.unlinked.model import FileEntry, StackFacts
 from sushicore.tools.unlinked.model import K_MULTI_FILE
 from sushicore.tools.unlinked.scanner import build_index, extract_tokens
 
 from .memory_source import MemorySource
+
+
+class _OpaqueCollector:
+    """Marks the folder of every file it sees opaque, as a stand-in collector."""
+
+    def __init__(self) -> None:
+        """Starts having seen nothing."""
+        self._seen: list[str] = []
+
+    @property
+    def key(self) -> str:
+        """Names the facts."""
+        return "opaque"
+
+    def observe(self, entry: FileEntry, text: str | None, is_whole: bool) -> None:
+        """Records the file."""
+        self._seen.append(entry.rel_path)
+
+    def facts(self) -> StackFacts:
+        """Returns the folders of the files seen."""
+        return StackFacts(opaque_dirs=frozenset(path.rsplit("/", 1)[0] for path in self._seen),
+                          data="seen " + ", ".join(self._seen))
 
 
 class ScannerTest(unittest.TestCase):
@@ -52,14 +74,10 @@ class ScannerTest(unittest.TestCase):
         self.assertNotIn("vendored_token", index.seen_in)
 
     def test_collector_facts_and_opaque_folders_reach_the_index(self) -> None:
-        source = MemorySource(
-            {"Assets/Main.unity": ""},
-            binaries=frozenset({"Assets/Main.unity"}),
-        )
-        collector = UnityBinaryReferenceCollector(read_head=lambda path, size: b"")
-        index = build_index(Path("/repo"), source, default_adapters(), (collector,))
-        self.assertIn("Assets", index.opaque_dirs)
-        self.assertIn("unity_binary_references", index.facts)
+        source = MemorySource({"gen/a.txt": "x\n"})
+        index = build_index(Path("/repo"), source, default_adapters(), (_OpaqueCollector(),))
+        self.assertIn("gen", index.opaque_dirs)
+        self.assertEqual(index.facts_of("opaque"), "seen gen/a.txt")
 
 
 if __name__ == "__main__":

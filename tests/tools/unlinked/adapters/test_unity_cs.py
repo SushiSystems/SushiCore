@@ -14,24 +14,18 @@ from sushicore.tools.unlinked.model import FileEntry
 
 
 class UnityCsAdapterTest(unittest.TestCase):
-    """Covers Unity roots and GUID extraction from .meta files."""
+    """Covers that a Unity project is left out of the unlinked checker."""
 
     K_TEST_SIZE = "small"
 
-    def test_magic_folders_and_asmdef_are_roots(self) -> None:
+    def test_is_root_holds_for_any_file_in_a_unity_folder(self) -> None:
         adapter = UnityCsAdapter()
-        for rel in ("Assets/Resources/Config.asset", "Assets/Scripts/Game.asmdef", "ProjectSettings/TagManager.asset"):
-            entry = FileEntry(0, rel, Path("/r") / rel, False)
-            self.assertTrue(adapter.is_root(entry, frozenset({rel})))
+        for rel in ("Assets/Archive/Old.png", "Game/Assets/Maps/Terrain.asset", "ProjectSettings/TagManager.asset"):
+            self.assertTrue(adapter.is_root(FileEntry(0, rel, Path("/r") / rel, False), frozenset({rel})))
 
-    def test_meta_guid_maps_to_target_path(self) -> None:
-        adapter = UnityCsAdapter()
-        guid = "0123456789abcdef0123456789abcdef"
-        meta = FileEntry(0, "Assets/Scripts/Hero.cs.meta", Path("/r/m"), False)
-        self.assertEqual(
-            adapter.aliases_of(meta, f"fileFormatVersion: 2\nguid: {guid}\n"),
-            (("Assets/Scripts/Hero.cs", guid),),
-        )
+    def test_is_root_leaves_a_file_outside_unity_folders(self) -> None:
+        entry = FileEntry(0, "tools/build.py", Path("/r/tools/build.py"), False)
+        self.assertFalse(UnityCsAdapter().is_root(entry, frozenset({entry.rel_path})))
 
 
 if __name__ == "__main__":

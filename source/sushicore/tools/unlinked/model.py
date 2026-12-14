@@ -34,10 +34,9 @@ class GlobRule:
 
 @dataclass(frozen=True, slots=True)
 class StackFacts:
-    """Holds what one stack's collector learned in the scan: folders and files it keeps alive and its own data."""
+    """Holds what one stack's collector learned in the scan: folders it keeps alive and its own data."""
 
     opaque_dirs: frozenset[str] = frozenset()
-    kept_paths: frozenset[str] = frozenset()
     data: object = None
 
 
@@ -62,7 +61,6 @@ class RepoIndex:
     globs: tuple[GlobRule, ...]
     opaque_dirs: frozenset[str]
     facts: Mapping[str, StackFacts] = field(default_factory=dict)
-    kept_paths: frozenset[str] = frozenset()
     is_closed_repo: bool = False
 
     def facts_of(self, key: str) -> object:

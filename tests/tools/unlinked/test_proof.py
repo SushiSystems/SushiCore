@@ -10,7 +10,6 @@ import unittest
 from pathlib import Path
 
 from sushicore.tools.unlinked.adapters import default_adapters
-from sushicore.tools.unlinked.model import FileEntry, RepoIndex
 from sushicore.tools.unlinked.proof import unlinked_docs, unlinked_files
 from sushicore.tools.unlinked.scanner import build_index
 
@@ -44,24 +43,6 @@ class ProofTest(unittest.TestCase):
         found = [entry.rel_path for entry in unlinked_docs(index)]
         self.assertEqual(found, ["docs/guides/orphan_page.md"])
 
-    def test_unlinked_file_follows_a_meta_guid_to_its_script(self) -> None:
-        guid_used = "a" * 32
-        source = MemorySource({
-            "Assets/Main.unity": f"m_Script: {{fileID: 11500000, guid: {guid_used}, type: 3}}\n",
-            "Assets/Scripts/Player.cs": "class Player {}\n",
-            "Assets/Scripts/Player.cs.meta": f"fileFormatVersion: 2\nguid: {guid_used}\n",
-            "Assets/Scripts/DeadScript.cs": "class DeadScript {}\n",
-            "Assets/Scripts/DeadScript.cs.meta": "fileFormatVersion: 2\nguid: " + ("b" * 32) + "\n",
-        })
-        index = build_index(Path("/repo"), source, default_adapters())
-        self.assertEqual([e.rel_path for e in unlinked_files(index)], ["Assets/Scripts/DeadScript.cs"])
-
-
-    def test_unlinked_files_skip_a_path_a_stack_keeps(self) -> None:
-        entry = FileEntry(0, "Assets/Grass.png", Path("/repo/Assets/Grass.png"), True)
-        index = RepoIndex(Path("/repo"), (entry,), {}, frozenset(), {}, (), frozenset(),
-                          kept_paths=frozenset({"Assets/Grass.png"}))
-        self.assertEqual(list(unlinked_files(index)), [])
 
 if __name__ == "__main__":
     unittest.main()

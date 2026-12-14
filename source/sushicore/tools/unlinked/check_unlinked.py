@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Checks a repository for provably unlinked files, docs, Unity metas and private Python symbols.
+"""Checks a repository for provably unlinked files, docs, C++ headers and private Python symbols.
 
 Usage: python -m sushicore.tools.unlinked.check_unlinked [repository root] [--report] [--rule NAME]
 """
@@ -100,7 +100,7 @@ def _as_rule(stack_rule: StackRule) -> Callable[[RepoIndex], Iterator[Issue]]:
 
 
 K_CHECKER = Checker(
-    description="Checks for provably unlinked files, docs, Unity metas, C++ headers and private Python symbols.",
+    description="Checks for provably unlinked files, docs, C++ headers and private Python symbols; a Unity project is left out.",
     collect=collect,
     rules={
         "rule_unlinked_file": rule_unlinked_file,
