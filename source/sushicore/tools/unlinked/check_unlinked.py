@@ -11,21 +11,20 @@ from __future__ import annotations
 
 import ast
 import sys
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 from sushicore.tools.checking.checker import Checker, Issue, run
-from sushicore.tools.unlinked.adapters import default_adapters
+from sushicore.tools.unlinked.adapters import (
+    default_adapters,
+    default_collectors,
+    default_reports,
+    default_rules,
+)
 from sushicore.tools.unlinked.git_source import GitFileSource
 from sushicore.tools.unlinked.model import RepoIndex
-from sushicore.tools.unlinked.proof import (
-    orphan_unity_metas,
-    unlinked_cpp_headers,
-    unlinked_docs,
-    unlinked_files,
-    unwired_cpp_headers,
-    unused_python_privates,
-)
+from sushicore.tools.unlinked.proof import unlinked_docs, unlinked_files
+from sushicore.tools.unlinked.protocols import StackRule
 from sushicore.tools.unlinked.scanner import build_index
 
 
@@ -74,7 +73,7 @@ def collect(paths: list[Path]) -> Iterable[RepoIndex]:
         if path.is_dir():
             source = GitFileSource(path)
             extra_roots, is_closed = _repo_settings(path)
-            indices.append(build_index(path, source, adapters, extra_roots, is_closed))
+            indices.append(build_index(path, source, adapters, default_collectors(), extra_roots, is_closed))
     return indices
 
 
@@ -90,30 +89,14 @@ def rule_unlinked_doc(index: RepoIndex) -> Iterator[Issue]:
         yield Issue(entry.abs_path, 1, f"unlinked doc: no other file references {entry.rel_path}")
 
 
-def rule_orphan_unity_meta(index: RepoIndex) -> Iterator[Issue]:
-    """Yields an issue for each Unity .meta file whose target is neither listed nor on disk."""
-    for entry in orphan_unity_metas(index):
-        if entry.abs_path.with_suffix("").exists():
-            continue
-        yield Issue(entry.abs_path, 1, f"orphan Unity meta: target of {entry.rel_path} does not exist")
-
-
-def rule_unlinked_cpp_header(index: RepoIndex) -> Iterator[Issue]:
-    """Yields an issue for each closed-scope C++ header with zero external or test includers."""
-    for entry in unlinked_cpp_headers(index):
-        yield Issue(entry.abs_path, 1, f"unlinked C++ header: no production or test file includes {entry.rel_path}")
-
-
-def rule_unused_python_private(index: RepoIndex) -> Iterator[Issue]:
-    """Yields an issue for each module-private Python definition unused locally and across the repo."""
-    for item in unused_python_privates(index):
-        yield Issue(item.path, item.line, f"unused private symbol: {item.name} is never referenced")
-
-
-def report_unwired_cpp_header(index: RepoIndex) -> Iterator[Issue]:
-    """Yields a report item for each non-double C++ header included only by tests and never production."""
-    for entry in unwired_cpp_headers(index):
-        yield Issue(entry.abs_path, 1, f"unwired C++ header: included only by tests, never by production code")
+def _as_rule(stack_rule: StackRule) -> Callable[[RepoIndex], Iterator[Issue]]:
+    """Wraps a stack rule as a checker rule that yields issues."""
+    def rule(index: RepoIndex) -> Iterator[Issue]:
+        """Yields one issue per finding of the stack rule."""
+        for finding in stack_rule.findings(index):
+            yield Issue(finding.path, finding.line, finding.message)
+    rule.__doc__ = type(stack_rule).__doc__
+    return rule
 
 
 K_CHECKER = Checker(
@@ -122,13 +105,9 @@ K_CHECKER = Checker(
     rules={
         "rule_unlinked_file": rule_unlinked_file,
         "rule_unlinked_doc": rule_unlinked_doc,
-        "rule_orphan_unity_meta": rule_orphan_unity_meta,
-        "rule_unlinked_cpp_header": rule_unlinked_cpp_header,
-        "rule_unused_python_private": rule_unused_python_private,
+        **{stack_rule.name: _as_rule(stack_rule) for stack_rule in default_rules()},
     },
-    reports={
-        "report_unwired_cpp_header": report_unwired_cpp_header,
-    },
+    reports={stack_rule.name: _as_rule(stack_rule) for stack_rule in default_reports()},
 )
 
 if __name__ == "__main__":

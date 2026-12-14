@@ -6,10 +6,11 @@
 
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import PurePosixPath
 from typing import final
 
-from sushicore.tools.unlinked.model import FileEntry, GlobRule, PythonPrivateDef
+from sushicore.tools.unlinked.model import FileEntry, GlobRule
 
 K_JS_EXTS = frozenset({".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"})
 K_NEXT_ROUTE_STEMS = frozenset({
@@ -22,55 +23,47 @@ K_TEST_PREFIXES = ("__tests__/", "e2e/", "cypress/", "playwright/", "tests/")
 K_ROUTING_CONFIG_PREFIXES = ("astro.config.", "next.config.")
 
 
+@lru_cache(maxsize=1)
+def _project_folders(all_paths: frozenset[str]) -> tuple[frozenset[tuple[str, ...]], frozenset[tuple[str, ...]]]:
+    """Returns the folders holding a package.json and those holding an astro or next config, once per path set."""
+    packages: set[tuple[str, ...]] = set()
+    configs: set[tuple[str, ...]] = set()
+    for path in all_paths:
+        posix = PurePosixPath(path)
+        if posix.name == "package.json":
+            packages.add(posix.parent.parts)
+        elif posix.name.startswith(K_ROUTING_CONFIG_PREFIXES):
+            configs.add(posix.parent.parts)
+    return frozenset(packages), frozenset(configs)
+
+
+def _is_routed_page(parts: tuple[str, ...], all_paths: frozenset[str]) -> bool:
+    """Reports whether a pages/ folder in parts lies in a package with an astro or next config."""
+    package_dirs, config_dirs = _project_folders(all_paths)
+    for index, part in enumerate(parts):
+        if part != "pages":
+            continue
+        for depth in range(index, -1, -1):
+            folder = parts[:depth]
+            if folder in config_dirs:
+                return True
+            if folder in package_dirs:
+                break
+    return False
+
+
+def _is_static_folder_file(parts: tuple[str, ...], all_paths: frozenset[str]) -> bool:
+    """Reports whether a public/ folder in parts sits beside a package.json or a routing config."""
+    package_dirs, config_dirs = _project_folders(all_paths)
+    return any(
+        part == "public" and (parts[:index] in package_dirs or parts[:index] in config_dirs)
+        for index, part in enumerate(parts)
+    )
+
+
 @final
 class JsTsAdapter:
     """Identifies Next.js/Astro/Vite roots, declaration files, barrel indexes and public URL aliases."""
-
-    def __init__(self) -> None:
-        """Initializes the per-repository cache of package and routing-config folders."""
-        self._cached_for: frozenset[str] | None = None
-        self._package_dirs: frozenset[tuple[str, ...]] = frozenset()
-        self._config_dirs: frozenset[tuple[str, ...]] = frozenset()
-
-    def _load_folders(self, all_paths: frozenset[str]) -> None:
-        """Collects the folders holding a package.json or an astro/next config, once per path set."""
-        if self._cached_for is all_paths:
-            return
-        packages: set[tuple[str, ...]] = set()
-        configs: set[tuple[str, ...]] = set()
-        for path in all_paths:
-            posix = PurePosixPath(path)
-            if posix.name == "package.json":
-                packages.add(posix.parent.parts)
-            elif posix.name.startswith(K_ROUTING_CONFIG_PREFIXES):
-                configs.add(posix.parent.parts)
-        self._cached_for = all_paths
-        self._package_dirs = frozenset(packages)
-        self._config_dirs = frozenset(configs)
-
-    def _is_routed_page(self, parts: tuple[str, ...], all_paths: frozenset[str]) -> bool:
-        """Reports whether a pages/ folder in parts lies in a package with an astro or next config."""
-        self._load_folders(all_paths)
-        for index, part in enumerate(parts):
-            if part != "pages":
-                continue
-            for depth in range(index, -1, -1):
-                folder = parts[:depth]
-                if folder in self._config_dirs:
-                    return True
-                if folder in self._package_dirs:
-                    break
-        return False
-
-    def _is_static_folder_file(self, parts: tuple[str, ...], all_paths: frozenset[str]) -> bool:
-        """Reports whether a public/ folder in parts sits beside a package.json or a routing config."""
-        self._load_folders(all_paths)
-        for index, part in enumerate(parts):
-            if part == "public" and (
-                parts[:index] in self._package_dirs or parts[:index] in self._config_dirs
-            ):
-                return True
-        return False
 
     def detect(self, paths: frozenset[str]) -> bool:
         """Reports whether the repository contains package.json or JS/TS files."""
@@ -93,9 +86,9 @@ class JsTsAdapter:
         if rel.startswith(("pages/", "src/pages/")):
             return True
         directory_parts = posix.parent.parts
-        if self._is_routed_page(directory_parts, all_paths):
+        if _is_routed_page(directory_parts, all_paths):
             return True
-        if self._is_static_folder_file(directory_parts, all_paths):
+        if _is_static_folder_file(directory_parts, all_paths):
             return True
         if (rel.startswith(("app/", "src/app/")) or "/app/" in rel) and posix.stem in K_NEXT_ROUTE_STEMS:
             return True
@@ -123,10 +116,4 @@ class JsTsAdapter:
 
     def opaque_dirs(self, entry: FileEntry, text: str) -> tuple[str, ...]:
         """Returns no opaque directories for JS/TS repositories."""
-        return ()
-
-    def extract_python_privates(
-        self, entry: FileEntry, text: str,
-    ) -> tuple[PythonPrivateDef, ...]:
-        """Returns no Python private definitions for JS/TS files."""
         return ()

@@ -10,7 +10,7 @@ import re
 from pathlib import PurePosixPath
 from typing import final
 
-from sushicore.tools.unlinked.model import FileEntry, GlobRule, PythonPrivateDef
+from sushicore.tools.unlinked.model import FileEntry, GlobRule
 
 K_UNITY_ROOT_PREFIXES = (
     "ProjectSettings/", "Packages/", "UserSettings/",
@@ -58,11 +58,5 @@ class UnityCsAdapter:
         return ()
 
     def opaque_dirs(self, entry: FileEntry, text: str) -> tuple[str, ...]:
-        """Returns no text-derived opaque directories; binary scenes are flagged on RepoIndex."""
-        return ()
-
-    def extract_python_privates(
-        self, entry: FileEntry, text: str,
-    ) -> tuple[PythonPrivateDef, ...]:
-        """Returns no Python private definitions for Unity/C# files."""
+        """Returns no text-derived opaque directories; UnitySceneCollector keeps Assets/ for a binary scene."""
         return ()

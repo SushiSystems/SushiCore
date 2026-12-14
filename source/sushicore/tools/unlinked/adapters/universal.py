@@ -10,7 +10,7 @@ import re
 from pathlib import PurePosixPath
 from typing import final
 
-from sushicore.tools.unlinked.model import FileEntry, GlobRule, PythonPrivateDef
+from sushicore.tools.unlinked.model import K_KNOWN_FINDINGS_FILE, FileEntry, GlobRule
 from sushicore.tools.unlinked.vendored import is_vendored_path
 
 K_ROOT_FILES = frozenset({
@@ -30,7 +30,7 @@ K_ROOT_PREFIXES = (
 K_ROOT_EXACT = frozenset({
     "docs/README.md", "docs/CONTRIBUTING.md", "docs/DOCUMENTATION_STYLE_GUIDE.md",
     "docs/publish.toml", "docs/.docs_truth_allow", "docs/reference/CHANGELOG.md",
-    "tools/settings.py", "tools/known_findings.toml", "tools/README.md",
+    "tools/settings.py", K_KNOWN_FINDINGS_FILE, "tools/README.md",
 })
 K_ANY_DIR_ROOT_NAMES = frozenset({
     "README.md", "LICENSE", "NOTICE.md", ".gitignore", ".gitkeep", ".gitattributes", ".editorconfig",
@@ -101,10 +101,4 @@ class UniversalAdapter:
 
     def opaque_dirs(self, entry: FileEntry, text: str) -> tuple[str, ...]:
         """Returns no opaque directories at the universal layer."""
-        return ()
-
-    def extract_python_privates(
-        self, entry: FileEntry, text: str,
-    ) -> tuple[PythonPrivateDef, ...]:
-        """Returns no Python private definitions at the universal layer."""
         return ()

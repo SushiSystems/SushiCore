@@ -149,7 +149,7 @@ K_LAYERED = (
         name="sushicore.tools.unlinked",
         layers={
             "model": 0, "protocols": 0, "vendored": 0,
-            "git_source": 1, "scanner": 1,
+            "git_source": 1, "matching": 1, "scanner": 1,
             "adapters": 2,
             "proof": 3,
             "check_unlinked": 4,

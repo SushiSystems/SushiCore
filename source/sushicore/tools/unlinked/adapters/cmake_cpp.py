@@ -10,7 +10,7 @@ import re
 from pathlib import PurePosixPath
 from typing import final
 
-from sushicore.tools.unlinked.model import FileEntry, GlobRule, PythonPrivateDef
+from sushicore.tools.unlinked.model import FileEntry, GlobRule
 
 K_CPP_EXTS = frozenset({".hpp", ".h", ".hxx", ".hh", ".cpp", ".cc", ".cxx", ".c", ".cu", ".inl"})
 K_ENTRY_NAMES = frozenset({"CMakeLists.txt", "main.cpp", "main.cc", "main.c"})
@@ -87,10 +87,4 @@ class CmakeCppAdapter:
                 if "$" in cleaned and "*" in cleaned:
                     base = posix.parent.as_posix()
                     return ("" if base == "." else base,)
-        return ()
-
-    def extract_python_privates(
-        self, entry: FileEntry, text: str,
-    ) -> tuple[PythonPrivateDef, ...]:
-        """Returns no Python private definitions for C++ files."""
         return ()

@@ -13,9 +13,8 @@ from pathlib import Path
 from sushicore.tools.unlinked.model import (
     K_MULTI_FILE,
     FileEntry,
-    GlobRule,
-    PythonPrivateDef,
     RepoIndex,
+    StackFacts,
 )
 
 
@@ -29,18 +28,14 @@ class ModelTest(unittest.TestCase):
         with self.assertRaises(FrozenInstanceError):
             entry.rel_path = "b.py"  # type: ignore[misc]
 
-    def test_repo_index_defaults_unity_binary_scenes_false(self) -> None:
-        index = RepoIndex(
-            root=Path("/repo"),
-            files=(),
-            seen_in={},
-            roots=frozenset(),
-            aliases={},
-            globs=(GlobRule("", "*.py"),),
-            opaque_dirs=frozenset(),
-            python_privates=(PythonPrivateDef(0, Path("/repo/a.py"), 1, "_dead"),),
-        )
-        self.assertFalse(index.unity_binary_scenes)
+    def test_repo_index_facts_of_returns_the_data_a_collector_stored(self) -> None:
+        index = RepoIndex(Path("/repo"), (), {}, frozenset(), {}, (), frozenset(),
+                          facts={"stack": StackFacts(data=("found",))})
+        self.assertEqual(index.facts_of("stack"), ("found",))
+
+    def test_repo_index_facts_of_returns_none_for_a_collector_that_did_not_run(self) -> None:
+        index = RepoIndex(Path("/repo"), (), {}, frozenset(), {}, (), frozenset())
+        self.assertIsNone(index.facts_of("stack"))
         self.assertEqual(K_MULTI_FILE, -1)
 
 

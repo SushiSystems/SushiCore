@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Defines narrow Protocol interfaces for file sources and ecosystem adapters."""
+"""Defines the interfaces of a file source, an ecosystem adapter, a stack's fact collector and its rules."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Protocol
 
-from sushicore.tools.unlinked.model import FileEntry, GlobRule, PythonPrivateDef
+from sushicore.tools.unlinked.model import FileEntry, Finding, GlobRule, RepoIndex, StackFacts
 
 
 class FileSource(Protocol):
@@ -38,7 +38,7 @@ class FileSource(Protocol):
 
 
 class EcosystemAdapter(Protocol):
-    """Supplies stack-specific roots, aliases, globs and candidates for one ecosystem."""
+    """Supplies stack-specific roots, aliases, globs and opaque folders for one ecosystem."""
 
     def detect(self, paths: frozenset[str]) -> bool:
         """Reports whether this adapter applies to the repository."""
@@ -60,8 +60,32 @@ class EcosystemAdapter(Protocol):
         """Returns directories that must be treated as linked due to dynamic discovery."""
         ...
 
-    def extract_python_privates(
-        self, entry: FileEntry, text: str,
-    ) -> tuple[PythonPrivateDef, ...]:
-        """Extracts locally-unused module-private Python definitions from this file."""
+
+class FactCollector(Protocol):
+    """Gathers one stack's facts while the scan reads each file once."""
+
+    @property
+    def key(self) -> str:
+        """Names the facts in RepoIndex.facts."""
+        ...
+
+    def observe(self, entry: FileEntry, text: str | None, is_whole: bool) -> None:
+        """Takes one file: its whole text, one chunk of a large file, or None for a binary or unscanned one."""
+        ...
+
+    def facts(self) -> StackFacts:
+        """Returns what the collector gathered."""
+        ...
+
+
+class StackRule(Protocol):
+    """Judges a repository index with the facts one stack gathered."""
+
+    @property
+    def name(self) -> str:
+        """Names the rule as the checker lists it, `rule_...` or `report_...`."""
+        ...
+
+    def findings(self, index: RepoIndex) -> Iterator[Finding]:
+        """Yields the rule's findings over the index."""
         ...

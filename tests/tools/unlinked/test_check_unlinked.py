@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 
 from sushicore.tools.checking.checker import run
-from sushicore.tools.unlinked.check_unlinked import K_CHECKER, collect, rule_orphan_unity_meta
+from sushicore.tools.unlinked.check_unlinked import K_CHECKER, collect
 
 
 class CheckUnlinkedTest(unittest.TestCase):
@@ -62,7 +62,7 @@ class CheckUnlinkedTest(unittest.TestCase):
             index,
             files=tuple(e for e in index.files if e.rel_path != "Assets/Pack.unitypackage"),
         )
-        messages = [issue.message for issue in rule_orphan_unity_meta(untracked)]
+        messages = [issue.message for issue in K_CHECKER.rules["rule_orphan_unity_meta"](untracked)]
         self.assertEqual(len(messages), 1)
         self.assertIn("Gone.cs.meta", messages[0])
 

@@ -10,8 +10,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-#: Sentinel value in seen_in indicating a token appeared in two or more distinct files.
 K_MULTI_FILE = -1
+K_KNOWN_FINDINGS_FILE = "tools/known_findings.toml"
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,18 +33,25 @@ class GlobRule:
 
 
 @dataclass(frozen=True, slots=True)
-class PythonPrivateDef:
-    """Holds one module-private Python definition that passed local AST checks."""
+class StackFacts:
+    """Holds what one stack's collector learned in the scan: folders it keeps alive and its own data."""
 
-    file_id: int
+    opaque_dirs: frozenset[str] = frozenset()
+    data: object = None
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    """Holds one finding of a stack rule: the file, the line and the message."""
+
     path: Path
     line: int
-    name: str
+    message: str
 
 
 @dataclass(frozen=True, slots=True)
 class RepoIndex:
-    """Holds the single-pass token index and extracted proofs for one repository."""
+    """Holds the single-pass token index, the generic proofs and each stack's facts for one repository."""
 
     root: Path
     files: tuple[FileEntry, ...]
@@ -53,8 +60,10 @@ class RepoIndex:
     aliases: Mapping[int, tuple[str, ...]]
     globs: tuple[GlobRule, ...]
     opaque_dirs: frozenset[str]
-    python_privates: tuple[PythonPrivateDef, ...]
-    prod_cpp_includers: Mapping[str, frozenset[str]] = field(default_factory=dict)
-    test_cpp_includers: Mapping[str, frozenset[str]] = field(default_factory=dict)
+    facts: Mapping[str, StackFacts] = field(default_factory=dict)
     is_closed_repo: bool = False
-    unity_binary_scenes: bool = False
+
+    def facts_of(self, key: str) -> object:
+        """Returns the data the collector named *key* gathered, or None when it did not run."""
+        found = self.facts.get(key)
+        return None if found is None else found.data

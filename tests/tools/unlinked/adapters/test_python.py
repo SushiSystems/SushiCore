@@ -14,17 +14,9 @@ from sushicore.tools.unlinked.model import FileEntry
 
 
 class PythonAdapterTest(unittest.TestCase):
-    """Covers PythonAdapter false-positive firewalls for decorators, globals and pkgutil."""
+    """Covers PythonAdapter roots and the pkgutil opaque-folder guard."""
 
     K_TEST_SIZE = "small"
-
-    def test_decorated_and_globals_protected_privates_are_not_flagged(self) -> None:
-        adapter = PythonAdapter()
-        entry = FileEntry(0, "pkg/mod.py", Path("/r/pkg/mod.py"), False)
-        decorated = "@register\ndef _hook() -> None:\n    pass\n"
-        self.assertEqual(adapter.extract_python_privates(entry, decorated), ())
-        dynamic = "def _dyn() -> None:\n    pass\nX = globals()\n"
-        self.assertEqual(adapter.extract_python_privates(entry, dynamic), ())
 
     def test_pkgutil_marks_parent_dir_opaque(self) -> None:
         adapter = PythonAdapter()

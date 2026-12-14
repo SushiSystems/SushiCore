@@ -11,13 +11,13 @@ from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 
 from sushicore.tools.unlinked.model import (
+    K_KNOWN_FINDINGS_FILE,
     K_MULTI_FILE,
     FileEntry,
     GlobRule,
-    PythonPrivateDef,
     RepoIndex,
 )
-from sushicore.tools.unlinked.protocols import EcosystemAdapter, FileSource
+from sushicore.tools.unlinked.protocols import EcosystemAdapter, FactCollector, FileSource
 from sushicore.tools.unlinked.vendored import is_vendored_path
 
 K_TOKEN_RE = re.compile(
@@ -26,12 +26,9 @@ K_TOKEN_RE = re.compile(
     r"|[0-9a-fA-F]{32}"
     r"|[A-Za-z_][A-Za-z0-9_]{1,}",
 )
-K_UNITY_SCENE_EXTS = frozenset({".unity", ".prefab"})
-K_CPP_SCAN_EXTS = frozenset({".hpp", ".h", ".hxx", ".hh", ".cpp", ".cc", ".cxx", ".c", ".cu", ".inl"})
-K_CPP_INCLUDE_RE = re.compile(r'^\s*#\s*include\s+["<]([^">]+)[">]', re.MULTILINE)
 K_SKIP_SCAN_PREFIXES = ("docs/archive/", "docs/agent/", "docs/backlog/", "docs/design/")
 K_SKIP_SCAN_NAMES = frozenset({"Cargo.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "CHANGELOG.md"})
-K_SKIP_SCAN_PATHS = frozenset({"tools/known_findings.toml"})
+K_SKIP_SCAN_PATHS = frozenset({K_KNOWN_FINDINGS_FILE})
 
 
 def extract_tokens(chunk: str) -> set[str]:
@@ -71,31 +68,27 @@ def _base_aliases(rel_path: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(candidates))
 
 
-def _record_cpp_includes(
-    rel_path: str,
-    text: str,
-    prod_includers: dict[str, set[str]],
-    test_includers: dict[str, set[str]],
-) -> None:
-    """Records #include basenames from a C++ file into production or test includer sets."""
-    if "umbrella" in rel_path.lower():
-        return
-    target = test_includers if (rel_path.startswith("tests/") or "/tests/" in rel_path) else prod_includers
-    for match in K_CPP_INCLUDE_RE.finditer(text):
-        included = match.group(1).replace("\\", "/")
-        basename = included.rsplit("/", 1)[-1]
-        if basename:
-            target.setdefault(basename, set()).add(rel_path)
+
+
+def _is_body_skipped(rel_path: str) -> bool:
+    """Reports whether a file's text is left unread: lock files, the changelog, records and vendored code."""
+    return (
+        rel_path.startswith(K_SKIP_SCAN_PREFIXES)
+        or rel_path in K_SKIP_SCAN_PATHS
+        or PurePosixPath(rel_path).name in K_SKIP_SCAN_NAMES
+        or is_vendored_path(rel_path)
+    )
 
 
 def build_index(
     root: Path,
     source: FileSource,
     adapters: Sequence[EcosystemAdapter],
+    collectors: Sequence[FactCollector] = (),
     extra_roots: Sequence[str] = (),
     is_closed_repo: bool = False,
 ) -> RepoIndex:
-    """Scans a repository in one pass and returns its RepoIndex."""
+    """Scans a repository in one pass, feeding each file to the adapters and collectors, and returns its RepoIndex."""
     rel_paths = source.list_paths()
     all_paths = frozenset(rel_paths)
     active = tuple(adapter for adapter in adapters if adapter.detect(all_paths))
@@ -107,42 +100,31 @@ def build_index(
     aliases_by_path: dict[str, list[str]] = {rel_path: list(_base_aliases(rel_path)) for rel_path in rel_paths}
     globs: list[GlobRule] = [GlobRule("", pattern) for pattern in extra_roots]
     opaque: set[str] = set()
-    python_privates: list[PythonPrivateDef] = []
-    prod_cpp_includers: dict[str, set[str]] = {}
-    test_cpp_includers: dict[str, set[str]] = {}
-    unity_binary_scenes = False
 
     for file_id, rel_path in enumerate(rel_paths):
         binary = source.is_binary(rel_path)
         entry = FileEntry(file_id, rel_path, source.abs_path(rel_path), binary)
         entries.append(entry)
 
-        suffix = PurePosixPath(rel_path).suffix.lower()
-        if binary and suffix in K_UNITY_SCENE_EXTS:
-            unity_binary_scenes = True
-
         if any(adapter.is_root(entry, all_paths) for adapter in active):
             root_ids.add(file_id)
 
-        skip_body = (
-            rel_path.startswith(K_SKIP_SCAN_PREFIXES)
-            or rel_path in K_SKIP_SCAN_PATHS
-            or PurePosixPath(rel_path).name in K_SKIP_SCAN_NAMES
-            or is_vendored_path(rel_path)
-        )
         small_text: str | None = None
-        file_tokens: set[str] = set()
-        if not binary and not skip_body:
+        if binary or _is_body_skipped(rel_path):
+            for collector in collectors:
+                collector.observe(entry, None, True)
+        else:
+            file_tokens: set[str] = set()
             small_text = source.read_small_text(rel_path)
             if small_text is not None:
                 file_tokens.update(extract_tokens(small_text))
-                if suffix in K_CPP_SCAN_EXTS:
-                    _record_cpp_includes(rel_path, small_text, prod_cpp_includers, test_cpp_includers)
+                for collector in collectors:
+                    collector.observe(entry, small_text, True)
             else:
                 for chunk in source.iter_chunks(rel_path):
                     file_tokens.update(extract_tokens(chunk))
-                    if suffix in K_CPP_SCAN_EXTS:
-                        _record_cpp_includes(rel_path, chunk, prod_cpp_includers, test_cpp_includers)
+                    for collector in collectors:
+                        collector.observe(entry, chunk, False)
             _record_tokens(seen_in, file_id, file_tokens)
 
         for adapter in active:
@@ -152,8 +134,10 @@ def build_index(
             if small_text is not None:
                 globs.extend(adapter.extract_globs(entry, small_text))
                 opaque.update(adapter.opaque_dirs(entry, small_text))
-                python_privates.extend(adapter.extract_python_privates(entry, small_text))
 
+    facts = {collector.key: collector.facts() for collector in collectors}
+    for found in facts.values():
+        opaque.update(found.opaque_dirs)
     aliases = {
         id_by_path[rel_path]: tuple(dict.fromkeys(tok for tok in tokens if tok))
         for rel_path, tokens in aliases_by_path.items()
@@ -167,9 +151,6 @@ def build_index(
         aliases=aliases,
         globs=tuple(dict.fromkeys(globs)),
         opaque_dirs=frozenset(opaque),
-        python_privates=tuple(python_privates),
-        prod_cpp_includers={name: frozenset(paths) for name, paths in prod_cpp_includers.items()},
-        test_cpp_includers={name: frozenset(paths) for name, paths in test_cpp_includers.items()},
+        facts=facts,
         is_closed_repo=is_closed_repo,
-        unity_binary_scenes=unity_binary_scenes,
     )

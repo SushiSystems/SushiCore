@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import PurePosixPath
 from typing import final
 
-from sushicore.tools.unlinked.model import FileEntry, GlobRule, PythonPrivateDef
+from sushicore.tools.unlinked.model import FileEntry, GlobRule
 
 K_RUST_ROOT_NAMES = frozenset({"lib.rs", "main.rs", "build.rs", "Cargo.toml", "Cargo.lock"})
 K_RUST_ROOT_PREFIXES = ("src/bin/", "tests/", "benches/", "examples/")
@@ -49,10 +49,4 @@ class RustAdapter:
 
     def opaque_dirs(self, entry: FileEntry, text: str) -> tuple[str, ...]:
         """Returns no opaque directories for Rust repositories."""
-        return ()
-
-    def extract_python_privates(
-        self, entry: FileEntry, text: str,
-    ) -> tuple[PythonPrivateDef, ...]:
-        """Returns no Python private definitions for Rust files."""
         return ()
