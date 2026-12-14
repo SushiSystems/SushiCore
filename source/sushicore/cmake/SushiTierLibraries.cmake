@@ -159,7 +159,12 @@ function(sushi_tier_module target tier)
             CXX_VISIBILITY_PRESET hidden
             VISIBILITY_INLINES_HIDDEN ON)
         target_link_libraries(${target} PUBLIC ${prefix}_tier_export)
-        target_link_libraries(${library} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,${target}>")
+        # On Windows the archive is named on the line too, so a SYCL driver links its device code.
+        set(feature WHOLE_ARCHIVE)
+        if(WIN32)
+            set(feature SUSHI_WHOLE_ARCHIVE)
+        endif()
+        target_link_libraries(${library} PRIVATE "$<LINK_LIBRARY:${feature},${target}>")
     elseif(type STREQUAL "INTERFACE_LIBRARY")
         target_link_libraries(${target} INTERFACE ${prefix}_tier_export)
     else()
