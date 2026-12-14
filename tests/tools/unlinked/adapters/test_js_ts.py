@@ -24,6 +24,29 @@ class JsTsAdapterTest(unittest.TestCase):
             entry = FileEntry(0, rel, Path("/r") / rel, False)
             self.assertTrue(adapter.is_root(entry, frozenset({rel})))
 
+    def test_astro_pages_and_public_files_are_roots_beside_config_or_package(self) -> None:
+        adapter = JsTsAdapter()
+        paths = frozenset({
+            "apps/docs/astro.config.ts",
+            "apps/docs/package.json",
+            "apps/docs/source/pages/[repository]/[...page].astro",
+            "apps/docs/source/lib/pages_helper.ts",
+            "apps/web/package.json",
+            "apps/web/public/images/logo.png",
+            "apps/web/src/pages/unrouted.ts",
+            "tools/pages/script.ts",
+        })
+        expected = {
+            "apps/docs/source/pages/[repository]/[...page].astro": True,
+            "apps/docs/source/lib/pages_helper.ts": False,
+            "apps/web/public/images/logo.png": True,
+            "apps/web/src/pages/unrouted.ts": False,
+            "tools/pages/script.ts": False,
+        }
+        for rel, is_root in expected.items():
+            entry = FileEntry(0, rel, Path("/r") / rel, False)
+            self.assertEqual(adapter.is_root(entry, paths), is_root, rel)
+
     def test_index_and_public_aliases_are_emitted(self) -> None:
         adapter = JsTsAdapter()
         barrel = FileEntry(0, "src/components/Button/index.tsx", Path("/r/b"), False)

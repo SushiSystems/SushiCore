@@ -30,6 +30,19 @@ class UniversalAdapterTest(unittest.TestCase):
             entry = FileEntry(0, rel, Path("/repo") / rel, False)
             self.assertTrue(adapter.is_root(entry, frozenset({rel})))
 
+    def test_agent_instruction_files_and_vendored_folders_are_roots_at_any_depth(self) -> None:
+        adapter = UniversalAdapter()
+        for rel in (
+            "apps/web/CLAUDE.md",
+            "modules/core/AGENTS.md",
+            "Assets/ThirdParty/Lib/Foo.cs",
+            "Assets/Thirdparty/Foo.cs",
+            "src/third-party/foo.js",
+            "src/Vendor/foo.js",
+        ):
+            entry = FileEntry(0, rel, Path("/repo") / rel, False)
+            self.assertTrue(adapter.is_root(entry, frozenset({rel})), rel)
+
     def test_extracts_specific_templates_and_ignores_bare_wildcards(self) -> None:
         adapter = UniversalAdapter()
         doc = FileEntry(0, "docs/spice/README.md", Path("/repo/docs/spice/README.md"), False)

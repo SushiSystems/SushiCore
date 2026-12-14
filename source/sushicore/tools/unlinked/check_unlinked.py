@@ -91,8 +91,10 @@ def rule_unlinked_doc(index: RepoIndex) -> Iterator[Issue]:
 
 
 def rule_orphan_unity_meta(index: RepoIndex) -> Iterator[Issue]:
-    """Yields an issue for each Unity .meta file whose target file or folder is missing."""
+    """Yields an issue for each Unity .meta file whose target is neither listed nor on disk."""
     for entry in orphan_unity_metas(index):
+        if entry.abs_path.with_suffix("").exists():
+            continue
         yield Issue(entry.abs_path, 1, f"orphan Unity meta: target of {entry.rel_path} does not exist")
 
 

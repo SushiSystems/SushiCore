@@ -68,6 +68,16 @@ class ScannerTest(unittest.TestCase):
         self.assertEqual(index.seen_in["unique_b"], 1)
         self.assertEqual(index.seen_in["shared_tok"], K_MULTI_FILE)
 
+    def test_known_findings_file_and_vendored_files_count_as_no_reference(self) -> None:
+        source = _MemorySource({
+            "tools/known_findings.toml": 'paths = ["dead_file.txt"]\n',
+            "Assets/ThirdParty/lib.txt": "vendored_token\n",
+            "a.py": "x = 1\n",
+        })
+        index = build_index(Path("/repo"), source, default_adapters())
+        self.assertNotIn("dead_file.txt", index.seen_in)
+        self.assertNotIn("vendored_token", index.seen_in)
+
     def test_binary_unity_scene_sets_guard_flag(self) -> None:
         source = _MemorySource(
             {"Assets/Main.unity": ""},

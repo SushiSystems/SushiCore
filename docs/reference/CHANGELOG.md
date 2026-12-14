@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- 2026-12-14 — checkers: Made the unlinked checker skip vendored folders in any case and depth, such as `Assets/ThirdParty/`; one list now serves scanner and adapter (`vendored.py`, `scanner.py`).
+- 2026-12-14 — checkers: Made the unlinked checker treat `CLAUDE.md` and `AGENTS.md` in any folder as roots (`universal.py`).
+- 2026-12-14 — checkers: Made the unlinked checker treat Astro and Next.js `pages/` files and `public/` files beside a package.json as roots (`js_ts.py`).
+- 2026-12-14 — checkers: Made the unlinked checker stop counting `tools/known_findings.toml` as a reference to the file it excuses (B-246) (`scanner.py`).
+- 2026-12-14 — checkers: Made the unlinked checker keep a Unity `.meta` file whose target exists on disk but is git-ignored from the orphan report (`check_unlinked.py`).
+
 ## v0.25.0 — 2026-12-14
 
 - 2026-12-14 — checkers: Added the unlinked checker to `check`, which fails a repository on an unreferenced file, page, `.meta` file, C++ header or private Python definition (`check_unlinked.py`).

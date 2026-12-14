@@ -11,6 +11,7 @@ from pathlib import PurePosixPath
 from typing import final
 
 from sushicore.tools.unlinked.model import FileEntry, GlobRule, PythonPrivateDef
+from sushicore.tools.unlinked.vendored import is_vendored_path
 
 K_ROOT_FILES = frozenset({
     "README.md", "LICENSE", "LICENSE.md", "LICENSE.txt", "NOTICE", "NOTICE.md",
@@ -24,7 +25,7 @@ K_ROOT_FILES = frozenset({
 K_ROOT_PREFIXES = (
     ".github/", ".vscode/", ".claude/", ".devcontainer/",
     "docs/archive/", "docs/agent/", "docs/backlog/", "docs/design/",
-    "tools/hooks/", "third_party/", "vendor/", "external/",
+    "tools/hooks/",
 )
 K_ROOT_EXACT = frozenset({
     "docs/README.md", "docs/CONTRIBUTING.md", "docs/DOCUMENTATION_STYLE_GUIDE.md",
@@ -33,6 +34,7 @@ K_ROOT_EXACT = frozenset({
 })
 K_ANY_DIR_ROOT_NAMES = frozenset({
     "README.md", "LICENSE", "NOTICE.md", ".gitignore", ".gitkeep", ".gitattributes", ".editorconfig",
+    "CLAUDE.md", "AGENTS.md",
 })
 K_DOC_TEMPLATE_RE = re.compile(r"`([A-Za-z0-9_./-]*<[A-Za-z0-9_-]+>[A-Za-z0-9_./-]*\.[A-Za-z][A-Za-z0-9]{0,7})`")
 K_ANGLE_RE = re.compile(r"<[A-Za-z0-9_-]+>")
@@ -65,7 +67,7 @@ class UniversalAdapter:
             return True
         if posix.name in K_ANY_DIR_ROOT_NAMES:
             return True
-        if rel in K_ROOT_EXACT or rel.startswith(K_ROOT_PREFIXES):
+        if rel in K_ROOT_EXACT or rel.startswith(K_ROOT_PREFIXES) or is_vendored_path(rel):
             return True
         if any(part.endswith("migrations") for part in posix.parts[:-1]):
             return True

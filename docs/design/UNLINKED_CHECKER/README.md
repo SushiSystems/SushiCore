@@ -19,7 +19,11 @@ Run one streaming pass over tracked text files to build a 2-state inverted token
 - **No comment or string stripping.** Keeping strings and comments in the token index ensures string-table registrations, dynamic `importlib` names, Markdown links, CMake paths and Unity GUIDs register as references.
 - **Chunked streaming.** Files larger than 256 KB stream in 64 KB chunks with 128-byte overlap so token boundaries stay intact and peak memory stays flat.
 - **One adapter per stack.** Stack-specific roots, aliases and glob extractors implement `EcosystemAdapter` under `source/sushicore/tools/unlinked/adapters/`. An adapter adds roots, aliases and globs without editing the scanner. A stack that needs its own rule still edits `scanner.py`, `model.py` and `proof.py`: the C++ include tracking and the C++ and Unity proofs live there, and `extract_python_privates` sits on every adapter.
-- **History never keeps code alive.** Archived folders, agent work folders, backlog stores, design topics and `CHANGELOG.md` are skipped when building `seen_in` so historical mentions do not hide dead files.
+- **History never keeps code alive.** Archived folders, agent work folders, backlog stores, design topics, `CHANGELOG.md` and `tools/known_findings.toml` are skipped when building `seen_in`, so a historical mention or an excused path does not hide a dead file.
+- **Vendored folders.** `vendored.py` owns the folder names `third_party`, `thirdparty`, `third-party`, `vendor` and `external`. A file with one of them as a directory segment, at any depth and in any case (`Assets/ThirdParty/`), is a root and its text is not scanned.
+- **Agent instruction files.** `CLAUDE.md` and `AGENTS.md` in any folder are roots, because a harness loads them by name.
+- **JS/TS file-based routing.** A file under a `pages/` folder is a root when a folder from the `pages/` parent up to the nearest `package.json` folder holds an `astro.config.*` or `next.config.*` file. A file under a `public/` folder is a root when the folder beside it holds a `package.json` or such a config.
+- **Unity metas of untracked targets.** `rule_orphan_unity_meta` skips a `.meta` file whose target exists on disk, so a git-ignored `X.unitypackage` does not make `X.unitypackage.meta` an orphan.
 - **C++ include-graph rules.** During the same single pass, `#include` basenames from non-umbrella C++ files populate production and test includer sets. `rule_unlinked_cpp_header` flags closed-scope headers (`source/`, `detail/`, and `modules/` in `K_CLOSED` repositories) with zero external production or test includers (ignoring the paired `.cpp` stem). `report_unwired_cpp_header` reports non-test-double `modules/` headers included only by tests and never by production code.
 - **Python private symbols only.** `rule_unused_python_private` checks top-level `_name` definitions (excluding dunders) with zero decorators in files without `globals()`, `locals()`, `vars()`, `eval()`, `exec()` or `__all__` naming them, proving zero external occurrences and zero internal AST loads, attribute reads or string references.
 
@@ -39,6 +43,7 @@ Run one streaming pass over tracked text files to build a 2-state inverted token
 | --- | --- | --- |
 | 0 | `model` | Frozen value types (`FileEntry`, `PythonPrivateDef`, `RepoIndex`) |
 | 0 | `protocols` | The `Protocol` interfaces `FileSource` and `EcosystemAdapter` |
+| 0 | `vendored` | The vendored folder names and the path match against them |
 | 1 | `git_source` | `GitFileSource` using `git ls-files -z`, binary skip and chunked reads |
 | 1 | `scanner` | Builds `RepoIndex` in one pass from a `FileSource` and the adapters |
 | 2 | `adapters` | Grouped subpackage: `universal`, `cmake_cpp`, `python`, `js_ts`, `unity_cs`, `rust` |

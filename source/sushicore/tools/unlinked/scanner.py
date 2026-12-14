@@ -18,6 +18,7 @@ from sushicore.tools.unlinked.model import (
     RepoIndex,
 )
 from sushicore.tools.unlinked.protocols import EcosystemAdapter, FileSource
+from sushicore.tools.unlinked.vendored import is_vendored_path
 
 K_TOKEN_RE = re.compile(
     r"[A-Za-z0-9_./\\-]+\.[A-Za-z][A-Za-z0-9_]*"
@@ -28,11 +29,9 @@ K_TOKEN_RE = re.compile(
 K_UNITY_SCENE_EXTS = frozenset({".unity", ".prefab"})
 K_CPP_SCAN_EXTS = frozenset({".hpp", ".h", ".hxx", ".hh", ".cpp", ".cc", ".cxx", ".c", ".cu", ".inl"})
 K_CPP_INCLUDE_RE = re.compile(r'^\s*#\s*include\s+["<]([^">]+)[">]', re.MULTILINE)
-K_SKIP_SCAN_PREFIXES = (
-    "third_party/", "vendor/", "external/",
-    "docs/archive/", "docs/agent/", "docs/backlog/", "docs/design/",
-)
+K_SKIP_SCAN_PREFIXES = ("docs/archive/", "docs/agent/", "docs/backlog/", "docs/design/")
 K_SKIP_SCAN_NAMES = frozenset({"Cargo.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "CHANGELOG.md"})
+K_SKIP_SCAN_PATHS = frozenset({"tools/known_findings.toml"})
 
 
 def extract_tokens(chunk: str) -> set[str]:
@@ -127,7 +126,9 @@ def build_index(
 
         skip_body = (
             rel_path.startswith(K_SKIP_SCAN_PREFIXES)
+            or rel_path in K_SKIP_SCAN_PATHS
             or PurePosixPath(rel_path).name in K_SKIP_SCAN_NAMES
+            or is_vendored_path(rel_path)
         )
         small_text: str | None = None
         file_tokens: set[str] = set()
