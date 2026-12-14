@@ -2,11 +2,13 @@
 
 ## Unreleased
 
-- 2026-12-12 — backlog: Each line, `show` and JSON entry names the design topic its `Source` belongs to, and `list --design` filters by it (`command_context.py`, `command_read.py`).
+- 2026-12-14 — checkers: Added the unlinked checker to `check`, which fails a repository on an unreferenced file, page, `.meta` file, C++ header or private Python definition (`check_unlinked.py`).
+- 2026-12-14 — cmake: Made a static tier module link into its tier through `SUSHI_WHOLE_ARCHIVE` on Windows, so the archive is named on the link line and a SYCL driver links its device code (`SushiTierLibraries.cmake`).
+- 2026-12-12 — backlog: Each listing line, show and JSON entry, though not a late line of the check report, names the design topic its `Source` belongs to, and `list --design` filters by it (`command_context.py`, `command_read.py`).
 - 2026-12-12 — design: Added `DesignStore.resolver()` and `TopicResolver`, which read the topics once and name the topic of a path, `docs/design/<TOPIC>/` paths included (`store.py`).
 - 2026-12-12 — cmake: Added `<MACRO>_<TIER>_EXTERN_TEMPLATE_API` for explicit instantiation declarations (`SushiTierExport.hpp.in`).
 - 2026-12-12 — cmake: Made static modules compile with `-Wall -Wextra` and added `SUSHI_TIER_WARNINGS_AS_ERRORS`, off by default (`SushiTierLibraries.cmake`).
-- 2026-12-12 — cmake: Made a SYCL link run as many device-code jobs as memory holds, or `SUSHI_SYCL_DEVICE_LINK_JOBS` (`SushiSyclTarget.cmake`).
+- 2026-12-12 — cmake: Made a SYCL link run as many device-code jobs as memory holds, at most one per logical core, or `SUSHI_SYCL_DEVICE_LINK_JOBS` (`SushiSyclTarget.cmake`).
 - 2026-12-12 — build: Made `request_time_traces` take object paths, which breaks a caller that passes sources; a key is absolute, so trees never cross (`build_admission.py`, `build_gate.py`).
 - 2026-12-12 — provision: Removed `StaleObjectGuard` and `DigestRecord`, which breaks a caller of either; each consumer compiles from its own copy that `PackageMirror` keeps (`package_mirror.py`).
 - 2026-12-10 — release_manifest: Added the optional `install_additions` key inside the signed payload, which `seal_release(..., additions)` writes (`manifest.py`).

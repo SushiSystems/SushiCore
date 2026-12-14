@@ -30,7 +30,7 @@ files and its own checker tests, when it has them, run after them.
 | `logs/check_logging.py` | Console writes outside the paths `settings.py` allows, empty `catch` and `except: pass`, C++ log calls without their module's category, a logging module without `<module>_log_category.hpp`, Python root-logger, named-logger and f-string records | Repository root |
 | `licensing/write_license_block.py` | Nothing; writes the license block of `source-comments` into every tracked source file, or lists the files that lack it with `--report` | Repository root, `--project` |
 | `routing/summarize_dispatches.py` | Nothing; sums the dispatch lines of every `REPORT.md` per model and effort, for `model-routing` | Repository root |
-| `unlinked/check_unlinked.py` | Single-pass conservative detection of unlinked files, docs, Unity `.meta` files, unreferenced C++ headers and unused module-private Python symbols; `--report` also lists test-only unwired C++ headers | Repository root |
+| `unlinked/check_unlinked.py` | Reports, in one pass, unlinked files, docs pages, orphan Unity `.meta` files, unincluded C++ headers and unused module-private Python definitions (`rule_unlinked_file`, `rule_unlinked_doc`, `rule_orphan_unity_meta`, `rule_unlinked_cpp_header`, `rule_unused_python_private`); `--rule NAME` runs one; `--report` also lists C++ headers only tests include | Repository root |
 | `tests/tools/` | Unit tests for the checker rules; run `python -m pytest tests/tools` | |
 
 `check_docs_layout.py` reads inline Markdown links, with or without a title, wrapped over a
@@ -85,7 +85,7 @@ it fails to load when the file leaves it out.
 | `K_LOG_PREFIX` | none | `check_logging.py` | The prefix of the C++ log macros, `<prefix>_LOG_<LEVEL>`; empty turns the log-call rules off |
 | `K_CONSOLE_PATHS` | none | `check_logging.py` | The files and folders allowed to write to the console |
 | `K_LOGGER_MACRO_PREFIX`, `K_LOGGER_NAMESPACE`, `K_LOGGER_C_PREFIX` | `""` | `check_logging.py` | The macro prefix, the C++ namespace and the C prefix of the shared logger |
-| `K_CLOSED` | `False` | `check_source_comments.py`, `write_license_block.py` | The repository is closed and takes the closed licence lines |
+| `K_CLOSED` | `False` | `check_source_comments.py`, `write_license_block.py`, `check_unlinked.py` | The repository is closed; `check_unlinked.py` then checks the headers under `modules/` too and takes the closed licence lines |
 | `K_LICENSE_HOLDER` | `""` | `check_source_comments.py`, `write_license_block.py` | The holder in the copyright row; empty turns the licence rules off |
 | `K_LICENSE_COMPANY` | `""` | `check_source_comments.py` | The company name that only the repository's own licence rows may hold |
 | `K_LICENSE_SITE` | `""` | `check_source_comments.py`, `write_license_block.py` | The licence's site, the address a block may give beside the project's own |

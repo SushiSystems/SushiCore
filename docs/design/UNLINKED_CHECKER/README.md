@@ -1,7 +1,7 @@
 # Unlinked checker
 
 **Status:** Open — phase 1 verified, phase 2 built
-**About:** Single-pass conservative detection of unlinked files, docs, Unity meta files and unused private Python symbols
+**About:** One pass over the tracked files that reports unlinked files, docs pages, orphan Unity `.meta` files, unincluded C++ headers and unused module-private Python definitions
 **Modules:** `source/sushicore/tools/unlinked`
 
 ## Problem
@@ -10,15 +10,15 @@ Unused internal files, orphan documentation pages, dangling Unity `.meta` files 
 
 ## Solution
 
-Run one streaming pass over tracked text files to build a 2-state inverted token index (`seen_in: dict[str, int]`), discarding each file's body immediately after scanning. Apply a sound-for-keep rule: report an item only under a closed-world proof that no other file references it by path, filename, stem, alias, GUID or build glob.
+Run one streaming pass over tracked text files to build a 2-state inverted token index (`seen_in: dict[str, int]`), discarding each file's body immediately after scanning. Report an item only under a closed-world proof that no other file references it by path, filename, stem, alias, GUID or build glob.
 
 ### Decisions
 
-- **Sound for keep.** Zero false positives takes precedence over finding every dead item. Anything ambiguous (C++ macros and symbols, public Python symbols, binary Unity scenes, unresolved CMake variable globs) is treated as used.
+- **Ambiguous means used.** A missed dead item costs less than a reported live one. Anything ambiguous (C++ macros and symbols, public Python symbols, binary Unity scenes, unresolved CMake variable globs) is treated as used.
 - **2-state token map.** `seen_in[token]` stores `file_id` on first sight and `-1` once seen in two or more distinct files. Memory stays $O(\text{unique tokens})$ with no per-token set allocations.
 - **No comment or string stripping.** Keeping strings and comments in the token index ensures string-table registrations, dynamic `importlib` names, Markdown links, CMake paths and Unity GUIDs register as references.
 - **Chunked streaming.** Files larger than 256 KB stream in 64 KB chunks with 128-byte overlap so token boundaries stay intact and peak memory stays flat.
-- **One adapter per stack.** Stack-specific roots, aliases and glob extractors implement `EcosystemAdapter` under `source/sushicore/tools/unlinked/adapters/`. Adding a stack adds one module and one registration entry without editing the scanner or rules.
+- **One adapter per stack.** Stack-specific roots, aliases and glob extractors implement `EcosystemAdapter` under `source/sushicore/tools/unlinked/adapters/`. An adapter adds roots, aliases and globs without editing the scanner. A stack that needs its own rule still edits `scanner.py`, `model.py` and `proof.py`: the C++ include tracking and the C++ and Unity proofs live there, and `extract_python_privates` sits on every adapter.
 - **History never keeps code alive.** Archived folders, agent work folders, backlog stores, design topics and `CHANGELOG.md` are skipped when building `seen_in` so historical mentions do not hide dead files.
 - **C++ include-graph rules.** During the same single pass, `#include` basenames from non-umbrella C++ files populate production and test includer sets. `rule_unlinked_cpp_header` flags closed-scope headers (`source/`, `detail/`, and `modules/` in `K_CLOSED` repositories) with zero external production or test includers (ignoring the paired `.cpp` stem). `report_unwired_cpp_header` reports non-test-double `modules/` headers included only by tests and never by production code.
 - **Python private symbols only.** `rule_unused_python_private` checks top-level `_name` definitions (excluding dunders) with zero decorators in files without `globals()`, `locals()`, `vars()`, `eval()`, `exec()` or `__all__` naming them, proving zero external occurrences and zero internal AST loads, attribute reads or string references.
@@ -33,17 +33,17 @@ Run one streaming pass over tracked text files to build a 2-state inverted token
 
 ### Package layers
 
-`source/sushicore/tools/unlinked` is a strictly layered package:
+`source/sushicore/tools/unlinked` is a layered package; each layer imports only the ones below it:
 
 | Layer | Module | Role |
 | --- | --- | --- |
 | 0 | `model` | Frozen value types (`FileEntry`, `PythonPrivateDef`, `RepoIndex`) |
-| 0 | `protocols` | Narrow `Protocol` interfaces (`FileSource`, `EcosystemAdapter`) |
+| 0 | `protocols` | The `Protocol` interfaces `FileSource` and `EcosystemAdapter` |
 | 1 | `git_source` | `GitFileSource` using `git ls-files -z`, binary skip and chunked reads |
-| 1 | `scanner` | Single-pass `RepoIndex` builder depending only on `FileSource` and adapters |
+| 1 | `scanner` | Builds `RepoIndex` in one pass from a `FileSource` and the adapters |
 | 2 | `adapters` | Grouped subpackage: `universal`, `cmake_cpp`, `python`, `js_ts`, `unity_cs`, `rust` |
 | 3 | `proof` | Pure predicates deciding whether a file, doc, `.meta` or private Python symbol is provably unused |
-| 4 | `check_unlinked` | `Checker[RepoIndex]` entry point with `rule_unlinked_file`, `rule_unlinked_doc`, `rule_orphan_unity_meta` and `rule_unused_python_private` |
+| 4 | `check_unlinked` | `Checker[RepoIndex]` entry point with `rule_unlinked_file`, `rule_unlinked_doc`, `rule_orphan_unity_meta`, `rule_unlinked_cpp_header` and `rule_unused_python_private`, and the report `report_unwired_cpp_header` |
 
 ### Settings
 
