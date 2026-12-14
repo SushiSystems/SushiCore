@@ -128,6 +128,15 @@ def test_a_topic_whose_phases_are_built_does_not_ship(memory_store):
     assert memory_store.set_phase_state("ATMOSPHERE", 2, "built").startswith("Open")
 
 
+def test_a_phase_state_rewrites_an_open_status_from_the_table(memory_store):
+    """An open topic's hand-written status gives way to the one its table implies."""
+    _atmosphere(memory_store)
+    memory_store.add_phase("ATMOSPHERE", "Scatter light")
+    memory_store.add_phase("ATMOSPHERE", "Rain")
+    memory_store.set_phase_state("ATMOSPHERE", 1, "verified")
+    assert memory_store.topic("ATMOSPHERE").document.status == "**Status:** Open — phases 2 to be verified"
+
+
 def test_a_new_phase_reopens_a_shipped_topic(memory_store):
     """A phase added to a shipped topic opens it again."""
     _atmosphere(memory_store)

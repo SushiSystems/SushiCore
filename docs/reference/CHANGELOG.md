@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-15 — design: Made every phase command rewrite an open topic's status from its table, three or more phases in a row as a range (`store.py`, `model.py`).
+
 ## v0.25.1 — 2026-12-14
 
 - 2026-12-14 — checkers: Made the unlinked checker skip vendored folders in any case and depth, such as `Assets/ThirdParty/` (`vendored.py`, `scanner.py`).

@@ -144,6 +144,13 @@ def test_open_status_names_a_built_phase_as_still_to_be_verified():
     assert open_status(phases) == "Open — phases 2 to be verified"
 
 
+def test_open_status_writes_three_consecutive_phases_as_a_range():
+    """Runs of three or more read `first-last`; shorter runs stay a list."""
+    phases = [Phase(str(n), "Step", "planned") for n in (1, 2, 3, 4)] + [Phase("5", "Step", "verified"),
+              Phase("6", "Step", "built"), Phase("7", "Step", "planned")]
+    assert open_status(phases) == "Open — phases 1-4, 6, 7 to be verified"
+
+
 def test_next_phase_id_is_one_more_than_the_phases_before_it():
     """Phase ids are the integers 1, 2, 3 in table order."""
     assert (next_phase_id([]), next_phase_id([Phase("1", "Scatter", "planned")])) == ("1", "2")

@@ -163,11 +163,26 @@ def render_topic(title: str, about: str, modules: list[str], phases: list[Phase]
 
 
 def open_status(phases: list[Phase]) -> str:
-    """Returns the Open form of the status line, naming the phases still to be verified."""
-    remaining = [phase.ident for phase in phases if phase.state not in K_CLOSED_PHASE_STATES]
+    """Returns the Open form of the status line, naming the phases still to be verified.
+
+    Three or more consecutive phases are written as a range, `1-8`.
+    """
+    remaining = [int(phase.ident) for phase in phases
+                 if phase.state not in K_CLOSED_PHASE_STATES and phase.ident.isdigit()]
     if not remaining:
         return "Open — no phase planned yet"
-    return "Open — phases " + ", ".join(remaining) + " to be verified"
+    return "Open — phases " + ", ".join(_ranges(remaining)) + " to be verified"
+
+
+def _ranges(numbers: list[int]) -> list[str]:
+    """Returns ascending *numbers* as items, a run of three or more as `first-last`."""
+    runs: list[list[int]] = []
+    for number in numbers:
+        if runs and number == runs[-1][-1] + 1:
+            runs[-1].append(number)
+        else:
+            runs.append([number])
+    return [f"{run[0]}-{run[-1]}" if len(run) >= 3 else ", ".join(map(str, run)) for run in runs]
 
 
 def next_phase_id(phases: list[Phase]) -> str:

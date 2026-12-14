@@ -46,7 +46,8 @@ written under `Solution`; a section with nothing to say holds `None.`
 | `withdrawn` | Cancelled by the owner |
 
 A topic is `Shipped` once every phase is `verified` or `withdrawn`; a `built` phase keeps it open.
-The Open status line names the phases still to be verified.
+The Open status line names the phases still to be verified, three or more in a row as a range
+(`1-8`); every phase command rewrites it from the table.
 
 ## Ownership
 

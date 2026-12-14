@@ -254,11 +254,7 @@ class DesignStore:
         """Writes a topic's phase table and the status it implies; returns the status."""
         text = replace_phases(self.files.read_text(topic.path), phases)
         is_closed = bool(phases) and all(phase.state in K_CLOSED_PHASE_STATES for phase in phases)
-        status = topic.document.status.removeprefix("**Status:** ")
-        if is_closed:
-            status = shipped_status(self.today())
-        elif not topic.document.is_open():
-            status = open_status(phases)
+        status = shipped_status(self.today()) if is_closed else open_status(phases)
         self.write_file(topic.path, replace_status(text, status))
         return status
 
