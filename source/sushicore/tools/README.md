@@ -30,6 +30,7 @@ files and its own checker tests, when it has them, run after them.
 | `logs/check_logging.py` | Console writes outside the paths `settings.py` allows, empty `catch` and `except: pass`, C++ log calls without their module's category, a logging module without `<module>_log_category.hpp`, Python root-logger, named-logger and f-string records | Repository root |
 | `licensing/write_license_block.py` | Nothing; writes the license block of `source-comments` into every tracked source file, or lists the files that lack it with `--report` | Repository root, `--project` |
 | `routing/summarize_dispatches.py` | Nothing; sums the dispatch lines of every `REPORT.md` per model and effort, for `model-routing` | Repository root |
+| `unlinked/check_unlinked.py` | Single-pass conservative detection of unlinked files, docs, Unity `.meta` files, unreferenced C++ headers and unused module-private Python symbols; `--report` also lists test-only unwired C++ headers | Repository root |
 | `tests/tools/` | Unit tests for the checker rules; run `python -m pytest tests/tools` | |
 
 `check_docs_layout.py` reads inline Markdown links, with or without a title, wrapped over a
@@ -115,6 +116,7 @@ it fails to load when the file leaves it out.
 | `K_SMALL_FORBIDDEN_EXTRA` | `()` | `check_test_value.py` | Patterns a small test may not hold, beside the shared ones |
 | `K_TEST_ADDITIONS_SINCE` | `""` | `added_tests.py` | The revision before the first commit whose added tests are listed |
 | `K_TEST_PROGRAM_PATTERN` | `add_test_program` or `add_executable` at a line start | `added_tests.py` | The pattern of a line that adds a test program |
+| `K_UNLINKED_ROOTS` | `()` | `check_unlinked.py` | Extra root-relative glob patterns treated as entry points by the unlinked checker |
 
 Every other `K_` constant sits at the top of its checker and is the same in every repository.
 `K_LINE_CEILINGS` in `check_docs_truth.py` is compared by a test with the table in the

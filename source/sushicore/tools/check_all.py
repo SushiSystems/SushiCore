@@ -77,6 +77,7 @@ K_CHECKERS = (
     "logs/check_logging.py",
     "ci/check_workflows.py",
     "checking/check_sushicore_pin.py",
+    "unlinked/check_unlinked.py",
 )
 
 

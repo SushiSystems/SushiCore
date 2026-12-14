@@ -145,6 +145,20 @@ K_LAYERED = (
         }),
         forbidden=frozenset({"sushihub"}),
     ),
+    LayeredPackage(
+        name="sushicore.tools.unlinked",
+        layers={
+            "model": 0, "protocols": 0,
+            "git_source": 1, "scanner": 1,
+            "adapters": 2,
+            "proof": 3,
+            "check_unlinked": 4,
+        },
+        strict=False,
+        nested=False,
+        grouped=frozenset({"adapters"}),
+        forbidden=frozenset({"typer", "click", "rich"}),
+    ),
 )
 K_COMPONENTS = "sushicore.ui"
 K_COMPONENT_EXEMPT = frozenset({"__init__.py", "component.py"})
