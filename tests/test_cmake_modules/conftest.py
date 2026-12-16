@@ -22,6 +22,8 @@ from pathlib import Path
 import pytest
 
 from sushicore.cmake_modules import K_CMAKE_MODULES, with_cmake_modules
+from sushicore.testing.labels import TestLabel
+from sushicore.testing.size_timeouts import K_SIZE_TIMEOUTS
 
 #: The folder of the fixture projects.
 K_FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -31,6 +33,18 @@ K_CMAKE_FLOOR = (3, 29)
 
 #: The compilers a configure takes, the first found on the search path first.
 K_COMPILERS = ("clang++", "g++")
+
+#: Seconds one cmake call may take; the first configure of a session pays the compiler's cold start.
+K_CMAKE_SECONDS = 120
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Time each medium test here on its body; a configure shared between tests has its own bound."""
+    here = Path(__file__).resolve().parent
+    for item in items:
+        if here in item.path.resolve().parents and item.get_closest_marker("medium"):
+            item.add_marker(pytest.mark.timeout(K_SIZE_TIMEOUTS[TestLabel.MEDIUM], func_only=True))
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,7 +86,8 @@ def cmake_program() -> str:
     if program is None:
         pytest.skip("no cmake on the search path")
     printed = subprocess.run(
-        [program, "--version"], capture_output=True, text=True, check=True).stdout
+        [program, "--version"], capture_output=True, text=True, check=True,
+        timeout=K_CMAKE_SECONDS).stdout
     found = re.search(r"(\d+)\.(\d+)", printed)
     if found is None or (int(found.group(1)), int(found.group(2))) < K_CMAKE_FLOOR:
         pytest.skip(
@@ -104,7 +119,7 @@ def configure(configure_args, tmp_path_factory) -> Callable[..., CMakeRun]:
         tree = tmp_path_factory.mktemp(project)
         argv = with_cmake_modules(
             [*configure_args, *definitions, "-S", str(K_FIXTURES / project), "-B", str(tree)])
-        done = subprocess.run(argv, capture_output=True, text=True)
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=K_CMAKE_SECONDS)
         return CMakeRun(done.returncode, done.stdout + done.stderr, tree)
 
     return run
@@ -116,7 +131,7 @@ def build_target(cmake_program) -> Callable[[CMakeRun, str], CMakeRun]:
 
     def run(configured: CMakeRun, target: str) -> CMakeRun:
         argv = [cmake_program, "--build", str(configured.tree), "--target", target]
-        done = subprocess.run(argv, capture_output=True, text=True)
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=K_CMAKE_SECONDS)
         return CMakeRun(done.returncode, done.stdout + done.stderr, configured.tree)
 
     return run
@@ -134,7 +149,7 @@ def run_script(cmake_program, tmp_path_factory) -> Callable[[str], CMakeRun]:
         script = folder / "script.cmake"
         script.write_text(text, encoding="utf-8")
         argv = [cmake_program, f"-DSUSHI_MODULES={K_CMAKE_MODULES.as_posix()}", "-P", str(script)]
-        done = subprocess.run(argv, capture_output=True, text=True)
+        done = subprocess.run(argv, capture_output=True, text=True, timeout=K_CMAKE_SECONDS)
         return CMakeRun(done.returncode, done.stdout + done.stderr, folder)
 
     return run
