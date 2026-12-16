@@ -40,6 +40,9 @@ SUSHI_TABLE = "sushisystems"
 #: The table's deprecated name, read as :data:`SUSHI_TABLE` with a ``DeprecationWarning``.
 K_DEPRECATED_SUSHI_TABLE = "sushi"
 
+#: Allowed values of ``[module].abi``.
+K_MODULE_ABIS = ("cpp", "c")
+
 #: The shape of a full git commit hash.
 K_COMMIT_HEX = re.compile(r"[0-9a-f]{40}")
 
@@ -69,6 +72,8 @@ def read(path: Path) -> Fragment:
     depends_on: list[str] = []
     cli = ""
     package_exclude: list[str] = []
+    abi = "cpp"
+    own_toolchain = False
     pins: list[SushiPin] = []
     dependencies: list[Dependency] = []
     if SUSHI_TABLE in document and K_DEPRECATED_SUSHI_TABLE in document:
@@ -85,6 +90,12 @@ def read(path: Path) -> Fragment:
             depends_on = [str(module) for module in table.get("depends_on", [])]
             cli = _read_text(path, "cli", table.get("cli", ""))
             package_exclude = _read_texts(path, "package_exclude", table.get("package_exclude", []))
+            abi = _read_abi(path, table.get("abi", "cpp"))
+            own_toolchain = _read_bool(path, "own_toolchain", table.get("own_toolchain", False))
+            if own_toolchain and abi != "c":
+                raise ConfigError(
+                    f"{path}: [module].own_toolchain = true requires [module].abi = \"c\"; "
+                    "a C++ ABI library must share its consumer's compiler.")
             continue
         if name in (SUSHI_TABLE, K_DEPRECATED_SUSHI_TABLE):
             if name == K_DEPRECATED_SUSHI_TABLE:
@@ -112,7 +123,7 @@ def read(path: Path) -> Fragment:
         _require_whole_download(path, dependencies[-1], table)
         _require_whole_git_pin(path, dependencies[-1])
     _match_pins(path, depends_on, pins)
-    return Fragment(dependencies, depends_on, pins, cli, package_exclude)
+    return Fragment(dependencies, depends_on, pins, cli, package_exclude, abi, own_toolchain)
 
 
 def read_present(path: Path) -> Fragment | None:
@@ -192,6 +203,22 @@ def _match_pins(path: Path, depends_on: list[str], pins: list[SushiPin]) -> None
         raise ConfigError(
             f"{path}: [{SUSHI_TABLE}.<name>] pins {', '.join(unlisted)}, which depends_on does not "
             f"name; add it to depends_on or remove the pin.")
+
+
+def _read_abi(path: Path, value: object) -> str:
+    """Return ``[module].abi`` after validating it is ``"cpp"`` or ``"c"``."""
+    if not isinstance(value, str) or value not in K_MODULE_ABIS:
+        raise ConfigError(
+            f"{path}: [module].abi is {value!r}; expected one of {', '.join(K_MODULE_ABIS)}.")
+    return value
+
+
+def _read_bool(path: Path, field: str, value: object) -> bool:
+    """Return a boolean field of ``[module]``."""
+    if not isinstance(value, bool):
+        raise ConfigError(
+            f"{path}: [module].{field} is a {type(value).__name__}, and it is a boolean.")
+    return value
 
 
 def _read_digests(path: Path, name: str, value: object) -> dict[str, str]:

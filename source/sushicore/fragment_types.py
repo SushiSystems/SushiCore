@@ -137,3 +137,7 @@ class Fragment:
     cli: str = ""
     #: Git pathspecs the source hash of a package build leaves out, besides the built-in ones.
     package_exclude: list[str] = field(default_factory=list)
+    #: Consumer boundary ABI: ``"cpp"`` (compiler-matched) or ``"c"`` (platform C ABI).
+    abi: str = "cpp"
+    #: Whether the library builds with its own CLI toolchain instead of the consumer's compiler.
+    own_toolchain: bool = False

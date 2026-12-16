@@ -223,3 +223,89 @@ def test_a_new_digest_keeps_the_times_of_the_consumer_files_it_did_not_change(ri
     include = second.link / "prefix" / "include"
     assert (include / "same.hpp").stat().st_mtime == K_LONG_AGO
     assert (include / "changing.hpp").stat().st_mtime > K_LONG_AGO
+
+
+def test_c_abi_own_toolchain_skips_private_cpp_deps_and_reuses_across_compilers(tmp_path):
+    """C-ABI own-toolchain packages are reused across cl.exe and clang++ without building private C++ deps."""
+    from pathlib import Path
+    from sushicore.provision.sushi_packages.closure_walk import ClosureWalk
+    from sushicore.provision.sushi_packages.configure_inputs import (
+        ConfigureInputs,
+        MemoryCMakeVersion,
+        MemoryVcpkgHead,
+    )
+    from sushicore.provision.sushi_packages.forced_packages import ForcedPackages
+    from sushicore.provision.sushi_packages.key_factory import KeyFactory
+    from sushicore.provision.sushi_packages.lines_memory import RecordedLines
+    from sushicore.provision.sushi_packages.link_publisher import LinkPublisher
+    from sushicore.provision.sushi_packages.monotonic_clock_memory import ManualMonotonicClock
+    from sushicore.provision.sushi_packages.package_builder import RecordingBuilder
+    from sushicore.provision.sushi_packages.package_locks import MemoryLocks, PackageLocks
+    from sushicore.provision.sushi_packages.package_mirror import PackageMirror
+    from sushicore.provision.sushi_packages.package_request import PackageRequest
+    from sushicore.provision.sushi_packages.package_resolver import PackageResolver
+    from sushicore.provision.sushi_packages.package_store import PackageStore
+    from sushicore.provision.sushi_packages.source_locator import SushiSourceLocator
+    from sushicore.provision.sushi_packages.source_state import MemoryInspector
+    from sushicore.provision.sushi_packages.toolchain_identity import MemoryProbe, c_abi_identity
+    from sushicore.provision.sushi_packages.wall_clock_memory import ManualWallClock
+    from .package_fakes import K_TRACKED
+
+    def write_lib(ws: Path, name: str, deps=(), *, cli: str = "x",
+                  abi: str = "cpp", own_toolchain: bool = False) -> Path:
+        co = ws / name
+        (co / "cli").mkdir(parents=True, exist_ok=True)
+        (co / "src").mkdir(exist_ok=True)
+        (co / "src" / "a.cpp").write_text(f"// {name}", encoding="utf-8")
+        joined = ", ".join(f'"{d}"' for d in deps)
+        lines = ["[module]"]
+        if cli:
+            lines.append(f'cli = "{cli}"')
+        lines.append(f'abi = "{abi}"')
+        if own_toolchain:
+            lines.append("own_toolchain = true")
+        lines.append(f"depends_on = [{joined}]")
+        (co / "cli" / "sushistack.deps.toml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return co
+
+    ws = tmp_path / "ws"
+    ws.mkdir()
+    inspector = MemoryInspector({})
+    for spec in (
+        ("sushilog", (), "sl", "c", False),
+        ("sushiruntime", ("sushilog",), "sr", "cpp", False),
+        ("sushiai", ("sushilog", "sushiruntime"), "sa", "c", True),
+    ):
+        co = write_lib(ws, spec[0], spec[1], cli=spec[2], abi=spec[3], own_toolchain=spec[4])
+        inspector.listing[co.resolve()] = list(K_TRACKED)
+    consumer = write_lib(ws, "sushitrack", ("sushilog", "sushiai"), cli="")
+
+    probe = MemoryProbe({
+        "cl.exe": (0, "Microsoft C/C++"),
+        "/llvm/clang++": (0, "clang version 19.0\nTarget: x86_64-pc-windows-msvc\n"),
+    })
+    root = tmp_path / "packages"
+    store = PackageStore(root, keep=3, clock=ManualWallClock(), sleep=lambda _s: None)
+    builder = RecordingBuilder({"sushilog": "SushiLog", "sushiai": "SushiAI"})
+    locks = PackageLocks(root, factory=MemoryLocks())
+    keys = KeyFactory(
+        inspector,
+        ConfigureInputs(MemoryCMakeVersion(), MemoryVcpkgHead()),
+        identify=lambda c: f"cpp:{c}",
+        version="1",
+        identify_c_abi=lambda c: c_abi_identity(c, probe, platform_name="windows"),
+    )
+    resolver = PackageResolver(
+        ClosureWalk(SushiSourceLocator()), keys, store, builder,
+        ForcedPackages({}, store), locks, LinkPublisher(locks, PackageMirror(root)),
+        RecordedLines(), ManualMonotonicClock(),
+    )
+
+    first = resolver.resolve(PackageRequest("sushitrack", consumer, "cl.exe", "Release"))
+    assert first.names() == ["sushilog", "sushiai"]
+    assert builder.requests[1].own_toolchain is True
+
+    second = resolver.resolve(PackageRequest("sushitrack", consumer, "/llvm/clang++", "Release"))
+    assert second.names() == ["sushilog", "sushiai"]
+    assert len(builder.requests) == 2
+    assert first.get("sushiai").package.digest == second.get("sushiai").package.digest

@@ -64,3 +64,11 @@ def test_a_package_variable_of_the_parent_is_replaced():
     env = PackageEnvironment(parent).assemble("c", {"sushilog": Path("/new")})
     assert "SUSHIBLAS_PACKAGE" not in env
     assert env["SUSHILOG_PACKAGE"] == str(Path("/new"))
+
+
+def test_own_toolchain_omits_compiler_variable():
+    """Check that pass_compiler=False strips SUSHISTACK_CXX for own-toolchain libraries."""
+    env = PackageEnvironment({K_COMPILER: "cl.exe", "PATH": "/bin"}).assemble(
+        "cl.exe", {"sushilog": Path("/p")}, pass_compiler=False)
+    assert K_COMPILER not in env
+    assert env["SUSHILOG_PACKAGE"] == str(Path("/p"))

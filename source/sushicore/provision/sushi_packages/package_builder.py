@@ -89,6 +89,8 @@ class BuildRequest:
     compiler: str
     #: The install prefix of each package already chosen below the library, by name.
     below: Mapping[str, Path] = field(default_factory=dict)
+    #: When True, omit SUSHISTACK_CXX so the library CLI builds with its own toolchain.
+    own_toolchain: bool = False
 
 
 class IPackageBuilder(Protocol):
@@ -161,7 +163,8 @@ class CliPackageBuilder:
         tree = BuildTree(key.build_type, key.options, key.toolchain)
         relative = f"{K_BUILD_FOLDER}/{tree.folder}"
         folder = request.checkout / K_BUILD_FOLDER / tree.folder
-        env = self._environment.assemble(request.compiler, request.below)
+        env = self._environment.assemble(
+            request.compiler, request.below, pass_compiler=not request.own_toolchain)
         self._check.verify(folder, key.toolchain)
         self._step([request.cli, "build", "--type", key.build_type, "--build-dir", relative,
                     "--lean", *key.options], request, env)

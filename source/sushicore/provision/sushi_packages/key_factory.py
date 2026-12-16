@@ -13,6 +13,7 @@ from .library_node import LibraryNode
 from .package_key import PackageKey
 from .package_request import PackageRequest
 from .source_state import ISourceInspector, describe_source
+from .toolchain_identity import c_abi_identity
 
 #: The recipe name of the library build: tests, examples and benchmarks off.
 K_RECIPE = "lean-1"
@@ -23,26 +24,40 @@ class KeyFactory:
     """Builds the key of a library for a request."""
 
     def __init__(self, inspector: ISourceInspector, inputs: ConfigureInputs,
-                 identify: Callable[[str], str], version: str) -> None:
+                 identify: Callable[[str], str], version: str,
+                 identify_c_abi: Callable[[str], str] = c_abi_identity) -> None:
         """Bind the factory to the readers it composes.
 
         Args:
             inspector: Lists a checkout's files for the source hash.
             inputs: Reads the configure inputs.
-            identify: Returns the identity of a compiler path.
+            identify: Returns the identity of a compiler path for C++ ABI packages.
             version: The SushiCore version, part of the recipe.
+            identify_c_abi: Returns the platform C ABI identity for ``abi = "c"`` packages.
         """
         self._inspector = inspector
         self._inputs = inputs
         self._identify = identify
+        self._identify_c_abi = identify_c_abi
         self._recipe = f"{K_RECIPE}+sushicore-{version}"
         self._toolchains: dict[str, str] = {}
+        self._c_abis: dict[str, str] = {}
 
     def toolchain(self, compiler: str) -> str:
-        """Return the identity of *compiler*, probed once."""
+        """Return the C++ identity of *compiler*, probed once."""
         if compiler not in self._toolchains:
             self._toolchains[compiler] = self._identify(compiler)
         return self._toolchains[compiler]
+
+    def c_abi(self, compiler: str) -> str:
+        """Return the platform C ABI identity of *compiler*, probed once."""
+        if compiler not in self._c_abis:
+            self._c_abis[compiler] = self._identify_c_abi(compiler)
+        return self._c_abis[compiler]
+
+    def toolchain_for(self, node: LibraryNode, compiler: str) -> str:
+        """Return the toolchain key component for *node* under *compiler*."""
+        return self.c_abi(compiler) if node.abi == "c" else self.toolchain(compiler)
 
     def make(self, node: LibraryNode, request: PackageRequest,
              below: tuple[tuple[str, str], ...]) -> PackageKey:
@@ -50,7 +65,7 @@ class KeyFactory:
         return PackageKey(
             name=node.name,
             source=describe_source(node.checkout, self._inspector, node.package_exclude),
-            toolchain=self.toolchain(request.compiler),
+            toolchain=self.toolchain_for(node, request.compiler),
             build_type=request.build_type.lower(),
             recipe=self._recipe,
             inputs=self._inputs.read(node.checkout, request.vcpkg_root, request.triplet),

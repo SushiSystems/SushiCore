@@ -36,6 +36,8 @@ installers.
 | `depends_on` | The modules this one builds on. `setup` reads the fragment of each one it can find |
 | `cli` | The command of the module's own CLI, such as `sr`. A consumer that needs a built package of this module has sushicore run `<cli> build` and `<cli> package` in its checkout |
 | `package_exclude` | Git pathspecs the source hash of a package build leaves out, besides `applications/`, `build/`, `cli/` (but `cli/sushistack.deps.toml`), `docs/`, `tests/`, `tools/`, `.github/`, `build-*/` and `*.md`. A pathspec ending in `/` is a folder prefix; any other is a glob |
+| `abi` | The boundary a consumer links against: `cpp` (the default) or `c`. A `cpp` package is keyed by the consumer's compiler. A `c` package is keyed by the platform C ABI, so consumers with different compilers of that ABI reuse it |
+| `own_toolchain` | `true` when the module's CLI chooses its own compiler for the package build and resolves its `cpp` dependencies itself; a consumer's chain leaves those out. Allowed only with `abi = "c"`. The default is `false` |
 
 ## The `[sushisystems.<name>]` pins
 

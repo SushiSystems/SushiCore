@@ -64,10 +64,21 @@ class ClosureWalk:
                                         request.configured.get(name, ""))
         fragment = self._fragment(checkout / DEFAULT_FRAGMENT)
         self._pin(versions, fragment)
+        exposed_depends: list[str] = []
         for dependency in fragment.depends_on:
+            if fragment.own_toolchain:
+                dep_checkout = self._locator.locate(
+                    request.root, dependency, versions.get(dependency, ""),
+                    request.configured.get(dependency, ""))
+                dep_fragment = self._fragment(dep_checkout / DEFAULT_FRAGMENT)
+                if dep_fragment.abi != "c":
+                    continue  # Own-toolchain C-ABI libraries resolve private C++ dependencies themselves.
+            exposed_depends.append(dependency)
             self._visit(dependency, (*trail, name), request, versions, done)
-        done[name] = LibraryNode(name, checkout, fragment.cli, tuple(fragment.package_exclude),
-                                 tuple(fragment.depends_on))
+        done[name] = LibraryNode(
+            name, checkout, fragment.cli, tuple(fragment.package_exclude),
+            tuple(exposed_depends), fragment.abi, fragment.own_toolchain,
+        )
 
     def _fragment(self, path: Path) -> deps_fragment.Fragment:
         """Read the fragment at *path*; an absent one is empty."""

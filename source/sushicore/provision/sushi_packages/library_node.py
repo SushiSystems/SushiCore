@@ -14,7 +14,7 @@ from typing import final
 @final
 @dataclass(frozen=True, slots=True)
 class LibraryNode:
-    """A library's name, checkout, CLI, source exclusions and the libraries it depends on."""
+    """A library's name, checkout, CLI, source exclusions, ABI mode and dependencies."""
 
     name: str
     checkout: Path
@@ -22,3 +22,7 @@ class LibraryNode:
     cli: str
     package_exclude: tuple[str, ...]
     depends_on: tuple[str, ...]
+    #: Consumer boundary ABI: ``"cpp"`` or ``"c"``.
+    abi: str = "cpp"
+    #: Whether the library builds with its own CLI toolchain instead of the consumer's compiler.
+    own_toolchain: bool = False

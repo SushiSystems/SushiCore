@@ -90,8 +90,11 @@ class PackageResolver:
         nodes = self._select(walked, request)
         left_out = tuple(node.name for node in walked if node not in nodes)
         state = _Resolution(request, {node.name: node for node in nodes})
+        expected_toolchains = {
+            node.name: self._keys.toolchain_for(node, request.compiler) for node in nodes
+        }
         forced = self._forced.read([node.name for node in nodes],
-                                   self._keys.toolchain(request.compiler),
+                                   expected_toolchains,
                                    request.build_type.lower())
         for node in nodes:
             if node.name in forced:
@@ -191,7 +194,8 @@ class PackageResolver:
         started = self._clock()
         try:
             self._builder.build(BuildRequest(key, node.checkout, node.cli, prefix,
-                                             state.request.compiler, below))
+                                             state.request.compiler, below,
+                                             own_toolchain=node.own_toolchain))
             seconds = self._clock() - started
             return self._store.commit(key, seconds), seconds
         except PackageError:

@@ -36,16 +36,21 @@ class PackageEnvironment:
         """
         self._base = base
 
-    def assemble(self, compiler: str, below: Mapping[str, Path]) -> dict[str, str]:
-        """Return the environment for a build with *compiler* against the packages *below*.
+    def assemble(self, compiler: str, below: Mapping[str, Path], *,
+                 pass_compiler: bool = True) -> dict[str, str]:
+        """Return the environment for a build against the packages *below*.
 
-        It carries the compiler, one ``<NAME>_PACKAGE`` per package in *below* holding its
-        prefix, and the nested marker. A ``<NAME>_PACKAGE`` the parent had for another library
-        is dropped. No ``<NAME>_DIR`` variable is set.
+        When *pass_compiler* is True (the default for C++ ABI libraries), ``SUSHISTACK_CXX``
+        carries *compiler* so the nested build compiles with the consumer's toolchain. When
+        *pass_compiler* is False (for ``own_toolchain = true`` C-ABI libraries), ``SUSHISTACK_CXX``
+        is removed so the library's own CLI selects its required compiler.
         """
         env = {key: value for key, value in self._base.items()
                if not key.upper().endswith(K_SUFFIX)}
-        env[K_COMPILER] = compiler
+        if pass_compiler:
+            env[K_COMPILER] = compiler
+        else:
+            env.pop(K_COMPILER, None)
         env[K_MARKER] = "1"
         for name, prefix in below.items():
             env[package_variable(name)] = str(prefix)

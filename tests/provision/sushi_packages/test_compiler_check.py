@@ -54,3 +54,14 @@ def test_a_tree_with_no_cache_passes_with_one_warning(tmp_path):
     warnings = RecordedLines()
     CompilerCheck(_probe(), warnings).verify(tmp_path, "anything")
     assert len(warnings.lines) == 1
+
+
+def test_c_abi_allows_matching_platform_abi_and_rejects_mismatch(tmp_path):
+    """MSVC clang++ and cl.exe share c-abi:windows-msvc; MinGW g++ is refused."""
+    probe = MemoryProbe({
+        "/llvm/clang++": (0, "clang version 19.0\nTarget: x86_64-pc-windows-msvc\n"),
+        "/mingw/g++": (0, "g++ (MinGW-W64) 14.1\nTarget: x86_64-w64-mingw32\n"),
+    })
+    assert CompilerCheck(probe).verify(_tree(tmp_path, "/llvm/clang++"), "c-abi:windows-msvc") is None
+    with pytest.raises(PackageError):
+        CompilerCheck(probe).verify(_tree(tmp_path, "/mingw/g++"), "c-abi:windows-msvc")

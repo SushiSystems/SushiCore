@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 from pathlib import Path
 from typing import Any, Callable, Mapping, final
 
@@ -15,6 +16,9 @@ from sushicore.proc import K_TIMEOUT_EXIT_CODE, CommandRunner
 from ...quiet_runner import quiet_runner
 from ..toolchains.stamp import read_toolchain_stamp
 from .package_error import PackageError
+
+#: Prefix that distinguishes a platform C-ABI key from a compiler-specific C++ toolchain key.
+K_C_ABI_PREFIX = "c-abi:"
 
 #: Runs a command and returns its exit code and standard output.
 Probe = Callable[[list[str]], tuple[int, str]]
@@ -110,3 +114,39 @@ def compiler_identity(compiler: str, probe: Probe = run_probe,
     reader = read_toolchain_stamp if read_stamp is None else read_stamp
     tag = str(reader(Path(compiler).resolve().parent.parent).get("tag") or "")
     return f"{identity}:{tag}" if tag else identity
+
+
+def is_c_abi_identity(identity: str) -> bool:
+    """Report whether *identity* names a platform C ABI rather than a specific C++ compiler."""
+    return identity.startswith(K_C_ABI_PREFIX)
+
+
+def c_abi_identity(compiler: str, probe: Probe = run_probe, *,
+                   platform_name: str | None = None) -> str:
+    """Return the platform C ABI identity of *compiler*, e.g. ``c-abi:windows-msvc``.
+
+    On Windows, MSVC (``cl.exe``) and LLVM/Intel ``clang++`` targeting the MSVC ABI share
+    ``c-abi:windows-msvc``, while MinGW/GNU compilers map to ``c-abi:windows-gnu``. On Linux
+    and other POSIX systems, GCC and Clang share ``c-abi:linux-sysv``.
+    """
+    is_windows = (os.name == "nt") if platform_name is None else (platform_name == "windows")
+    leaf = Path(compiler).name.lower()
+    if is_windows and leaf in ("cl", "cl.exe"):
+        return f"{K_C_ABI_PREFIX}windows-msvc"
+
+    code, output = probe([compiler, "--version"])
+    lower = output.lower()
+    if code != 0 or not lower.strip():
+        if is_windows and "msvc" in leaf:
+            return f"{K_C_ABI_PREFIX}windows-msvc"
+        raise PackageError(
+            f"{compiler} --version gave no C ABI identity (exit {code}); a C-ABI package key "
+            "built on it would be a guess.")
+
+    if is_windows or "windows" in lower or "mingw" in lower:
+        if "mingw" in lower or "windows-gnu" in lower or "msys" in lower:
+            return f"{K_C_ABI_PREFIX}windows-gnu"
+        return f"{K_C_ABI_PREFIX}windows-msvc"
+    if "darwin" in lower or "apple" in lower:
+        return f"{K_C_ABI_PREFIX}darwin-arm64" if "arm64" in lower else f"{K_C_ABI_PREFIX}darwin-sysv"
+    return f"{K_C_ABI_PREFIX}linux-sysv"

@@ -32,11 +32,13 @@ class ForcedPackages:
         self._store = store
         self._warn = warn
 
-    def read(self, names: Sequence[str], toolchain: str, build_type: str) -> dict[str, Package]:
+    def read(self, names: Sequence[str], toolchain: str | Mapping[str, str],
+             build_type: str) -> dict[str, Package]:
         """Return the forced package of each library in *names* that has a variable.
 
         Args:
-            toolchain: The toolchain identity of the request.
+            toolchain: Expected toolchain identity, either one string for all libraries or a
+                per-library mapping (for mixed C-ABI and C++ chains).
 
         Raises:
             PackageError: A package is not in the store or has another toolchain or build type.
@@ -51,7 +53,8 @@ class ForcedPackages:
                 self._warn(f"{package_variable(name)} is set but this is not a nested build; "
                            "it is ignored.")
                 continue
-            forced[name] = self._take(name, Path(value), toolchain, build_type)
+            expected = toolchain[name] if isinstance(toolchain, Mapping) else toolchain
+            forced[name] = self._take(name, Path(value), expected, build_type)
         return forced
 
     def _take(self, name: str, prefix: Path, toolchain: str, build_type: str) -> Package:

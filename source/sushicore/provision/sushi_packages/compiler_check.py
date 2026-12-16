@@ -11,7 +11,13 @@ from typing import Callable, final
 
 from ...cmake_cache import cached_value
 from .package_error import PackageError
-from .toolchain_identity import Probe, compiler_identity, run_probe
+from .toolchain_identity import (
+    Probe,
+    c_abi_identity,
+    compiler_identity,
+    is_c_abi_identity,
+    run_probe,
+)
 
 
 @final
@@ -42,9 +48,12 @@ class CompilerCheck:
         if not cached:
             self._warn(f"{build_tree} has no CMakeCache.txt yet; its compiler is not checked.")
             return
-        found = compiler_identity(cached, self._probe)
+        if is_c_abi_identity(expected):
+            found = c_abi_identity(cached, self._probe)
+        else:
+            found = compiler_identity(cached, self._probe)
         if found != expected:
             raise PackageError(
                 f"{build_tree} was configured with {cached} (identity {found}) and the key names "
-                f"identity {expected}; a package is never shared across toolchains. Point the "
-                "library's CLI at the consumer's compiler.")
+                f"identity {expected}; a package is never shared across incompatible toolchains. "
+                "Point the library's CLI at a matching compiler.")
