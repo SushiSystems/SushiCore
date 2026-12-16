@@ -41,10 +41,16 @@ _TOOLCHAIN_ROWS = [
 ]
 
 
+def _no_sycl_compiler(cfg, home):
+    """Report a machine that has no SYCL compiler, without running one."""
+    return (None, "")
+
+
 def _step(src, console):
     """Build a DetectStep with fixed toolchain and GPU-vendor probes."""
     return DetectStep(src, managers=[],
                       toolchain_status=lambda cfg, gpu: _TOOLCHAIN_ROWS,
+                      sycl_compiler=_no_sycl_compiler,
                       gpu_vendor=lambda: "none", console=console)
 
 
@@ -83,6 +89,7 @@ def test_a_toolchain_whose_capability_another_provides_is_not_needed(recording_c
     src = InMemoryDependencySource([dep("intel-llvm", "sushiruntime", provides="sycl-toolchain"),
                         dep("adaptivecpp", "sushiruntime", provides="sycl-toolchain")])
     step = DetectStep(src, managers=[], gpu_vendor=lambda: "none",
+                      sycl_compiler=_no_sycl_compiler,
                       toolchain_status=lambda cfg, gpu: [
                           ("intel-llvm", True, "intel/llvm"), ("adaptivecpp", False,
                                                                "acpp")], console=recording_console)
@@ -97,6 +104,7 @@ def test_every_member_of_an_unsatisfied_capability_is_missing(recording_console)
     src = InMemoryDependencySource([dep("intel-llvm", "sushiruntime", provides="sycl-toolchain"),
                         dep("adaptivecpp", "sushiruntime", provides="sycl-toolchain")])
     step = DetectStep(src, managers=[], gpu_vendor=lambda: "none",
+                      sycl_compiler=_no_sycl_compiler,
                       toolchain_status=lambda cfg, gpu: [
                           ("intel-llvm", False, ""), ("adaptivecpp", False,
                                                       "")], console=recording_console)

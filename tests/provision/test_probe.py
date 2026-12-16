@@ -55,6 +55,7 @@ def test_discovery_records_a_legacy_bundle(provision_home, tmp_path, monkeypatch
     """Check that a bundle in a legacy root reaches the local config as llvm_root."""
     legacy = tmp_path / "legacy"
     monkeypatch.setenv("SUSHISTACK_DEPS_DIR", str(legacy))
+    monkeypatch.setattr("shutil.which", lambda _name: None)
     _bundle(legacy)
     values = probe.resolve_local_config(ProvisionSettings(platform="linux"))
     assert values["llvm_root"] == str((legacy / "toolchains" / "llvm-sycl").resolve())
