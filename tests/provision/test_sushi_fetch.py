@@ -6,10 +6,13 @@
 
 from __future__ import annotations
 
+import stat
+
 import pytest
 
 from sushicore.deps_fragment import read
 from sushicore.provision.config import ProvisionSettings
+from sushicore.provision.git_client_memory import InMemoryGitClient
 from sushicore.provision.install_context import InstallContext
 from sushicore.provision.step_result import StepResult
 from sushicore.provision.sushi_fetch import FetchSushiSourcesStep
@@ -89,6 +92,33 @@ def test_a_commit_off_the_pin_fails_and_leaves_no_folder(consumer, recording_con
     assert resolve(consumer, "sushilog", "v1.0.0") is None
     errors = [args[0] for name, args in recording_console.calls if name == "error"]
     assert any(K_OTHER in e and K_PINNED in e for e in errors)
+
+
+def _clone_with_a_read_only_pack(destination):
+    """Write what git leaves in a clone: a pack file it marks read-only."""
+    folder = destination / ".git" / "objects" / "pack"
+    folder.mkdir(parents=True)
+    pack = folder / "pack-0.pack"
+    pack.write_bytes(b"0")
+    pack.chmod(stat.S_IREAD)
+
+
+def test_a_commit_off_the_pin_leaves_no_folder_when_git_marked_its_files_read_only(
+        consumer, recording_console):
+    """Check that a refused clone is removed whole, its read-only pack files included."""
+    git = InMemoryGitClient(commit=K_OTHER, materialize=_clone_with_a_read_only_pack)
+
+    assert _step(consumer, git, recording_console).run(_ctx()) is StepResult.FAILED
+
+    assert not git.calls[0][2].exists()
+
+
+def test_a_leftover_clone_with_read_only_files_is_replaced(consumer, recording_console):
+    """Check that a folder an earlier run left behind does not stop the next fetch."""
+    _clone_with_a_read_only_pack(fetched_dir("sushilog", "v1.0.0"))
+    git = pinned_git()
+
+    assert _step(consumer, git, recording_console).run(_ctx()) is StepResult.OK
 
 
 def test_a_failed_clone_names_the_url_the_tag_and_the_directory_variable(

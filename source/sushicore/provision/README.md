@@ -28,7 +28,8 @@ them. The designs are [`docs/design/PROVISION/README.md`](../../docs/design/PROV
 | `migration_plan.py` | `plan` and the `Move`, `MigrationPlan` and `PlanProbes` it returns and reads through: what a migration moves, worked out without changing the disk |
 | `migration_movers.py` | `RenameMover` and `CopyMover`: take one component to the new root and back, by rename on one volume and by verified copy across volumes |
 | `migration_journal.py` | `MigrationJournal`: the steps a migration appends to the new root, read back by a resumed run and a rollback |
-| `migration_disk.py` | The path, size, copy and removal helpers a migration shares |
+| `migration_disk.py` | The path, size and copy helpers a migration shares |
+| `tree_removal.py` | `remove_tree` and `discard_tree`: deleting a folder, the read-only files of a git clone included |
 | `migration_error.py` | `MigrationError` |
 | `user_environment.py` | Reads and writes the user's persistent environment variables: the registry on Windows, one block of `~/.profile` elsewhere |
 | `user_environment_memory.py` | `InMemoryEnvironmentKey`, a registry key that holds its values in a dict |

@@ -23,12 +23,12 @@ from .migration_disk import (
     aside_path,
     is_present,
     partial_path,
-    remove_tree,
 )
 from .migration_error import MigrationError
 from .migration_journal import JOURNAL, JOURNAL_DONE, MigrationJournal
 from .migration_movers import MOVERS, RENAME, CopyMover
 from .migration_plan import SPACE_MARGIN, MigrationPlan, Move, PlanProbes, links_to, plan
+from .tree_removal import remove_tree
 
 _LOCK_FILE = ".lock"
 

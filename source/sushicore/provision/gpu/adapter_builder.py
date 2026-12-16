@@ -25,6 +25,7 @@ from ..pinned_checkout import verify_checkout
 from ..process_run import provision_runner
 from ..source_pins import base_git_pin
 from ..target import ITarget, target_of
+from ..tree_removal import discard_tree
 from ..toolchains.stamp import record_toolchain_adapter, toolchain_adapter_commit
 from ..toolchains.toolchain_licence import (
     LICENCE_FILE, LicenceTextError, install_licence, licence_path)
@@ -304,7 +305,7 @@ class AdapterBuilder:
         for argv in steps:
             if self._run(argv, src_dir, env) != 0:
                 self.console.warn(f"Fetching unified-runtime sources failed at: {argv}")
-                shutil.rmtree(src_dir, ignore_errors=True)
+                discard_tree(src_dir)
                 return False
         return True
 
@@ -317,7 +318,7 @@ class AdapterBuilder:
         try:
             verify_checkout(self.git, src_dir, self.pin)
         except CommitMismatchError:
-            shutil.rmtree(src_dir, ignore_errors=True)
+            discard_tree(src_dir)
             raise
 
     @staticmethod

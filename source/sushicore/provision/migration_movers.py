@@ -10,7 +10,8 @@ import os
 from pathlib import Path
 from typing import Callable, Protocol, final
 
-from .migration_disk import copy_component, is_present, partial_path, remove_tree, verify_component
+from .migration_disk import copy_component, is_present, partial_path, verify_component
+from .tree_removal import remove_tree
 from .migration_error import MigrationError
 from .migration_journal import MigrationJournal
 from .migration_plan import Move

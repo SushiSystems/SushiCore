@@ -22,6 +22,7 @@ from ..pinned_checkout import checkout_pinned, verify_checkout
 from ..process_run import provision_runner
 from ..source_pins import base_git_pin
 from ..target import target_of
+from ..tree_removal import remove_tree
 from .base import IPackageManager
 
 if typing.TYPE_CHECKING:
@@ -121,7 +122,7 @@ class VcpkgManager(IPackageManager):
         if root.exists():
             self._console.info(f"Removing stale directory {root} before cloning ...")
             if not dry_run:
-                shutil.rmtree(root)
+                remove_tree(root)
         fetched = checkout_pinned(self._git, K_VCPKG_URL, self._pin, root, dry_run, shallow=False)
         return fetched or dry_run
 

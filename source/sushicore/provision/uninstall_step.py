@@ -6,7 +6,6 @@
 
 from __future__ import annotations
 
-import shutil
 from pathlib import Path
 from typing import Any, Callable, final
 
@@ -20,6 +19,7 @@ from .step import Step
 from .step_result import StepResult
 from .sinks import ConfigSink
 from .target import target_of
+from .tree_removal import discard_tree
 from .uninstall_plan import UNINSTALL_PLANS, UninstallServices
 
 
@@ -62,8 +62,8 @@ class UninstallStep(Step):
         """Delete the whole vendored dependency tree, refusing an unsafe root.
 
         Returns:
-            False when *ctx*'s dependency root fails the removability guard;
-            True otherwise, whether or not anything was actually removed.
+            False when *ctx*'s dependency root fails the removability guard or the system
+            refuses to delete it; True otherwise, an absent root included.
         """
         dep_dir = self._root()
         if not dep_dir.is_dir():
@@ -73,7 +73,9 @@ class UninstallStep(Step):
         if ctx.dry_run:
             self._console.info(f"(dry-run) would remove the whole deps folder at {dep_dir}")
             return True
-        shutil.rmtree(dep_dir, ignore_errors=True)
+        if not discard_tree(dep_dir):
+            self._console.error(f"The deps folder at {dep_dir} could not be removed; delete it by hand.")
+            return False
         self._console.success(f"Removed the vendored deps folder at {dep_dir}")
         return True
 
