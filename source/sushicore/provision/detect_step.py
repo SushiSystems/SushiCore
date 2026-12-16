@@ -17,6 +17,7 @@ from . import home, probe, selection
 from ..proc import CommandRunner
 from ..quiet_runner import quiet_runner
 from .config import ProvisionConfig
+from .dependency_home import DependencyHome
 from .dependency_presence import check_cmd_ok, dep_installed, dep_manager, vcpkg_manager
 from .fragments import SHARED_OWNER, Dependency, IDependencySource, owner_order
 from .gpu_vendor import detect_gpu_vendor
@@ -84,7 +85,9 @@ class DetectStep(Step):
                  after_inventory: Callable[[InstallContext, list[Dependency]], None] | None = None,
                  *, toolchain_status: Callable[[ProvisionConfig, bool], list[tuple[str, bool, str]]] = probe.toolchain_status,
                  gpu_vendor: Callable[[], str] = detect_gpu_vendor, console: ProvisionConsole | None = None,
-                 runner: CommandRunner | None = None) -> None:
+                 runner: CommandRunner | None = None,
+                 sycl_compiler: Callable[[ProvisionConfig, DependencyHome | None], tuple[str | None, str]]
+                 = lambda cfg, home: probe.active_sycl_compiler(cfg, home=home)) -> None:
         """Wire the dependency source, the package managers and the machine probes.
 
         Args:
@@ -94,8 +97,10 @@ class DetectStep(Step):
             gpu_vendor: Reads the discrete-GPU vendor off the machine.
             console: The console the step prints through.
             runner: Runs each dependency's check command; the quiet runner when ``None``.
+            sycl_compiler: Reads the SYCL compiler a build would use off the machine.
         """
         console = console_or_default(console, "DetectStep")
+        self._sycl_compiler = sycl_compiler
         self._source = source
         self._managers = managers or []
         self._after_inventory = after_inventory
@@ -134,9 +139,7 @@ class DetectStep(Step):
 
     def _sycl_compiler_row(self, ctx: InstallContext) -> tuple[str, str, str, str]:
         """Probe the SYCL compiler a build would use and return its row."""
-        compiler, where = probe.find_sycl_compiler(ctx.cfg, home=ctx.home)
-        if compiler is None:
-            compiler, where = probe.find_configured_toolchain(ctx.cfg, home=ctx.home)
+        compiler, where = self._sycl_compiler(ctx.cfg, ctx.home)
         ctx.detected["sycl_compiler"] = compiler is not None
         return ("SYCL compiler (active)", _status(compiler is not None), "sushiruntime",
                 f"{compiler or '-'} {where or ''}".strip())

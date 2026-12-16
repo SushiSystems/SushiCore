@@ -163,6 +163,18 @@ def find_sycl_compiler(cfg: ProvisionConfig, *,
     return PROBE_PLANS.plan_for(target_of(cfg), home=home).find_sycl_compiler(cfg)
 
 
+def active_sycl_compiler(cfg: ProvisionConfig, *,
+                         home: DependencyHome | None = None) -> tuple[str | None, str]:
+    """Return (label, location) for the SYCL compiler a build would use, or (None, '').
+
+    The compiler of the platform's probe plan comes first, then one the provisioning CLI installed.
+    """
+    compiler, where = find_sycl_compiler(cfg, home=home)
+    if compiler is None:
+        return find_configured_toolchain(cfg, home=home)
+    return (compiler, where)
+
+
 def find_configured_toolchain(cfg: ProvisionConfig, *,
                               home: DependencyHome | None = None) -> tuple[str | None, str]:
     """Return (label, path) for a SYCL compiler installed by the provisioning CLI, or (None, '').

@@ -13,6 +13,7 @@ from .config import ProvisionConfig
 from .check import Check
 
 if TYPE_CHECKING:
+    from .dependency_home import DependencyHome
     from .packages import IPackageManager
 
 
@@ -25,6 +26,7 @@ class MachineSeams:
         managers: Builds the package managers a configuration provisions through.
         base_checks: Builds the stock checks ``doctor`` opens with.
         toolchains: Reads ``(name, present, detail)`` of each SYCL toolchain off the machine.
+        sycl_compiler: Reads ``(label, location)`` of the SYCL compiler a build would use.
 
     Each is None to use the platform's own.
     """
@@ -32,3 +34,5 @@ class MachineSeams:
     managers: Optional[Callable[[ProvisionConfig], "list[IPackageManager]"]] = None
     base_checks: Optional[Callable[[ProvisionConfig, str], list[Check]]] = None
     toolchains: Optional[Callable[[ProvisionConfig, bool], list[tuple[str, bool, str]]]] = None
+    sycl_compiler: Optional[
+        Callable[[ProvisionConfig, "DependencyHome | None"], tuple[str | None, str]]] = None

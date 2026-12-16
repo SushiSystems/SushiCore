@@ -37,6 +37,8 @@ K_LOCK_TIMEOUT = 600.0
 def _detect_options(module: ModuleProvision) -> dict:
     """Return the keyword arguments of the detect step that *module* replaces."""
     options: dict = {"toolchain_status": module.seams.toolchains} if module.seams.toolchains else {}
+    if module.seams.sycl_compiler:
+        options["sycl_compiler"] = module.seams.sycl_compiler
     if module.actions is not None:
         options["gpu_vendor"] = module.actions.detect_vendor
     return options

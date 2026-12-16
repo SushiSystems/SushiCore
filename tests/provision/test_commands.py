@@ -47,6 +47,11 @@ def _no_toolchains(cfg, gpu):
     return []
 
 
+def _no_sycl_compiler(cfg, home):
+    """Report a machine that has no SYCL compiler, without running one."""
+    return (None, "")
+
+
 def _machine() -> MachineActions:
     """Return machine calls that touch nothing and probe the single path the tests expect."""
     return MachineActions(
@@ -104,7 +109,8 @@ def _app(tmp_path, console, *, name="sushidsp", **overrides):
     overrides["seams"] = MachineSeams(
         managers=overrides.pop("managers", lambda cfg: []),
         base_checks=overrides.pop("base_checks", lambda cfg, fix: []),
-        toolchains=overrides.pop("toolchains", _no_toolchains))
+        toolchains=overrides.pop("toolchains", _no_toolchains),
+        sycl_compiler=_no_sycl_compiler)
     overrides.setdefault("actions", _machine())
     register_provision_commands(app, ModuleProvision(
         profile=_profile(name), project_root=lambda: tmp_path / "dsp",
