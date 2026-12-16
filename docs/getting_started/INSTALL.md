@@ -2,8 +2,11 @@
 
 **Describes:** `pyproject.toml`
 
-SushiCore is a Python library, published on PyPI as `sushicore`. It needs Python 3.11 or later
-and installs no console script.
+SushiCore is the Python library behind the Sushi command-line tools: `hub`, `sr`, `sa`, `sd` and
+the rest. If you installed one of those, you already have it. You need this page if you're writing
+a CLI on top of it, or changing it.
+
+It needs Python 3.11 or newer.
 
 ## From PyPI
 
@@ -12,11 +15,8 @@ pip install sushicore            # workspace, configuration, console, cmake driv
 pip install "sushicore[typer]"   # the same, plus Typer
 ```
 
-Typer is an optional extra. A CLI that uses `help_group`, the root options, the diagnostic
-commands or the provisioning commands needs it; `import sushicore` alone does not.
-
-PyPI carries the tags the release workflow published, not every tag; `pip index versions sushicore`
-lists them. All seven Sushi CLIs require `sushicore>=0.7.0`.
+Take the second one if your CLI uses Typer. The help screens, the root options and the `setup` and
+`doctor` commands all need it.
 
 ## From a checkout
 
@@ -26,8 +26,8 @@ cd SushiCore
 pip install -e ".[typer]"
 ```
 
-A CLI installed with pipx has its own environment. Install the checkout into that environment
-to make the CLI use it:
+pipx gives every CLI its own environment, so a CLI you installed with pipx won't see this checkout
+until you put it in there:
 
 ```bash
 pipx inject --editable <cli-package> /path/to/SushiCore
@@ -40,13 +40,12 @@ pip install -e ".[test]"
 python -m pytest tests -q
 ```
 
-The `test` extra adds pytest, pytest-timeout, Typer, Click and cryptography. CI runs the tests job,
-`python -m pytest -q -m "(small or medium) and not quarantined"`, on Ubuntu and Windows with Python 3.11,
-and the `checks` job, `python -m sushicore.tools check .`, on Ubuntu and Windows with Python 3.11 (`.github/workflows/ci.yml`).
+CI runs them on Ubuntu and Windows. The exact jobs are in `.github/workflows/ci.yml`.
 
 ## Running the checkers
 
-The checkers in `source/sushicore/tools/` read the repository and change no file of it; after a clean run `check_all.py` writes the commit it checked to `.git/sushicore/verified`. They need Python 3.11.
+These are the checks the Sushi repositories run on themselves. They report problems and don't try
+to fix them.
 
 ```bash
 python -m sushicore.tools.documentation.check_docs_layout .
@@ -56,10 +55,9 @@ python -m sushicore.tools.layering.check_layering .
 python -m pytest tests/tools
 ```
 
-[`source/sushicore/tools/README.md`](../../source/sushicore/tools/README.md) says what each one checks.
+[The tools README](../../source/sushicore/tools/README.md) says what each one looks for.
 
 ## Releasing
 
-`.github/workflows/release.yml` builds the package and publishes it to PyPI when a tag named
-`v*` is pushed. The tag is the release; a version number in `pyproject.toml` without a tag
-publishes nothing.
+Push a tag named `v*` and `.github/workflows/release.yml` publishes it to PyPI. Changing the
+version in `pyproject.toml` without pushing a tag publishes nothing.
