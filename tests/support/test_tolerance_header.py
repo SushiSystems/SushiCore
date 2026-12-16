@@ -19,8 +19,12 @@ from pathlib import Path
 
 import pytest
 
+from sushicore.testing.labels import TestLabel
+from sushicore.testing.size_timeouts import K_SIZE_TIMEOUTS
+
 K_HEADER = Path(__file__).resolve().parents[2] / "source" / "sushicore" / "tools" / "testing" / "support" / "tolerance.hpp"
 K_COMPILERS = ("c++", "g++", "clang++", "cl")
+K_BUILD_SECONDS = 120
 K_CHECK = r"""
 #include "tolerance.hpp"
 #include <cstdio>
@@ -66,7 +70,11 @@ int main()
 
 
 K_TEST_SIZE = "medium"
-pytestmark = pytest.mark.medium
+# func_only: the size's timeout covers each test's body; the shared compile has K_BUILD_SECONDS.
+pytestmark = [
+    pytest.mark.medium,
+    pytest.mark.timeout(K_SIZE_TIMEOUTS[TestLabel.MEDIUM], func_only=True),
+]
 
 
 def find_compiler() -> str | None:
@@ -95,10 +103,12 @@ def _run_self_check(compiler: str) -> tuple[dict[str, str], str]:
                        f"/Fe{program}", f"/Fo{folder}\\"]
         else:
             command = [compiler, "-std=c++17", f"-I{K_HEADER.parent}", str(source), "-o", str(program)]
-        built = subprocess.run(command, capture_output=True, text=True, cwd=folder, check=False)
+        built = subprocess.run(command, capture_output=True, text=True, cwd=folder, check=False,
+                               timeout=K_BUILD_SECONDS)
         if built.returncode != 0:
             return {}, built.stdout + built.stderr
-        ran = subprocess.run([str(program)], capture_output=True, text=True, check=False)
+        ran = subprocess.run([str(program)], capture_output=True, text=True, check=False,
+                             timeout=K_SIZE_TIMEOUTS[TestLabel.MEDIUM])
     results = {}
     for line in ran.stdout.splitlines():
         status, _, promise = line.partition(" ")

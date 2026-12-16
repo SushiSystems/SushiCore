@@ -78,4 +78,5 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
         listing = ", ".join(wrong)
         raise pytest.UsageError(f"every test carries exactly one size: {listing}")
     for item in items:
-        item.add_marker(pytest.mark.timeout(K_SIZE_TIMEOUTS[_sizes_of(item)[0]]))
+        if item.get_closest_marker("timeout") is None:
+            item.add_marker(pytest.mark.timeout(K_SIZE_TIMEOUTS[_sizes_of(item)[0]]))
