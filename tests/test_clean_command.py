@@ -16,6 +16,7 @@ from sushicore.build_tree import tree_dir
 from sushicore.clean_command import (
     CleanExtra, clean_trees, register_clean_command, select_trees, tree_size)
 from sushicore.console_memory import RecordingConsole
+from sushicore.tree_variants import TreeFeature, TreeVariants
 
 
 pytestmark = pytest.mark.medium
@@ -351,3 +352,58 @@ def test_the_help_example_names_a_type_the_cli_offers(tmp_path):
     result = CliRunner().invoke(_named_app(_Target(tmp_path)), ["clean", "--help"])
 
     assert "clean --type editor" in K_ANSI.sub("", result.output)
+
+
+K_VARIANTS = TreeVariants((TreeFeature("distributed", "SX_DISTRIBUTED"),))
+
+
+@pytest.fixture
+def variant_target(target: _Target) -> _Target:
+    """The four trees of *target*, and distributed-release and asan-distributed-release."""
+    for name in ("distributed", "asan-distributed"):
+        tree_dir(target.root, name, "release").mkdir()
+    return target
+
+
+def test_no_filter_selects_the_trees_of_every_feature(variant_target):
+    trees = select_trees(variant_target.root, K_NAMES, K_TYPES, variants=K_VARIANTS)
+
+    assert _names(variant_target.root, trees) == [
+        "asan-distributed-release", "asan-release", "default-debug", "default-release",
+        "distributed-release", "tsan-debug"]
+
+
+@pytest.mark.parametrize(("arguments", "removed"), [
+    (["--distributed"], "distributed-release"),
+    (["--type", "release"], "default-release"),
+    (["--type", "release", "--distributed"], "distributed-release"),
+    (["--sanitize", "address", "--distributed"], "asan-distributed-release"),
+])
+def test_a_feature_flag_moves_the_selection_to_the_trees_built_with_it(
+        variant_target, arguments, removed):
+    app = _app_with(variant_target, variants=K_VARIANTS)
+
+    result = CliRunner().invoke(app, ["clean", *arguments, "--yes"])
+
+    assert result.exit_code == 0, result.output
+    assert variant_target.driver.removed == [variant_target.root / "build" / removed]
+
+
+def test_a_type_that_names_a_folder_takes_a_feature_flag(variant_target):
+    app = _app_with(variant_target, names={None: "default"}, type_trees=K_ASAN_AS_TYPE,
+                    variants=K_VARIANTS)
+
+    result = CliRunner().invoke(app, ["clean", "--type", "asan", "--distributed", "--yes"])
+
+    assert result.exit_code == 0, result.output
+    assert variant_target.driver.removed == [tree_dir(variant_target.root, "asan-distributed",
+                                                      "release")]
+
+
+def test_all_takes_no_feature_flag(variant_target):
+    app = _app_with(variant_target, whole_build=True, variants=K_VARIANTS)
+
+    result = CliRunner().invoke(app, ["clean", "--all", "--distributed", "--yes"])
+
+    assert result.exit_code == 2
+    assert variant_target.driver.removed == []

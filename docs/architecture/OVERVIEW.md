@@ -67,7 +67,7 @@ files a CLI hands it; the package re-exports it.
 | `run_options` | `pick_option`, `list_all_option` and `old_pick_option`: the `--pick`, `--all` and old `--sort` options of a `run` command, declared once |
 | `run_program` | `run_program`: resolves a program under a build tree through an `ExecutableIndex` and runs it from the project root |
 | `clean_command` | `register_clean_command`, `select_trees` and `clean_trees`: the `clean` command, which lists the build trees a `--type` or `--sanitize` filter selects and removes them only with `--yes` |
-| `build_tree` | The tree a build type builds in, `build/<name>-<type>`, and the refusal of any other type in it |
+| `build_tree`, `tree_variants` | The tree a build type and its features build in, such as `build/distributed-release`, and the refusal of any other type or feature set in it |
 | `build_admission` | The launcher entries that put a tree's compiles and links behind the gate, and the job count |
 | `build_gate` | The memory gate itself, the script every compile and link of a tree runs through |
 | `memory_reading` | The physical memory free now, and the share kept back from every user of it; read by `build_gate` and by the test job count |

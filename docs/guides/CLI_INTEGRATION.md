@@ -215,6 +215,16 @@ the command that declares it; `build` says what its report holds, and `check` ke
 
 `clean` is `clean_command.register_clean_command`, which lists the trees a `--type` or `--sanitize`
 filter selects and removes them only with `--yes`; a CLI gives it its tree names and build types.
+
+A flag that changes what a tree contains, such as `--distributed`, gives the tree a name of its
+own: `build/distributed-release`, or `build/asan-distributed-debug` beside a sanitizer. A CLI
+declares each as a `TreeFeature`, a word and the CMake variable it sets, in one `TreeVariants` of
+`sushicore.tree_variants`. That object answers the tree's directory, the `ON` or `OFF` define of
+every feature, and two refusals: a `-D` that sets a feature variable and a tree whose cache
+disagrees with its name. Handed to `register_clean_command` as `variants`, it gives `clean` one
+selecting flag per feature. A command without the flag works in the plain tree with the feature
+off; a cached value is never inherited.
+
 SushiCore supplies what the services call: `proc.Runner` to spawn a child,
 `cmake_driver.CMakeDriver` for the cmake and ctest command lines, `build_env` for the environment
 they run under and `discovery.ExecutableIndex` to list what a build produced. A run service starts

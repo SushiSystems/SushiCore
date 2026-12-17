@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-17 — tree_variants: Named a build tree by the features it is built with and gave `clean` a flag per feature (`source/sushicore/tree_variants.py`).
+
 ## v0.25.8 — 2026-12-17
 
 - 2026-12-17 — tests: Fixed the tolerance header test timing out while it compiles, because `tests/tools/conftest.py` set a timeout on every test in the suite (B-257, `442960f`).

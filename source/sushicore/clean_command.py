@@ -8,6 +8,7 @@ The reasoning is in docs/architecture/OVERVIEW.md, section `clean_command`. This
 `from __future__ import annotations`: Typer reads the command's annotations when it is declared.
 """
 
+import inspect
 import os
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional, Protocol
 
 from .build_tree import tree_dir
+from .tree_variants import TreeVariants
 
 if TYPE_CHECKING:
     import typer
@@ -22,6 +24,7 @@ if TYPE_CHECKING:
 K_YES_FLAG = "--yes"
 K_YES_SHORT_FLAG = "-y"
 K_REFUSED_EXIT_CODE = 2
+K_NO_VARIANTS = TreeVariants()
 
 
 class CleanConsole(Protocol):
@@ -73,12 +76,14 @@ def select_trees(
     type_trees: Optional[Mapping[str, str]] = None,
     named: Optional[Mapping[str, Callable[[Path], Sequence[Path]]]] = None,
     exists: Callable[[Path], bool] = Path.is_dir,
+    variants: TreeVariants = K_NO_VARIANTS, features: Sequence[str] = (),
 ) -> list[Path]:
     """Returns the existing build trees under *root* that the filters select.
 
     A tree is `build/<name>-<type>`. *types* picks build types of the plain tree, *sanitizers*
     picks the trees of those sanitizers in every build type or in *types*, and no filter picks
-    every tree. A type of *type_trees* names one folder of `build/` outright, and a type of
+    every tree, the trees of every feature of *variants* included. *features* moves each
+    filter to the trees built with those features. A type of *type_trees* names one folder of `build/` outright, and a type of
     *named* names the folders its function returns.
 
     Args:
@@ -91,6 +96,8 @@ def select_trees(
         named: The folders each named type selects, from the checkout's root, for a CLI whose
             `--type` names a tree and not a build type.
         exists: Tells whether a tree is there; the disk unless the driver knows trees of its own.
+        variants: The features a tree of the CLI can be built with.
+        features: The words of the features to select.
     """
     type_trees = type_trees or {}
     named = named or {}
@@ -98,20 +105,25 @@ def select_trees(
     candidates: list[Path] = []
     if sanitizers:
         chosen = [name for name in lowered if name in build_types] or list(build_types)
-        candidates = [tree_dir(root, names[key], build_type)
+        candidates = [variants.directory(root, names[key], build_type, features)
                       for key in sanitizers for build_type in chosen]
     elif lowered:
         for name in lowered:
             if name in named:
                 candidates += named[name](root)
             elif name in type_trees:
-                candidates.append(root / "build" / type_trees[name])
+                candidates.append(root / "build" / variants.folder(type_trees[name], features))
             else:
-                candidates.append(tree_dir(root, names[None], name))
+                candidates.append(variants.directory(root, names[None], name, features))
+    elif features:
+        candidates = [variants.directory(root, names[None], build_type, features)
+                      for build_type in build_types]
     else:
-        candidates = [tree_dir(root, tree, build_type)
-                      for tree in names.values() for build_type in build_types]
-        candidates += [root / "build" / folder for folder in type_trees.values()]
+        for chosen_words in variants.selections():
+            candidates += [variants.directory(root, tree, build_type, chosen_words)
+                           for tree in names.values() for build_type in build_types]
+            candidates += [root / "build" / variants.folder(folder, chosen_words)
+                           for folder in type_trees.values()]
         candidates += [folder for selection in named.values() for folder in selection(root)]
     found: list[Path] = []
     for tree in candidates:
@@ -181,6 +193,7 @@ def register_clean_command(
     with_all: Optional[Callable[[CleanTarget], Sequence[Path]]] = None,
     extra: Optional[CleanExtra] = None,
     named: Optional[Mapping[str, Callable[[Path], Sequence[Path]]]] = None,
+    variants: TreeVariants = K_NO_VARIANTS,
 ) -> None:
     """Adds ``clean`` to *app*.
 
@@ -201,6 +214,8 @@ def register_clean_command(
             the evaluation output a clean of the build must never take.
         named: The types that name a tree and not a build type, each with the folders it selects
             from the checkout's root, for a CLI whose ``--type`` picks a tree.
+        variants: The features a tree of the CLI can be built with; each is offered as the flag
+            of its word, which selects the trees built with it.
     """
     import enum
 
@@ -217,12 +232,31 @@ def register_clean_command(
     by_type = (f"\n{program} clean --type {sample} {K_YES_FLAG}  # Remove the {sample} tree only"
                if sample else "")
 
+    words = [feature.word for feature in variants.features]
+
+    def with_feature_flags(command: Callable[..., None]) -> Callable[..., None]:
+        """Declares one flag per feature on *command*, which takes them as keywords."""
+        signature = inspect.signature(command)
+        fixed = [parameter for parameter in signature.parameters.values()
+                 if parameter.kind is not inspect.Parameter.VAR_KEYWORD]
+        flags = [inspect.Parameter(
+            word, inspect.Parameter.KEYWORD_ONLY, annotation=bool,
+            default=typer.Option(False, f"--{word}",
+                                 help=f"Select the trees built with --{word}."))
+            for word in words]
+        command.__signature__ = signature.replace(parameters=[*fixed, *flags])
+        command.__annotations__ = {
+            **{key: value for key, value in command.__annotations__.items() if key != "features"},
+            **{word: bool for word in words}}
+        return command
+
     @app.command(
         "clean",
         rich_help_panel=panel,
         epilog=f"{program} clean  # List every build tree, remove none\n"
                f"{program} clean {K_YES_FLAG}  # Remove every build tree" + by_type,
     )
+    @with_feature_flags
     def clean(
         ctx: typer.Context,
         type: Optional[list[type_choice]] = typer.Option(
@@ -242,13 +276,15 @@ def register_clean_command(
         yes: bool = typer.Option(
             False, K_YES_FLAG, K_YES_SHORT_FLAG,
             help="Remove the trees. Without it the command only lists them."),
+        **features: bool,
     ) -> None:
         """List the build trees a filter selects, and remove them only with --yes."""
-        if everything and (not whole_build or type or sanitize):
+        chosen_words = [word for word in words if features.get(word)]
+        if everything and (not whole_build or type or sanitize or chosen_words):
             raise typer.BadParameter(
                 "--all selects the whole build folder and takes no --type or --sanitize."
                 if whole_build else f"{program} clean has no --all.")
-        if selected_extra and (extra is None or type or sanitize or everything):
+        if selected_extra and (extra is None or type or sanitize or everything or chosen_words):
             raise typer.BadParameter(
                 f"{extra.flag} takes no --type, --sanitize or --all." if extra
                 else f"{program} clean has no such flag.")
@@ -263,8 +299,8 @@ def register_clean_command(
             trees = select_trees(
                 target.root, names, build_types, types=[choice.value for choice in type or ()],
                 sanitizers=[choice.value for choice in sanitize or ()], type_trees=type_trees,
-                named=named, exists=present)
-            if with_all is not None and not type and not sanitize:
+                named=named, exists=present, variants=variants, features=chosen_words)
+            if with_all is not None and not type and not sanitize and not chosen_words:
                 trees += [folder for folder in with_all(target)
                           if present(folder) and folder not in trees]
         raise typer.Exit(clean_trees(target, trees, yes=yes))
