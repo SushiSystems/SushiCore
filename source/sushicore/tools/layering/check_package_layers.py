@@ -74,6 +74,19 @@ K_LAYERED = (
         forbidden=frozenset({"typer", "click"}),
     ),
     LayeredPackage(
+        name="sushicore.map",
+        layers={
+            "errors": 0, "model": 0, "cmake_script": 0,
+            "cmake_targets": 1, "include_resolver": 1, "repository_files": 1, "app_window": 1,
+            "dependency_analysis": 1,
+            "map_builder": 2, "map_page": 2,
+            "commands": 3, "__main__": 4,
+        },
+        strict=True,
+        nested=False,
+        forbidden=frozenset({"typer", "click"}),
+    ),
+    LayeredPackage(
         name="sushicore.release_manifest",
         layers={
             "errors": 0, "file_digest": 0, "signing": 0,

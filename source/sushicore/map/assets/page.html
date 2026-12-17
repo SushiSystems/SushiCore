@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!--
+page.html
+SushiCore - https://github.com/SushiSystems/SushiCore
+Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+Licensed under the Apache License 2.0. See LICENSE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>__TITLE__</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<header>
+  <strong id="title"></strong>
+  <div id="search-box">
+    <input id="search" type="search" placeholder="Find a module, folder or file  ( / )" autocomplete="off">
+    <ul id="matches" hidden></ul>
+  </div>
+  <nav id="levels">
+    <button data-level="auto" class="on">Zoom</button>
+    <button data-level="overview">Overview</button>
+    <button data-level="modules">Modules</button>
+    <button data-level="files">Files</button>
+  </nav>
+  <button id="arrows">All arrows</button>
+  <button id="tests" class="on">Tests</button>
+  <button id="fit">Fit</button>
+  <button id="reset">Reset layout</button>
+</header>
+<main>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+    <div id="banner" hidden></div>
+    <div id="legend">
+      <span class="out">depends on</span><span class="in">used by</span>
+      scroll to zoom · drag to move · click to select · double-click to open
+    </div>
+  </div>
+  <aside>
+    <div id="heading"></div>
+    <nav id="tabs">
+      <button data-tab="docs" class="on">Docs</button>
+      <button data-tab="out">Depends on</button>
+      <button data-tab="in">Used by</button>
+      <button data-tab="problems">Problems</button>
+    </nav>
+    <div id="content"></div>
+  </aside>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>
