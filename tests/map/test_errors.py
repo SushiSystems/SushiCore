@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import pytest
 
+from sushicore.errors import SushiCoreError
 from sushicore.map.errors import AmbiguousModuleError, MapError, UnknownModuleError
 
 
@@ -18,3 +19,8 @@ pytestmark = pytest.mark.small
 def test_every_map_error_is_caught_as_a_map_error(error):
     """Catches each specific error through the base class."""
     assert issubclass(error, MapError)
+
+
+def test_a_map_error_is_printed_by_the_entry_point_as_one_line():
+    """Keeps the base inside the one type `sushicore.entry.run` catches."""
+    assert issubclass(MapError, SushiCoreError)

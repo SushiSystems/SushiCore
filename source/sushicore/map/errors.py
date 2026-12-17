@@ -6,8 +6,10 @@
 
 from __future__ import annotations
 
+from sushicore.errors import SushiCoreError
 
-class MapError(Exception):
+
+class MapError(SushiCoreError):
     """Reports a failure of the dependency map; the message is for the person at the terminal."""
 
 
