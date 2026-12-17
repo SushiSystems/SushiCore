@@ -130,3 +130,13 @@ def test_register_mounts_the_group_under_map(repository):
     register_map_command(app, program="sx", panel="Code", project_root=lambda: repository, report=lines.append)
     result = CliRunner().invoke(app, ["map", "who", "scene"])
     assert result.exit_code == 0 and lines[0].startswith("1 modules depend on scene")
+
+
+@pytest.mark.parametrize("name", ["who", "deps", "why", "detach", "problems"])
+def test_every_subcommand_gives_an_example_that_starts_with_its_own_command(tmp_path: Path, name: str) -> None:
+    """A mounting command line's help test reads the epilog as the command's example."""
+    app = create_map_app(program="sx", project_root=lambda: tmp_path)
+    command = typer.main.get_command(app).commands[name]
+
+    assert command.epilog is not None
+    assert command.epilog.startswith(f"sx map {name}")

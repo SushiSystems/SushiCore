@@ -96,7 +96,7 @@ def create_map_app(
     open_map.__annotations__["context"] = typer.Context
     app.callback()(open_map)
 
-    @app.command(help=f"List who depends on a module.  Example: {say} who core")
+    @app.command(help="List who depends on a module.", epilog=f"{say} who core")
     def who(module: str = typer.Argument(..., help="A module name or its folder.")) -> None:
         """Lists the modules that depend on *module*, the heaviest user first."""
         repository = read()
@@ -110,7 +110,7 @@ def create_map_app(
         for relation in relations:
             report(describe(relation, relation.source, repository))
 
-    @app.command(help=f"List what a module depends on.  Example: {say} deps core")
+    @app.command(help="List what a module depends on.", epilog=f"{say} deps core")
     def deps(module: str = typer.Argument(..., help="A module name or its folder.")) -> None:
         """Lists the modules *module* depends on, the most included first."""
         repository = read()
@@ -124,7 +124,7 @@ def create_map_app(
         for relation in relations:
             report(describe(relation, relation.target, repository))
 
-    @app.command(help=f"Show the chain that makes one module need another.  Example: {say} why editor core")
+    @app.command(help="Show the chain that makes one module need another.", epilog=f"{say} why editor core")
     def why(
         module: str = typer.Argument(..., help="The module that depends."),
         needs: str = typer.Argument(..., help="The module it ends up needing."),
@@ -146,7 +146,7 @@ def create_map_app(
             where = relation.first_include or (relation.link.where if relation.link else "")
             report(f"  {names:<48} {where}")
 
-    @app.command(help=f"Show what stands in the way of unplugging modules.  Example: {say} detach physics water")
+    @app.command(help="Show what stands in the way of unplugging modules.", epilog=f"{say} detach physics water")
     def detach(modules: list[str] = typer.Argument(..., help="The modules that would leave together.")) -> None:
         """Lists every module outside *modules* that still depends on one of them."""
         repository = read()
@@ -169,7 +169,7 @@ def create_map_app(
         for relation in relations:
             report(describe(relation, relation.source, repository) + f"  -> {repository.modules[relation.target].name}")
 
-    @app.command(help=f"List cycles, undeclared and unused dependencies.  Example: {say} problems")
+    @app.command(help="List cycles, undeclared and unused dependencies.", epilog=f"{say} problems --all")
     def problems(every: bool = typer.Option(False, "--all", help="Print every finding.")) -> None:
         """Lists where the module graph is in trouble."""
         repository = read()
