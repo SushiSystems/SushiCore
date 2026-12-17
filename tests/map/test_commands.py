@@ -167,3 +167,20 @@ def test_every_subcommand_gives_an_example_that_starts_with_its_own_command(tmp_
 
     assert command.epilog is not None
     assert command.epilog.startswith(f"sx map {name}")
+
+
+def test_problems_with_check_ends_with_status_one_when_there_is_a_finding(repository):
+    """Fails a check run on the sample's unused link."""
+    code, text = _run(repository, "problems", "--check")
+    assert code == 1 and "audio -> core" in text
+
+
+def test_problems_with_check_ends_with_status_zero_when_nothing_is_found(tmp_path):
+    """Passes a check run on a graph whose every link is used."""
+    clean = two_tier_sample()
+    clean["modules/audio/include/audio/clip.hpp"] = "#include <core/id.hpp>\n"
+    app = create_map_app(
+        program="sx", project_root=lambda: tmp_path, report=lambda _line: None,
+        files=lambda _root: _FilesInMemory(clean),
+    )
+    assert CliRunner().invoke(app, ["problems", "--check"]).exit_code == 0

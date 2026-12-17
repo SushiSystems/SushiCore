@@ -172,7 +172,10 @@ def create_map_app(
             report(describe(relation, relation.source, repository) + f"  -> {repository.modules[relation.target].name}")
 
     @app.command(help="List cycles, undeclared and unused dependencies.", epilog=f"{say} problems --all")
-    def problems(every: bool = typer.Option(False, "--all", help="Print every finding.")) -> None:
+    def problems(
+        every: bool = typer.Option(False, "--all", help="Print every finding."),
+        check: bool = typer.Option(False, "--check", help="Exit with status 1 when there is a finding."),
+    ) -> None:
         """Lists where the module graph is in trouble."""
         repository = read()
         analysis = DependencyAnalysis(repository)
@@ -192,6 +195,8 @@ def create_map_app(
                 report(f"  {line}")
             if len(visible) < len(lines):
                 report(f"  ... {len(lines) - len(visible)} more; --all prints them")
+        if check and any(lines for _, lines in sections):
+            raise typer.Exit(1)
 
     return app
 
