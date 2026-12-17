@@ -81,6 +81,16 @@ def test_unused_leaves_out_a_link_to_a_module_without_headers():
     assert _analysis(contents).unused() == []
 
 
+def test_undeclared_and_unused_leave_out_test_programs():
+    """Says nothing about a test program, whose links a project's own test macro may supply."""
+    contents = two_tier_sample()
+    contents["tests/audio/CMakeLists.txt"] = "acme_add_test_program(audio SOURCES t.cpp LINK core)\n"
+    contents["tests/audio/t.cpp"] = "#include <scene/node.hpp>\n"
+    analysis = _analysis(contents)
+    assert analysis.undeclared() == []
+    assert [r.source for r in analysis.unused()] == ["modules/audio"]
+
+
 def test_cycles_finds_modules_that_include_each_other():
     """Groups two modules whose headers include one another."""
     contents = {

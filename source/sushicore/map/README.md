@@ -16,7 +16,7 @@ A Sushi command line mounts the group as `map`. In a repository without one,
 | `se map deps frame` | Which modules `frame` depends on. |
 | `se map why editor astro` | A shortest chain from `editor` to `astro`, with the line that makes each step. |
 | `se map detach audio` | What still needs `audio` if it were unplugged: modules, includes, files, CMake lines. |
-| `se map problems` | Include cycles, includes no CMake line declares, and declared dependencies nothing includes. |
+| `se map problems` | Include cycles, includes no CMake line declares, and declared dependencies nothing includes. Test programs are left out: a project's test macro links for them. |
 
 A module is named by its name or by its folder.
 

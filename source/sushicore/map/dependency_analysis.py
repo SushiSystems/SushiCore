@@ -130,13 +130,15 @@ class DependencyAnalysis:
         return sorted(found, key=lambda group: (-len(group), group))
 
     def undeclared(self) -> list[Relation]:
-        """Returns the relations whose includes no CMake line, direct or public, accounts for."""
+        """Returns the non-test relations whose includes no CMake line, direct or public, accounts for."""
         public: dict[str, set[str]] = {}
         for link in self._repository.links:
             if link.public:
                 public.setdefault(link.source, set()).add(link.target)
         found: list[Relation] = []
         for source, targets in self._out.items():
+            if not self._ships(source):
+                continue
             reached = {t for t, relation in targets.items() if relation.link is not None}
             waiting = list(reached)
             while waiting:
@@ -148,7 +150,7 @@ class DependencyAnalysis:
         return self._ordered(found, by_source=True)
 
     def unused(self) -> list[Relation]:
-        """Returns the declared dependencies on modules with headers that no file includes."""
+        """Returns the non-test modules' declared dependencies on headers that no file includes."""
         with_headers = {
             owner
             for path, owner in self._repository.owners.items()
@@ -158,7 +160,10 @@ class DependencyAnalysis:
             relation
             for targets in self._out.values()
             for relation in targets.values()
-            if relation.link is not None and not relation.includes and relation.target in with_headers
+            if relation.link is not None
+            and not relation.includes
+            and relation.target in with_headers
+            and self._ships(relation.source)
         ]
         return self._ordered(found, by_source=True)
 
