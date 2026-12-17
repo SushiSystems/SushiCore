@@ -186,6 +186,7 @@ larger of its default and its largest peak until ten units are measured, then tw
 within a quarter of the default and the default, and never below the largest peak. A waiting edge is
 forecast again when another was measured. A file of another form holds no unit. While `stop` exists,
 each waiting or new edge fails and the running ones finish, which stops a build without killing a process.
+A write of the state waits up to 10 s for another program that has the file open.
 
 With `--cache`, a host compile runs through ccache (5 GB in `build/ccache`, content compiler check)
 unless the environment overrides it. A `-fsycl` compile stays uncached unless `--cache-device` is

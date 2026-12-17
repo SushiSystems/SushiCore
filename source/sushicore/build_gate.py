@@ -62,6 +62,10 @@ K_POLL = 0.25
 #: Seconds the head of the queue may wait while lighter edges behind it are admitted around it.
 K_BACKFILL_WINDOW = 10.0
 
+#: Seconds a write of the state waits for a program that has the file open, and between two tries.
+K_PATIENCE = 10.0
+K_RETRY = 0.02
+
 K_PEAKS = "unit_peaks.json"
 K_LEDGER = "ledger.json"
 K_LOCK = "gate.lock"
@@ -173,9 +177,18 @@ def read_state(path: Path, empty: dict) -> dict:
 
 
 def _write(path: Path, data: dict) -> None:
+    """Replaces the JSON object at *path*, waiting up to K_PATIENCE for a program that has it open."""
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(data), encoding="utf-8")
-    os.replace(temporary, path)
+    give_up = time.monotonic() + K_PATIENCE
+    while True:
+        try:
+            os.replace(temporary, path)
+            return
+        except PermissionError:
+            if time.monotonic() >= give_up:
+                raise
+            time.sleep(K_RETRY)
 
 
 def read_peaks(state: Path) -> UnitPeaks:

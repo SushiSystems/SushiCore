@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-18 — build_gate: Fixed a build stopping when another program had the ledger or the peaks file open (`source/sushicore/build_gate.py`).
 - 2026-12-17 — build_gate: Admitted compiles by the memory the running ones hold now, and forecast a unit not measured yet from the units near it (`docs/design/BUILD_THROUGHPUT/README.md`).
 - 2026-12-17 — cmake: Added host-header and device-link modes, bounded device link jobs, donor PCH reuse, unity test batching, opt-in header checks and single-pass vcpkg runtime staging (`docs/design/BUILD_THROUGHPUT/README.md`).
 - 2026-12-17 — build_gate: Recalibrated default peaks, wired C launcher and opt-in device caching, added timestamp-preserving staged installs, and added ccache provisioning (`docs/design/BUILD_THROUGHPUT/README.md`).

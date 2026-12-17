@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import struct
 import sys
+import threading
 from pathlib import Path
 
 import pytest
@@ -156,6 +157,17 @@ def test_memory_freed_by_another_program_during_the_build_is_used():
     _admit(ledger, 2, 2000, 4000, 0.0)
     _admit(ledger, 3, 2000, 4000, 0.0)
     assert _admit(ledger, 3, 2000, 12000, 1.0)
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("name", [build_gate.K_LEDGER, build_gate.K_PEAKS])
+def test_a_gated_command_outlasts_a_program_that_reads_the_state_for_a_moment(tmp_path, name):
+    state = tmp_path / "gate"
+    state.mkdir()
+    (state / name).write_text("{}", encoding="utf-8")
+    reader = (state / name).open(encoding="utf-8")
+    threading.Timer(0.5, reader.close).start()
+    assert build_gate.main(["gate", str(state), "--", sys.executable, "-c", "raise SystemExit(3)"]) == 3
 
 
 @pytest.mark.medium
