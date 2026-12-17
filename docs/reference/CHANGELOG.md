@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-17 — commands: Gave each tree-changing build flag a build tree of its own in `sr`, `sb`, `sa` and `st` (`docs/design/TREE_VARIANTS/README.md`).
 - 2026-12-17 — tree_variants: Named a build tree by the features it is built with and gave `clean` a flag per feature (`source/sushicore/tree_variants.py`).
 
 ## v0.25.8 — 2026-12-17

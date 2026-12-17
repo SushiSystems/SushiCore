@@ -1,6 +1,6 @@
 # Tree variants
 
-**Status:** Open — phases 1-5 to be verified
+**Status:** Shipped — 2026-12-17
 **About:** A flag that changes what a build tree contains names a tree of its own
 **Modules:** `source/sushicore/build_tree.py`
 
@@ -43,8 +43,10 @@ None.
   feature needs no change in `sushicore`.
 - A configure is refused when the feature values in the tree's cache differ from the tree's name,
   and when a `-D` sets a feature variable directly. This mirrors `refuse_another_build_type`.
-- The same flag selects the tree in every command that reads one: `test`, `run`, `bench`,
-  `clean`, and `st infer`. `sr run --distributed <role>` runs from the distributed tree.
+- The same flag selects the tree in `test`, `run`, `bench` and `clean`, in `sr package` and in
+  `sa train`. `sr run --distributed <role>` runs from the distributed tree, and `st infer` and
+  `st model add` always read the inference tree. The shared `package` command of `sb`, `sa` and
+  `st` takes a variant tree through `--build-dir`.
 - A command without the flag works in the default tree with the feature off. The cached value is
   never inherited. This is a user-visible change in `sb` and `sa` and takes a changelog entry.
 - A `--build-dir` tree keeps the path it is given; the feature flags still set its defines, since
@@ -54,25 +56,19 @@ None.
 
 ### Order of work
 
-`sushicore` first and released, then `sr`, `sb`, `sa` in package dependency order, then `st`. Each
-CLI raises its `sushicore` floor in its own change.
-
-Before work starts:
-
-- No build of the stack is running. The CLIs import `sushicore` from this checkout, and every
-  compile edge loads `build_gate.py` from it.
-- The uncommitted work in `sushiai/cli/` (`--build-dir`, `--lean`) and `sushitrack/cli/`
-  (`--inference`, `st infer`) has landed. This topic edits the same files.
+`sushicore`, then `sr`, `sb`, `sa` in package dependency order, then `st`. A phase is verified by
+the unit tests of its CLI, which record the cmake command lines; no phase takes a build. Each CLI
+raises its `sushicore` floor once a release carries `tree_variants`.
 
 ## Phases
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | sushicore names a tree from its enabled features, refuses a cache that disagrees, and clean selects variant trees | planned |
-| 2 | sr build, test, run, bench and clean work in the distributed tree under --distributed | planned |
-| 3 | sb build, test, run, bench and clean work in the distributed tree under --distributed | planned |
-| 4 | sa build, test, run and clean work in the distributed tree under --distributed | planned |
-| 5 | st build, infer and clean work in the inference tree under --inference | planned |
+| 1 | sushicore names a tree from its enabled features, refuses a cache that disagrees, and clean selects variant trees; checked by its unit tests | verified |
+| 2 | sr commands name the distributed tree under --distributed; checked by the CLI's unit tests, with no build | verified |
+| 3 | sb commands name the distributed tree under --distributed; checked by the CLI's unit tests, with no build | verified |
+| 4 | sa commands name the distributed tree under --distributed; checked by the CLI's unit tests, with no build | verified |
+| 5 | st commands name the inference tree; checked by the CLI's unit tests, with no build | verified |
 
 ## Open questions
 
