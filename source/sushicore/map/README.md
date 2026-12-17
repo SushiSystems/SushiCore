@@ -46,9 +46,9 @@ A folder whose `CMakeLists.txt` declares a target, with `add_library`, `add_exec
 | --- | --- |
 | `target_link_libraries`, a `<prefix>_link` wrapper or a wrapper's dependency list | A dependency on the module named. A link on a target that no line declares, such as one a wrapper made, belongs to the folder it is written in. |
 | `$<COMPILE_ONLY:t>`, a `COMPILE_ONLY_DEPENDS` list, `$<TARGET_PROPERTY:t,INTERFACE_INCLUDE_DIRECTORIES>` | A dependency taken for headers. It is used when a chain of includes reaches the module, directly or through another header. |
-| A link to an `INTERFACE` target that hands on other modules' include folders | Those modules, and what that target links. |
+| A link to an `INTERFACE` target that hands on other modules' include folders, written plainly or inside `$<BUILD_INTERFACE:...>` | Those modules, and what that target links. |
 | A link to the target `<prefix>_add_module_internals(m)` creates | `m` and everything `m` links, its private dependencies included. |
-| A link to a module that publicly links `Pkg::Name` | Is used by a file that includes `<Pkg/...>`. |
+| A link to a module that publicly links `Pkg::Name` | That the module's files may include `<Pkg/...>`. A file that does uses the link. |
 
 An include folder a target adds for itself by path declares nothing.
 
