@@ -53,3 +53,5 @@ The list is generated in `docs/design/README.md`.
 **TREE_VARIANTS**: A flag such as `--distributed` changes what a build tree contains and still builds in `default-<type>`, so it destroys the plain build; the topic gives each enabled feature a tree of its own. See [the design](../design/TREE_VARIANTS/README.md).
 
 **UNLINKED_CHECKER**: The checker that reports unlinked files, docs pages, C++ headers and unused module-private Python definitions in one pass, without a build, and only what it proves unreferenced. See [the design](../design/UNLINKED_CHECKER/README.md).
+
+**BUILD_THROUGHPUT**: Shared CMake policy modules, memory-gated admission, compiler caching and header-preserving package installs for every Sushi C++ repository. See [the design](../design/BUILD_THROUGHPUT/README.md).

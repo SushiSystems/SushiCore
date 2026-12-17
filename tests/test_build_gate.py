@@ -234,6 +234,19 @@ def test_only_a_host_compile_runs_through_the_compiler_cache(kind):
 
 
 @pytest.mark.small
+def test_opt_in_device_cache_caches_device_compiles_but_never_links():
+    device = ["clang++", "-fsycl", "-c", "a.cpp"]
+    command, env = build_gate.cached(device, "device_compile", "ccache", K_STATE,
+                                     environ={}, cache_device=True)
+    assert command == ["ccache", *device] and env is not None
+    assert build_gate.cached(device, "device_link", "ccache", K_STATE,
+                             environ={}, cache_device=True) == (device, None)
+    argv = ["gate", "s", "--cache", "ccache", "--cache-device", "--", *device]
+    assert build_gate.parse_command_line(argv) == (Path("s"), device, "ccache")
+    assert build_gate.parse_cache_device(argv) is True
+
+
+@pytest.mark.small
 def test_no_cache_leaves_the_command_alone():
     host = ["clang++", "-c", "a.cpp"]
     assert build_gate.cached(host, "host_compile", "", K_STATE, environ={}) == (host, None)

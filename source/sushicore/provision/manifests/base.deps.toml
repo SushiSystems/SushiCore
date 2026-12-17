@@ -59,6 +59,13 @@ version       = "v1.13.2"
 url           = { windows = "https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip" }
 sha256        = { windows = "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65" }
 
+[ccache]
+description   = "Compiler cache (ccache) for deterministic host and opt-in device compiles."
+required      = false
+linux_apt     = ["ccache"]
+windows_vcpkg = []
+check_cmd     = ["ccache", "--version"]
+
 [doxygen]
 # The portable zip direct-download installs. The digest is the sha256 GitHub's release API
 # lists for the asset: doxygen publishes no checksum file.

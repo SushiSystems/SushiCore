@@ -93,17 +93,23 @@ def clear_time_traces(build_dir: Path) -> None:
     (state_dir(build_dir) / K_TIME_TRACE_FILE).unlink(missing_ok=True)
 
 
-def launcher_defines(build_dir: Path, cache: str = "") -> tuple[str, ...]:
+def launcher_defines(build_dir: Path, cache: str = "", *,
+                     cache_device: bool = False) -> tuple[str, ...]:
     """Returns the cache entries that run every compile and link of *build_dir* through the gate.
 
-    A non-empty *cache* is the ccache executable the gate runs host compiles through.
+    A non-empty *cache* is the ccache executable the gate runs compiles through; *cache_device*
+    adds ``--cache-device`` for repositories whose device objects passed the determinism trial.
     """
     words = [Path(sys.executable).as_posix(), "-I", gate_script().as_posix(),
              state_dir(build_dir).as_posix()]
     if cache:
         words += ["--cache", Path(cache).as_posix()]
+        if cache_device:
+            words.append("--cache-device")
     launcher = ";".join([*words, "--"])
-    return (f"CMAKE_CXX_COMPILER_LAUNCHER={launcher}", f"CMAKE_CXX_LINKER_LAUNCHER={launcher}")
+    return (f"CMAKE_C_COMPILER_LAUNCHER={launcher}",
+            f"CMAKE_CXX_COMPILER_LAUNCHER={launcher}",
+            f"CMAKE_CXX_LINKER_LAUNCHER={launcher}")
 
 
 def hardware_threads() -> int:

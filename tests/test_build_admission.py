@@ -18,9 +18,10 @@ K_TREE = Path("trees") / "default-debug"
 @pytest.mark.small
 def test_the_launcher_runs_the_gate_script_with_the_trees_state_folder():
     defines = build_admission.launcher_defines(K_TREE)
-    assert [d.split("=")[0] for d in defines] == ["CMAKE_CXX_COMPILER_LAUNCHER",
+    assert [d.split("=")[0] for d in defines] == ["CMAKE_C_COMPILER_LAUNCHER",
+                                                  "CMAKE_CXX_COMPILER_LAUNCHER",
                                                   "CMAKE_CXX_LINKER_LAUNCHER"]
-    parts = defines[0].split("=", 1)[1].split(";")
+    parts = defines[1].split("=", 1)[1].split(";")
     assert Path(parts[2]) == build_admission.gate_script() and parts[2].endswith("build_gate.py")
     assert parts[3] == build_admission.state_dir(K_TREE).as_posix() and parts[4] == "--"
 
@@ -43,10 +44,13 @@ def test_a_build_is_refused_while_the_gate_is_stopped(tmp_path):
 
 @pytest.mark.small
 def test_the_launcher_names_the_cache_only_when_there_is_one():
-    plain = build_admission.launcher_defines(K_TREE)[0]
-    cached = build_admission.launcher_defines(K_TREE, "C:/tools/ccache.exe")[0]
+    plain = build_admission.launcher_defines(K_TREE)[1]
+    cached = build_admission.launcher_defines(K_TREE, "C:/tools/ccache.exe")[1]
+    cached_device = build_admission.launcher_defines(K_TREE, "C:/tools/ccache.exe",
+                                                     cache_device=True)[1]
     assert "--cache" not in plain
     assert cached.endswith(";--cache;C:/tools/ccache.exe;--")
+    assert cached_device.endswith(";--cache;C:/tools/ccache.exe;--cache-device;--")
 
 
 @pytest.mark.medium

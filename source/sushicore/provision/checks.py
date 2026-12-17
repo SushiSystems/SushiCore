@@ -13,6 +13,8 @@ import sys
 from pathlib import Path
 from typing import Callable, Mapping, Sequence
 
+from sushicore import build_admission
+from sushicore.cmake_cache import cached_value
 from sushicore.proc import CommandRunner, did_not_run
 from sushicore.provision import probe
 from sushicore.provision.config import ProvisionConfig
@@ -244,9 +246,65 @@ def digest_check(source: IDependencySource, platform: str) -> FunctionCheck:
     return FunctionCheck("download digests", "build", False, fn)
 
 
+def ccache_check(exe: str = "ccache", fix: str = "",
+                 works: Callable[[str], bool] | None = None,
+                 runner: CommandRunner | None = None) -> FunctionCheck:
+    """Return a check warning when ``ccache`` is absent so builds run uncached.
+
+    Args:
+        exe: Configured ccache path or ``ccache`` on PATH.
+        fix: Install remedy printed when ccache is missing.
+        works: Asked whether *exe* runs; ``probe.binary_works`` through *runner* when ``None``.
+        runner: Runs the version probe; the quiet runner when ``None``.
+    """
+    remedy = fix or "install ccache (Windows: winget install ccache.ccache; Linux: apt install ccache)"
+
+    def fn() -> CheckResult:
+        runs = works or (lambda name: probe.binary_works(name, runner))
+        if not runs(exe):
+            return CheckResult(State.WARN, f"'{exe}' not found; builds run uncached", remedy)
+        return CheckResult(State.OK, _first_version_line(exe, runner) or exe)
+
+    return FunctionCheck("ccache", "build", False, fn)
+
+
+def stale_gate_launcher_check(build_root: Path,
+                              expected_gate: Path | None = None) -> FunctionCheck:
+    """Return a check warning when any tree under *build_root* points at another ``build_gate.py``.
+
+    Args:
+        build_root: A checkout's ``build/`` folder containing configured CMake trees.
+        expected_gate: The active ``build_gate.py`` path; ``build_admission.gate_script()`` when None.
+    """
+    want = (expected_gate or build_admission.gate_script()).resolve()
+
+    def fn() -> CheckResult:
+        if not build_root.is_dir():
+            return CheckResult(State.OK, "no configured build trees")
+        stale: list[str] = []
+        for entry in sorted(build_root.iterdir()):
+            if not entry.is_dir() or not (entry / "CMakeCache.txt").is_file():
+                continue
+            launcher = cached_value(entry, "CMAKE_CXX_COMPILER_LAUNCHER") or ""
+            for token in launcher.split(";"):
+                if token.replace("\\", "/").endswith("build_gate.py"):
+                    if Path(token).resolve() != want:
+                        stale.append(entry.name)
+                    break
+        if not stale:
+            return CheckResult(State.OK, f"all build trees use {want.as_posix()}")
+        return CheckResult(
+            State.WARN,
+            f"stale build_gate launcher in: {', '.join(stale)}",
+            "reconfigure those trees so they use the active sushicore build_gate.py",
+        )
+
+    return FunctionCheck("build gate launcher", "build", False, fn)
+
+
 def standard_checks(cfg: ProvisionConfig, fix: str,
                     runner: CommandRunner | None = None) -> list[Check]:
-    """Return the checks every module CLI registers: python, cmake, ctest, ninja, compiler, git.
+    """Return the checks every module CLI registers: python, cmake, ctest, ninja, compiler, git, ccache.
 
     Args:
         runner: Runs every version probe; the quiet runner when ``None``.
@@ -264,4 +322,6 @@ def standard_checks(cfg: ProvisionConfig, fix: str,
                                 runner=runner))
     checks.append(compiler_check(cfg, fix=fix, runner=runner))
     checks.append(tool_check("git", "git", group="build", required=False, runner=runner))
+    ccache_exe = getattr(cfg, "ccache_exe", "") or "ccache"
+    checks.append(ccache_check(ccache_exe, runner=runner))
     return checks

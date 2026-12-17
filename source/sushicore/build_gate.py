@@ -48,8 +48,8 @@ K_RESERVE_MB = _memory.K_RESERVE_MB
 free_memory_mb = _memory.free_memory_mb
 
 #: Peaks assumed for an edge of a kind no build has measured, in megabytes.
-K_DEFAULT_PEAK_MB = {"device_compile": 8400, "host_compile": 1000,
-                     "device_link": 1500, "host_link": 1500}
+K_DEFAULT_PEAK_MB = {"device_compile": 3200, "host_compile": 1000,
+                     "device_link": 3500, "host_link": 1500}
 
 #: Units of a kind that must be measured before its measurements bound a unit not seen yet.
 K_ENOUGH_UNITS = 10
@@ -394,17 +394,19 @@ def object_of(command: list[str]) -> Path | None:
 
 def cached(
     command: list[str], kind: str, cache: str, state: Path,
-    *, environ: Mapping[str, str] | None = None,
+    *, environ: Mapping[str, str] | None = None, cache_device: bool = False,
 ) -> tuple[list[str], dict | None]:
     """Returns *command* run through the compiler cache *cache*, and the environment it needs.
 
     *environ* holds the variables the cache settings are read from; the process environment when None.
 
-    Only a host compile is cached. A device compile's object carries device images, and a stale
-    one is a kernel missing at run time that no build step reports. Unless the environment says
-    otherwise, the cache sits beside the gate's state folder and checks the compiler by content.
+    By default only a host compile is cached. A device compile's object carries device images, and
+    enters the cache only when *cache_device* is True after a determinism trial passes. Unless the
+    environment says otherwise, the cache sits beside the gate's state folder and checks the
+    compiler by content.
     """
-    if not cache or kind != "host_compile":
+    eligible = kind == "host_compile" or (cache_device and kind == "device_compile")
+    if not cache or not eligible:
         return command, None
     defaults = {"CCACHE_DIR": str(state.parent / "ccache"), "CCACHE_MAXSIZE": K_CACHE_SIZE,
                 "CCACHE_COMPILERCHECK": "content", "CCACHE_SLOPPINESS": "pch_defines,time_macros"}
@@ -414,7 +416,7 @@ def cached(
 
 def run(
     state: Path, command: list[str], cache: str = "", *, requested: set[str] | None = None,
-    runner: CommandRunner | None = None,
+    runner: CommandRunner | None = None, cache_device: bool = False,
 ) -> int:
     """Runs *command* once the gate admits it, records its peak and returns its exit code.
 
@@ -450,7 +452,7 @@ def run(
     if traced:
         # A cache hit writes no trace, so a traced compile runs the compiler itself.
         command, cache = [*command, "-ftime-trace"], ""
-    command, env = cached(command, kind, cache, state)
+    command, env = cached(command, kind, cache, state, cache_device=cache_device)
     try:
         code = (runner if runner is not None else _proc.Runner(_quiet_console.QuietConsole(), "build_gate")).run(command, None, env)
         obj = object_of(command) if code == 0 and kind == "host_compile" else None
@@ -474,27 +476,42 @@ def run(
     return code
 
 
+def parse_cache_device(argv: list[str]) -> bool:
+    """Returns whether *argv* enables opt-in device-object caching before ``--``."""
+    rest = argv[2:]
+    separator = rest.index("--") if "--" in rest else len(rest)
+    return "--cache-device" in rest[:separator]
+
+
 def parse_command_line(argv: list[str]) -> tuple[Path, list[str], str] | None:
     """Returns the state folder, the command and the cache *argv* names, or None when it is malformed.
 
-    *argv* reads `<program> <state dir> [--cache <ccache>] -- <command...>`; the cache is "" when absent.
+    *argv* reads `<program> <state dir> [--cache <ccache>] [--cache-device] -- <command...>`; the
+    cache is "" when absent.
     """
     cache = ""
     rest = argv[2:]
-    if rest[:1] == ["--cache"] and len(rest) > 1:
-        cache, rest = rest[1], rest[2:]
+    while rest and rest[0] != "--":
+        if rest[0] == "--cache" and len(rest) > 1:
+            cache, rest = rest[1], rest[2:]
+        elif rest[0] == "--cache-device":
+            rest = rest[1:]
+        else:
+            return None
     if len(argv) < 2 or len(rest) < 2 or rest[0] != "--":
         return None
     return Path(argv[1]), rest[1:], cache
 
 
 def main(argv: list[str]) -> int:
-    """Runs `build_gate.py <state dir> [--cache <ccache>] -- <command...>`."""
+    """Runs `build_gate.py <state dir> [--cache <ccache>] [--cache-device] -- <command...>`."""
     parsed = parse_command_line(argv)
     if parsed is None:
-        print("usage: build_gate.py <state dir> [--cache <ccache>] -- <command...>", file=sys.stderr)
+        print("usage: build_gate.py <state dir> [--cache <ccache>] [--cache-device] -- <command...>",
+              file=sys.stderr)
         return 2
-    return run(*parsed)
+    state, command, cache = parsed
+    return run(state, command, cache, cache_device=parse_cache_device(argv))
 
 
 if __name__ == "__main__":

@@ -25,6 +25,29 @@ function(sushi_sycl_include_dir out)
     set(${out} "${result}" PARENT_SCOPE)
 endfunction()
 
+# sushi_sycl_host_runtime_lib(<out>)
+#   Sets <out> to the host SYCL runtime import library beside the compiler (lib/sycl.lib on
+#   Windows, lib/libsycl.so on Linux), or to an empty string when absent. A host-only binary that
+#   links a pre-linked SYCL shared library links this import library instead of passing -fsycl.
+function(sushi_sycl_host_runtime_lib out)
+    set(result "")
+    if(CMAKE_CXX_COMPILER)
+        get_filename_component(compiler "${CMAKE_CXX_COMPILER}" REALPATH)
+        get_filename_component(bin_dir "${compiler}" DIRECTORY)
+        get_filename_component(root_dir "${bin_dir}" DIRECTORY)
+        if(WIN32)
+            if(EXISTS "${root_dir}/lib/sycl.lib")
+                set(result "${root_dir}/lib/sycl.lib")
+            endif()
+        else()
+            if(EXISTS "${root_dir}/lib/libsycl.so")
+                set(result "${root_dir}/lib/libsycl.so")
+            endif()
+        endif()
+    endif()
+    set(${out} "${result}" PARENT_SCOPE)
+endfunction()
+
 # sushi_compiler_is_sycl(<out>)
 #   Sets <out> to TRUE when the compiler is a SYCL compiler: icpx or icx, or a clang that ships the
 #   SYCL headers beside it, as the intel/llvm build does. Sets it to FALSE otherwise.

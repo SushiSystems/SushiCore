@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-17 — cmake: Added host-header and device-link modes, bounded device link jobs, donor PCH reuse, unity test batching, opt-in header checks and single-pass vcpkg runtime staging (`docs/design/BUILD_THROUGHPUT/README.md`).
+- 2026-12-17 — build_gate: Recalibrated default peaks, wired C launcher and opt-in device caching, added timestamp-preserving staged installs, and added ccache provisioning (`docs/design/BUILD_THROUGHPUT/README.md`).
 - 2026-12-17 — commands: Gave each tree-changing build flag a build tree of its own in `sr`, `sb`, `sa` and `st` (`docs/design/TREE_VARIANTS/README.md`).
 - 2026-12-17 — tree_variants: Named a build tree by the features it is built with and gave `clean` a flag per feature (`source/sushicore/tree_variants.py`).
 

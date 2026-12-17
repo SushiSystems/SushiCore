@@ -150,16 +150,10 @@ a real one is.
 
 ### `build_admission`
 
-A CLI passes `launcher_defines` to its configure and compiles at the count `resolve_jobs` gives; the test command hands that count over exactly only for an explicit `-j`, and otherwise as a ceiling that `choose_jobs` lowers to fit free memory. `default_jobs`
-is `hardware_threads` less four, at least one; `hardware_threads` is the raw count, or
-`CMAKE_BUILD_PARALLEL_LEVEL` when it is set. `resolve_jobs` takes `-j`, else the `build_jobs` key, else `default_jobs`. Every compile
-and link of the tree then runs as `python -I build_gate.py <state> [--cache <ccache>] -- <command>`.
-The state folder, `build/build_gate`, sits beside the trees and every tree of a checkout shares
-it, so two builds at once share one memory budget and a unit measured in one build type is known
-to the others. `refuse_a_stopped_gate` refuses a build while the folder holds a file named `stop`.
+`launcher_defines` passes `CMAKE_C_COMPILER_LAUNCHER`, `CMAKE_CXX_COMPILER_LAUNCHER` and
+`CMAKE_CXX_LINKER_LAUNCHER`, and compiles at `resolve_jobs`; tests use that as a ceiling `choose_jobs` lowers to fit free memory. `default_jobs` is `hardware_threads` less four (at least one); `hardware_threads` reads `CMAKE_BUILD_PARALLEL_LEVEL` or CPU count. Each edge runs as `python -I build_gate.py <state> [--cache <ccache>] [--cache-device] -- <command>`. Every tree shares `build/build_gate`, and `refuse_a_stopped_gate` stops when `stop` exists.
 
-`compiler_cache` gives the ccache executable from the CLI's `ccache_exe` setting, or from `PATH`
-when the setting is empty; a configured path that does not exist gives none.
+`compiler_cache` resolves `ccache_exe` or `PATH`; `cache_device=True` adds `--cache-device`.
 
 ### `build_gate`
 
@@ -185,11 +179,9 @@ no lower than a quarter of the default, no higher than the default and no lower 
 no unit, and the next build measures them again. While `stop` exists, each waiting or new edge fails and the running ones finish, which
 stops a build without killing a process.
 
-With `--cache`, a host compile runs through ccache, capped at 5 GB in `build/ccache` and checking
-the compiler by its content, unless the environment already sets those, as a CI job does. A compile
-with `-fsycl` never does: its object carries device images, and a stale one is a kernel missing at
-run time that no build step would report. The gate writes to standard error, which Ninja shows as
-the edge's output, so it has no logger.
+With `--cache`, a host compile runs through ccache (5 GB in `build/ccache`, content compiler check)
+unless the environment overrides it. A `-fsycl` compile stays uncached unless `--cache-device` is
+passed for repositories that proved deterministic device objects. The gate writes to stderr.
 
 When the state folder holds `time_trace.txt` (`request_time_traces` in `build_admission` writes it,
 `clear_time_traces` removes it), the gate adds `-ftime-trace`, uncached, to the compile of each object
@@ -544,10 +536,9 @@ another one than the closure's.
 commands that run the tree resolve nothing again. `RunDirs.for_module(<module>)` names the file
 `.<module>_package_dirs.json`, the name every module CLI uses.
 
-Each consumer compiles from its own copy, `<packages>/<name>/@<tree>-<consumer>`, kept by
-`PackageMirror`, because a shared folder has no file times right for every consumer. When the digest
-changes, an unchanged file keeps its time and a changed one takes the copy's, so only what includes
-it compiles again and the tree is never cleaned; an old directory link becomes a copy.
+Each consumer compiles from `<packages>/<name>/@<tree>-<consumer>`, kept by `PackageMirror`:
+unchanged files keep their timestamps while changed ones update, so only dependents recompile. On
+rebuilds, `package_builder` stages installs and syncs changed files through `sync_tree_changed`.
 
 ### `theme`
 
