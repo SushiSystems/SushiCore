@@ -67,6 +67,21 @@ def test_a_unit_never_measured_has_no_peak():
 
 
 @pytest.mark.small
+def test_a_unit_gives_its_peaks_at_other_levels_and_not_those_of_a_longer_name():
+    table = _table(("host_compile", "s/a.cpp -O0", 300), ("host_compile", "s/a.cpp -O3", 280),
+                   ("host_compile", "s/a.cpp.cpp -O0", 900), ("device_compile", "s/a.cpp -O2", 800))
+    assert table.at_other_levels("host_compile", "s/a.cpp -O3") == [300]
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(("fewest", "expected"), [(2, [10, 20]), (3, [10, 20, 30]), (4, [])])
+def test_the_units_near_one_are_those_of_the_nearest_folder_that_holds_enough(fewest, expected):
+    table = _table(("host_compile", "s/fluid/a.cpp", 10), ("host_compile", "s/fluid/b.cpp", 20),
+                   ("host_compile", "s/points/c.cpp", 30), ("device_compile", "s/fluid/d.cpp", 40))
+    assert sorted(table.near("host_compile", "s/fluid/new.cpp", fewest)) == expected
+
+
+@pytest.mark.small
 def test_the_heaviest_units_come_first_up_to_the_limit():
     table = _table(("host_compile", "a.cpp", 300), ("device_compile", "b.cpp", 900),
                    ("host_compile", "c.cpp", 500))

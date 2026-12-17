@@ -5,8 +5,8 @@
 """Admits one compile or link into the build only when the memory it will need is free.
 
 Run as `python -I build_gate.py <state dir> [--cache <ccache>] -- <command>`, the launcher
-`build_admission` gives a tree. Edges are admitted in arrival order against their measured peaks;
-a `stop` file in the state folder fails every waiting edge. The reasoning is in
+`build_admission` gives a tree. Edges are admitted in arrival order against what the running ones
+hold and may still take; a `stop` file in the state folder fails every waiting edge. The reasoning is in
 docs/architecture/OVERVIEW.md, section `build_gate`.
 """
 
@@ -20,10 +20,11 @@ import struct
 import sys
 import time
 from pathlib import Path
-from types import ModuleType, TracebackType
+from types import ModuleType
 from typing import TYPE_CHECKING, Callable, Mapping, final
 
 if TYPE_CHECKING:
+    from .edge_memory import HeldMemory
     from .proc import CommandRunner
 
 
@@ -40,23 +41,17 @@ def _load_sibling(name: str) -> ModuleType:
     return module
 
 
+_edge_memory = _load_sibling("edge_memory")
+_forecast = _load_sibling("peak_forecast")
 _memory = _load_sibling("memory_reading")
+_need = _load_sibling("memory_need")
 _proc = _load_sibling("proc")
 _quiet_console = _load_sibling("quiet_console")
-UnitPeaks = _load_sibling("unit_peaks").UnitPeaks
+_unit_peaks = _load_sibling("unit_peaks")
+UnitPeaks = _unit_peaks.UnitPeaks
+K_LEVELS = _unit_peaks.K_LEVELS
 K_RESERVE_MB = _memory.K_RESERVE_MB
 free_memory_mb = _memory.free_memory_mb
-
-#: Peaks assumed for an edge of a kind no build has measured, in megabytes.
-K_DEFAULT_PEAK_MB = {"device_compile": 3200, "host_compile": 1000,
-                     "device_link": 3500, "host_link": 1500}
-
-#: Units of a kind that must be measured before its measurements bound a unit not seen yet.
-K_ENOUGH_UNITS = 10
-
-#: An unseen unit of a well measured kind is reserved at this multiple of its largest peak, at least this share of the default.
-K_HEADROOM = 2.0
-K_FLOOR_SHARE = 0.25
 
 #: The compiler cache's size cap, which ccache reads as CCACHE_MAXSIZE.
 K_CACHE_SIZE = "5G"
@@ -76,8 +71,6 @@ K_STOP = "stop"
 
 #: The absolute object paths, one a line, whose compiles the gate gives `-ftime-trace`.
 K_TIME_TRACE = "time_trace.txt"
-
-K_LEVELS = ("-O0", "-O1", "-O2", "-O3", "-Os")
 
 
 def edge_of(command: list[str]) -> tuple[str, str]:
@@ -110,8 +103,7 @@ def wants_time_trace(kind: str, key: str, requested: set[str]) -> bool:
     """
     if not kind.endswith("compile"):
         return False
-    unit, _, level = key.rpartition(" ")
-    return (unit if level in K_LEVELS else key) in requested
+    return _unit_peaks.source_of(key) in requested
 
 
 def _requested_units(state: Path) -> set[str]:
@@ -186,27 +178,6 @@ def _write(path: Path, data: dict) -> None:
     os.replace(temporary, path)
 
 
-def expected_peak(peaks: UnitPeaks, kind: str, key: str) -> int:
-    """Returns the peak to reserve for the edge *key* of *kind*.
-
-    A unit measured before is reserved at its own peak. A unit not seen yet is reserved at the
-    larger of its kind's default and the largest peak its kind has shown, because the few units
-    measured so far may be the light ones and a guess below the heavy ones runs the machine out of
-    memory. Once K_ENOUGH_UNITS of the kind are measured, that stops being a guess about the whole
-    kind: the reservation falls to K_HEADROOM times the largest peak, never below K_FLOOR_SHARE of
-    the default, never above the default and never below the largest peak seen.
-    """
-    own = peaks.peak_of(key)
-    if own is not None:
-        return own
-    default = K_DEFAULT_PEAK_MB[kind]
-    largest = peaks.largest(kind)
-    if peaks.count(kind) < K_ENOUGH_UNITS:
-        return max(default, largest)
-    headroom = max(K_HEADROOM * largest, K_FLOOR_SHARE * default)
-    return max(largest, int(min(default, headroom)))
-
-
 def read_peaks(state: Path) -> UnitPeaks:
     """Returns the peaks the state folder holds, an empty table when it holds none it can read."""
     return UnitPeaks.from_json(read_state(state / K_PEAKS, {}))
@@ -215,13 +186,14 @@ def read_peaks(state: Path) -> UnitPeaks:
 def admit(
     ledger: dict, me: int, expected: int, free_mb: int, now: float,
     *, is_alive: Callable[[int], bool] = alive,
+    held_by: Callable[[int], HeldMemory | None] = _edge_memory.held_by,
 ) -> bool:
-    """Admits *me* into *ledger* when its reservation fits and its turn has come.
+    """Admits *me* into *ledger* when the memory it needs is free and its turn has come.
 
-    *is_alive* answers whether a process id is still running; the default asks the system.
-    Its turn has come when it heads the queue, or when it fits and the head has waited less than
-    the backfill window. The first edge to arrive at an idle gate sets the budget from the memory
-    free then. An edge alone is always admitted, whatever its peak.
+    *is_alive* answers whether a process id is still running and *held_by* what its edge holds; the
+    defaults ask the system. What it needs free is what it and the running edges may still take,
+    less what they hold, over the reserve. Its turn has come when it heads the queue, or when it
+    fits and the head has waited less than the backfill window. An edge alone is always admitted.
     """
     running = ledger.setdefault("running", {})
     queue = ledger.setdefault("queue", [])
@@ -229,15 +201,15 @@ def admit(
         del running[pid]
     queue[:] = [entry for entry in queue if is_alive(entry[0])]
     if not running and not queue:
-        ledger["budget"] = max(0, free_mb - K_RESERVE_MB)
         ledger["lowest_free"] = free_mb
     ledger["lowest_free"] = min(free_mb, ledger.get("lowest_free", free_mb))
-    if me not in (entry[0] for entry in queue):
+    mine = next((entry for entry in queue if entry[0] == me), None)
+    if mine is None:
         queue.append([me, expected, now])
-    reserved = sum(running.values())
-    # Free memory already excludes what running edges hold, so their reservations count twice.
-    room = max(ledger["budget"], free_mb - K_RESERVE_MB)
-    fits = reserved + expected <= room and free_mb >= K_RESERVE_MB
+    else:
+        mine[1] = expected
+    growths = [_need.growth_left(peak, held_by(int(pid))) for pid, peak in running.items()]
+    fits = _need.memory_need([expected, *growths]) <= free_mb - K_RESERVE_MB
     head = queue[0]
     if head[0] == me:
         if running and not fits:
@@ -247,35 +219,6 @@ def admit(
     queue[:] = [entry for entry in queue if entry[0] != me]
     running[str(me)] = expected
     return True
-
-
-@final
-class PeakMeter:
-    """Measures the peak memory of this process and every process it starts, in megabytes."""
-
-    def __init__(self) -> None:
-        self._job = None
-        if sys.platform == "win32":
-            import ctypes
-            kernel32 = ctypes.windll.kernel32
-            kernel32.CreateJobObjectW.restype = ctypes.c_void_p
-            self._job = kernel32.CreateJobObjectW(None, None)
-            if self._job:
-                kernel32.AssignProcessToJobObject(ctypes.c_void_p(self._job),
-                                                  ctypes.c_void_p(kernel32.GetCurrentProcess()))
-
-    def peak_mb(self) -> int:
-        """Returns the peak so far: committed memory of the job on Windows, resident set on Linux."""
-        if sys.platform != "win32":
-            import resource
-            return resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss >> 10
-        if not self._job:
-            return 0
-        import ctypes
-        buffer = (ctypes.c_ulonglong * 18)()  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION, 144 bytes
-        ok = ctypes.windll.kernel32.QueryInformationJobObject(
-            ctypes.c_void_p(self._job), 9, ctypes.byref(buffer), ctypes.sizeof(buffer), None)
-        return int(buffer[17]) >> 20 if ok else 0  # PeakJobMemoryUsed
 
 
 #: A SYCL kernel submission instantiated in an object, as MSVC and Itanium mangle it.
@@ -414,6 +357,38 @@ def cached(
     return [cache, *command], {**defaults, **(os.environ if environ is None else environ)}
 
 
+def _wait_for_turn(state: Path, me: int, kind: str, key: str) -> bool:
+    """Waits until the gate admits *me* to run the edge *key* of *kind*; False when it is stopped.
+
+    The peak of an edge not measured yet is forecast again whenever another edge was measured.
+    """
+    forecast = _forecast.ForecastWatch(kind, key, lambda: read_peaks(state),
+                                       lambda: _changed_at(state / K_PEAKS))
+    while True:
+        if (state / K_STOP).exists():
+            print(f"build_gate: {state / K_STOP} exists; not starting {key}", file=sys.stderr)
+            with Locked(state):
+                ledger = read_state(state / K_LEDGER, {})
+                ledger["queue"] = [entry for entry in ledger.get("queue", []) if entry[0] != me]
+                _write(state / K_LEDGER, ledger)
+            return False
+        with Locked(state):
+            ledger = read_state(state / K_LEDGER, {})
+            admitted = admit(ledger, me, forecast.peak_mb(), free_memory_mb(), time.time())
+            _write(state / K_LEDGER, ledger)
+        if admitted:
+            return True
+        time.sleep(K_POLL)
+
+
+def _changed_at(path: Path) -> int | None:
+    """Returns when *path* was last written, in nanoseconds, or None while it does not exist."""
+    try:
+        return path.stat().st_mtime_ns
+    except OSError:
+        return None
+
+
 def run(
     state: Path, command: list[str], cache: str = "", *, requested: set[str] | None = None,
     runner: CommandRunner | None = None, cache_device: bool = False,
@@ -427,25 +402,10 @@ def run(
     state.mkdir(parents=True, exist_ok=True)
     kind, key = edge_of(command)
     me = os.getpid()
-    with Locked(state):
-        expected = expected_peak(read_peaks(state), kind, key)
-    while True:
-        if (state / K_STOP).exists():
-            print(f"build_gate: {state / K_STOP} exists; not starting {key}", file=sys.stderr)
-            with Locked(state):
-                ledger = read_state(state / K_LEDGER, {})
-                ledger.setdefault("queue", [])[:] = [e for e in ledger.get("queue", []) if e[0] != me]
-                _write(state / K_LEDGER, ledger)
-            return 1
-        with Locked(state):
-            ledger = read_state(state / K_LEDGER, {})
-            admitted = admit(ledger, me, expected, free_memory_mb(), time.time())
-            _write(state / K_LEDGER, ledger)
-        if admitted:
-            break
-        time.sleep(K_POLL)
+    if not _wait_for_turn(state, me, kind, key):
+        return 1
 
-    meter = PeakMeter()
+    meter = _edge_memory.PeakMeter()
     written = object_of(command)
     traced = written is not None and wants_time_trace(
         kind, trace_key(written), _requested_units(state) if requested is None else requested)

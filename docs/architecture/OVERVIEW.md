@@ -1,6 +1,6 @@
 # Architecture overview
 
-**Describes:** `source/sushicore/build_tree.py`, `source/sushicore/tree_reuse.py`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/build_report.py`, `source/sushicore/build_trace.py`, `source/sushicore/build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
+**Describes:** `source/sushicore/build_tree.py`, `source/sushicore/tree_reuse.py`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/edge_memory.py`, `source/sushicore/memory_need.py`, `source/sushicore/peak_forecast.py`, `source/sushicore/build_report.py`, `source/sushicore/build_trace.py`, `source/sushicore/build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
 
 SushiCore is one Python package, `sushicore`, with thirteen sub-packages. Seven CLIs import it:
 `hub`, `sr`, `se`, `sa`, `sb`, `sd` and `st`. It registers commands on their Typer applications
@@ -70,6 +70,9 @@ files a CLI hands it; the package re-exports it.
 | `build_tree`, `tree_variants` | The tree a build type and its features build in, such as `build/distributed-release`, and the refusal of any other type or feature set in it |
 | `build_admission` | The launcher entries that put a tree's compiles and links behind the gate, and the job count |
 | `build_gate` | The memory gate itself, the script every compile and link of a tree runs through |
+| `edge_memory` | What one edge and every process it starts hold now and at their peak, read by `build_gate` from its own edge and from the others |
+| `memory_need` | How much more memory the running edges and one more may take |
+| `peak_forecast` | The peak to reserve for a unit, from the closest measurements there are |
 | `memory_reading` | The physical memory free now, and the share kept back from every user of it; read by `build_gate` and by the test job count |
 | `unit_peaks` | `UnitPeaks`, the peak each build unit was last measured at and its kind, from which a kind's largest peak and unit count are read; written by `build_gate` and read by `build_report`, and it imports nothing from the package so `build_gate` loads it by path |
 | `build_report` | What each kind of edge of one build cost in time and peak memory |
@@ -158,26 +161,31 @@ a real one is.
 ### `build_gate`
 
 The gate runs on its own, with the standard library only, and loads its siblings by path: it starts once per edge, and importing
-the package would cost more than most host compiles. It admits an edge when the edge's measured
-peak, added to the peaks reserved by the edges already running, fits in the larger of the memory
-free when the gate was last idle and the memory free now, each less 1.5 GB, and at least 1.5 GB is
-free. An edge that finds nothing running is always admitted. Edges are admitted in
+the package would cost more than most host compiles. It admits an edge when the memory it needs is
+free over a reserve of 1.5 GB. `memory_need` says what that is: each edge may still take its reserved
+peak less what it holds now, the largest of these counts in full and the others at 0.6, because
+compiles seldom peak together. An edge that went over its reservation is expected to reach 1.5 times
+its peak so far. An edge that finds nothing running is always admitted. Edges are admitted in
 arrival order. A lighter edge may pass a waiting one for up to 10 s, then the queue drains, so a
 heavy unit is never starved and Ninja can run at the hardware thread count without a pool sized
 for the worst unit.
 
-Each edge's peak is measured as it runs, through a job object on Windows and the children's peak
-resident set on Linux, and kept per unit and optimisation level, with the unit's kind, in
-`unit_peaks.json`. A measurement the compiler ran for in full replaces the unit's peak, so a unit
-that grew lighter is reserved at what it needs now. A host compile may be answered by ccache, which
-costs almost nothing, so its measurement only raises the peak. A kind's largest peak and its unit
-count are read from the units held now, never stored apart, so a heavy unit that grew lighter or left
-the kind stops weighing on it. A unit not seen before is reserved at the larger of its kind's default
-and the largest peak of its kind, so light units measured first never let two unmeasured heavy ones
-in together. Once ten units of a kind are measured, it is reserved at twice the largest peak instead,
-no lower than a quarter of the default, no higher than the default and no lower than the largest peak seen. A file of another form holds
-no unit, and the next build measures them again. While `stop` exists, each waiting or new edge fails and the running ones finish, which
-stops a build without killing a process.
+`edge_memory` measures an edge as it runs: through a job object on Windows, which the waiting gates
+open by the running gate's process id, and through `/proc` and the children's peak resident set on
+Linux. Windows does not document the job query that gives the memory held now; where it is refused,
+the edge counts at its whole reservation. The peak is kept per unit and optimisation level, with the
+unit's kind, in `unit_peaks.json`. A measurement the compiler ran for in full replaces the unit's
+peak. A host compile may be answered by ccache, which costs almost nothing, so its measurement only
+raises the peak.
+
+`peak_forecast` gives the reservation from the closest measurement there is: the unit's own peak; 1.1
+times its peak at another optimisation level; 1.5 times the peak that nine in ten units stay under in
+the nearest folder above it with three measured units of its kind; or what its kind has shown. The
+last one serves a link, whose folder says nothing about what it links, and a kind hardly measured: the
+larger of its default and its largest peak until ten units are measured, then twice the largest peak,
+within a quarter of the default and the default, and never below the largest peak. A waiting edge is
+forecast again when another was measured. A file of another form holds no unit. While `stop` exists,
+each waiting or new edge fails and the running ones finish, which stops a build without killing a process.
 
 With `--cache`, a host compile runs through ccache (5 GB in `build/ccache`, content compiler check)
 unless the environment overrides it. A `-fsycl` compile stays uncached unless `--cache-device` is

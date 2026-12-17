@@ -14,15 +14,10 @@ import pytest
 
 from sushicore import build_gate, memory_reading
 from sushicore.console_memory import RecordingConsole
+from sushicore.edge_memory import HeldMemory
 from sushicore.proc_memory import RecordingRunner
-from sushicore.unit_peaks import UnitPeaks
 
 K_STATE = Path("tree") / "build_gate"
-
-K_DEVICE_DEFAULT = build_gate.K_DEFAULT_PEAK_MB["device_compile"]
-K_FLOOR = int(build_gate.K_FLOOR_SHARE * K_DEVICE_DEFAULT)
-K_FEW = build_gate.K_ENOUGH_UNITS - 1
-K_ENOUGH = build_gate.K_ENOUGH_UNITS
 
 
 def _all_alive(pid: int) -> bool:
@@ -35,87 +30,74 @@ def _all_alive_but_two(pid: int) -> bool:
     return pid != 2
 
 
-def _idle_ledger(free_mb: int) -> dict:
-    """Return a ledger whose budget the first edge set from *free_mb*, with nothing running."""
-    ledger: dict = {}
-    build_gate.admit(ledger, 1, 10, free_mb, 0.0, is_alive=_all_alive)
-    ledger["running"].clear()
-    return ledger
+def _nothing_known(pid: int) -> None:
+    """Say nothing about what a fake pid holds, so it may still take its whole reservation."""
+
+
+def _admit(ledger: dict, me: int, expected: int, free_mb: int, now: float, *, is_alive=_all_alive,
+           held_by=_nothing_known) -> bool:
+    """Ask the gate to admit *me* without asking the system about the fake pids."""
+    return build_gate.admit(ledger, me, expected, free_mb, now, is_alive=is_alive, held_by=held_by)
 
 
 def _busy_ledger() -> dict:
     """Return a ledger in which edge 2 runs with a reservation of 8000 of 10000 free."""
-    ledger = _idle_ledger(10000)
-    build_gate.admit(ledger, 2, 8000, 10000, 1.0, is_alive=_all_alive)
+    ledger: dict = {}
+    _admit(ledger, 2, 8000, 10000, 1.0)
     return ledger
 
 
 def _ledger_with_a_heavy_head_waiting() -> dict:
     """Return a ledger in which edge 2 runs and the heavy edge 3 heads the queue since time 0."""
-    ledger = _idle_ledger(10000)
-    build_gate.admit(ledger, 2, 6000, 10000, 0.0, is_alive=_all_alive)
-    build_gate.admit(ledger, 3, 8000, 10000, 0.0, is_alive=_all_alive)
+    ledger: dict = {}
+    _admit(ledger, 2, 6000, 10000, 0.0)
+    _admit(ledger, 3, 8000, 10000, 0.0)
     return ledger
-
-
-def _measured(kind, units, largest, *extra: tuple[str, int]) -> UnitPeaks:
-    """Returns a peaks table in which *units* units of *kind* are measured, the heaviest at *largest*.
-
-    Each (key, peak) of *extra* is one more unit of *kind*.
-    """
-    peaks = UnitPeaks()
-    for index in range(units):
-        peaks.record(kind, f"u{index}.cpp", 100, exact=True)
-    peaks.record(kind, f"u{units}.cpp", largest, exact=True)
-    for key, peak in extra:
-        peaks.record(kind, key, peak, exact=True)
-    return peaks
 
 
 @pytest.mark.small
 def test_an_edge_that_fits_is_admitted_and_reserved():
-    ledger = _idle_ledger(10000)
-    assert ledger["budget"] == 10000 - memory_reading.K_RESERVE_MB
-    assert build_gate.admit(ledger, 2, 3000, 10000, 1.0, is_alive=_all_alive)
+    ledger: dict = {}
+    assert _admit(ledger, 2, 3000, 10000, 1.0)
     assert ledger["running"] == {"2": 3000}
 
 
 @pytest.mark.small
 def test_an_edge_that_does_not_fit_waits_while_the_running_ones_run():
     ledger = _busy_ledger()
-    assert not build_gate.admit(ledger, 3, 8000, 10000, 1.0, is_alive=_all_alive)
+    assert not _admit(ledger, 3, 8000, 10000, 1.0)
 
 
 @pytest.mark.small
 def test_a_waiting_edge_is_admitted_when_the_running_ones_end():
     ledger = _busy_ledger()
-    assert build_gate.admit(ledger, 3, 8000, 10000, 2.0, is_alive=_all_alive_but_two)
+    assert _admit(ledger, 3, 8000, 10000, 2.0, is_alive=_all_alive_but_two)
 
 
 @pytest.mark.small
 def test_an_edge_alone_is_admitted_whatever_its_peak():
     ledger: dict = {}
-    assert build_gate.admit(ledger, 1, 50000, 4000, 0.0)
+    assert _admit(ledger, 1, 50000, 4000, 0.0)
 
 
 @pytest.mark.small
 def test_a_light_edge_passes_a_waiting_heavy_head_inside_the_backfill_window():
     ledger = _ledger_with_a_heavy_head_waiting()
-    assert build_gate.admit(ledger, 4, 500, 10000, 1.0, is_alive=_all_alive)
+    assert _admit(ledger, 4, 500, 10000, 1.0)
 
 
 @pytest.mark.small
 def test_a_light_edge_is_refused_behind_a_heavy_head_that_waited_past_the_backfill_window():
     ledger = _ledger_with_a_heavy_head_waiting()
     late = build_gate.K_BACKFILL_WINDOW + 1.0
-    assert not build_gate.admit(ledger, 5, 500, 10000, late, is_alive=_all_alive)
+    assert not _admit(ledger, 5, 500, 10000, late)
 
 
 @pytest.mark.small
 def test_nothing_is_admitted_beside_running_work_when_free_memory_is_under_the_reserve():
-    ledger = _idle_ledger(10000)
-    build_gate.admit(ledger, 2, 500, 10000, 0.0, is_alive=_all_alive)
-    assert not build_gate.admit(ledger, 3, 500, memory_reading.K_RESERVE_MB - 1, 0.0, is_alive=_all_alive)
+    ledger: dict = {}
+    _admit(ledger, 2, 500, 10000, 0.0)
+    assert not _admit(ledger, 3, 500, memory_reading.K_RESERVE_MB - 1, 0.0)
 
 
 @pytest.mark.small
@@ -130,49 +112,26 @@ def test_edges_are_told_apart_and_keyed_by_source_or_output(command, expected):
 
 
 @pytest.mark.small
-def test_a_unit_measured_before_keeps_its_own_peak_whatever_the_kind_shows():
-    peaks = _measured("device_compile", K_ENOUGH, 9000, ("a.cpp", 700))
-    assert build_gate.expected_peak(peaks, "device_compile", "a.cpp") == 700
+def test_memory_a_running_edge_holds_already_is_not_asked_for_again():
+    ledger: dict = {}
+    _admit(ledger, 2, 6000, 10000, 0.0)
+    free = memory_reading.K_RESERVE_MB + 1500
+    assert _admit(ledger, 3, 1000, free, 1.0, held_by=lambda pid: HeldMemory(5800, 5800))
 
 
 @pytest.mark.small
-@pytest.mark.parametrize(("peaks", "kind", "expected"), [
-    (_measured("device_compile", K_FEW - 1, 251), "device_compile", K_DEVICE_DEFAULT),
-    (_measured("device_compile", 0, K_DEVICE_DEFAULT + 1), "device_compile", K_DEVICE_DEFAULT + 1),
-    (UnitPeaks(), "host_link", build_gate.K_DEFAULT_PEAK_MB["host_link"]),
-])
-def test_a_new_unit_is_reserved_at_the_larger_of_its_kinds_default_and_largest_peak_while_few_are_measured(
-    peaks, kind, expected,
-):
-    """Checks light units measured first never lower the guess for the heavy ones not seen yet."""
-    assert build_gate.expected_peak(peaks, kind, "new.cpp") == expected
+def test_an_edge_waits_beside_one_that_went_over_its_reservation():
+    ledger: dict = {}
+    _admit(ledger, 2, 500, 10000, 0.0)
+    free = memory_reading.K_RESERVE_MB + 1500
+    assert not _admit(ledger, 3, 1000, free, 1.0, held_by=lambda pid: HeldMemory(4000, 4000))
 
 
 @pytest.mark.small
-@pytest.mark.parametrize(("largest", "expected"), [
-    (393, K_FLOOR),
-    (K_FLOOR, int(build_gate.K_HEADROOM * K_FLOOR)),
-])
-def test_a_well_measured_kind_reserves_headroom_over_its_largest_peak_not_the_default(largest, expected):
-    peaks = _measured("device_compile", K_ENOUGH, largest)
-    assert build_gate.expected_peak(peaks, "device_compile", "new.cpp") == expected
-
-
-@pytest.mark.small
-@pytest.mark.parametrize(("largest", "expected"), [
-    (K_DEVICE_DEFAULT - 1, K_DEVICE_DEFAULT),
-    (K_DEVICE_DEFAULT + 500, K_DEVICE_DEFAULT + 500),
-])
-def test_headroom_never_exceeds_the_default_and_never_falls_below_the_largest_peak(largest, expected):
-    peaks = _measured("device_compile", K_ENOUGH, largest)
-    assert build_gate.expected_peak(peaks, "device_compile", "n.cpp") == expected
-
-
-@pytest.mark.small
-def test_a_new_unit_is_reserved_against_the_kinds_units_now_not_a_peak_they_left_behind():
-    peaks = _measured("device_compile", K_ENOUGH, 9400)
-    peaks.record("device_compile", f"u{K_ENOUGH}.cpp", 100, exact=True)
-    assert build_gate.expected_peak(peaks, "device_compile", "new.cpp") == K_FLOOR
+def test_a_waiting_edge_is_judged_by_its_latest_forecast():
+    ledger = _busy_ledger()
+    _admit(ledger, 3, 8000, 10000, 1.0)
+    assert _admit(ledger, 3, 400, 10000, 2.0)
 
 
 @pytest.mark.medium
@@ -193,10 +152,10 @@ def test_a_gated_command_records_a_peak(tmp_path):
 
 @pytest.mark.small
 def test_memory_freed_by_another_program_during_the_build_is_used():
-    ledger = _idle_ledger(4000)
-    build_gate.admit(ledger, 2, 2000, 4000, 0.0, is_alive=_all_alive)
-    build_gate.admit(ledger, 3, 2000, 4000, 0.0, is_alive=_all_alive)
-    assert build_gate.admit(ledger, 3, 2000, 12000, 1.0, is_alive=_all_alive)
+    ledger: dict = {}
+    _admit(ledger, 2, 2000, 4000, 0.0)
+    _admit(ledger, 3, 2000, 4000, 0.0)
+    assert _admit(ledger, 3, 2000, 12000, 1.0)
 
 
 @pytest.mark.medium

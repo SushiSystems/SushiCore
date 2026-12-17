@@ -11,6 +11,15 @@ from typing import final
 #: The key of the units in the table's JSON form.
 K_UNITS = "units"
 
+#: The optimisation levels a key may end in, after a space.
+K_LEVELS = ("-O0", "-O1", "-O2", "-O3", "-Os")
+
+
+def source_of(key: str) -> str:
+    """Return the unit *key* names without its trailing optimisation level."""
+    source, _, level = key.rpartition(" ")
+    return source if level in K_LEVELS else key
+
 
 @final
 class UnitPeaks:
@@ -64,6 +73,28 @@ class UnitPeaks:
         """Return the peak the unit *key* was last measured at, or None when it never was."""
         entry = self._units.get(key)
         return None if entry is None else entry[1]
+
+    def at_other_levels(self, kind: str, key: str) -> list[int]:
+        """Return the peaks the unit *key* of *kind* was measured at under other optimisation levels."""
+        source = source_of(key)
+        return [peak for other, (unit_kind, peak) in self._units.items()
+                if unit_kind == kind and other != key and other.startswith(source)
+                and source_of(other) == source]
+
+    def near(self, kind: str, key: str, fewest: int) -> list[int]:
+        """Return the peaks of *kind* under the nearest folder above *key* that holds *fewest* of them.
+
+        The list is empty when no folder above *key* holds that many.
+        """
+        measured = [(other, peak) for other, (unit_kind, peak) in self._units.items()
+                    if unit_kind == kind and other != key]
+        folder = source_of(key).rpartition("/")[0]
+        while folder:
+            near = [peak for other, peak in measured if other.startswith(f"{folder}/")]
+            if len(near) >= fewest:
+                return near
+            folder = folder.rpartition("/")[0]
+        return []
 
     def largest(self, kind: str) -> int:
         """Return the largest peak among the units of *kind*, 0 when none is measured."""

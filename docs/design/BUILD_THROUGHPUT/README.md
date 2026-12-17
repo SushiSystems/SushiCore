@@ -1,8 +1,8 @@
 # Build throughput
 
-**Status:** Open — phases 1-5 to be verified
+**Status:** Open — phases 1-6 to be verified
 **About:** Shared CMake policy modules, memory-gated admission, compiler caching and header-preserving package installs for every Sushi C++ repository
-**Modules:** `source/sushicore/cmake`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/provision/sushi_packages`
+**Modules:** `source/sushicore/cmake`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/edge_memory.py`, `source/sushicore/memory_need.py`, `source/sushicore/peak_forecast.py`, `source/sushicore/unit_peaks.py`, `source/sushicore/provision/sushi_packages`
 
 ## Problem
 
@@ -116,7 +116,7 @@ accepts policy parameters without requiring edits to its body (Open/Closed):
      one stamped deployment step per output directory instead of per-executable post-build hooks.
 4. **`source/sushicore/build_admission.py` and `source/sushicore/build_gate.py`.**
    - Add `CMAKE_C_COMPILER_LAUNCHER` beside `CMAKE_CXX_COMPILER_LAUNCHER` in `launcher_defines`.
-   - Recalibrate `K_DEFAULT_PEAK_MB` from measured workstation peaks (`device_compile`: 3,200 MB,
+   - Recalibrate `K_DEFAULT_PEAK_MB` (`source/sushicore/peak_forecast.py`) from measured workstation peaks (`device_compile`: 3,200 MB,
      `device_link`: 3,500 MB) so initial builds neither serialize to one job nor over-admit heavy
      device links before ten units are measured.
    - Add an opt-in `--cache-device` launcher flag in `build_gate.py` that allows a repository whose
@@ -130,6 +130,33 @@ accepts policy parameters without requiring edits to its body (Open/Closed):
    - Add a `ccache` provisioning brick and `doctor` check so every SushiStack workstation receives
      `ccache` automatically and warns when a tree's `build_gate.py` path diverges from the active
      `sushicore` install.
+
+### Admission by what the running edges hold
+
+Adding up reserved peaks keeps a machine idle in two ways. Edges seldom peak together: over 132
+samples of a SushiEngine Release build the running edges had 3,093 MB reserved and held 685 MB, and a
+compile spends 12 to 19 % of its life above 80 % of its peak. A unit never measured was reserved at
+twice the largest peak of its kind, so one 4,522 MB test made each of 22 new device units run alone
+while the first 19 of them needed 323 to 892 MB.
+
+- `edge_memory.py` reads what each running edge holds, and `memory_need.py` turns that into the memory
+  to find free: the largest remaining growth in full, the others at 0.6.
+- `peak_forecast.py` takes the nearest measured units in the folder tree as the guide to a new one.
+  Over 243 measured device compiles that reserves 2.5 times what they use, against 7.8 before, and is
+  too low for 6 %; an edge that goes over its forecast is reserved at more from then on.
+- `build_gate.py` keeps the queue and the ledger only.
+
+The numbers come from replaying the 3,412 compiles of that build, with their recorded times and peaks
+and 79 sampled memory curves, through both versions of the code on 5.8 GB of free memory and 8 jobs:
+
+| Case | Before | After | Lowest free memory, before and after |
+| --- | --- | --- | --- |
+| 14 modules, each new in turn | 127 min | 68 min | 1,249 MB, 1,249 MB |
+| Nothing measured, first 900 compiles | 96 min | 49 min | 2,853 MB, 464 MB |
+| Everything measured | 64 min | 59 min | 1,249 MB, 1,249 MB |
+
+With an overlap of 0.25 the replay ran out of memory, and 0.5 left 768 MB free where 0.6 leaves 1,221.
+No recorded build has been timed with the new gate yet.
 
 ### Alternatives set aside
 
@@ -150,9 +177,13 @@ accepts policy parameters without requiring edits to its body (Open/Closed):
 | 3 | Add SushiUnityBuild, SushiHeaderChecks and SushiVcpkgRuntime modules to SushiBuild | building |
 | 4 | Tune build_gate peak defaults, add C compiler launcher and opt-in device object caching, and preserve unchanged header timestamps in package_builder | building |
 | 5 | Add ccache provisioning and verification to sushicore provision and hub doctor | building |
+| 6 | Admit edges by what the running ones hold and forecast unmeasured units from the units near them | building |
 
 ## Open questions
 
+- **A heavy first unit.** While nothing near it is measured, a unit far above the forecast can take
+  free memory under the reserve: to 464 MB for seconds in the replay. Stopping the youngest edge and
+  running it again later would prevent that at the price of lost work; decide once a real build shows it.
 - **Python startup floor in `build_gate.py`.** Spawning a Python interpreter per edge adds ~80–180 ms
   per compile, which becomes measurable on cache hits and small host units. Measure whether a
   lightweight resident gate or direct `ccache` front-end check is worth the added process lifecycle
