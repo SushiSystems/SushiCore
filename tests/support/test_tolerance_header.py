@@ -173,5 +173,10 @@ class ToleranceHeaderTest(unittest.TestCase):
         self.assert_holds("describe names error, bound, ratio and threshold")
 
 
+def test_the_shared_compile_is_outside_the_test_timeout(request: pytest.FixtureRequest) -> None:
+    """Fails when a conftest of another folder replaces this module's func_only timeout."""
+    assert request.node.get_closest_marker("timeout").kwargs.get("func_only") is True
+
+
 if __name__ == "__main__":
     unittest.main()

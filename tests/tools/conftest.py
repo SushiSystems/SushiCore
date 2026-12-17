@@ -6,9 +6,12 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 K_TIMEOUTS_IN_SECONDS = {"small": 1, "medium": 10, "large": 120}
+K_FOLDER = Path(__file__).resolve().parent
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -18,8 +21,10 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Gives each test the timeout of its size and fails collection of a test that carries none."""
+    """Gives each test under this folder its size's timeout and fails collection of one without a size."""
     for item in items:
+        if K_FOLDER not in item.path.resolve().parents:
+            continue
         class_size = getattr(getattr(item, "cls", None), "K_TEST_SIZE", None)
         module_size = getattr(getattr(item, "module", None), "K_TEST_SIZE", None)
         if class_size in K_TIMEOUTS_IN_SECONDS:
