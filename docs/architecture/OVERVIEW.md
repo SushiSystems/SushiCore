@@ -2,7 +2,7 @@
 
 **Describes:** `source/sushicore/build_tree.py`, `source/sushicore/tree_reuse.py`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/build_report.py`, `source/sushicore/build_trace.py`, `source/sushicore/build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
 
-SushiCore is one Python package, `sushicore`, with twelve sub-packages. Seven CLIs import it:
+SushiCore is one Python package, `sushicore`, with thirteen sub-packages. Seven CLIs import it:
 `hub`, `sr`, `se`, `sa`, `sb`, `sd` and `st`. It registers commands on their Typer applications
 and has no application of its own.
 
@@ -85,6 +85,7 @@ files a CLI hands it; the package re-exports it.
 | `aliases` | `AliasTable`: old spellings that still run, hidden, and name their replacement |
 | `entry` | `run`, the entry point that turns a `SushiCoreError` into one line and exit code 1 |
 | [`provision`](../../source/sushicore/provision/README.md) | The dependency root, the registry, the doctor and the commands `setup`, `doctor`, `link`, `unlink` |
+| [`map`](../../source/sushicore/map/README.md) | The `map` command group, registered with `register_map_command`: who depends on whom in a CMake repository, as terminal answers and as a zoomable window |
 | [`docs_bundle`](../../source/sushicore/docs_bundle/README.md) | The `docs` command group and the documentation bundle `docs bundle` writes |
 | [`testing`](../../source/sushicore/testing/README.md) | `register_test_command`, the `test` command of every CLI with CTest tests, and the pieces it is built from |
 | `command_surface` | The canonical verbs and panels, `register_build_command`, `register_run_command`, `register_bench_command` and `register_check_command`, the service each calls, the shared `--sanitize` option and `assert_registers_verbs` |
@@ -486,10 +487,9 @@ it, so no CLI restates these facts in its own files.
 It holds no behaviour beyond deriving names. A profile is data about a module, not a place to
 hang a module's logic: anything specific to one CLI belongs in that CLI.
 
-`RELEASE_MANIFEST` is the file the release build writes at the root of an unpacked binary
-install. A module CLI reads nothing but its presence; `hub` reads the product, version and
-platform inside it. The file is specified in section 5 of SushiStack's
-`docs/design/HUB.md`.
+`RELEASE_MANIFEST` is the file the release build writes at the root of an unpacked binary install. A
+module CLI reads nothing but its presence; `hub` reads the product, version and platform inside it.
+The file is specified in section 5 of SushiStack's `docs/design/HUB.md`.
 
 `_TOOL_ENV_SUFFIXES` maps a config field to the suffix its environment override carries after
 the module's own prefix. The table is shared because `ToolConfig`, whose fields it names, is

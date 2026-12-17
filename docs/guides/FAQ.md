@@ -28,8 +28,8 @@ pip install "sushicore[typer]"   # the same, plus Typer
 ```
 
 Typer is an optional extra. A CLI that uses `help_group`, the root options, the diagnostic
-commands or the provisioning commands needs it; `import sushicore` alone does not. All seven
-Sushi CLIs require `sushicore>=0.7.0`.
+commands or the provisioning commands needs it; `import sushicore` alone does not. Each Sushi
+CLI names the oldest release it runs on as a lower bound in its own package requirements.
 
 To work from a checkout, clone `https://github.com/SushiSystems/SushiCore` and run
 `pip install -e ".[typer]"` in it. A CLI installed with pipx has its own environment, so the
@@ -69,7 +69,7 @@ Every Sushi CLI then registers the same surfaces, each with one call:
   `register_check_command` give `build`, `run`, `bench` and `check`, each calling a service the CLI
   supplies.
 
-The `backlog` and `design` command groups come from SushiCore too. The verbs, panels and flags every
+The `backlog`, `design` and `map` command groups come from SushiCore too. The verbs, panels and flags every
 CLI shares are in [Command line interface](COMMAND_LINE_INTERFACE.md).
 [CLI integration](CLI_INTEGRATION.md) has the code for each step.
 
