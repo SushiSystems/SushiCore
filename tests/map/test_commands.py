@@ -32,6 +32,22 @@ class _RecordingWindow:
         self.pages.append(page)
 
 
+class _FilesInMemory:
+    """Answers the paths and the texts of one mapping, and touches no disk."""
+
+    def __init__(self, texts: dict[str, str]) -> None:
+        """Keeps *texts*, each file's text by its path."""
+        self._texts = texts
+
+    def paths(self) -> list[str]:
+        """Returns the paths the mapping holds."""
+        return sorted(self._texts)
+
+    def read(self, path: str) -> str:
+        """Returns the text the mapping holds for *path*."""
+        return self._texts[path]
+
+
 @pytest.fixture
 def repository(tmp_path, monkeypatch) -> Path:
     """Writes the two-tier sample to a temporary folder."""
@@ -73,6 +89,17 @@ def test_who_lists_the_users_of_a_module(repository):
     """Names every module that depends on core."""
     code, text = _run(repository, "who", "core")
     assert code == 0 and text.startswith("3 modules depend on core")
+
+
+def test_the_commands_read_the_repository_through_the_files_they_are_given(tmp_path):
+    """Answers from a source in memory while the root on disk is empty."""
+    lines: list[str] = []
+    app = create_map_app(
+        program="sx", project_root=lambda: tmp_path, report=lines.append,
+        files=lambda _root: _FilesInMemory(two_tier_sample()),
+    )
+    result = CliRunner().invoke(app, ["who", "core"])
+    assert result.exit_code == 0 and lines[0].startswith("3 modules depend on core")
 
 
 def test_deps_lists_what_a_module_needs(repository):

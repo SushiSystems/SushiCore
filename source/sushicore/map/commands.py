@@ -16,7 +16,7 @@ from .errors import MapError
 from .map_builder import MapBuilder
 from .map_page import MapPage
 from .model import RepositoryMap
-from .repository_files import DiskRepositoryFiles
+from .repository_files import DiskRepositoryFiles, RepositoryFiles
 
 if TYPE_CHECKING:
     import typer
@@ -33,6 +33,7 @@ def create_map_app(
     report: Callable[[str], None] = print,
     group_cls: type | None = None,
     window: Window | None = None,
+    files: Callable[[Path], RepositoryFiles] = DiskRepositoryFiles,
     invocation: str | None = None,
 ) -> "typer.Typer":
     """Returns the `map` application: the window by default, and one subcommand per question.
@@ -43,6 +44,7 @@ def create_map_app(
         report: Prints one line of the result the way the CLI prints.
         group_cls: The click group class the CLI draws its help with, or None for typer's own.
         window: What shows the page; a browser app window by default.
+        files: Returns what reads the repository at a root; the working tree on disk by default.
         invocation: The command line an example starts with; `<program> map` when None.
     """
     import typer
@@ -60,7 +62,7 @@ def create_map_app(
     def read() -> RepositoryMap:
         """Returns the dependency map of the repository the command runs in."""
         root = project_root()
-        return MapBuilder(DiskRepositoryFiles(root), root.name).build()
+        return MapBuilder(files(root), root.name).build()
 
     def fail(error: MapError) -> "typer.Exit":
         """Prints *error* and returns the exit that ends the command with status 1."""
