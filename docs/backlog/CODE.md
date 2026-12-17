@@ -27,5 +27,4 @@
 | B-223 | P3 | open | build_gate queue keeps a dead edge whose PID was reused, so every waiting compile hangs | a limitation chosen on purpose; the detail file gives the reason |  | `source/sushicore/build_gate.py` |  | 2026-11-12 |
 | B-232 | P2 | open | Keep the backlog ID shape in one place | one module defines the B, RW and KI shape and the four readers import it |  | `source/sushicore/tools/commits/backlog_ids.py` |  | 2026-12-01 |
 | B-240 | P2 | open | rich is pinned as a range and imported directly in about 20 modules | pyproject.toml pins rich exactly and one module wraps it, or the owner records why not |  | `pyproject.toml` |  | 2026-12-05 |
-| B-251 | P2 | open | map problems reports dependencies that CMake declares in ways the map does not read | se map problems reports none of the four listed forms, each with a test |  | `source/sushicore/map/dependency_analysis.py` |  | 2026-12-17 |
 | B-253 | P3 | open | Split the map page script into one file per concern | Layout, drawing, Markdown rendering, the panel and input handling each live in a file of their own |  | `source/sushicore/map/assets/page.js` |  | 2026-12-17 |
