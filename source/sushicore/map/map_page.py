@@ -70,7 +70,11 @@ class MapPage:
             "nodes": nodes,
             "modules": modules,
             "includes": [[index[i.source], index[i.target], i.line] for i in repository.includes],
-            "links": [[index[l.source], index[l.target], str(l.where)] for l in repository.links],
+            "links": [
+                [index[link.source], index[link.target], str(link.where)]
+                for link in repository.links
+                if link.direct
+            ],
             "briefs": repository.briefs,
             "documents": repository.documents,
             "problems": {

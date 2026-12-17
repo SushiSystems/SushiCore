@@ -15,6 +15,9 @@ from .model import Include
 
 
 K_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"\n]+)[>"]', re.MULTILINE)
+K_RAW_STRING = re.compile(
+    r'(?<!\w)(?:u8|[uUL])?R"(?P<fence>[^()\\\s"]{0,16})\(.*?\)(?P=fence)"', re.DOTALL
+)
 
 
 @final
@@ -50,6 +53,7 @@ class IncludeResolver:
     def includes_of(self, source: str, text: str) -> list[Include]:
         """Returns every include in *text*, the content of *source*, that resolves to another file."""
         found: list[Include] = []
+        text = self._without_raw_strings(text)
         line = 1
         scanned = 0
         for match in K_INCLUDE.finditer(text):
@@ -59,3 +63,19 @@ class IncludeResolver:
             if target is not None and target != source:
                 found.append(Include(source, target, line))
         return found
+
+    def packages_of(self, source: str, text: str) -> frozenset[str]:
+        """Returns the first folder of each include in *text* that no file of the repository answers."""
+        spelled = (
+            match.group(1).replace("\\", "/")
+            for match in K_INCLUDE.finditer(self._without_raw_strings(text))
+        )
+        return frozenset(
+            path.split("/", 1)[0]
+            for path in spelled
+            if "/" in path and self.resolve(source, path) is None
+        )
+
+    def _without_raw_strings(self, text: str) -> str:
+        """Returns *text* with every raw string literal blanked and its line breaks kept."""
+        return K_RAW_STRING.sub(lambda match: "\n" * match.group().count("\n"), text)

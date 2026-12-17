@@ -13,14 +13,11 @@ from typing import final
 
 from .cmake_targets import CMakeDeclarations, CMakeTargetReader, DeclaredTarget
 from .include_resolver import IncludeResolver
-from .model import Include, Link, Module, ModuleKind, RepositoryMap
+from .link_resolver import LinkResolver
+from .model import K_CODE_SUFFIXES, Include, Module, ModuleKind, RepositoryMap
 from .repository_files import RepositoryFiles
 
 
-K_CODE_SUFFIXES = frozenset(
-    {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".cu", ".cuh",
-     ".m", ".mm", ".glsl", ".comp", ".vert", ".frag"}
-)
 K_SHOWN_SUFFIXES = K_CODE_SUFFIXES | {".md", ".cmake", ".py", ".toml"}
 K_CMAKE_NAME = "CMakeLists.txt"
 K_BRIEF = re.compile(r"@brief[ \t]+(.+?)[ \t]*(?:\*/|$)", re.MULTILINE)
@@ -52,6 +49,7 @@ class MapBuilder:
         includes: list[Include] = []
         briefs: dict[str, str] = {}
         documents: dict[str, str] = {}
+        outside: dict[str, frozenset[str]] = {}
         for path in paths:
             suffix = posixpath.splitext(path)[1]
             if suffix == ".md":
@@ -64,15 +62,21 @@ class MapBuilder:
                     briefs[path] = brief.group(1).strip()
                 if suffix != ".py":
                     includes.extend(resolver.includes_of(path, text))
+                    packages = resolver.packages_of(path, text)
+                    if packages:
+                        outside[path] = packages
+        links = LinkResolver(declarations, modules)
         return RepositoryMap(
             name=self._name,
             files=tuple(paths),
             modules=modules,
             owners=self._owners(paths, modules),
-            links=self._links(declarations),
+            links=links.links(),
             includes=tuple(includes),
             briefs=briefs,
             documents=documents,
+            packages=links.packages(),
+            outside=outside,
         )
 
     def _is_shown(self, path: str) -> bool:
@@ -107,66 +111,6 @@ class MapBuilder:
                 declared_at=first.where,
             )
         return modules
-
-    def _links(self, declarations: list[CMakeDeclarations]) -> tuple[Link, ...]:
-        """Returns the declared dependencies whose two ends are modules of this repository."""
-        by_target: dict[str, str] = {}
-        by_short: dict[str, str] = {}
-        aliases: dict[str, str] = {}
-        for declaration in declarations:
-            aliases.update(declaration.aliases)
-            for target in declaration.targets:
-                directory = posixpath.dirname(target.where.path)
-                if target.kind is ModuleKind.TEST:
-                    by_target.setdefault(target.name, directory)
-                else:
-                    by_target[target.name] = directory
-                    by_short.setdefault(target.short_name, directory)
-                    by_short.setdefault("/".join(directory.split("/")[-2:]), directory)
-
-        def key_of(wanted: str) -> str | None:
-            """Returns the declared name *wanted* stands for, or None for a name from outside."""
-            name = aliases.get(wanted, wanted)
-            for key in (name, name.rsplit("::", 1)[-1]):
-                if key in by_target or key in by_short:
-                    return key
-            return None
-
-        def directory_of(wanted: str) -> str | None:
-            """Returns the directory of the target *wanted* names, or None for an outside name."""
-            key = key_of(wanted)
-            return None if key is None else by_target.get(key, by_short.get(key))
-
-        umbrellas: dict[str, list[str]] = {}
-        for declaration in declarations:
-            for declared in declaration.links:
-                owner = key_of(declared.owner)
-                if owner is not None and directory_of(owner) == "":
-                    umbrellas.setdefault(owner, []).append(declared.wanted)
-
-        def directories_of(wanted: str, seen: frozenset[str] = frozenset()) -> Iterable[str]:
-            """Yields the module directories *wanted* links, opening up targets of the root file."""
-            key = key_of(wanted)
-            if key in umbrellas and key not in seen:
-                for member in umbrellas[key]:
-                    yield from directories_of(member, seen | {key})
-            elif key is not None and (found := directory_of(wanted)):
-                yield found
-
-        links: dict[tuple[str, str], Link] = {}
-        for declaration in declarations:
-            own = {target.name: posixpath.dirname(target.where.path) for target in declaration.targets}
-            for declared in declaration.links:
-                source = own.get(declared.owner, directory_of(declared.owner))
-                if not source:
-                    continue
-                for target_directory in directories_of(declared.wanted):
-                    if source == target_directory:
-                        continue
-                    key = (source, target_directory)
-                    if key not in links or (declared.public and not links[key].public):
-                        links[key] = Link(source, target_directory, declared.public, declared.where)
-        return tuple(links.values())
 
     def _owners(self, paths: Iterable[str], modules: dict[str, Module]) -> dict[str, str]:
         """Returns, for each file inside a module, the nearest directory above it that is one."""

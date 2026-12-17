@@ -40,13 +40,25 @@ A folder whose `CMakeLists.txt` declares a target, with `add_library`, `add_exec
 `<prefix>_add_<kind>(NAME ...)` wrapper. A file belongs to the nearest module folder above it. The root
 `CMakeLists.txt` owns no files, and a link to one of its targets counts as a link to what that target links.
 
+## What counts as declared
+
+| CMake | Declares |
+| --- | --- |
+| `target_link_libraries`, a `<prefix>_link` wrapper or a wrapper's dependency list | A dependency on the module named. A link on a target that no line declares, such as one a wrapper made, belongs to the folder it is written in. |
+| `$<COMPILE_ONLY:t>`, a `COMPILE_ONLY_DEPENDS` list, `$<TARGET_PROPERTY:t,INTERFACE_INCLUDE_DIRECTORIES>` | A dependency taken for headers. It is used when a chain of includes reaches the module, directly or through another header. |
+| A link to an `INTERFACE` target that hands on other modules' include folders | Those modules, and what that target links. |
+| A link to the target `<prefix>_add_module_internals(m)` creates | `m` and everything `m` links, its private dependencies included. |
+| A link to a module that publicly links `Pkg::Name` | Is used by a file that includes `<Pkg/...>`. |
+
+An include folder a target adds for itself by path declares nothing.
+
 ## Limits
 
 The reading is static. No condition is evaluated, so a target or a link inside an `if()` counts as
-present. A link made by a generator expression is not seen, and neither is what a function body
-declares. An include that two files could answer at the same distance is left out, and a dependency
-on a target that owns no header is never listed as unused. Both lists in `problems` are therefore
-lists to look at, and a repository's own layering check stays the gate.
+present. No other generator expression is read, and neither is what a function body declares. An
+`#include` inside a raw string literal is text. An include that two files could answer at the same
+distance is left out. A dependency on a target that owns no header, a dependency of a folder that
+owns no code, and a dependency a target only brings along are never listed as unused.
 
 ## Extending
 

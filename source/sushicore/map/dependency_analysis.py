@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import final
 
 from .errors import AmbiguousModuleError, UnknownModuleError
-from .model import Link, Location, Module, ModuleKind, RepositoryMap
+from .model import K_CODE_SUFFIXES, Link, Location, Module, ModuleKind, RepositoryMap
 
 
 K_HEADER_SUFFIXES = frozenset({".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".cuh", ".glsl"})
@@ -40,7 +40,9 @@ class DependencyAnalysis:
         counts: dict[tuple[str, str], int] = {}
         first: dict[tuple[str, str], Location] = {}
         self._files_between: dict[tuple[str, str], set[str]] = {}
+        self._included_by: dict[str, list[str]] = {}
         for include in repository.includes:
+            self._included_by.setdefault(include.source, []).append(include.target)
             source = repository.owners.get(include.source)
             target = repository.owners.get(include.target)
             if not source or not target or source == target:
@@ -50,9 +52,15 @@ class DependencyAnalysis:
             first.setdefault(key, Location(include.source, include.line))
             self._files_between.setdefault(key, set()).add(include.source)
         links = {(link.source, link.target): link for link in repository.links}
+        named = {key for key, link in links.items() if link.direct}
+        self._outside: dict[str, set[str]] = {}
+        for path, packages in repository.outside.items():
+            owner = repository.owners.get(path)
+            if owner:
+                self._outside.setdefault(owner, set()).update(packages)
         self._out: dict[str, dict[str, Relation]] = {}
         self._in: dict[str, dict[str, Relation]] = {}
-        for key in sorted(counts.keys() | links.keys()):
+        for key in sorted(counts.keys() | named):
             relation = Relation(*key, counts.get(key, 0), first.get(key), links.get(key))
             self._out.setdefault(key[0], {})[key[1]] = relation
             self._in.setdefault(key[1], {})[key[0]] = relation
@@ -131,15 +139,17 @@ class DependencyAnalysis:
 
     def undeclared(self) -> list[Relation]:
         """Returns the non-test relations whose includes no CMake line, direct or public, accounts for."""
+        linked: dict[str, set[str]] = {}
         public: dict[str, set[str]] = {}
         for link in self._repository.links:
+            linked.setdefault(link.source, set()).add(link.target)
             if link.public:
                 public.setdefault(link.source, set()).add(link.target)
         found: list[Relation] = []
         for source, targets in self._out.items():
             if not self._ships(source):
                 continue
-            reached = {t for t, relation in targets.items() if relation.link is not None}
+            reached = set(linked.get(source, ()))
             waiting = list(reached)
             while waiting:
                 for further in public.get(waiting.pop(), ()):
@@ -151,21 +161,49 @@ class DependencyAnalysis:
 
     def unused(self) -> list[Relation]:
         """Returns the non-test modules' declared dependencies on headers that no file includes."""
-        with_headers = {
-            owner
-            for path, owner in self._repository.owners.items()
-            if posixpath.splitext(path)[1] in K_HEADER_SUFFIXES
-        }
+        with_headers = self._owning(K_HEADER_SUFFIXES)
+        with_code = self._owning(K_CODE_SUFFIXES)
         found = [
             relation
             for targets in self._out.values()
             for relation in targets.values()
             if relation.link is not None
+            and relation.link.direct
             and not relation.includes
             and relation.target in with_headers
+            and relation.source in with_code
             and self._ships(relation.source)
+            and not self._uses_a_package_of(relation)
+            and not (relation.link.headers_only and self._reaches(relation))
         ]
         return self._ordered(found, by_source=True)
+
+    def _owning(self, suffixes: frozenset[str]) -> set[str]:
+        """Returns the modules that own at least one file with one of *suffixes*."""
+        return {
+            owner
+            for path, owner in self._repository.owners.items()
+            if posixpath.splitext(path)[1] in suffixes
+        }
+
+    def _reaches(self, relation: Relation) -> bool:
+        """Returns whether a chain of includes leads from a file of the source into the target."""
+        owners = self._repository.owners
+        waiting = [path for path, owner in owners.items() if owner == relation.source]
+        seen = set(waiting)
+        while waiting:
+            for included in self._included_by.get(waiting.pop(), ()):
+                if owners.get(included) == relation.target:
+                    return True
+                if included not in seen:
+                    seen.add(included)
+                    waiting.append(included)
+        return False
+
+    def _uses_a_package_of(self, relation: Relation) -> bool:
+        """Returns whether the source includes from an outside package the target hands on."""
+        handed = self._repository.packages.get(relation.target, frozenset())
+        return not handed.isdisjoint(self._outside.get(relation.source, ()))
 
     def _ships(self, directory: str) -> bool:
         """Returns whether the module at *directory* is something other than tests."""

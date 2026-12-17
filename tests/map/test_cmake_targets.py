@@ -89,3 +89,72 @@ def test_reader_leaves_out_generator_expressions_and_unknown_variables():
     """Reports no dependency for a name only CMake itself could resolve."""
     text = "target_link_libraries(a PRIVATE $<LINK_ONLY:z> ${UNKNOWN} -pthread core)\n"
     assert _links(text) == [("a", "core", False)]
+
+
+def test_reader_reads_a_link_taken_for_headers_only():
+    """Reads the name inside a COMPILE_ONLY expression as a dependency."""
+    text = "target_link_libraries(a PRIVATE $<COMPILE_ONLY:core>)\n"
+    assert _links(text) == [("a", "core", False)]
+
+
+def test_reader_reads_the_compile_only_list_of_a_wrapper_module():
+    """Reads COMPILE_ONLY_DEPENDS as a dependency list."""
+    text = "acme_add_module(NAME a SOURCES a.cpp COMPILE_ONLY_DEPENDS core)\n"
+    assert _links(text) == [("a", "core", True)]
+
+
+def test_reader_reads_an_include_root_taken_from_another_target_as_a_link():
+    """Reads the include directories of another target as a dependency on that target."""
+    text = "target_include_directories(a PRIVATE $<TARGET_PROPERTY:core,INTERFACE_INCLUDE_DIRECTORIES>)\n"
+    assert _links(text) == [("a", "core", False)]
+
+
+@pytest.mark.parametrize(
+    ("spelled", "directory"),
+    [
+        ('"${CMAKE_SOURCE_DIR}/modules/core/include"', "modules/core/include"),
+        ('"${CMAKE_CURRENT_SOURCE_DIR}/../core/include"', "modules/core/include"),
+        ("include", "modules/a/include"),
+        ("$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/modules/core/include>", "modules/core/include"),
+    ],
+)
+def test_reader_records_an_include_root_a_target_hands_on(spelled, directory):
+    """Reads an INTERFACE include directory as a path from the repository root."""
+    text = f"target_include_directories(a INTERFACE {spelled})\n"
+    read = CMakeTargetReader().read("modules/a/CMakeLists.txt", text)
+    assert [(root.owner, root.directory) for root in read.include_roots] == [("a", directory)]
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    ['PRIVATE "${CMAKE_SOURCE_DIR}/modules/core/include"', 'INTERFACE "${Vendor_INCLUDE_DIR}"'],
+)
+def test_reader_leaves_out_an_include_root_that_is_private_or_unknown(arguments):
+    """Records nothing for a directory a target keeps to itself or one only CMake can name."""
+    read = CMakeTargetReader().read("m/CMakeLists.txt", f"target_include_directories(a {arguments})\n")
+    assert read.include_roots == () and read.links == ()
+
+
+def test_reader_marks_an_interface_library():
+    """Tells a library that compiles nothing from one that does."""
+    text = "add_library(sdk INTERFACE)\nadd_library(core core.cpp)\n"
+    read = CMakeTargetReader().read("m/CMakeLists.txt", text)
+    assert [(t.name, t.interface) for t in read.targets] == [("sdk", True), ("core", False)]
+
+
+def test_reader_records_the_target_a_module_opens_its_internals_through():
+    """Reads `<prefix>_add_module_internals(<module>)` as the name `<prefix>_<module>_internal`."""
+    read = CMakeTargetReader().read("m/CMakeLists.txt", "acme_add_module_internals(render)\n")
+    assert read.internals == {"acme_render_internal": "acme_render"}
+
+
+def test_reader_tells_a_link_taken_for_headers_only_from_a_full_one():
+    """Marks a COMPILE_ONLY link and an include root taken from a target, and nothing else."""
+    text = (
+        "target_link_libraries(a PRIVATE $<COMPILE_ONLY:core> log)\n"
+        "target_include_directories(a PRIVATE $<TARGET_PROPERTY:scene,INTERFACE_INCLUDE_DIRECTORIES>)\n"
+    )
+    read = CMakeTargetReader().read("m/CMakeLists.txt", text)
+    assert [(link.wanted, link.headers_only) for link in read.links] == [
+        ("core", True), ("log", False), ("scene", True),
+    ]

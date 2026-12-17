@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-17 — map: Fixed false undeclared and unused findings for headers-only links, header bundles, module internals, links on wrapper-made targets, outside packages and includes inside raw strings (`sushicore.map`).
+
 ## v0.25.7 — 2026-12-17
 
 - 2026-12-17 — map: Left test programs out of the undeclared and unused findings, since a project's test macro links for them (`sushicore.map`).

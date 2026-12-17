@@ -165,7 +165,7 @@ def create_map_app(
         holders = {relation.source for relation in relations}
         files = set().union(*(analysis.files_between(relation) for relation in relations))
         includes = sum(relation.includes for relation in relations)
-        links = sum(1 for relation in relations if relation.link is not None)
+        links = sum(1 for relation in relations if relation.link is not None and relation.link.direct)
         report(f"to unplug {names}: {len(holders)} modules still need it, "
                f"through {includes} includes in {len(files)} files and {links} CMake dependencies")
         for relation in relations:

@@ -10,6 +10,12 @@ import enum
 from dataclasses import dataclass, field
 
 
+K_CODE_SUFFIXES = frozenset(
+    {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".cu", ".cuh",
+     ".m", ".mm", ".glsl", ".comp", ".vert", ".frag"}
+)
+
+
 @dataclass(frozen=True, slots=True)
 class Location:
     """Points at one line of one file of the repository."""
@@ -43,12 +49,18 @@ class Module:
 
 @dataclass(frozen=True, slots=True)
 class Link:
-    """Describes one dependency a CMake file declares between two module directories."""
+    """Describes one dependency a CMake file declares between two module directories.
+
+    `direct` is False for a module a named target only brings along. `headers_only` is True for
+    a dependency taken to compile against, with nothing linked.
+    """
 
     source: str
     target: str
     public: bool
     where: Location
+    direct: bool = True
+    headers_only: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,3 +84,7 @@ class RepositoryMap:
     includes: tuple[Include, ...]
     briefs: dict[str, str] = field(default_factory=dict)
     documents: dict[str, str] = field(default_factory=dict)
+    #: Per module directory, the outside packages it links publicly.
+    packages: dict[str, frozenset[str]] = field(default_factory=dict)
+    #: Per file, the folders it includes from that no file of the repository answers.
+    outside: dict[str, frozenset[str]] = field(default_factory=dict)

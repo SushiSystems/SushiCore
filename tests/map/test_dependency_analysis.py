@@ -134,3 +134,115 @@ def test_find_lists_the_folders_when_a_name_is_shared():
     }
     with pytest.raises(AmbiguousModuleError, match="left"):
         _analysis(contents).find("twin")
+
+
+def _renderer_and_probe() -> dict[str, str]:
+    """Returns a repository where `probe` links the internals of `render`, which keeps `device` private."""
+    return {
+        "device/CMakeLists.txt": "acme_add_module(NAME device SOURCES device.cpp)\n",
+        "device/include/device/queue.hpp": "",
+        "render/CMakeLists.txt": (
+            "acme_add_module(NAME render SOURCES render.cpp PRIVATE_DEPENDS device)\n"
+            "acme_add_module_internals(render)\n"
+        ),
+        "render/include/render/view.hpp": "",
+        "render/source/render.cpp": "#include <device/queue.hpp>\n",
+        "probe/CMakeLists.txt": (
+            "add_executable(probe main.cpp)\ntarget_link_libraries(probe PRIVATE acme_render_internal)\n"
+        ),
+        "probe/main.cpp": "#include <render/view.hpp>\n#include <device/queue.hpp>\n",
+    }
+
+
+def test_undeclared_accepts_a_private_dependency_reached_through_the_internal_target():
+    """Says nothing about a probe that reads what the module it measures keeps private."""
+    assert _analysis(_renderer_and_probe()).undeclared() == []
+
+
+def test_unused_says_nothing_about_what_the_internal_target_brings_along():
+    """Does not report a private dependency of the measured module that the probe never includes."""
+    contents = _renderer_and_probe()
+    contents["probe/main.cpp"] = "#include <render/view.hpp>\n"
+    assert _analysis(contents).unused() == []
+
+
+def _execution_and_profiler(source: str) -> dict[str, str]:
+    """Returns a repository where `profiler` links `execution`, which hands on an outside package."""
+    return {
+        "execution/CMakeLists.txt": (
+            "acme_add_module(NAME execution)\n"
+            "acme_link(acme_execution INTERFACE Runtime::Runtime)\n"
+        ),
+        "execution/include/execution/context.hpp": "",
+        "profiler/CMakeLists.txt": "acme_add_module(NAME profiler SOURCES parts.cpp PRIVATE_DEPENDS execution)\n",
+        "profiler/source/parts.cpp": source,
+    }
+
+
+def test_unused_accepts_a_link_used_only_for_the_package_it_hands_on():
+    """Counts an include of the outside package as use of the module that publishes it."""
+    contents = _execution_and_profiler("#include <Runtime/profiling/parts.hpp>\n")
+    assert _analysis(contents).unused() == []
+
+
+def test_unused_reports_a_link_to_a_package_carrier_no_file_uses():
+    """Still reports the link when nothing includes the module or its package."""
+    contents = _execution_and_profiler("#include <vector>\n")
+    assert [(r.source, r.target) for r in _analysis(contents).unused()] == [("profiler", "execution")]
+
+
+def test_undeclared_reports_an_include_root_a_module_adds_for_itself_by_path():
+    """Does not take a private include path into another module for a declaration."""
+    contents = two_tier_sample()
+    contents["app/CMakeLists.txt"] = (
+        "add_executable(app main.cpp)\n"
+        'target_include_directories(app PRIVATE "${CMAKE_SOURCE_DIR}/modules/scene/include")\n'
+    )
+    contents["app/main.cpp"] = "#include <scene/node.hpp>\n"
+    assert [(r.source, r.target) for r in _analysis(contents).undeclared()] == [("app", "modules/scene")]
+
+
+def test_unused_says_nothing_about_the_measured_module_when_only_its_private_side_is_read():
+    """Does not report the internal link of a probe that includes what the module keeps private."""
+    contents = _renderer_and_probe()
+    contents["probe/main.cpp"] = "#include <device/queue.hpp>\n"
+    assert _analysis(contents).unused() == []
+
+
+def _headers_only(preamble: str) -> dict[str, str]:
+    """Returns a repository where `tool` takes `terrain` for its headers and includes `preamble`."""
+    return {
+        "terrain/CMakeLists.txt": "add_library(terrain t.cpp)\n",
+        "terrain/include/terrain/surface_class.hpp": "",
+        "preamble/CMakeLists.txt": "add_library(preamble p.cpp)\n",
+        "preamble/include/preamble/tables.hpp": preamble,
+        "tool/CMakeLists.txt": (
+            "add_executable(tool main.cpp)\n"
+            "target_link_libraries(tool PRIVATE preamble $<COMPILE_ONLY:terrain>)\n"
+        ),
+        "tool/main.cpp": "#include <preamble/tables.hpp>\n",
+    }
+
+
+def test_unused_accepts_a_headers_only_link_reached_through_another_header():
+    """Counts a headers-only link as used when a header the module includes leads to it."""
+    contents = _headers_only("#include <terrain/surface_class.hpp>\n")
+    assert not [r for r in _analysis(contents).unused() if r.source == "tool"]
+
+
+def test_unused_reports_a_headers_only_link_no_include_leads_to():
+    """Still reports the link when no chain of includes reaches the module."""
+    found = [(r.source, r.target) for r in _analysis(_headers_only("")).unused()]
+    assert ("tool", "terrain") in found
+
+
+def test_unused_says_nothing_about_a_module_that_owns_no_code():
+    """Says nothing about a folder whose sources are compiled in from elsewhere."""
+    contents = {
+        "assertion/CMakeLists.txt": "add_library(assertion a.cpp)\n",
+        "assertion/include/assertion/check.hpp": "",
+        "support/CMakeLists.txt": (
+            "add_library(support STATIC)\ntarget_link_libraries(support PUBLIC $<COMPILE_ONLY:assertion>)\n"
+        ),
+    }
+    assert _analysis(contents).unused() == []

@@ -44,3 +44,24 @@ def test_includes_of_reports_the_line_and_skips_system_headers():
     resolver = IncludeResolver(["core/id.hpp"])
     text = '#include <vector>\n  #  include "core/id.hpp"\n'
     assert resolver.includes_of("main.cpp", text) == [Include("main.cpp", "core/id.hpp", 2)]
+
+
+def test_includes_of_skips_an_include_written_inside_a_raw_string():
+    """Reads a template's `#include` as text, and keeps the line numbers after it."""
+    resolver = IncludeResolver(["a/include/a/a.hpp", "b/include/b/b.hpp"])
+    text = (
+        "#include <a/a.hpp>\n"
+        'const char* k_template = R"SOURCE(\n'
+        "#include <b/b.hpp>\n"
+        ')SOURCE";\n'
+        "#include <b/b.hpp>\n"
+    )
+    found = resolver.includes_of("app/main.cpp", text)
+    assert [(i.target, i.line) for i in found] == [("a/include/a/a.hpp", 1), ("b/include/b/b.hpp", 5)]
+
+
+def test_packages_of_names_the_folders_included_from_outside_the_repository():
+    """Returns the first folder of each include no file of the repository answers."""
+    resolver = IncludeResolver(["a/include/a/a.hpp"])
+    text = "#include <a/a.hpp>\n#include <Runtime/profiling/parts.hpp>\n#include <vector>\n"
+    assert resolver.packages_of("app/main.cpp", text) == frozenset({"Runtime"})
