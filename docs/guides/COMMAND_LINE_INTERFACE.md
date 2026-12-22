@@ -31,8 +31,8 @@ CLI's test when one that applies is missing.
 | `config`, `env` | Environment | Prints every resolved setting, or the environment build processes run under | `register_diagnostic_commands` |
 | `where` | Environment | Names where a file the CLI reads lives | the CLI |
 | `status` | Environment | Prints the state of the checkout and its build trees | the CLI |
-| `map` | Records | Shows who depends on whom in a CMake repository, as a window or as a terminal answer | `register_map_command` |
-| `backlog`, `design` | Records | Read and change the backlog and the design topics | `register_backlog_commands`, `register_design_commands` |
+| `map` | Records | Shows who depends on whom in a CMake repository, as a window or as a terminal answer | `register_records_commands` |
+| `backlog`, `design` | Records | Read and change the backlog and the design topics | `register_records_commands` |
 
 ## The panels
 

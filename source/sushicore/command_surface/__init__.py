@@ -18,6 +18,7 @@ from .options import (define_option, jobs_option, no_build_option, no_test_optio
                       rule_option, target_argument, type_option)
 from .panels import (K_BUILD_PANEL, K_ENVIRONMENT_PANEL, K_PANELS, K_RECORDS_PANEL, K_RUN_PANEL,
                      K_VERB_PANELS, CommandPanels, panel_of)
+from .records_commands import register_records_commands
 from .run_command import register_run_command
 from .run_service import RunRequest, RunService
 from .sanitize_option import K_SANITIZER_KINDS, parse_sanitizers, sanitize_option
@@ -32,6 +33,6 @@ __all__ = [
     "RunRequest", "RunService", "SanitizerConflictError", "UnknownSanitizerError", "UnknownVerbError",
     "assert_registers_verbs", "define_option", "jobs_option", "no_build_option", "no_test_option",
     "panel_of", "parse_sanitizers", "register_bench_command", "register_build_command",
-    "register_check_command", "register_run_command", "report_option", "rule_option",
+    "register_check_command", "register_records_commands", "register_run_command", "report_option", "rule_option",
     "sanitize_option", "target_argument", "type_option",
 ]

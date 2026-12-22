@@ -113,6 +113,7 @@ K_LAYERED = (
             "panels": 1, "build_types": 1, "sanitize_option": 1, "command_function": 1,
             "verb_assertions": 1, "options": 2,
             "build_command": 3, "run_command": 3, "bench_command": 3, "check_command": 3,
+            "records_commands": 3,
         },
         strict=True,
         nested=False,

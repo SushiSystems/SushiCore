@@ -91,7 +91,7 @@ files a CLI hands it; the package re-exports it.
 | [`map`](../../source/sushicore/map/README.md) | The `map` command group, registered with `register_map_command`: who depends on whom in a CMake repository, as terminal answers and as a graph in a window |
 | [`docs_bundle`](../../source/sushicore/docs_bundle/README.md) | The `docs` command group and the documentation bundle `docs bundle` writes |
 | [`testing`](../../source/sushicore/testing/README.md) | `register_test_command`, the `test` command of every CLI with CTest tests, and the pieces it is built from |
-| `command_surface` | The canonical verbs and panels, `register_build_command`, `register_run_command`, `register_bench_command` and `register_check_command`, the service each calls, the shared `--sanitize` option and `assert_registers_verbs` |
+| `command_surface` | The canonical verbs and panels, `register_build_command`, `register_run_command`, `register_bench_command` and `register_check_command`, the service each calls, `register_records_commands` for the `backlog`, `design` and `map` groups, the shared `--sanitize` option and `assert_registers_verbs` |
 | [`backlog`](../../source/sushicore/backlog/README.md), [`design`](../../source/sushicore/design/README.md) | The `backlog` and `design` command groups, and the stores of `docs/backlog/` and `docs/design/` they read and write |
 | `command_groups` | The names of the groups a CLI adds beside its own commands, and the check that it exposes them |
 | [`tools`](../../source/sushicore/tools/README.md) | The checkers every repository runs with `python -m sushicore.tools check .`, and its git hooks |
