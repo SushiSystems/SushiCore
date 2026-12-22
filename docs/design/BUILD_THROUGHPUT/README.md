@@ -38,7 +38,7 @@ every repository on the workstation runs uncached. `source/sushicore/build_gate.
 machine even when measured peaks sit between 1.2 and 2.8 GB), omits `CMAKE_C_COMPILER_LAUNCHER`,
 and hard-blocks device-object caching even after a determinism trial passes. In
 `source/sushicore/provision/sushi_packages`, reinstalling a package from a working tree overwrites
-byte-identical public headers and triggers ~1,000 unnecessary consumer recompiles (`B-250`).
+byte-identical public headers and triggers ~1,000 unnecessary consumer recompiles.
 
 ## Solution
 
@@ -76,7 +76,7 @@ hand-rolled copies remain.
   ([intel.com](https://www.intel.com/content/www/us/en/docs/dpcpp-cpp-compiler/developer-guide-reference/current/fsycl-max-parallel-link-jobs.html)).
   Taken: per-source `-fsycl` compilation with explicit `-fsycl-max-parallel-link-jobs` bounded to
   host memory. Rejected: `-fno-sycl-rdc`, verified broken on intel-llvm because its `<cmath>`
-  wrapper declares `SYCL_EXTERNAL` functions (`SushiEngine B-678`).
+  wrapper declares `SYCL_EXTERNAL` functions.
 
 ## Design
 
@@ -130,7 +130,7 @@ accepts policy parameters without requiring edits to its body (Open/Closed):
      `DEVICE_SOURCES` entry fails immediately at compile time.
 5. **`source/sushicore/provision/sushi_packages` and `source/sushicore/provision`.**
    - In `package_builder.py` and `PackageMirror`, copy installed headers only when content hashes
-     differ so timestamps remain stable across reinstalls (`B-250`).
+     differ so timestamps remain stable across reinstalls.
    - Add a `ccache` provisioning brick and `doctor` check so every SushiStack workstation receives
      `ccache` automatically and warns when a tree's `build_gate.py` path diverges from the active
      `sushicore` install.

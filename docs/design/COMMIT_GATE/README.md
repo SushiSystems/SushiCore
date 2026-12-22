@@ -229,7 +229,7 @@ checker, closed for the gates). The scope arithmetic, counting by (checker, rule
 the baseline, is one pure function shared by `check` and CI, with the caller supplying the
 scope. A date rule is a second table of the same `Checker`, so a checker moves a rule between
 gating and reporting without the runner naming it. `check_all` keeps its role as the full run,
-which also closes the need behind backlog entry B-197 (`check_all`'s plan in its own module).
+which also removes the need to move `check_all`'s plan into its own module.
 
 ### Set aside
 
