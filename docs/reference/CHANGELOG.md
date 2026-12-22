@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-22 — cmake: Added `sushi_sycl_link_device_objects()`, which links a module's device code once on its own, and `SUSHI_SYCL_DEVICE_LINK_FLAGS` (`source/sushicore/cmake/SushiSyclTarget.cmake`).
 - 2026-12-22 — cmake: Fixed a build failing in a tree whose compiler launcher names a script that has moved: the tree is configured again (`source/sushicore/cmake_cache.py`).
 - 2026-12-18 — build_gate: Fixed a build stopping when another program had the ledger or the peaks file open (`source/sushicore/build_gate.py`).
 - 2026-12-17 — build_gate: Admitted compiles by the memory the running ones hold now, and forecast a unit not measured yet from the units near it (`docs/design/BUILD_THROUGHPUT/README.md`).

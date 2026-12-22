@@ -8,8 +8,9 @@
 # other unit compiles for the host alone, with the toolchain's SYCL headers on its include path.
 # HOST_HEADERS grants the SYCL headers and host runtime import library without a -fsycl device link,
 # for targets that only call pre-linked shared libraries. DEVICE_LINK attaches the device link
-# options without compiling device sources, for shared tier libraries or executables linking static
-# device archives.
+# options without compiling device sources, for executables linking static device archives. A shared
+# library made of static modules takes sushi_sycl_link_device_objects() instead, which links the
+# device code of each module once, on its own.
 
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/SushiSyclCompiler.cmake")
@@ -20,6 +21,8 @@ set(SUSHI_SYCL_TARGETS "" CACHE STRING
     "Semicolon-separated SYCL AOT targets overriding SushiRuntime::gpu_offload. Empty follows runtime.")
 set(SUSHI_SYCL_DEVICE_FLAGS "" CACHE STRING
     "Extra flags passed to the SYCL device compiler and linker.")
+set(SUSHI_SYCL_DEVICE_LINK_FLAGS "" CACHE STRING
+    "Extra flags passed to the SYCL device linker alone.")
 
 # Default ceiling on parallel split-module codegen jobs inside one SYCL link so concurrent
 # build_gate edges do not spill to the page file on 16 GB hosts.
@@ -56,8 +59,8 @@ endfunction()
 # sushi_sycl_device_options(<out_compile> <out_link>)
 #   Sets <out_compile> to the options a device unit compiles with on intel-llvm and <out_link> to
 #   the options a SYCL link takes: -fsycl, the device targets (SUSHI_SYCL_TARGETS or else
-#   SushiRuntime::gpu_offload), -O3 device optimisation in every build type, SUSHI_SYCL_DEVICE_FLAGS
-#   and bounded -fsycl-max-parallel-link-jobs.
+#   SushiRuntime::gpu_offload), -O3 device optimisation in every build type, SUSHI_SYCL_DEVICE_FLAGS,
+#   for the link SUSHI_SYCL_DEVICE_LINK_FLAGS as well, and bounded -fsycl-max-parallel-link-jobs.
 function(sushi_sycl_device_options out_compile out_link)
     set(compile -fsycl)
     set(link -fsycl)
@@ -84,6 +87,7 @@ function(sushi_sycl_device_options out_compile out_link)
         list(APPEND compile ${SUSHI_SYCL_DEVICE_FLAGS})
         list(APPEND link ${SUSHI_SYCL_DEVICE_FLAGS})
     endif()
+    list(APPEND link ${SUSHI_SYCL_DEVICE_LINK_FLAGS})
     _sushi_sycl_device_link_jobs(jobs)
     if(jobs GREATER 1)
         list(APPEND link "-fsycl-max-parallel-link-jobs=${jobs}")
@@ -97,9 +101,9 @@ function(sushi_sycl_device_options out_compile out_link)
 endfunction()
 
 # sushi_sycl_source_options(<out> <option>...)
-#   Sets <out> to <option>... in the form a source file's COMPILE_OPTIONS takes. That property does
-#   not expand a SHELL: group the way a target's options do, and hands it to the compiler as one
-#   word, so each group becomes its own words here.
+#   Sets <out> to <option>... in the form a source file's COMPILE_OPTIONS or a custom command takes.
+#   Neither expands a SHELL: group the way a target's options do, and each hands it to the compiler
+#   as one word, so each group becomes its own words here.
 function(sushi_sycl_source_options out)
     set(options "")
     foreach(option IN LISTS ARGN)
@@ -188,13 +192,16 @@ function(sushi_sycl_target target)
     get_target_property(type ${target} TYPE)
     if(type STREQUAL "STATIC_LIBRARY" OR type STREQUAL "OBJECT_LIBRARY")
         set(link_scope INTERFACE)
+        # A target that takes the module's device object links for the host alone.
+        set(takes_objects "$<BOOL:$<TARGET_PROPERTY:SUSHI_SYCL_TAKES_DEVICE_OBJECTS>>")
+        set(device_link "$<$<NOT:${takes_objects}>:${device_link}>")
     else()
         set(link_scope PRIVATE)
     endif()
 
     if(NOT ARG_DEVICE_SOURCES AND NOT ARG_HOST_ONLY AND NOT ARG_DEVICE_LINK)
         target_compile_options(${target} PRIVATE ${device_compile})
-        target_link_options(${target} ${link_scope} ${device_link})
+        target_link_options(${target} ${link_scope} "${device_link}")
         return()
     endif()
 
@@ -205,5 +212,89 @@ function(sushi_sycl_target target)
         set_property(SOURCE ${ARG_DEVICE_SOURCES} TARGET_DIRECTORY ${target}
             APPEND PROPERTY COMPILE_OPTIONS ${source_options})
     endif()
-    target_link_options(${target} ${link_scope} ${device_link})
+    target_link_options(${target} ${link_scope} "${device_link}")
+endfunction()
+
+# sushi_sycl_link_device_objects(<library> MODULE <module> [DEVICE_SOURCES <source>...])
+#   Links the device code of the static library <module> once, on its own, into one host object, and
+#   gives <library>, the shared library that holds <module>, that object. <library> then links for
+#   the host alone, so a change to one module links the device code of that module and no other.
+#   DEVICE_SOURCES names the device units of <module> as sushi_sycl_target() was given them; without
+#   it every unit of <module> is one. A kernel calls no device function of another module, since
+#   each module's device code is complete on its own.
+#
+#   A target that links the archive of <module> itself still links its device code with its own.
+#   On a toolchain other than intel-llvm <library> links the device code of its archives, as with
+#   sushi_sycl_target(<library> DEVICE_LINK).
+function(sushi_sycl_link_device_objects library)
+    cmake_parse_arguments(ARG "" "MODULE" "DEVICE_SOURCES" ${ARGN})
+    if(ARG_UNPARSED_ARGUMENTS OR NOT ARG_MODULE)
+        message(FATAL_ERROR
+            "sushi_sycl_link_device_objects(${library}): MODULE <module> is required and "
+            "'${ARG_UNPARSED_ARGUMENTS}' is not an argument.")
+    endif()
+    foreach(target IN ITEMS ${library} ${ARG_MODULE})
+        if(NOT TARGET ${target})
+            message(FATAL_ERROR
+                "sushi_sycl_link_device_objects(${library}): no target ${target} exists.")
+        endif()
+    endforeach()
+    get_target_property(type ${ARG_MODULE} TYPE)
+    if(NOT type STREQUAL "STATIC_LIBRARY")
+        message(FATAL_ERROR
+            "sushi_sycl_link_device_objects(${library}): ${ARG_MODULE} is ${type}; a module with a "
+            "device object is a STATIC library.")
+    endif()
+
+    get_target_property(takes_objects ${library} SUSHI_SYCL_TAKES_DEVICE_OBJECTS)
+    if(NOT SushiRuntime_SYCL_TOOLCHAIN STREQUAL "intel-llvm")
+        if(NOT takes_objects)
+            sushi_sycl_target(${library} DEVICE_LINK)
+            set_target_properties(${library} PROPERTIES SUSHI_SYCL_TAKES_DEVICE_OBJECTS ON)
+        endif()
+        return()
+    endif()
+    if(NOT takes_objects)
+        sushi_sycl_target(${library} HOST_HEADERS)
+        set_target_properties(${library} PROPERTIES SUSHI_SYCL_TAKES_DEVICE_OBJECTS ON)
+    endif()
+
+    _sushi_sycl_device_unit_objects(${ARG_MODULE} units "${ARG_DEVICE_SOURCES}")
+    set(object "${CMAKE_CURRENT_BINARY_DIR}/${ARG_MODULE}_device${CMAKE_CXX_OUTPUT_EXTENSION}")
+    set(response "${CMAKE_CURRENT_BINARY_DIR}/${ARG_MODULE}_device.rsp")
+    # The names go through a file, since a long command line fails on Windows.
+    file(GENERATE OUTPUT "${response}" CONTENT "\"$<JOIN:${units},\"\n\">\"\n")
+    sushi_sycl_device_options(device_compile device_link)
+    sushi_sycl_source_options(link_words ${device_link})
+    set(position_independent "")
+    if(NOT WIN32)
+        set(position_independent -fPIC)
+    endif()
+    add_custom_command(OUTPUT "${object}"
+        COMMAND ${CMAKE_CXX_LINKER_LAUNCHER} "${CMAKE_CXX_COMPILER}" ${link_words}
+            ${position_independent} -fsycl-link "@${response}" -o "${object}"
+        DEPENDS "${units}" "${response}"
+        COMMENT "Linking the device code of ${ARG_MODULE}"
+        VERBATIM COMMAND_EXPAND_LISTS)
+    add_custom_target(${ARG_MODULE}_device_object DEPENDS "${object}")
+    add_dependencies(${library} ${ARG_MODULE}_device_object)
+    target_link_libraries(${library} PRIVATE "${object}")
+endfunction()
+
+# _sushi_sycl_device_unit_objects(<module> <out> <device sources>)
+#   Sets <out> to the expression that lists the objects of <module>'s units named in the list
+#   <device sources>, or of all its units when the list is empty.
+function(_sushi_sycl_device_unit_objects module out device_sources)
+    set(objects "$<TARGET_OBJECTS:${module}>")
+    if(device_sources)
+        set(names "")
+        foreach(source IN LISTS device_sources)
+            get_filename_component(name "${source}" NAME)
+            string(REGEX REPLACE "([][+.*()^$?|\\])" "\\\\\\1" name "${name}")
+            list(APPEND names "${name}")
+        endforeach()
+        list(JOIN names "|" pattern)
+        set(objects "$<FILTER:${objects},INCLUDE,/(${pattern})\\.(o|obj)$>")
+    endif()
+    set(${out} "${objects}" PARENT_SCOPE)
 endfunction()

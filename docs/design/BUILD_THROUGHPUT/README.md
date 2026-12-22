@@ -91,8 +91,12 @@ accepts policy parameters without requiring edits to its body (Open/Closed):
        and the host SYCL runtime import library, and adds zero `-fsycl` link options. Used by host
        executables, tests and libraries that only call into already-linked shared libraries.
      - `DEVICE_LINK`: adds `HOST_HEADERS` plus `PRIVATE` (for `EXECUTABLE`/`SHARED_LIBRARY`) or
-       `INTERFACE` (for `STATIC_LIBRARY`/`OBJECT_LIBRARY`) device link options. Used by shared tier
-       libraries that pull device images from static module archives.
+       `INTERFACE` (for `STATIC_LIBRARY`/`OBJECT_LIBRARY`) device link options. Used by executables
+       that pull device images from static module archives.
+     - `sushi_sycl_link_device_objects()`: links the device code of one static module into one host
+       object with `-fsycl-link` and gives it to the shared library that holds the module, whose own
+       link then carries no `-fsycl`. Used by shared tier libraries, so a change to one module does
+       not repeat the device link of the others.
      - `DEVICE_SOURCES <files...>`: compiles named units with `-fsycl` and `-Xarch_device -O3`, and
        attaches device link options only to the owning link boundary.
    - Replace `_sushi_sycl_device_link_jobs` with a conservative default capped at

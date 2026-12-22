@@ -33,6 +33,7 @@ sushi_sanitizers(sushiexample)
 | `sushi_tier_export_header(<name> <building define>)` | `SushiTierLibraries.cmake` | Write the export header of a shared library outside the tiers |
 | `sushi_sanitizers(<prefix> [OPTION <name>])` | `SushiSanitizers.cmake` | Create the INTERFACE target `<prefix>_sanitizers` from the comma-separated cache entry `<PREFIX>_SANITIZE` |
 | `sushi_sycl_target(<target> [DEVICE_SOURCES <source>...] [HOST_HEADERS] [DEVICE_LINK] [HOST_ONLY])`, `sushi_sycl_device_options(<out_compile> <out_link>)`, `sushi_sycl_source_options(<out> <option>...)` | `SushiSyclTarget.cmake` | Apply the SYCL policy: `HOST_HEADERS` adds headers and host runtime import with zero `-fsycl` link; `DEVICE_LINK` links device archives; `DEVICE_SOURCES` compiles named units for the device with bounded parallel link jobs |
+| `sushi_sycl_link_device_objects(<library> MODULE <module> [DEVICE_SOURCES <source>...])` | `SushiSyclTarget.cmake` | Link the device code of one static module once, on its own, and give the object to the shared library that holds the module, which then links for the host alone |
 | `sushi_check_test_sizes(<target> SOURCES <source>... [SUITE_REGEX <regex>])` | `SushiTestSizes.cmake`, `SushiCheckTestSizes.cmake` | Fail the build of a test program that declares a GoogleTest suite whose name carries no size |
 | `sushi_test_support(<target>)` | `SushiTestSupport.cmake` | Put the package's test support headers, `tolerance.hpp` among them, on the target's include path, so a test writes `#include "tolerance.hpp"` and no repository holds a copy |
 | `sushi_sycl_include_dir(<out>)`, `sushi_sycl_host_runtime_lib(<out>)`, `sushi_compiler_is_sycl(<out>)`, `sushi_host_flags(<out> <flag>...)` | `SushiSyclCompiler.cmake` | Find the SYCL headers and host runtime import library beside the compiler, and wrap a flag in `-Xarch_host` for a SYCL compiler |
@@ -98,9 +99,9 @@ to a response file, and `/WHOLEARCHIVE:<archive>` loads it whole. Elsewhere the 
 they are. A program the tree ships, and any unmarked target, links the tier
 libraries as above.
 
-The tier library takes no SYCL policy of its own. A tier whose modules compile device code is
-given it with `sushi_sycl_target(<prefix>_<tier>_tier)`, after which its link pulls the device
-images out of the archives.
+The tier library takes no SYCL policy of its own. A tier whose modules compile device code takes
+each such module's device object, one `sushi_sycl_link_device_objects(<prefix>_<tier>_tier MODULE
+<module>)` per module.
 
 ## Sanitizers and SYCL
 
@@ -114,4 +115,14 @@ SushiRuntime package, so that package is found first. On intel-llvm a unit compi
 device only when its target names it in DEVICE_SOURCES; the others compile for the host with the
 SYCL headers on a system include path. The device optimisation level is `-O3` in every build
 type, so a Debug test program does not run its kernels unoptimised. A static library hands its
-device link options to the targets that link it, where the device link runs.
+device link options to the targets that link it, where the device link runs, unless that target
+takes device objects.
+
+`sushi_sycl_link_device_objects` runs the compiler with `-fsycl-link` over the objects of a
+module's device units and writes `<module>_device.obj` (`.o` off Windows) in the module's build
+folder. A change to a module then repeats the device link of that module and of no other. The
+device code of a module is complete on its own, so a kernel cannot call a `SYCL_EXTERNAL` function
+that another module defines. The Linux link has not been run yet.
+
+`SUSHI_SYCL_DEVICE_FLAGS` reaches the device compile and the device link,
+`SUSHI_SYCL_DEVICE_LINK_FLAGS` the link alone.
