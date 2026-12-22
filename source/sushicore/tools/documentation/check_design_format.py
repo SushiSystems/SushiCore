@@ -12,27 +12,31 @@ The rules are those of `design check` in the tooling package's design module tha
 from __future__ import annotations
 
 import sys
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
 
-from sushicore.tools.checking.checker import Checker, run  # noqa: E402
-from sushicore.tools.documentation.tooling_bridge import design_rule  # noqa: E402
+from sushicore.tools.checking.checker import Checker, Issue, run  # noqa: E402
+from sushicore.tools.documentation.tooling_bridge import design_rule, read_design  # noqa: E402
 
 K_DELEGATED = ("sections", "status_length", "phase_table", "no_commit_hashes", "no_execution_record")
 
 
 @dataclass(frozen=True, slots=True)
 class Repository:
-    """Holds the root of one repository whose design documents are checked."""
+    """Holds the root of one repository and what the design rules found in its documents."""
 
     root: Path
+    design: Mapping[str, tuple[Issue, ...]] | None = None
 
 
 def collect(paths: list[Path]) -> Iterable[Repository]:
     """Returns each given folder that holds a docs/design tree."""
-    return [Repository(path) for path in paths if (path / "docs" / "design").is_dir()]
+    return [
+        Repository(path, read_design(path, K_DELEGATED))
+        for path in paths if (path / "docs" / "design").is_dir()
+    ]
 
 
 K_CHECKER = Checker(

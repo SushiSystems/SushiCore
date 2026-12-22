@@ -15,6 +15,7 @@ from pathlib import Path
 
 
 from sushicore.tools.routing.summarize_dispatches import Seat, main, parse, summarize, summary_lines  # noqa: E402
+from tests.tools.repo_builder import Repo
 
 K_LINES = (
     "# Report",
@@ -83,6 +84,17 @@ class ReportsOnDiskTest(unittest.TestCase):
         rows = [line.split() for line in captured.getvalue().splitlines()[1:]]
         self.assertEqual((code, rows), (0, [["haiku", "medium", "1", "100%", "3.0", "0"],
                                             ["sonnet", "medium", "1", "0%", "5.0", "0"]]))
+
+    def test_main_sums_the_dispatch_lines_of_commit_messages(self) -> None:
+        repo = Repo()
+        self.addCleanup(repo.close)
+        repo.write("a.txt", "x\n")
+        repo.commit("feat: add a\n\ndispatch: a — haiku medium, 3 turns, passed")
+        captured = io.StringIO()
+        with contextlib.redirect_stdout(captured):
+            code = main([str(repo.root)])
+        rows = [line.split() for line in captured.getvalue().splitlines()[1:]]
+        self.assertEqual((code, rows), (0, [["haiku", "medium", "1", "100%", "3.0", "0"]]))
 
 
 if __name__ == "__main__":

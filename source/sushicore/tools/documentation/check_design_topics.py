@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 import sys
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,7 +25,7 @@ from sushicore.tools.documentation.citation_files import archive_citations  # no
 from sushicore.tools.documentation.design_status import Tree, children, read_tree  # noqa: E402
 from sushicore.tools.documentation.design_topics import topics  # noqa: E402
 from sushicore.tools.documentation.design_views import K_TOPICS_BLOCK, expected_blocks, read_block  # noqa: E402
-from sushicore.tools.documentation.tooling_bridge import design_rule  # noqa: E402
+from sushicore.tools.documentation.tooling_bridge import design_rule, read_design  # noqa: E402
 
 K_GLOSSARY = "docs/reference/GLOSSARY.md"
 K_DESIGN_INDEX = "docs/design/README.md"
@@ -49,6 +49,7 @@ class Repository:
     ceiling: int = 0
     is_archive_untracked: bool = False
     archive_citations: tuple[tuple[str, int], ...] = ()
+    design: Mapping[str, tuple[Issue, ...]] | None = None
 
 
 def collect(paths: list[Path]) -> Iterable[Repository]:
@@ -65,6 +66,7 @@ def collect(paths: list[Path]) -> Iterable[Repository]:
             ceiling=ceiling,
             is_archive_untracked=untracked,
             archive_citations=_read_archive_citations(path) if untracked else (),
+            design=read_design(path, K_DELEGATED),
         )
         for path in paths if (path / "docs").is_dir()
     ]

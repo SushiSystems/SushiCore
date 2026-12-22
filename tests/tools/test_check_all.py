@@ -270,32 +270,30 @@ class ShellTest(unittest.TestCase):
         code, output = _run_check([sys.executable, "-c", script])
         self.assertEqual((code, output.strip()), (1, "Open — phase 1"))
 
-
-class VerifiedStampTest(unittest.TestCase):
-    """Tests the stamp a clean run leaves in the git directory of a temporary repository."""
-
-    K_TEST_SIZE = "medium"
-
-    def setUp(self) -> None:
-        self.repo = Repo()
-        self.addCleanup(self.repo.close)
-        self.repo.write("a.txt", "a")
-        self.commit = self.repo.commit("first").sha
-        self.stamp = self.repo.root / ".git" / "sushicore" / "verified"
+    def committed_repository(self) -> tuple[Repo, str, Path]:
+        """Returns a repository of one commit, the commit and where a clean run stamps it."""
+        repo = Repo()
+        self.addCleanup(repo.close)
+        repo.write("a.txt", "a")
+        commit = repo.commit("first").sha
+        return repo, commit, repo.root / ".git" / "sushicore" / "verified"
 
     def test_writes_the_head_commit_to_the_stamp_file(self) -> None:
-        self.assertEqual(write_verified_stamp(self.repo.root), self.stamp)
-        self.assertEqual(self.stamp.read_text(encoding="utf-8").strip(), self.commit)
+        repo, commit, stamp = self.committed_repository()
+        self.assertEqual(write_verified_stamp(repo.root), stamp)
+        self.assertEqual(stamp.read_text(encoding="utf-8").strip(), commit)
 
     def test_a_clean_run_writes_the_stamp(self) -> None:
+        repo, _, stamp = self.committed_repository()
         with contextlib.redirect_stdout(io.StringIO()):
-            check_all.main([str(self.repo.root)], every_check_passes)
-        self.assertTrue(self.stamp.is_file())
+            check_all.main([str(repo.root)], every_check_passes)
+        self.assertTrue(stamp.is_file())
 
     def test_a_failed_run_writes_nothing(self) -> None:
+        repo, _, stamp = self.committed_repository()
         with contextlib.redirect_stdout(io.StringIO()):
-            check_all.main([str(self.repo.root)], first_check_fails("bad"))
-        self.assertFalse(self.stamp.exists())
+            check_all.main([str(repo.root)], first_check_fails("bad"))
+        self.assertFalse(stamp.exists())
 
     def test_a_folder_outside_a_git_checkout_writes_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

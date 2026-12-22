@@ -96,8 +96,8 @@ class TestMissing(unittest.TestCase):
         self.assertEqual((issue.path, issue.line), (Path("docs/design"), 1))
 
 
-class TestDesignRule(unittest.TestCase):
-    """Covers the rule that runs one design rule of the tooling package."""
+class TestDesignFindings(unittest.TestCase):
+    """Covers reading what the design rules of the tooling package find."""
     K_TEST_SIZE = "small"
 
     ROOT = Path("repo")
@@ -115,20 +115,37 @@ class TestDesignRule(unittest.TestCase):
             DesignStore=lambda root: SimpleNamespace(root=root), check_design=check_design, asked=asked,
         )
 
-    def _issues(self, rule, design) -> list:
-        with mock.patch.object(tooling_bridge, "load", return_value=design):
-            return list(rule(SimpleNamespace(root=self.ROOT)))
-
     def test_each_finding_becomes_an_issue_with_its_path_line_and_message(self) -> None:
         finding = SimpleNamespace(path=Path("docs/design/A.md"), line=7, message="phase missing")
-        issues = self._issues(tooling_bridge.design_rule("rule_x", False), self._design([finding]))
-        self.assertEqual([(issue.path, issue.line, issue.message) for issue in issues],
-                         [(Path("docs/design/A.md"), 7, "phase missing")])
+        with mock.patch.object(tooling_bridge, "load", return_value=self._design([finding])):
+            found = tooling_bridge.read_design(self.ROOT, ["x"])
+        self.assertEqual(found, {"x": (tooling_bridge.Issue(Path("docs/design/A.md"), 7, "phase missing"),)})
 
-    def test_only_the_named_rule_is_asked_for(self) -> None:
+    def test_each_named_rule_is_asked_for_alone(self) -> None:
         design = self._design([])
-        self._issues(tooling_bridge.design_rule("rule_x", False), design)
-        self.assertEqual(design.asked, [(self.ROOT, ["rule_x"])])
+        with mock.patch.object(tooling_bridge, "load", return_value=design):
+            tooling_bridge.read_design(self.ROOT, ["x", "y"])
+        self.assertEqual(design.asked, [(self.ROOT, ["x"]), (self.ROOT, ["y"])])
+
+    def test_a_package_that_cannot_be_loaded_reads_as_nothing(self) -> None:
+        with mock.patch.object(tooling_bridge, "load", return_value=None):
+            self.assertIsNone(tooling_bridge.read_design(self.ROOT, ["x"]))
+
+
+class TestDesignRule(unittest.TestCase):
+    """Covers the rule that yields what one design rule found."""
+    K_TEST_SIZE = "small"
+
+    ROOT = Path("repo")
+
+    def _issues(self, rule, design) -> list:
+        return list(rule(SimpleNamespace(root=self.ROOT, design=design)))
+
+    def test_yields_the_findings_of_its_own_rule_only(self) -> None:
+        mine = tooling_bridge.Issue(self.ROOT / "A.md", 1, "mine")
+        other = tooling_bridge.Issue(self.ROOT / "B.md", 1, "other")
+        rule = tooling_bridge.design_rule("rule_x", False)
+        self.assertEqual(self._issues(rule, {"rule_x": (mine,), "rule_y": (other,)}), [mine])
 
     def test_the_rule_that_reports_a_missing_package_says_so_once(self) -> None:
         issues = self._issues(tooling_bridge.design_rule("rule_x", True), None)

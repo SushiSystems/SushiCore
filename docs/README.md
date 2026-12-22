@@ -63,4 +63,5 @@ from this page. The front door is [`README.md`](../README.md).
 | [Documentation style guide](DOCUMENTATION_STYLE_GUIDE.md) | How prose is written here |
 | [Agent instructions](../AGENTS.md) | The agent instruction file at the repository root; see [Known issues](backlog/README.md) |
 
-Agent work folders are under `agent/`. Finished material is under `archive/` and is not edited.
+The folders left under `agent/` belong to work not yet closed. Finished material is under `archive/`
+and is not edited.

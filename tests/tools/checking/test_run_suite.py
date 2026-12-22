@@ -19,8 +19,8 @@ K_FAILING = K_PASSING.replace("pass", "self.fail('boom')")
 K_EMPTY = "x = 1\n"
 
 
-class TestFileNamesTest(unittest.TestCase):
-    """Lists the test files of a folder."""
+class ShellTest(unittest.TestCase):
+    """Lists the test files of a folder and runs a folder of real ones."""
 
     K_TEST_SIZE = "medium"
 
@@ -31,12 +31,6 @@ class TestFileNamesTest(unittest.TestCase):
             for name in ("test_b.py", "test_a.py", "sub/test_a.py", "helper.py"):
                 (root / name).write_text(K_EMPTY, encoding="utf-8")
             self.assertEqual(run_suite.test_file_names(root), ["test_a.py", "test_b.py"])
-
-
-class RunFolderTest(unittest.TestCase):
-    """Runs a folder of real test files."""
-
-    K_TEST_SIZE = "medium"
 
     def run_files(self, files: dict[str, str]) -> tuple[int, str]:
         with tempfile.TemporaryDirectory() as folder:

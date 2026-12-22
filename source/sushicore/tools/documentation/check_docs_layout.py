@@ -29,7 +29,9 @@ from sushicore.tools.documentation.design_status import (  # noqa: E402
     Tree,
     children,
     design_documents,
+    is_new_work_folder,
     parse_status,
+    section_names,
     status_documents,
 )
 
@@ -46,6 +48,10 @@ K_REQUIRED_ENTRIES = (
     "backlog/README.md", "backlog/backlog.toml",
 )
 K_DETAIL_PREFIX = "docs/backlog/detail/"
+K_ROOT_README = "README.md"
+K_BENCHMARKS_PAGE = "docs/reference/BENCHMARKS.md"
+#: The sections of the benchmark page, in the order recorded-results.md of `performance` gives them.
+K_BENCHMARK_SECTIONS = ("Summary", "Reproduce", "Test bed", "Method", "Results", "Known gaps")
 K_DETAIL_NAME = re.compile(r"^B-[1-9]\d*\.md$")
 K_WORK_FILES = frozenset(K_WORK_FILES_IN_ORDER)
 K_WORK_FOLDER = re.compile(r"^\d{4}_\d{2}_\d{2}_[A-Z0-9]+(?:_[A-Z0-9]+)*$")
@@ -53,7 +59,13 @@ K_DOCUMENT_NAME = re.compile(r"^[A-Z0-9]+(?:_[A-Z0-9]+)*\.md$")
 K_FORBIDDEN_KINDS = re.compile(r"ROADMAP|JOURNAL|HANDOVER|MILESTONE|PRIORITY|TODO")
 K_DESIGN_LINE_CEILING = 400
 K_CLOSED_GRACE_DAYS = 90
-K_LINK = re.compile(r'(?<!!)\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
+#: The text of a link: it may hold one level of brackets, such as an image that links.
+K_LINK_TEXT = r"(?:[^\[\]]|\[[^\[\]]*\](?:\([^)\n]*\))?)*"
+K_LINK = re.compile(rf'(?<!!)\[{K_LINK_TEXT}\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)')
+K_REFERENCE_DEFINITION = re.compile(r"^ {0,3}\[(?!\^)([^\[\]]+)\]:[ \t]*<?([^\s>]+)>?", re.MULTILINE)
+K_REFERENCE_USE = re.compile(rf"(?<!!)\[({K_LINK_TEXT})\](?:\[([^\[\]]*)\])?(?![(\[:])")
+#: The folders under a skills folder that hold no skill.
+K_NOT_A_SKILL = frozenset({"research"})
 K_LINK_SUFFIX = re.compile(r"[#?]")
 K_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:")
 K_FENCE = re.compile(r"^(`{3,}|~{3,})(.*)$")
@@ -135,24 +147,38 @@ def _prose(text: str) -> str:
     return "\n".join(kept)
 
 
-def _relative_links(text: str) -> Iterator[tuple[int, str]]:
-    """Yields the line number and the path part of each relative link outside code."""
+def _label(text: str) -> str:
+    """Returns a reference label as Markdown compares it."""
+    return " ".join(text.split()).casefold()
+
+
+def _link_targets(text: str) -> Iterator[tuple[int, str]]:
+    """Yields the line and the target of each inline link and each used reference definition."""
     prose = _prose(text)
     for match in K_LINK.finditer(prose):
-        if K_SCHEME.match(match.group(1)):
+        yield prose.count("\n", 0, match.start()) + 1, match.group(1)
+    used = {_label(match.group(2) or match.group(1)) for match in K_REFERENCE_USE.finditer(prose)}
+    for match in K_REFERENCE_DEFINITION.finditer(prose):
+        if _label(match.group(1)) in used:
+            yield prose.count("\n", 0, match.start()) + 1, match.group(2)
+
+
+def _relative_links(text: str) -> Iterator[tuple[int, str]]:
+    """Yields the line number and the path part of each relative link outside code."""
+    for number, raw in _link_targets(text):
+        if K_SCHEME.match(raw):
             continue
-        target = unquote(K_LINK_SUFFIX.split(match.group(1), maxsplit=1)[0])
+        target = unquote(K_LINK_SUFFIX.split(raw)[0])
         if target:
-            yield prose.count("\n", 0, match.start()) + 1, target
+            yield number, target
 
 
 def _anchored_links(text: str) -> Iterator[tuple[int, str, str]]:
     """Yields the line, the path part and the anchor of each relative link that has one."""
-    prose = _prose(text)
-    for match in K_LINK.finditer(prose):
-        target, mark, anchor = match.group(1).partition("#")
+    for number, raw in _link_targets(text):
+        target, mark, anchor = raw.partition("#")
         if mark and anchor and not K_SCHEME.match(target):
-            yield prose.count("\n", 0, match.start()) + 1, unquote(target), unquote(anchor)
+            yield number, unquote(target), unquote(anchor)
 
 
 def heading_anchors(text: str) -> set[str]:
@@ -186,14 +212,14 @@ def heading_anchors(text: str) -> set[str]:
 
 
 def link_probes(documents: Mapping[str, str]) -> tuple[frozenset[str], frozenset[str]]:
-    """Returns the paths the live documents' links reach, and the Markdown files among them.
+    """Returns the paths the links of the documents outside the archive reach, and the Markdown ones.
 
     The shell probes the first set on disk, and reads the second for the headings a link names.
     """
     reached: set[str] = set()
     markdown: set[str] = set()
     for name, text in documents.items():
-        if not name.startswith("docs/") or name.startswith("docs/archive/"):
+        if name.startswith("docs/archive/"):
             continue
         reached.update(_key(name, target) for _, target in _relative_links(text))
         for _, target, _anchor in _anchored_links(text):
@@ -239,12 +265,19 @@ def rule_document_names(repository: Repository) -> Iterator[Issue]:
 
 
 def rule_work_folders(repository: Repository) -> Iterator[Issue]:
-    """Yields an issue for each malformed work folder or foreign file inside one."""
+    """Yields an issue for each new or malformed work folder, and each foreign file inside one."""
     for folder in _children(repository, "docs/agent"):
         if folder not in repository.folders or not K_WORK_FOLDER.match(PurePosixPath(folder).name):
             yield Issue(
                 repository.path_of(folder), 1,
                 "docs/agent/ holds only YYYY_MM_DD_WORK_NAME folders",
+            )
+            continue
+        if is_new_work_folder(PurePosixPath(folder).name):
+            yield Issue(
+                repository.path_of(folder), 1,
+                "docs/agent/ takes no new folder: the design goes to docs/design/<TOPIC>/, "
+                "what is left to the backlog",
             )
             continue
         for entry in _children(repository, folder):
@@ -281,9 +314,40 @@ def rule_design_ceiling(repository: Repository) -> Iterator[Issue]:
             )
 
 
+def _module_pages(repository: Repository) -> Iterator[tuple[str, str]]:
+    """Yields each module folder with the page it must hold; the root of a single module is "".
+
+    A repository has many modules under modules/<tier>/, one module when its source/ or include/
+    sits at the root, and one per folder of a skills folder.
+    """
+    if "modules" in repository.folders:
+        for tier in _children(repository, "modules"):
+            if tier not in repository.folders:
+                continue
+            for module in _children(repository, tier):
+                if module in repository.folders:
+                    yield module, f"{module}/README.md"
+    elif {"source", "include"} & repository.folders:
+        yield "", K_ROOT_README
+    skill_folders = {
+        parts[0] for parts in (PurePosixPath(name).parts for name in repository.files)
+        if len(parts) == 3 and parts[2] == "SKILL.md" and parts[0] not in ("docs", "modules")
+    }
+    for folder in sorted(skill_folders):
+        for skill in _children(repository, folder):
+            if skill in repository.folders and PurePosixPath(skill).name not in K_NOT_A_SKILL:
+                yield skill, f"{skill}/SKILL.md"
+
+
+def _entry_pages(repository: Repository) -> list[str]:
+    """Returns the root README and each module page that was read."""
+    pages = [K_ROOT_README, *(page for _, page in _module_pages(repository))]
+    return [page for page in dict.fromkeys(pages) if page in repository.texts]
+
+
 def rule_links(repository: Repository) -> Iterator[Issue]:
-    """Yields an issue for each relative link in a live document that does not resolve."""
-    for name in _documents(repository):
+    """Yields an issue for each relative link that does not resolve, in docs/ and the entry pages."""
+    for name in (*_documents(repository), *_entry_pages(repository)):
         for number, target in _relative_links(repository.texts[name]):
             if _key(name, target) not in repository.present:
                 yield Issue(
@@ -328,15 +392,27 @@ def rule_reachable_from_index(repository: Repository) -> Iterator[Issue]:
 
 
 def rule_module_readmes(repository: Repository) -> Iterator[Issue]:
-    """Yields an issue for each module folder without a README.md."""
-    if "modules" not in repository.folders:
-        return
-    for tier in _children(repository, "modules"):
-        if tier not in repository.folders:
+    """Yields an issue for each module folder without the page it must hold."""
+    for module, page in _module_pages(repository):
+        if page not in repository.files:
+            name = PurePosixPath(page).name
+            yield Issue(repository.path_of(module or page), 1, f"module lacks {name}")
+
+
+def rule_benchmark_sections(repository: Repository) -> Iterator[Issue]:
+    """Yields an issue for each section of the benchmark page that comes after one it precedes."""
+    last = 0
+    for number, name in section_names(repository.texts.get(K_BENCHMARKS_PAGE, "")):
+        if name not in K_BENCHMARK_SECTIONS:
             continue
-        for module in _children(repository, tier):
-            if module in repository.folders and f"{module}/README.md" not in repository.files:
-                yield Issue(repository.path_of(module), 1, "module lacks README.md")
+        at = K_BENCHMARK_SECTIONS.index(name)
+        if at < last:
+            yield Issue(
+                repository.path_of(K_BENCHMARKS_PAGE), number,
+                f"'{name}' comes before '{K_BENCHMARK_SECTIONS[last]}': {', '.join(K_BENCHMARK_SECTIONS)}",
+            )
+        else:
+            last = at
 
 
 def rule_closed_work(repository: Repository) -> Iterator[Issue]:
@@ -379,7 +455,7 @@ def _relative(root: Path, path: Path) -> str:
 
 
 def _listing(root: Path) -> tuple[set[str], set[str]]:
-    """Returns the folders and files under docs/, and the module folders and READMEs."""
+    """Returns the folders and files under docs/, and what says which modules the repository has."""
     folders = {"docs"}
     files: set[str] = set()
     found = walk_files(root / "docs")
@@ -394,7 +470,28 @@ def _listing(root: Path) -> tuple[set[str], set[str]]:
                 folders.add(_relative(root, module))
                 if (module / "README.md").is_file():
                     files.add(_relative(root, module / "README.md"))
+    if (root / K_ROOT_README).is_file():
+        files.add(K_ROOT_README)
+    folders.update(name for name in ("source", "include") if (root / name).is_dir())
+    _list_skills(root, folders, files)
     return folders, files
+
+
+def _list_skills(root: Path, folders: set[str], files: set[str]) -> None:
+    """Adds each top folder that holds a skill, with its folders and their SKILL.md."""
+    top = [
+        entry for entry in sorted(root.iterdir())
+        if entry.is_dir() and not entry.name.startswith(".") and entry.name not in ("docs", "modules")
+    ]
+    for folder in drop_ignored(root, top):
+        skills = [entry for entry in sorted(folder.iterdir()) if entry.is_dir()]
+        if not any((skill / "SKILL.md").is_file() for skill in skills):
+            continue
+        folders.add(_relative(root, folder))
+        for skill in skills:
+            folders.add(_relative(root, skill))
+            if (skill / "SKILL.md").is_file():
+                files.add(_relative(root, skill / "SKILL.md"))
 
 
 def _read_texts(root: Path, names: Iterable[str]) -> dict[str, str]:
@@ -407,7 +504,7 @@ def _read_texts(root: Path, names: Iterable[str]) -> dict[str, str]:
 def _read_repository(root: Path, today: datetime.date, grace: int) -> Repository:
     """Reads one repository's files into values; the only reader of the disk in this checker."""
     folders, files = _listing(root)
-    markdown = sorted(name for name in files if name.startswith("docs/") and name.endswith(".md"))
+    markdown = sorted(name for name in files if name.endswith(".md"))
     texts = _read_texts(root, markdown)
     reached, linked = link_probes(texts)
     present = frozenset(name for name in reached if (root / name).exists())
@@ -448,6 +545,7 @@ K_CHECKER = Checker(
         "rule_link_anchors": rule_link_anchors,
         "rule_reachable_from_index": rule_reachable_from_index,
         "rule_module_readmes": rule_module_readmes,
+        "rule_benchmark_sections": rule_benchmark_sections,
         "rule_forbidden_kinds": rule_forbidden_kinds,
     },
     reports={"rule_closed_work": rule_closed_work},

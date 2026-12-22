@@ -13,9 +13,11 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
 
+from sushicore import design  # noqa: E402
+from sushicore.files_memory import MemoryFiles  # noqa: E402
 from sushicore.tools.checking.checker import Issue  # noqa: E402
 from sushicore.tools.documentation import tooling_bridge  # noqa: E402
-from sushicore.tools.documentation.check_design_format import K_CHECKER, Repository  # noqa: E402
+from sushicore.tools.documentation.check_design_format import K_CHECKER, K_DELEGATED, Repository, collect  # noqa: E402
 
 rule_no_commit_hashes = K_CHECKER.rules["rule_no_commit_hashes"]
 rule_no_execution_record = K_CHECKER.rules["rule_no_execution_record"]
@@ -61,17 +63,16 @@ K_PATH = "docs/design/KERNELS.md"
 K_REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 
 
-K_TEST_SIZE = "medium"
+K_TEST_SIZE = "small"
+
+K_ROOT = Path("alpha")
 
 
-def _repository(folder: str, files: dict[str, str]) -> Repository:
-    """Writes the given files under a root and returns its repository."""
-    root = Path(folder) / "alpha"
-    for name, text in files.items():
-        path = root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-    return Repository(root)
+def _repository(files: dict[str, str]) -> Repository:
+    """Returns the values the shell reads for a repository whose files hold these texts."""
+    held = MemoryFiles({K_ROOT / name: text for name, text in files.items()})
+    store = design.DesignStore(K_ROOT, files=held)
+    return Repository(K_ROOT, tooling_bridge.design_findings(design, store, K_DELEGATED))
 
 
 def _messages(issues: Iterable[Issue]) -> list[str]:
@@ -81,8 +82,7 @@ def _messages(issues: Iterable[Issue]) -> list[str]:
 
 def _check(rule: Callable[[Repository], Iterator[Issue]], text: str, name: str = K_PATH) -> list[str]:
     """Returns the messages a rule gives for one design document."""
-    with tempfile.TemporaryDirectory() as folder:
-        return _messages(rule(_repository(folder, {name: text})))
+    return _messages(rule(_repository({name: text})))
 
 
 class RegistrationTest(unittest.TestCase):
@@ -101,10 +101,6 @@ class RegistrationTest(unittest.TestCase):
 class ValidDocumentTest(unittest.TestCase):
     """Checks that a document written to the format passes every rule."""
 
-    def test_the_tooling_package_that_owns_the_design_rules_loads(self) -> None:
-        """Fails when the package is absent, so a green run never rests on rules that did not run."""
-        self.assertIsNotNone(tooling_bridge.load("design", K_REPOSITORY_ROOT))
-
     def test_reports_nothing(self) -> None:
         """Runs each rule over the valid document."""
         for name, rule in K_CHECKER.rules.items():
@@ -119,8 +115,8 @@ class ValidDocumentTest(unittest.TestCase):
             "docs/design/KERNELS/PHASE_ONE.md": "# Phase one\n\n## Anything\n",
         }
         for name, rule in K_CHECKER.rules.items():
-            with self.subTest(rule=name), tempfile.TemporaryDirectory() as folder:
-                self.assertEqual(_messages(rule(_repository(folder, files))), [])
+            with self.subTest(rule=name):
+                self.assertEqual(_messages(rule(_repository(files))), [])
 
     def test_reads_the_readme_of_a_split_topic(self) -> None:
         """Counts a split topic's README as its document."""
@@ -224,6 +220,27 @@ class ExecutionRecordTest(unittest.TestCase):
         """Does not read an example in a fenced block."""
         text = K_DOCUMENT + "\n```\nlanded 2026-09-29\n```\n"
         self.assertEqual(_check(rule_no_execution_record, text), [])
+
+
+class ShellTest(unittest.TestCase):
+    """Covers what the shell reads from a tree on disk."""
+
+    K_TEST_SIZE = "medium"
+
+    def test_the_tooling_package_that_owns_the_design_rules_loads(self) -> None:
+        """Fails when the package is absent, so a green run never rests on rules that did not run."""
+        self.assertIsNotNone(tooling_bridge.load("design", K_REPOSITORY_ROOT))
+
+    def test_collect_reads_the_findings_of_each_rule_and_skips_a_tree_without_design(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder) / "alpha"
+            (root / "docs" / "design").mkdir(parents=True)
+            (root / "docs" / "design" / "KERNELS.md").write_text("# Kernels\n", encoding="utf-8")
+            (Path(folder) / "beta").mkdir()
+            repositories = collect([root, Path(folder) / "beta"])
+            self.assertEqual([repository.root for repository in repositories], [root])
+            self.assertIn("the section '## Problem' is missing",
+                          _messages(K_CHECKER.rules["rule_sections"](repositories[0])))
 
 
 if __name__ == "__main__":

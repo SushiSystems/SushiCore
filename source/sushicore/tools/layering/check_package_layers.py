@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import ast
 import sys
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 
 from sushicore.tools.checking.checker import Checker, Issue, run  # noqa: E402
@@ -43,7 +43,7 @@ K_LAYERED = (
         name="sushicore.backlog",
         layers={
             "errors": 0, "model": 1, "store": 2, "order": 2,
-            "check": 3, "renumber": 3, "editor": 3, "git_runner": 0,
+            "check": 3, "renumber": 3, "editor": 3, "git_runner": 0, "owner_dialog": 2,
             "admission": 3, "history": 4, "flow": 5, "triage": 5, "migrate": 3,
             "command_context": 6, "command_read": 7, "command_write": 7, "commands": 8, "__main__": 9,
         },
@@ -181,29 +181,48 @@ K_COMPONENT_PACKAGES = frozenset({"rich"})
 
 
 @dataclass(frozen=True, slots=True)
+class Source:
+    """Holds one Python file of a package: its path, its path below the package folder and its tree."""
+
+    path: Path
+    relative: PurePosixPath
+    tree: ast.Module
+
+
+@dataclass(frozen=True, slots=True)
 class Repository:
-    """Holds the root of a repository whose packages sit under source/."""
+    """Holds the parsed files of each package the rules read, by dotted package name."""
 
-    root: Path
-
-    def folder(self, package: str) -> Path:
-        """Returns the folder of a dotted package name."""
-        return self.root / K_SOURCE / Path(*package.split("."))
+    packages: Mapping[str, tuple[Source, ...]]
 
 
 def collect(paths: list[Path]) -> Iterable[Repository]:
-    """Returns each given folder as a repository."""
-    return [Repository(path) for path in paths if path.is_dir()]
+    """Returns each given folder as a repository, the files of its packages under source/ parsed."""
+    return [_read(path) for path in paths if path.is_dir()]
 
 
-def _parse(path: Path) -> ast.Module:
-    """Returns the syntax tree of a Python file."""
-    return ast.parse(path.read_text(encoding="utf-8"))
+def _read(root: Path) -> Repository:
+    """Returns the files of every layered package, at any depth, and the files directly among the components."""
+    packages = {}
+    for name in [*(package.name for package in K_LAYERED), K_COMPONENTS]:
+        folder = root / K_SOURCE / Path(*name.split("."))
+        found: Iterable[Path] = []
+        if folder.is_dir():
+            found = sorted(folder.glob("*.py")) if name == K_COMPONENTS else \
+                (path for path in walk_files(folder) if path.suffix == ".py")
+        packages[name] = tuple(_source(folder, path) for path in found)
+    return Repository(packages)
 
 
-def _key(package: LayeredPackage, folder: Path, path: Path) -> str:
+def _source(folder: Path, path: Path) -> Source:
+    """Returns one Python file of the package in *folder*, read and parsed."""
+    return Source(path, PurePosixPath(path.relative_to(folder).as_posix()),
+                  ast.parse(path.read_text(encoding="utf-8")))
+
+
+def _key(package: LayeredPackage, relative: PurePosixPath) -> str:
     """Returns the layer-table key of a module, "" for the package's own __init__."""
-    parts = [part for part in path.relative_to(folder).with_suffix("").parts if part != "__init__"]
+    parts = [part for part in relative.with_suffix("").parts if part != "__init__"]
     if parts and parts[0] in package.grouped:
         return parts[0]
     return ".".join(parts)
@@ -242,13 +261,6 @@ def _targets(package: LayeredPackage, own_package: list[str], node: ast.AST) -> 
                 yield node.lineno, key
 
 
-def _modules(repository: Repository, package: LayeredPackage) -> Iterator[tuple[Path, Path]]:
-    """Yields the folder of a layered package and each Python file in it."""
-    folder = repository.folder(package.name)
-    if folder.is_dir():
-        yield from ((folder, path) for path in walk_files(folder) if path.suffix == ".py")
-
-
 def _unlayered_keys(package: LayeredPackage, keys: Iterable[str]) -> Iterator[str]:
     """Yields each layer-table key the package's table does not list, the package's own "" aside."""
     yield from (key for key in keys if key and key not in package.layers)
@@ -257,9 +269,9 @@ def _unlayered_keys(package: LayeredPackage, keys: Iterable[str]) -> Iterator[st
 def rule_unlayered_module(repository: Repository) -> Iterator[Issue]:
     """Yields an issue for each module of a layered package that its layer table does not list."""
     for package in K_LAYERED:
-        for folder, path in _modules(repository, package):
-            for key in _unlayered_keys(package, [_key(package, folder, path)]):
-                yield Issue(path, 1, f"{key} has no layer in the {package.name} table")
+        for source in repository.packages.get(package.name, ()):
+            for key in _unlayered_keys(package, [_key(package, source.relative)]):
+                yield Issue(source.path, 1, f"{key} has no layer in the {package.name} table")
 
 
 def _upward_imports(
@@ -281,13 +293,13 @@ def _upward_imports(
 def rule_upward_import(repository: Repository) -> Iterator[Issue]:
     """Yields an issue for each import of a module in a higher layer, or the same one when strict."""
     for package in K_LAYERED:
-        for folder, path in _modules(repository, package):
-            own = _key(package, folder, path)
+        for source in repository.packages.get(package.name, ()):
+            own = _key(package, source.relative)
             if own not in package.layers:
                 continue
-            own_package = list(path.relative_to(folder).parts[:-1])
-            for line, target in _upward_imports(package, own, own_package, _parse(path)):
-                yield Issue(path, line, f"{own} imports {target}, which is not in a lower layer")
+            own_package = list(source.relative.parts[:-1])
+            for line, target in _upward_imports(package, own, own_package, source.tree):
+                yield Issue(source.path, line, f"{own} imports {target}, which is not in a lower layer")
 
 
 def _forbidden_names(package: LayeredPackage, tree: ast.Module) -> Iterator[tuple[int, str]]:
@@ -303,9 +315,9 @@ def _forbidden_names(package: LayeredPackage, tree: ast.Module) -> Iterator[tupl
 def rule_forbidden_import(repository: Repository) -> Iterator[Issue]:
     """Yields an issue for each import a layered package's modules may not make."""
     for package in K_LAYERED:
-        for _, path in _modules(repository, package):
-            for line, name in _forbidden_names(package, _parse(path)):
-                yield Issue(path, line, f"{package.name} may not import {name}")
+        for source in repository.packages.get(package.name, ()):
+            for line, name in _forbidden_names(package, source.tree):
+                yield Issue(source.path, line, f"{package.name} may not import {name}")
 
 
 def _pascal(stem: str) -> str:
@@ -365,13 +377,11 @@ def _import_problems(tree: ast.Module) -> Iterator[tuple[int, str]]:
 
 def rule_ui_component(repository: Repository) -> Iterator[Issue]:
     """Yields an issue for each ui file that is not one final frozen component importing what it may."""
-    folder = repository.folder(K_COMPONENTS)
-    for path in sorted(folder.glob("*.py")) if folder.is_dir() else []:
-        if path.name in K_COMPONENT_EXEMPT:
+    for source in repository.packages.get(K_COMPONENTS, ()):
+        if source.path.name in K_COMPONENT_EXEMPT:
             continue
-        tree = _parse(path)
-        for line, problem in [*_component_problems(path.stem, tree), *_import_problems(tree)]:
-            yield Issue(path, line, problem)
+        for line, problem in [*_component_problems(source.path.stem, source.tree), *_import_problems(source.tree)]:
+            yield Issue(source.path, line, problem)
 
 
 K_CHECKER = Checker(

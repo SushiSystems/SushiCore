@@ -17,6 +17,8 @@ from sushicore.tools.checking.ignored_paths import folders_of, walk_files
 K_DESIGN_INDEXES = frozenset({"README.md", "REMAINING_WORK.md"})
 K_REVISION_FOLDER = "_REVISION"
 K_WORK_FILES_IN_ORDER = ("SPEC.md", "PLAN.md", "REPORT.md")
+#: The first date a folder under docs/agent/ may not carry: the folder is closed to new work.
+K_WORK_FOLDERS_CLOSED_FROM = "2026_12_23"
 K_FENCE = re.compile(r"^(`{3,}|~{3,})")
 K_SECTION = re.compile(r"^## (\S.*?)\s*$")
 K_TABLE_ROW = re.compile(r"^\|(.*)\|\s*$")
@@ -47,6 +49,12 @@ class Tree:
     folders: frozenset[str]
     files: frozenset[str]
     texts: Mapping[str, str]
+
+
+def is_new_work_folder(name: str) -> bool:
+    """Returns whether a docs/agent folder name is dated after the folder closed to new work."""
+    date = name[:len(K_WORK_FOLDERS_CLOSED_FROM)]
+    return date.replace("_", "").isdigit() and date >= K_WORK_FOLDERS_CLOSED_FROM
 
 
 def children(tree: Tree, folder: str) -> list[str]:

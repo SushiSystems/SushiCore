@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import importlib
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from pathlib import Path
 from types import ModuleType
 from typing import Protocol
@@ -51,26 +51,42 @@ def missing(path: Path, name: str) -> Issue:
 
 
 class Rooted(Protocol):
-    """A checker subject that knows its repository root."""
+    """A checker subject that holds its repository root and the design findings read for it."""
 
     root: Path
+    design: Mapping[str, tuple[Issue, ...]] | None
+
+
+def design_findings(design: ModuleType, store: object, names: Sequence[str]) -> dict[str, tuple[Issue, ...]]:
+    """Returns, by rule name, what each named design rule finds in a store, as checker issues."""
+    return {
+        name: tuple(Issue(finding.path, finding.line, finding.message)
+                    for finding in design.check_design(store, [name]))
+        for name in names
+    }
+
+
+def read_design(root: Path, names: Sequence[str]) -> dict[str, tuple[Issue, ...]] | None:
+    """Returns the findings of a repository's design documents, or None when the package cannot be loaded."""
+    design = load("design", root)
+    if design is None:
+        return None
+    return design_findings(design, design.DesignStore(root), names)
 
 
 def design_rule(name: str, reports_missing: bool) -> Callable[[Rooted], Iterator[Issue]]:
-    """Returns a checker rule that runs the design rule *name* of the tooling package.
+    """Returns a checker rule that yields what the design rule *name* of the tooling package found.
 
     The rule with *reports_missing* says once that the package could not be loaded; the others say nothing.
     """
 
     def rule(repository: Rooted) -> Iterator[Issue]:
         """Yields each finding of one design rule."""
-        design = load("design", repository.root)
-        if design is None:
+        if repository.design is None:
             if reports_missing:
                 yield missing(repository.root / "docs" / "design", "design")
             return
-        for finding in design.check_design(design.DesignStore(repository.root), [name]):
-            yield Issue(finding.path, finding.line, finding.message)
+        yield from repository.design.get(name, ())
 
     rule.__doc__ = f"Yields each finding of the design rule {name}."
     return rule

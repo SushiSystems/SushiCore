@@ -8,20 +8,27 @@ from __future__ import annotations
 
 import ast
 import sys
-from pathlib import Path
+import tempfile
+import unittest
+from pathlib import Path, PurePosixPath
 
 import pytest
 
-pytestmark = pytest.mark.small
+K_TEST_SIZE = "small"
 
 
 from sushicore.tools.layering.check_package_layers import (  # noqa: E402
+    K_CHECKER,
+    K_COMPONENTS,
     K_LAYERED,
+    Repository,
+    Source,
     _component_problems,
     _forbidden_names,
     _import_problems,
     _unlayered_keys,
     _upward_imports,
+    collect,
 )
 
 K_PACKAGES = {package.name: package for package in K_LAYERED}
@@ -108,3 +115,64 @@ def test_reports_each_way_a_component_breaks_its_shape(old, new, problem):
 
 def test_reports_a_file_whose_class_is_not_named_after_it():
     assert _problems("header", K_COMPONENT) == ["defines ['Title'], not the one public class Header"]
+
+
+def _found(rule: str, package: str, relative: str, text: str) -> list[tuple[str, int, str]]:
+    """Returns what a rule says about one file of a package, as its path, line and message."""
+    source = Source(Path(relative), PurePosixPath(relative), ast.parse(text))
+    issues = K_CHECKER.rules[rule](Repository({package: (source,)}))
+    return [(issue.path.as_posix(), issue.line, issue.message) for issue in issues]
+
+
+@pytest.mark.parametrize(
+    ("rule", "package", "relative", "text", "expected"),
+    [
+        ("rule_unlayered_module", "sushicore.provision", "brand_new.py", "",
+         [("brand_new.py", 1, "brand_new has no layer in the sushicore.provision table")]),
+        ("rule_unlayered_module", "sushicore.provision", "__init__.py", "", []),
+        ("rule_upward_import", "sushicore.provision", "home.py", "from . import steps\n",
+         [("home.py", 1, "home imports steps, which is not in a lower layer")]),
+        ("rule_upward_import", "sushicore.provision", "gpu/cuda.py", "from .. import steps\n",
+         [("gpu/cuda.py", 1, "gpu.cuda imports steps, which is not in a lower layer")]),
+        ("rule_upward_import", "sushicore.provision", "brand_new.py", "from . import steps\n", []),
+        ("rule_upward_import", "sushicore.provision", "gpu/windows_installer.py", "from . import cuda\n",
+         [("gpu/windows_installer.py", 1, f"gpu.windows_installer imports {name}, which is not in a lower layer")
+          for name in ("gpu", "gpu.cuda")]),
+        ("rule_ui_component", K_COMPONENTS, "title.py", K_COMPONENT, []),
+        ("rule_ui_component", K_COMPONENTS, "header.py", K_COMPONENT,
+         [("header.py", 1, "defines ['Title'], not the one public class Header")]),
+        ("rule_ui_component", K_COMPONENTS, "__init__.py", "class Anything:\n    pass\n", []),
+    ],
+    ids=["unlayered", "the package itself", "upward", "upward from a sub-folder", "no layer to judge",
+         "upward beside the file",
+         "a component", "a component under another name", "an exempt file"],
+)
+def test_each_rule_judges_the_files_it_is_given(rule, package, relative, text, expected):
+    assert _found(rule, package, relative, text) == expected
+
+
+def test_a_forbidden_import_is_named_with_its_package():
+    package = next(p for p in K_LAYERED if p.forbidden)
+    name = sorted(package.forbidden)[0]
+    assert _found("rule_forbidden_import", package.name, "a.py", f"import {name}\n") == [
+        ("a.py", 1, f"{package.name} may not import {name}")]
+
+
+class ShellTest(unittest.TestCase):
+    """Covers what the shell reads from a tree on disk."""
+
+    K_TEST_SIZE = "medium"
+
+    def test_collect_reads_layered_packages_at_any_depth_and_components_one_deep(self) -> None:
+        components = "source/" + K_COMPONENTS.replace(".", "/")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("source/sushicore/provision/gpu/cuda.py", "source/sushicore/provision/notes.txt",
+                         f"{components}/title.py", f"{components}/deep/other.py"):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text("", encoding="utf-8")
+            repository = collect([root, root / "missing"])[0]
+        self.assertEqual([s.relative.as_posix() for s in repository.packages["sushicore.provision"]
+                          if s.relative.as_posix().endswith("cuda.py")], ["gpu/cuda.py"])
+        self.assertEqual([s.path.name for s in repository.packages[K_COMPONENTS]], ["title.py"])
+        self.assertEqual(repository.packages["sushicore.docs_bundle"], ())

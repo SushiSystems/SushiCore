@@ -20,6 +20,7 @@ from sushicore.tools.documentation.design_status import (  # noqa: E402
     children,
     design_documents,
     first_content_line,
+    is_new_work_folder,
     is_under_revision,
     parse_status,
     read_tree,
@@ -34,6 +35,16 @@ from sushicore.tools.documentation.design_status import (  # noqa: E402
 def _tree(folders: set[str], files: set[str], texts: dict[str, str] | None = None) -> Tree:
     """Returns a tree from its folders, its files and the text of the files that hold text."""
     return Tree(frozenset(folders), frozenset(files), texts or {})
+
+
+class NewWorkFolderTest(unittest.TestCase):
+    """Covers the date from which docs/agent takes no new folder."""
+
+    K_TEST_SIZE = "small"
+
+    def test_is_new_work_folder_starts_on_the_day_the_folder_closed(self) -> None:
+        names = ("2026_12_22_OLD", "2026_12_23_NEW", "2027_01_01_NEW", "REVIEW")
+        self.assertEqual([is_new_work_folder(name) for name in names], [False, True, True, False])
 
 
 class FirstLineTest(unittest.TestCase):

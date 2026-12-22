@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- 2026-12-22 — checkers: Split the checkers into a pure core and a file-walking shell so their tests are small (B-194).
+- 2026-12-22 — checkers: Check the shape of docs/reference/BENCHMARKS.md and its raw result links (B-248).
+- 2026-12-22 — checkers: Read reference-style links and links around an image (B-187).
+- 2026-12-22 — checkers: Resolve links outside `docs/` (B-183).
+- 2026-12-22 — checkers: Check module READMEs in every layout (B-184).
+- 2026-12-22 — checkers: Give design_status a pure status parser that check_docs_layout reuses (B-196).
+- 2026-12-22 — checkers: Test SushiCore against each conformance row of the standard (B-218).
+- 2026-12-22 — docs: Refused a new `docs/agent/` folder, so a design goes to its topic (`source/sushicore/tools/documentation/check_docs_layout.py`).
+- 2026-12-22 — routing: Summed the dispatch lines of commit messages beside those of report files (`source/sushicore/tools/routing/summarize_dispatches.py`).
 - 2026-12-22 — cmake: Added `sushi_sycl_link_device_objects()`, which links a module's device code once on its own, and `SUSHI_SYCL_DEVICE_LINK_FLAGS` (`source/sushicore/cmake/SushiSyclTarget.cmake`).
 - 2026-12-22 — cmake: Fixed a build failing in a tree whose compiler launcher names a script that has moved: the tree is configured again (`source/sushicore/cmake_cache.py`).
 - 2026-12-18 — build_gate: Fixed a build stopping when another program had the ledger or the peaks file open (`source/sushicore/build_gate.py`).

@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Sums the dispatch lines of every REPORT.md, per model and effort, for the model-routing skill.
+"""Sums the dispatch lines of commit messages and REPORT.md files, per model and effort.
 
 Usage: python -m sushicore.tools.routing.summarize_dispatches [root]
 """
@@ -17,6 +17,7 @@ from pathlib import Path
 
 
 from sushicore.tools.checking.ignored_paths import walk_files  # noqa: E402
+from sushicore.tools.commits.history import git
 
 K_REPORT_NAME = "REPORT.md"
 K_REPORT_FOLDERS = ("docs/agent", "docs/archive")
@@ -82,7 +83,7 @@ def summarize(dispatches: Iterable[Dispatch]) -> list[Seat]:
 
 
 def summary_lines(texts: Iterable[str]) -> list[str]:
-    """Returns the summary table of the dispatch lines in the reports, or one line saying none."""
+    """Returns the summary table of the dispatch lines in the texts, or one line saying none."""
     dispatches = [dispatch for text in texts for dispatch in parse(text.splitlines())]
     if not dispatches:
         return [K_NONE_FOUND]
@@ -94,9 +95,14 @@ def main(argv: list[str] | None = None) -> int:
     """Prints the summary of every dispatch line below a root and returns 0."""
     arguments = sys.argv[1:] if argv is None else argv
     root = Path(arguments[0]) if arguments else Path.cwd()
-    for line in summary_lines(_read_reports(root)):
+    for line in summary_lines([_read_commit_messages(root), *_read_reports(root)]):
         print(line)
     return 0
+
+
+def _read_commit_messages(root: Path) -> str:
+    """Returns the body of every commit reachable from HEAD, empty where root has no history."""
+    return git(root, "log", "--format=%B") or ""
 
 
 def _read_reports(root: Path) -> list[str]:

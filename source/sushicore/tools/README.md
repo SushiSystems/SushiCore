@@ -11,10 +11,11 @@ files and its own checker tests, when it has them, run after them.
 | `checking/checker.py` | Nothing itself; runs a checker's rule table and prints findings | |
 | `repo_settings.py` | Nothing itself; loads the checked repository's `tools/settings.py` | |
 | `__main__.py` | Nothing itself; runs `check` or `install-hooks` | Repository root |
+| `hooks/commit_msg.py` | A commit's subject, pages and tests trailer; then lists the backlog entries and design topics an accepted commit leaves as they were | Message file |
 | `checking/ignored_paths.py` | Nothing itself; names the files and folders git ignores, which no checker reads | |
 | `checking/check_sushicore_pin.py` | The sushicore requirement of the CLI's pyproject.toml: a lower bound only, so a SushiCore release forces no release of the repository | Repository root |
 | `documentation/check_source_comments.py` | C++, GLSL, TypeScript and Python: license block, file header, block ceiling, `//` and `#` runs, separators, history words, `@date` | Files or folders |
-| `documentation/check_docs_layout.py` | `docs/` entries, required documents, document names, work folders, status lines in the four forms, design ceiling, links under `docs/`, reachability from `docs/README.md`, READMEs under `modules/<tier>/`, roadmap, journal, handover, milestone, priority and to-do files; `--report` also lists the archive candidates by the date in the status line, which fail nothing | Repository root |
+| `documentation/check_docs_layout.py` | `docs/` entries, required documents, document names, work folders, none opened under `docs/agent/` after 2026-12-22, status lines in the four forms, design ceiling, the section order of the benchmark page, links under `docs/`, in the root README and in module pages, reachability from `docs/README.md`, the page of each module (`README.md` under `modules/<tier>/`, the root `README.md` of a repository with one module, `SKILL.md` in a skills folder), roadmap, journal, handover, milestone, priority and to-do files; `--report` also lists the archive candidates by the date in the status line, which fail nothing | Repository root |
 | `documentation/check_changelog.py` | Headings and entry shape, releases kept live, length, one sentence, nesting, cited places | Repository root |
 | `documentation/check_backlog.py` | The store in `docs/backlog/`, through `backlog check`: shape, IDs and the counter, paths, references here and in siblings checked out beside the repository; `--report` counts the findings per rule and exits 0 | Repository root |
 | `documentation/check_design_format.py` | Design documents: the six sections in order, a status line of at most 160 characters, the phase table, its ids 1, 2, 3 and its states, no commit hash, no line that dates built or merged work | Repository root |
@@ -29,12 +30,13 @@ files and its own checker tests, when it has them, run after them.
 | `testing/check_probes.py` | Folders named as probes or benchmarks outside `applications/probes/` and `applications/benchmarks/`, such a program using a test framework or added to the test runner, one named after another of its kind, one its README does not list | Repository root |
 | `logs/check_logging.py` | Console writes outside the paths `settings.py` allows, empty `catch` and `except: pass`, C++ log calls without their module's category, a logging module without `<module>_log_category.hpp`, Python root-logger, named-logger and f-string records | Repository root |
 | `licensing/write_license_block.py` | Nothing; writes the license block of `source-comments` into every tracked source file, or lists the files that lack it with `--report` | Repository root, `--project` |
-| `routing/summarize_dispatches.py` | Nothing; sums the dispatch lines of every `REPORT.md` per model and effort, for `model-routing` | Repository root |
+| `routing/summarize_dispatches.py` | Nothing; sums the dispatch lines of the commit messages and of every `REPORT.md` per model and effort, for `model-routing` | Repository root |
 | `unlinked/check_unlinked.py` | Reports, in one pass, unlinked files, docs pages, unincluded C++ headers and unused module-private Python definitions (`rule_unlinked_file`, `rule_unlinked_doc`, `rule_unlinked_cpp_header`, `rule_unused_python_private`); `--rule NAME` runs one; `--report` also lists C++ headers only tests include. Files under a `third_party`, `thirdparty`, `third-party`, `vendor` or `external` folder (any case, any depth), `CLAUDE.md`, `AGENTS.md`, Astro and Next.js `pages/` files and `public/` files beside a `package.json` and every file of a Unity project are never reported; `tools/known_findings.toml` is not read as a reference | Repository root |
 | `tests/tools/` | Unit tests for the checker rules; run `python -m pytest tests/tools` | |
 
 `check_docs_layout.py` reads inline Markdown links, with or without a title, wrapped over a
-line or in angle brackets. It does not read reference-style links or a link around an image.
+line or in angle brackets, links around an image, and reference definitions that a link uses.
+Paths cited in backticks are `check_docs_truth.py`'s.
 
 `write_license_block.py` is the one tool here that writes files. It takes its licence lines
 from `check_source_comments.py`, covers `.in` templates and `.inc` fragments by the file they become, `--closed` for a closed repository, `--skip GLOB` for generated

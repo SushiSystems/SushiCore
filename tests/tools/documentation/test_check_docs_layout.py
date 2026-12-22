@@ -30,6 +30,7 @@ from sushicore.tools.documentation.check_docs_layout import (  # noqa: E402
     rule_forbidden_kinds,
     rule_link_anchors,
     rule_links,
+    rule_benchmark_sections,
     rule_module_readmes,
     rule_reachable_from_index,
     rule_required_entries,
@@ -53,7 +54,8 @@ def _repository(files: dict[str, str]) -> Repository:
         folders.update("/".join(parts[:index]) for index in range(1, len(parts)))
     documents = {
         name: text for name, text in files.items()
-        if name.startswith("docs/") and name.endswith(".md")
+        if name.endswith(".md")
+        and (name.startswith("docs/") or PurePosixPath(name).name in ("README.md", "SKILL.md"))
     }
     reached, linked = link_probes(documents)
     texts = {
@@ -381,6 +383,11 @@ class WorkFoldersTest(unittest.TestCase):
         repository = _repository({"docs/agent/2026_11_05_REVIEW/NOTES.md": "# N\n"})
         self.assertEqual(_names(rule_work_folders(repository)), ["agent/2026_11_05_REVIEW/NOTES.md"])
 
+    def test_a_folder_opened_after_the_folder_closed_is_reported(self) -> None:
+        repository = _repository({"docs/agent/2026_12_23_REVIEW/PLAN.md": "# P\n"})
+        issues = list(rule_work_folders(repository))
+        self.assertEqual((_names(issues), [issue.line for issue in issues]), (["agent/2026_12_23_REVIEW"], [1]))
+
     def test_a_dated_folder_with_its_plan_is_clean(self) -> None:
         self.assertEqual(list(rule_work_folders(_repository({"docs/agent/2026_11_05_REVIEW/PLAN.md": "# P\n"}))), [])
 
@@ -398,9 +405,101 @@ class DesignCeilingTest(unittest.TestCase):
         self.assertEqual(list(rule_design_ceiling(repository)), [])
 
 
-class ModuleReadmesTest(unittest.TestCase):
-    """Checks that each module folder holds a README.md."""
+def _found(issues: Iterable[Issue]) -> list[tuple[str, str]]:
+    """Returns the root-relative path and the message of each issue."""
+    return [(issue.path.relative_to(K_ROOT).as_posix(), issue.message) for issue in issues]
+
+
+class ReferenceLinksTest(unittest.TestCase):
+    """Checks reference-style links and links around an image."""
     K_TEST_SIZE = "small"
+
+    def test_a_used_reference_to_a_missing_file_is_reported_at_its_definition(self) -> None:
+        for use in ("[the page][page]", "[page][]", "[page]"):
+            repository = _repository({"docs/README.md": f"# R\n\n{use}\n\n[page]: GONE.md\n"})
+            self.assertEqual([(issue.line, issue.message) for issue in rule_links(repository)],
+                             [(5, "link target does not exist: GONE.md")], use)
+
+    def test_a_link_is_reported_at_its_line_when_the_page_starts_blank(self) -> None:
+        for text in ("\n[a](GONE.md)\n", "\n[p]: GONE.md\n\n[a][p]\n"):
+            repository = _repository({"docs/README.md": text})
+            self.assertEqual([issue.line for issue in rule_links(repository)], [2], text)
+
+    def test_labels_match_without_case_and_extra_space(self) -> None:
+        repository = _repository({"docs/README.md": "# R\n\n[a][The  Page]\n\n[the page]: GONE.md\n"})
+        self.assertEqual(len(list(rule_links(repository))), 1)
+
+    def test_a_definition_nothing_uses_and_a_footnote_are_no_links(self) -> None:
+        repository = _repository({"docs/README.md": "# R\n\nText[^1].\n\n[unused]: GONE.md\n[^1]: note.md\n"})
+        self.assertEqual(list(rule_links(repository)), [])
+
+    def test_a_link_around_an_image_is_read(self) -> None:
+        repository = _repository({"docs/README.md": "# R\n\n[![badge](https://x/y.svg)](GONE.md)\n"})
+        self.assertEqual(len(list(rule_links(repository))), 1)
+
+    def test_a_page_is_reached_through_a_reference_or_an_image_link(self) -> None:
+        for link in ("[g][guide]\n\n[guide]: GUIDE.md", "[![i](https://x/y.svg)](GUIDE.md)"):
+            repository = _repository({"docs/README.md": f"# R\n\n{link}\n", "docs/GUIDE.md": "# G\n"})
+            self.assertEqual(list(rule_reachable_from_index(repository)), [], link)
+
+
+class EntryPageLinksTest(unittest.TestCase):
+    """Checks the links of the root README, module READMEs and skill pages."""
+    K_TEST_SIZE = "small"
+
+    def test_broken_links_outside_docs_are_reported(self) -> None:
+        repository = _repository({
+            "README.md": "[a](GONE.md)\n",
+            "modules/core/maths/README.md": "[b](GONE.md)\n",
+            "skills/testing/SKILL.md": "[c](GONE.md)\n",
+        })
+        self.assertEqual([path for path, _ in _found(rule_links(repository))],
+                         ["README.md", "modules/core/maths/README.md", "skills/testing/SKILL.md"])
+
+    def test_a_link_from_the_root_readme_into_the_tree_resolves(self) -> None:
+        repository = _repository({"README.md": "[m](docs/README.md)\n", "docs/README.md": "# R\n"})
+        self.assertEqual(list(rule_links(repository)), [])
+
+    def test_other_markdown_outside_docs_is_not_read(self) -> None:
+        repository = _repository({"cli/notes/README.md": "[a](GONE.md)\n"})
+        self.assertEqual(list(rule_links(repository)), [])
+
+
+class BenchmarkPageTest(unittest.TestCase):
+    """Checks the order of the benchmark page's sections and its raw result links."""
+    K_TEST_SIZE = "small"
+
+    def test_is_registered(self) -> None:
+        self.assertIs(K_CHECKER.rules["rule_benchmark_sections"], rule_benchmark_sections)
+
+    def test_a_section_out_of_order_is_reported(self) -> None:
+        repository = _repository({"docs/reference/BENCHMARKS.md": "# B\n\n## Method\n\n## Test bed\n"})
+        self.assertEqual([(issue.line, issue.message.split(":")[0]) for issue in rule_benchmark_sections(repository)],
+                         [(5, "'Test bed' comes before 'Method'")])
+
+    def test_sections_in_order_with_others_between_them_are_clean(self) -> None:
+        page = "# B\n\n## Summary\n\n## Test bed\n\n## W1\n\n## Results\n\n```\n## Method\n```\n"
+        self.assertEqual(list(rule_benchmark_sections(_repository({"docs/reference/BENCHMARKS.md": page}))), [])
+
+    def test_a_link_to_a_missing_result_file_is_reported(self) -> None:
+        page = "# B\n\n[raw](../../applications/benchmarks/results/run.csv)\n"
+        issues = list(rule_links(_repository({"docs/reference/BENCHMARKS.md": page})))
+        self.assertEqual([issue.message for issue in issues],
+                         ["link target does not exist: ../../applications/benchmarks/results/run.csv"])
+
+
+class ModuleReadmesTest(unittest.TestCase):
+    """Checks that each module folder holds the page it must."""
+    K_TEST_SIZE = "small"
+
+    def test_a_single_module_repository_needs_the_root_readme(self) -> None:
+        repository = _repository({"source/app/main.py": ""})
+        self.assertEqual(_found(rule_module_readmes(repository)), [("README.md", "module lacks README.md")])
+        self.assertEqual(list(rule_module_readmes(_repository({"source/a.py": "", "README.md": "# A\n"}))), [])
+
+    def test_a_skill_without_its_page_is_reported(self) -> None:
+        repository = _repository({"skills/a/SKILL.md": "# A\n", "skills/b/notes.md": "", "skills/research/x.md": ""})
+        self.assertEqual(_found(rule_module_readmes(repository)), [("skills/b", "module lacks SKILL.md")])
 
     def test_a_module_without_a_readme_is_reported(self) -> None:
         repository = _repository({"modules/core/maths/vector.hpp": ""})
@@ -430,6 +529,19 @@ def _docs_entry_names(root: Path) -> list[str]:
 class ShellTest(unittest.TestCase):
     """Runs the shell on temporary trees: git's ignores, the clock across a commit, the CLI."""
     K_TEST_SIZE = "medium"
+
+    def test_reads_the_entry_pages_and_skill_folders_from_disk(self) -> None:
+        """Reports the root README's broken link and the skill folder that holds no page."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = _write_tree(folder, {
+                "docs/README.md": "# R\n", "README.md": "[a](GONE.md)\n",
+                "skills/a/SKILL.md": "# A\n", "skills/b/notes.txt": "",
+            })
+            repository = next(iter(collect([root])))
+            self.assertEqual([issue.message for issue in rule_links(repository)],
+                             ["link target does not exist: GONE.md"])
+            self.assertEqual([issue.message for issue in rule_module_readmes(repository)],
+                             ["module lacks SKILL.md"])
 
     def test_leaves_out_a_folder_git_ignores(self) -> None:
         """Reports a loose docs/ entry until git ignores it, then reports nothing for it."""
