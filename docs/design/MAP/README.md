@@ -36,7 +36,11 @@ file out of its module.
 | `nest.js` | A circle for every drawn node, its children placed inside it |
 | `levels.js` | The scale at which each node opens, and how far it has faded in |
 | `graph.js` | The edges between the nodes that are closed at the current scale |
-| `renderer.js` | The territories, dots, lines and names of one frame |
+| `renderer.js` | What of the map is on screen, and the order its layers are drawn in |
+| `grounds.js`, `edges.js`, `dots.js`, `labels.js` | One layer each: the circles of open nodes, the lines, the dots of closed nodes, the names where there is room |
+| `ink.js` | The colours the layers share |
+| `hit_test.js` | The node under the pointer in the last frame |
+| `navigation.js` | The view a node or the whole map is read in, and the flight there |
 
 A node's circle is as large as what it holds, so it keeps its place at every zoom. A node opens
 when its circle reaches a size on screen, and never before the node above it. Each depth also needs

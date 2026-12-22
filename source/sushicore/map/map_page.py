@@ -20,8 +20,9 @@ K_FOLDER, K_MODULE, K_FILE = 0, 1, 2
 #: The page's scripts, in the order one may use another; `app.js` starts the page.
 K_SCRIPTS = (
     "tree.js", "outline.js", "nest.js", "levels.js", "reduction.js", "graph.js", "arrangement.js",
-    "camera.js", "renderer.js", "unplug.js", "markdown.js", "panel.js", "pointer.js", "search.js",
-    "controls.js", "app.js",
+    "camera.js", "ink.js", "dots.js", "grounds.js", "edges.js", "labels.js", "renderer.js",
+    "hit_test.js", "navigation.js", "unplug.js", "markdown.js", "panel.js", "pointer.js",
+    "search.js", "controls.js", "app.js",
 )
 
 

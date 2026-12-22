@@ -3,13 +3,6 @@
 // Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 // Licensed under the Apache License 2.0. See LICENSE.
 
-/** How long a flight to a node takes, in milliseconds. */
-const FLIGHT_TIME = 420;
-/** The part of the window's smaller side the radius of a node flown into takes. */
-const FRAMED_SHARE = 0.44;
-/** The scale a file is read at. */
-const FILE_SCALE = 1.1;
-
 /** The window: holds what is shown and selected, and draws only when something changes. */
 class App {
   /** Builds the parts over the page's elements and data. */
@@ -29,7 +22,7 @@ class App {
     this.hovered = -1;
     this.unplugged = new Set();
     this.broken = new Set();
-    this.flight = null;
+    this.navigation = new Navigation(this.camera, () => this.picture(), () => this.redraw());
     this.pending = false;
   }
 
@@ -41,7 +34,7 @@ class App {
     document.getElementById("problems").textContent = `Problems ${problems}`;
     this.rebuild();
     listenToControls(this);
-    this.camera.set(this.whole());
+    this.camera.set(this.navigation.whole());
     this.redraw();
   }
 
@@ -56,7 +49,7 @@ class App {
 
   /** Reads anew the scale each node opens at, which depends on the size of the window. */
   relevel() {
-    const fit = this.whole().scale;
+    const fit = this.navigation.whole().scale;
     this.levels = new Levels(this.outline, this.nest, fit, this.mode);
     this.camera.limit(fit * 0.5, Math.max(8, fit * 400));
     this.graph = null;
@@ -66,11 +59,13 @@ class App {
     this.redraw();
   }
 
-  /** Returns the view that shows the whole map in the part of the window the panel leaves. */
-  whole() { return this.camera.framing(this.nest.bounds(), this.openWidth(), this.canvas.clientHeight); }
-
-  /** Returns the width of the canvas the panel leaves uncovered. */
-  openWidth() { return this.canvas.clientWidth - this.panel.element.offsetWidth; }
+  /** Returns the placed map and the size of the part of the window the panel leaves uncovered. */
+  picture() {
+    return {
+      outline: this.outline, nest: this.nest, levels: this.levels,
+      width: this.canvas.clientWidth - this.panel.element.offsetWidth, height: this.canvas.clientHeight,
+    };
+  }
 
   /** Returns what the renderer draws, the edges folded again when a node has opened or closed. */
   scene() {
@@ -105,7 +100,7 @@ class App {
   }
 
   /** Returns the tree node under a screen point, or -1. */
-  at(x, y) { return this.graph ? this.renderer.nodeAt(this.scene(), x, y) : -1; }
+  at(x, y) { return this.graph ? nodeAt(this.scene(), this.renderer.drawn, this.camera.scale, x, y) : -1; }
 
   /** Returns whether a node can be dragged: a dot can, the circle of an open node pans the map. */
   movable(node) {
@@ -123,10 +118,7 @@ class App {
   pick(node) { this.select(Math.max(0, node)); }
 
   /** Flies into a double-clicked node; the empty canvas shows the whole map. */
-  open(node) {
-    if (node > 0) this.fly(this.framed(node));
-    else this.showAll();
-  }
+  open(node) { this.navigation.open(node); }
 
   /** Moves a dragged node under the pointer, inside its folder. */
   drag(node, x, y) {
@@ -141,47 +133,20 @@ class App {
 
   /** Shifts the picture under a drag of the background. */
   pan(dx, dy) {
-    this.flight = null;
+    this.navigation.stop();
     this.camera.pan(dx, dy);
     this.redraw();
   }
 
   /** Zooms about a screen point. */
   zoom(x, y, factor) {
-    this.flight = null;
+    this.navigation.stop();
     this.camera.zoomAt(x, y, factor);
     this.redraw();
   }
 
-  /** Returns the view that shows a drawn node: opened when it holds others, else close enough to read. */
-  framed(node) {
-    const up = this.outline.parent.get(node);
-    const above = up > 0 && Number.isFinite(this.levels.at[up]) ? this.levels.openScale(up) : 0;
-    const holds = this.outline.children.get(node).length > 0 && Number.isFinite(this.levels.at[node]);
-    const side = Math.min(this.openWidth(), this.canvas.clientHeight);
-    const scale = holds
-      ? Math.max(this.levels.openScale(node), FRAMED_SHARE * side / this.nest.r[node])
-      : Math.max(above, FILE_SCALE, this.camera.scale);
-    return this.camera.centred(this.nest.ax[node], this.nest.ay[node], scale, this.openWidth(), this.canvas.clientHeight);
-  }
-
-  /** Moves the view to another one over a short time. */
-  fly(goal) {
-    const from = {scale: this.camera.scale, tx: this.camera.tx, ty: this.camera.ty};
-    const flight = this.flight = {};
-    const began = performance.now();
-    const step = now => {
-      if (this.flight !== flight) return;
-      const raw = Math.min(1, Math.max(0, (now - began) / FLIGHT_TIME));
-      this.camera.set(this.camera.between(from, goal, 1 - Math.pow(1 - raw, 3)));
-      this.redraw();
-      if (raw < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
   /** Flies back to the whole map. */
-  showAll() { this.fly(this.whole()); }
+  showAll() { this.navigation.showAll(); }
 
   /** Holds the map at one depth, or lets the zoom choose it again. */
   showLevel(mode) {
@@ -248,7 +213,7 @@ class App {
     }
     this.select(node);
     const drawn = this.outline.stands[node];
-    if (drawn > 0) this.fly(this.framed(drawn));
+    if (drawn > 0) this.navigation.open(drawn);
   }
 
   /** Follows a link of the panel to a node; a page is shown on the docs tab. */
