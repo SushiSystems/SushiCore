@@ -58,6 +58,7 @@ K_REPOSITORY_VARIABLES: tuple[str, ...] = (
 K_CHECKERS = (
     "documentation/check_source_comments.py",
     "documentation/check_docs_layout.py",
+    "documentation/check_benchmark_page.py",
     "documentation/check_changelog.py",
     "documentation/check_backlog.py",
     "documentation/check_design_format.py",

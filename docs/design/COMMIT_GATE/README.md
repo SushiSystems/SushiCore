@@ -169,7 +169,7 @@ its rules:
 
 | Checker | Class |
 | --- | --- |
-| `check_source_comments`, `check_logging`, `check_test_sizes`, `check_test_value`, `check_workflows`, `check_changelog`, `check_design_format`, `check_agnostic` | file |
+| `check_source_comments`, `check_logging`, `check_test_sizes`, `check_test_value`, `check_workflows`, `check_changelog`, `check_design_format`, `check_agnostic`, `check_benchmark_page` | file |
 | `check_layering`, `check_umbrella`, `check_test_mirror`, `check_package_layers`, `check_config_reads` | ratchet |
 | `check_docs_truth`, `check_docs_facts`, `check_design_topics`, `check_docs_layout`, `check_backlog`, `check_module_install`, `check_test_odr`, `check_probes`, `check_sushicore_pin` | tree |
 | `check_docs_follow` | tree (history); its per-commit half stays in `commit-msg` |

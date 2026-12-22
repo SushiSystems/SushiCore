@@ -30,7 +30,6 @@ from sushicore.tools.documentation.check_docs_layout import (  # noqa: E402
     rule_forbidden_kinds,
     rule_link_anchors,
     rule_links,
-    rule_benchmark_sections,
     rule_module_readmes,
     rule_reachable_from_index,
     rule_required_entries,
@@ -465,21 +464,9 @@ class EntryPageLinksTest(unittest.TestCase):
         self.assertEqual(list(rule_links(repository)), [])
 
 
-class BenchmarkPageTest(unittest.TestCase):
-    """Checks the order of the benchmark page's sections and its raw result links."""
+class ResultFileLinksTest(unittest.TestCase):
+    """Checks the benchmark page's links to its raw results."""
     K_TEST_SIZE = "small"
-
-    def test_is_registered(self) -> None:
-        self.assertIs(K_CHECKER.rules["rule_benchmark_sections"], rule_benchmark_sections)
-
-    def test_a_section_out_of_order_is_reported(self) -> None:
-        repository = _repository({"docs/reference/BENCHMARKS.md": "# B\n\n## Method\n\n## Test bed\n"})
-        self.assertEqual([(issue.line, issue.message.split(":")[0]) for issue in rule_benchmark_sections(repository)],
-                         [(5, "'Test bed' comes before 'Method'")])
-
-    def test_sections_in_order_with_others_between_them_are_clean(self) -> None:
-        page = "# B\n\n## Summary\n\n## Test bed\n\n## W1\n\n## Results\n\n```\n## Method\n```\n"
-        self.assertEqual(list(rule_benchmark_sections(_repository({"docs/reference/BENCHMARKS.md": page}))), [])
 
     def test_a_link_to_a_missing_result_file_is_reported(self) -> None:
         page = "# B\n\n[raw](../../applications/benchmarks/results/run.csv)\n"

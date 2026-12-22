@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — tools: Moved the order of the benchmark page's sections into a checker of its own, so `check_docs_layout` no longer has `rule_benchmark_sections` (`source/sushicore/tools/documentation/check_benchmark_page.py`).
 - 2026-12-22 — backlog: Asked the owner in a window before a P2 or P3 entry is opened, in every harness (`source/sushicore/backlog/owner_dialog.py`).
 - 2026-12-22 — backlog: Required a priority on every new entry, and a named reason for a P0 or P1 one (`source/sushicore/backlog/editor.py`).
 - 2026-12-22 — cli: List `backlog`, `design` and `map` under the Records panel in every Sushi CLI (B-252).

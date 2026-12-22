@@ -31,7 +31,6 @@ from sushicore.tools.documentation.design_status import (  # noqa: E402
     design_documents,
     is_new_work_folder,
     parse_status,
-    section_names,
     status_documents,
 )
 
@@ -49,9 +48,6 @@ K_REQUIRED_ENTRIES = (
 )
 K_DETAIL_PREFIX = "docs/backlog/detail/"
 K_ROOT_README = "README.md"
-K_BENCHMARKS_PAGE = "docs/reference/BENCHMARKS.md"
-#: The sections of the benchmark page, in the order recorded-results.md of `performance` gives them.
-K_BENCHMARK_SECTIONS = ("Summary", "Reproduce", "Test bed", "Method", "Results", "Known gaps")
 K_DETAIL_NAME = re.compile(r"^B-[1-9]\d*\.md$")
 K_WORK_FILES = frozenset(K_WORK_FILES_IN_ORDER)
 K_WORK_FOLDER = re.compile(r"^\d{4}_\d{2}_\d{2}_[A-Z0-9]+(?:_[A-Z0-9]+)*$")
@@ -399,22 +395,6 @@ def rule_module_readmes(repository: Repository) -> Iterator[Issue]:
             yield Issue(repository.path_of(module or page), 1, f"module lacks {name}")
 
 
-def rule_benchmark_sections(repository: Repository) -> Iterator[Issue]:
-    """Yields an issue for each section of the benchmark page that comes after one it precedes."""
-    last = 0
-    for number, name in section_names(repository.texts.get(K_BENCHMARKS_PAGE, "")):
-        if name not in K_BENCHMARK_SECTIONS:
-            continue
-        at = K_BENCHMARK_SECTIONS.index(name)
-        if at < last:
-            yield Issue(
-                repository.path_of(K_BENCHMARKS_PAGE), number,
-                f"'{name}' comes before '{K_BENCHMARK_SECTIONS[last]}': {', '.join(K_BENCHMARK_SECTIONS)}",
-            )
-        else:
-            last = at
-
-
 def rule_closed_work(repository: Repository) -> Iterator[Issue]:
     """Yields an issue for each closed work folder or design that is past the grace.
 
@@ -545,7 +525,6 @@ K_CHECKER = Checker(
         "rule_link_anchors": rule_link_anchors,
         "rule_reachable_from_index": rule_reachable_from_index,
         "rule_module_readmes": rule_module_readmes,
-        "rule_benchmark_sections": rule_benchmark_sections,
         "rule_forbidden_kinds": rule_forbidden_kinds,
     },
     reports={"rule_closed_work": rule_closed_work},
