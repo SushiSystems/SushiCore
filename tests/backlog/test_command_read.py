@@ -19,7 +19,7 @@ pytestmark = pytest.mark.medium
 
 def test_next_json_carries_the_columns_and_the_area(editor, store, invoke):
     """`next --json` prints the ready work with its columns and its area."""
-    editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes")
+    editor.add_work(area="PHYSICS", priority="P1", because="blocks-work", title="Fix the step", done_when="it passes")
     _, lines = invoke(store.root, "next", "--json")
     [entry] = json.loads(lines[0])
     assert (entry["ID"], entry["Area"]) == ("B-1", "PHYSICS")
@@ -27,14 +27,14 @@ def test_next_json_carries_the_columns_and_the_area(editor, store, invoke):
 
 def test_show_json_carries_the_columns(editor, store, invoke):
     """`show --json` prints one entry with its columns."""
-    editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes")
+    editor.add_work(area="PHYSICS", priority="P1", because="blocks-work", title="Fix the step", done_when="it passes")
     _, lines = invoke(store.root, "show", "B-1", "--json")
     assert json.loads(lines[0])["Title"] == "Fix the step"
 
 
 def test_list_keeps_the_priorities_of_a_range(editor, store, invoke):
     """`--priority P0..P1` keeps the two highest priorities."""
-    editor.add_work(area="BUILD", priority="P0", title="Fix the gate", done_when="it passes")
+    editor.add_work(area="BUILD", priority="P0", because="blocks-work", title="Fix the gate", done_when="it passes")
     editor.add_work(area="BUILD", priority="P2", title="Fix the gate", done_when="it passes")
     _, lines = invoke(store.root, "list", "--priority", "P0..P1")
     assert [line.split()[0] for line in lines] == ["B-1"]
@@ -42,9 +42,9 @@ def test_list_keeps_the_priorities_of_a_range(editor, store, invoke):
 
 def test_list_keeps_the_entries_of_an_origin(editor, store, invoke):
     """`--origin toolchain` lists the entries that come from the toolchain; `own` the empty origin."""
-    editor.add_work(area="BUILD", priority="P0", title="Fix the gate", done_when="it passes")
+    editor.add_work(area="BUILD", priority="P0", because="blocks-work", title="Fix the gate", done_when="it passes")
     editor.add_issue(
-        area="BUILD", origin="toolchain", title="The link fails", done_when="the fix is taken",
+        area="BUILD", priority="P2", origin="toolchain", title="The link fails", done_when="the fix is taken",
         symptom="link.exe exits 1120", workaround="none")
     _, toolchain = invoke(store.root, "list", "--origin", "toolchain")
     _, own = invoke(store.root, "list", "--origin", "own")
@@ -53,8 +53,8 @@ def test_list_keeps_the_entries_of_an_origin(editor, store, invoke):
 
 def test_decisions_lists_the_entries_waiting_for_the_owner(editor, store, invoke):
     """Only the entries in the state `decision` are listed."""
-    editor.add_work(area="BUILD", priority="P1", title="Choose the route", done_when="it is chosen", state="decision")
-    editor.add_work(area="BUILD", priority="P1", title="Fix the gate", done_when="it passes")
+    editor.add_work(area="BUILD", priority="P1", because="blocks-work", title="Choose the route", done_when="it is chosen", state="decision")
+    editor.add_work(area="BUILD", priority="P1", because="blocks-work", title="Fix the gate", done_when="it passes")
     _, lines = invoke(store.root, "decisions")
     assert [line.split()[0] for line in lines] == ["B-1"]
 
@@ -118,7 +118,7 @@ def _physics_topic(store) -> None:
 def test_a_line_names_the_design_topic_of_its_source(editor, store, invoke):
     """An entry whose Source lies in a topic's module prints the topic in brackets."""
     _physics_topic(store)
-    editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes",
+    editor.add_work(area="PHYSICS", priority="P1", because="blocks-work", title="Fix the step", done_when="it passes",
                     source="`modules/physics/step.cpp`")
     _, lines = invoke(store.root, "next")
     assert lines[0].endswith("d [PHYSICS]: Fix the step")
@@ -127,9 +127,9 @@ def test_a_line_names_the_design_topic_of_its_source(editor, store, invoke):
 def test_json_carries_the_design_topic_or_null(editor, store, invoke):
     """`list --json` gives each entry its design topic, null when its Source has none."""
     _physics_topic(store)
-    editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes",
+    editor.add_work(area="PHYSICS", priority="P1", because="blocks-work", title="Fix the step", done_when="it passes",
                     source="`modules/physics/step.cpp`")
-    editor.add_work(area="BUILD", priority="P1", title="Fix the gate", done_when="it passes")
+    editor.add_work(area="BUILD", priority="P1", because="blocks-work", title="Fix the gate", done_when="it passes")
     _, lines = invoke(store.root, "list", "--json")
     assert {entry["ID"]: entry["Design"] for entry in json.loads(lines[0])} == {"B-1": "PHYSICS", "B-2": None}
 
@@ -137,9 +137,9 @@ def test_json_carries_the_design_topic_or_null(editor, store, invoke):
 def test_list_design_keeps_the_entries_of_one_topic(editor, store, invoke):
     """`list --design PHYSICS` keeps the entries of that topic; `--design none` keeps the rest."""
     _physics_topic(store)
-    editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes",
+    editor.add_work(area="PHYSICS", priority="P1", because="blocks-work", title="Fix the step", done_when="it passes",
                     source="`modules/physics/step.cpp`")
-    editor.add_work(area="BUILD", priority="P1", title="Fix the gate", done_when="it passes")
+    editor.add_work(area="BUILD", priority="P1", because="blocks-work", title="Fix the gate", done_when="it passes")
     _, topic = invoke(store.root, "list", "--design", "PHYSICS")
     _, rest = invoke(store.root, "list", "--design", "none")
     assert ([line.split()[0] for line in topic], [line.split()[0] for line in rest]) == (["B-1"], ["B-2"])
@@ -147,7 +147,7 @@ def test_list_design_keeps_the_entries_of_one_topic(editor, store, invoke):
 
 def test_show_names_the_design_topic(editor, store, invoke):
     """`show` prints a Design line, `none` when the Source belongs to no topic."""
-    editor.add_work(area="BUILD", priority="P1", title="Fix the gate", done_when="it passes")
+    editor.add_work(area="BUILD", priority="P1", because="blocks-work", title="Fix the gate", done_when="it passes")
     _, lines = invoke(store.root, "show", "B-1")
     assert "Design: none" in lines
 
@@ -155,7 +155,7 @@ def test_show_names_the_design_topic(editor, store, invoke):
 def test_check_report_names_the_design_topic_of_a_late_entry(editor, store, invoke):
     """A late line of `check --report` carries the topic in brackets, as the listings do."""
     _physics_topic(store)
-    editor.add_work(area="PHYSICS", priority="P0", title="Fix the step", done_when="it passes",
+    editor.add_work(area="PHYSICS", priority="P0", because="blocks-work", title="Fix the step", done_when="it passes",
                     source="`modules/physics/step.cpp`")
     _, lines = invoke(store.root, "check", "--report")
     assert lines[lines.index("late: 1") + 1].endswith("[PHYSICS]: Fix the step")

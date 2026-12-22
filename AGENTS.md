@@ -33,7 +33,7 @@ command line.
 | `tests/` | A tree that mirrors the source, one test file per source file |
 | `source/sushicore/tools/` | The checkers every Sushi repository runs, `python -m sushicore.tools`; `layering/check_package_layers.py` holds the layer table of each package |
 | `tools/` | This repository's settings, known findings and git hooks for those checkers |
-| `docs/` | The manual, the backlog, the design topics and the work folders |
+| `docs/` | The manual, the backlog and the design topics |
 
 The layout is the single-package Python layout of `python-code-style`: `pyproject.toml` at the root, the package
 under `source/` and the tests in `tests/`. The package supports Python 3.11 and later, and the tests run on 3.11.
@@ -45,12 +45,14 @@ Every public name the manual describes is changed with its page in the same comm
 
 1. Session start, when the owner gave no task: `python -m sushicore.backlog next`. Take what it gives. A task
    from the owner comes first.
-2. A defect or limitation turns up: `python -m sushicore.backlog add issue ...` or `python -m sushicore.backlog add work ...`
-   at once.
+2. What the change opens up in its own code is part of the change: finish it. Only what it cannot
+   finish, a ruling of the owner's, a fault elsewhere or a defect in code it does not touch, takes
+   `python -m sushicore.backlog add issue ...` or `add work ...`: `P0` or `P1` with `--because`; `P2` or `P3`
+   only when the owner allows it in the window the command opens.
 3. Before changing a module: `python -m sushicore.design owner <path>`, and `python -m sushicore.backlog here <path>` for
    the open entries on it.
-4. Finishing: `python -m sushicore.backlog close <ID>` once the work is done, and the changelog line it
-   prints. A commit names no entry and never waits on the backlog.
+4. Finishing: `python -m sushicore.backlog close <ID>`, and the changelog line it prints. A commit needs no
+   entry and does not wait on it.
 5. Once per clone: `python -m sushicore.tools install-hooks .`.
 
 State is read with these commands. It is never read from a markdown file or the git log.
@@ -59,7 +61,7 @@ State is read with these commands. It is never read from a markdown file or the 
 
 Load `sushiskills` and `sushisystems-specific` before any work. Then load every skill the row of
 the task names, before the work; nothing else needs to be read to find them. A task touches
-several rows: the change itself, and then its tests, a page that describes it, its backlog entry and
+several rows: the change itself, and then its tests, a page that describes it, and
 its commit message. Load the skills of every row its steps reach, not only the first. Each is loaded by
 its name: a harness with a skill tool calls it, and any other opens `<name>/SKILL.md` in its skill
 folder, `~/.claude/skills` or `~/.agents/skills`.
@@ -76,7 +78,7 @@ folder, `~/.claude/skills` or `~/.agents/skills`.
 | Doxygen headers and comments in source | `source-comments`, `sushisystems-licence` |
 | Log calls, categories, levels | `logging`, `sushisystems-logging` |
 | Any file under `docs/` or a module README, or a name, path or command a page describes | `documentation` |
-| What is left or next, a defect found, work finished, an entry closed | `backlog`, `sushisystems-tooling` |
+| What is left or next, a defect found, work finished | `backlog`, `sushisystems-tooling` |
 | What a module is meant to be, who owns it, a decision made, a phase moving | `design`, `sushisystems-tooling` |
 | More than one agent on one piece of work | `multi-agent-work` |
 | Which model and effort a session or a dispatch runs on | `model-routing` |

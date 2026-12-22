@@ -71,6 +71,22 @@ oldest first, then by ID. An entry is ready when it is `open` or `unmeasured`, o
 entries of this repository that are closed. A `decision` is never returned;
 `python -m sushicore.backlog decisions` lists them. The pins are at most ten IDs in `backlog.toml`.
 
+## Opening an entry
+
+What a change opens up in its own work is finished in that change. An entry is for what the change
+cannot finish: a decision of the owner's, a fault in another repository or a toolchain, or a defect
+in code the change does not touch.
+
+An agent opens a `P0` or `P1` entry itself and names why with `--because`, one of `data-loss`,
+`broken-gate`, `regression`, `security`, `no-workaround` and `blocks-work`. The reason is written to
+the entry's detail file.
+
+A `P2` or `P3` entry needs the owner's permission, and so does `set <ID> Pri P2` or `P3`. The
+command opens a window on the owner's screen that shows the entry, its `Done when` and the
+repository, with `Allow` and `Refuse`. A refusal, a closed window, 55 seconds with no answer and a
+machine with no screen all leave the store as it was. The command asks by itself, so it asks in
+every harness and in a person's own terminal alike.
+
 ## Commands
 
 | Command | Does |
@@ -82,8 +98,8 @@ entries of this repository that are closed. A `decision` is never returned;
 | `python -m sushicore.backlog decisions [--json]` | Lists the entries waiting for the owner |
 | `python -m sushicore.backlog flow [--days n] [--json]` | Measures the entries opened and closed in the last `n` days, 14 by default, from git |
 | `python -m sushicore.backlog stale [--days n] [--json]` | Lists the entries opened more than `n` days ago, 14 by default, for the owner's triage |
-| `python -m sushicore.backlog add work --area A --priority P --title T --done-when D [--source S] [--blocked-by IDS] [--decision] [--json]` | Adds work and prints its ID |
-| `python -m sushicore.backlog add issue --area A --title T --done-when D --symptom S --workaround W [--origin O] [--priority P] [--source S] [--blocked-by IDS] [--json]` | Adds an entry for a condition a reader meets, writes its symptom and workaround into its detail file, and prints its ID |
+| `python -m sushicore.backlog add work --area A --priority P [--because R] --title T --done-when D [--source S] [--blocked-by IDS] [--decision] [--json]` | Adds work and prints its ID |
+| `python -m sushicore.backlog add issue --area A --priority P [--because R] --title T --done-when D --symptom S --workaround W [--origin O] [--source S] [--blocked-by IDS] [--json]` | Adds an entry for a condition a reader meets, writes its symptom and workaround into its detail file, and prints its ID |
 | `python -m sushicore.backlog set <ID> <column> <value>` | Changes one column |
 | `python -m sushicore.backlog move <ID> <AREA>` | Moves an entry to another area |
 | `python -m sushicore.backlog close <ID> [--commit <hash>] [--json]` | Deletes the entry, its detail and its pin, records the ID as closed, and prints its changelog line; the line names the commit only when one is given, so the close can be made in the commit that does the work |
@@ -93,7 +109,7 @@ entries of this repository that are closed. A `decision` is never returned;
 | `python -m sushicore.backlog migrate` | Moves a store of `RW-<n>` and `KI-<n>` tables to one table of `B-<n>` per area and writes `ID_MAP.md` |
 | `python -m sushicore.backlog check [--report]` | Checks every rule below; `--report` also lists the late entries, each with its design topic, and these fail nothing |
 
-`add issue` takes `own` as its origin and `P2` as its priority unless told otherwise. An entry
+`add issue` takes `own` as its origin unless told otherwise; no command assumes a priority. An entry
 whose origin is not `own` is blocked on that origin unless `--blocked-by` names another block: on
 the sibling's entry, or on `external: the fix from the toolchain` or
 `external: the fix from the dependency`.
@@ -124,9 +140,10 @@ check read an old ID through `ID_MAP.md`, in this repository and in a sibling's.
 
 ## A commit and the backlog
 
-A commit names no backlog entry, and the `commit-msg` hook reads nothing from the backlog. An entry
-is closed with `python -m sushicore.backlog close <ID>` once its work is done, in the commit that
-finishes it or in any later one.
+A commit names no backlog entry and never waits on one. After the `commit-msg` hook accepts a
+commit, it lists the open entries whose `Source` covers a staged file, and the design topics whose
+modules changed without their pages. An entry is closed with `python -m sushicore.backlog close <ID>`
+once its work is done, in the commit that finishes it or in any later one.
 
 A `Source` covers a path when it names the path or a folder that holds it; `here` lists the open
 entries that cover the paths it is given, and `entries_on` is that match.

@@ -1,6 +1,6 @@
 # Backlog
 
-**Status:** Shipped — 2026-11-28
+**Status:** Shipped — 2026-12-22
 **About:** The backlog commands read and change the entries of a repository's backlog, and keep the store readable after a merge.
 **Modules:** `source/sushicore/backlog`
 
@@ -33,6 +33,11 @@ The owner's order of 2026-11-21 carried out four findings of the review:
 The backlog marks no entry as unverified. The owner's ruling of 2026-12-10 removed the mark: a
 commit carries no `Backlog:` line, so no commit names the entry it worked on.
 
+The owner's ruling of 2026-12-22 is that a backlog shrinks. What a change opens up is part of the
+change. An agent opens `P0` and `P1` entries itself and `P2` and `P3` entries only with the owner's
+permission, in every harness. The repositories held 1677 open entries that day, 1576 of them `P2`
+or `P3`, and the engine's added 379 in fourteen days.
+
 ## Literature review
 
 None.
@@ -47,6 +52,12 @@ register, and hash IDs, which would change every citation of an ID in the other 
 The merges of thirteen repositories show one in a hundred touching the backlog on both sides, so
 neither pays for itself yet.
 
+`BacklogEditor` refuses a `P0` or `P1` entry that names no reason, and asks `owner_allows` about a
+`P2` or `P3` one before it writes. The commands pass it `ask_owner`, a window on the owner's screen
+with a 55 second limit. Set aside: a permission rule of Claude Code, which only Claude Code reads; a
+flag on the command, which the agent would write itself; and a question on the terminal, which an
+agent with a pseudo-terminal can answer.
+
 ## Phases
 
 | Id | Phase | State |
@@ -55,6 +66,7 @@ neither pays for itself yet.
 | 2 | The merge: backlog check reports a conflicted or unreadable store alone, and renumber says what it rewrote | built |
 | 3 | The brick: renumber.py holds renumber alone and importer.py held the import alone | built |
 | 4 | The removal: backlog import and the check for the retired files are gone | built |
+| 5 | The gate: P0 and P1 name their reason, and P2 and P3 open only when the owner allows them in a window the command raises; acceptance: the tests of tests/backlog pass and the window answers when its buttons are pressed | verified |
 
 ## Open questions
 

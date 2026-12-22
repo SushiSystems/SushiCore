@@ -12,6 +12,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, final
 
+from .editor import BacklogEditor
 from .history import Recorded
 from .model import Entry, source_path
 from .order import age, is_late
@@ -64,18 +65,26 @@ class CommandContext:
         report: Callable[[str], None],
         history: Callable[[Path], Recorded | None],
         topics: Callable[[Path], TopicOf],
+        owner_allows: Callable[[Entry, Path], bool],
     ) -> None:
         """Keeps what an example starts with, the root, the printer and the history reader.
 
         *invocation* is the command line that runs the group, such as `sx backlog` or
         `python -m sushicore.backlog`, so each example runs as printed. *topics* returns, for a
-        root, what tells the design topic a path belongs to.
+        root, what tells the design topic a path belongs to. *owner_allows* asks the owner about a
+        P2 or P3 entry of a root.
         """
         self.invocation = invocation
         self.project_root = project_root
         self.report = report
         self._history = history
         self._topics = topics
+        self._owner_allows = owner_allows
+
+    def editor(self) -> BacklogEditor:
+        """Returns the editor of the repository's store, which asks the owner about P2 and P3."""
+        store = self.store()
+        return BacklogEditor(store, owner_allows=lambda entry: self._owner_allows(entry, store.root))
 
     def history(self) -> Recorded | None:
         """Returns what git recorded of the backlog, or None when git cannot read it."""

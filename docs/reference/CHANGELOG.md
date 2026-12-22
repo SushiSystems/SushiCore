@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-22 — backlog: Asked the owner in a window before a P2 or P3 entry is opened, in every harness (`source/sushicore/backlog/owner_dialog.py`).
+- 2026-12-22 — backlog: Required a priority on every new entry, and a named reason for a P0 or P1 one (`source/sushicore/backlog/editor.py`).
 - 2026-12-22 — hooks: Listed the backlog entries and design topics an accepted commit leaves as they were (`source/sushicore/tools/hooks/`).
 - 2026-12-22 — checkers: Split the checkers into a pure core and a file-walking shell so their tests are small (B-194).
 - 2026-12-22 — checkers: Check the shape of docs/reference/BENCHMARKS.md and its raw result links (B-248).

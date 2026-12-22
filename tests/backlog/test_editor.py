@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from sushicore.backlog import RefusedChangeError
+from sushicore.backlog import BacklogEditor, RefusedChangeError
 from sushicore.backlog.errors import EntryNotFoundError
 from sushicore.backlog.store import K_PIN_CEILING, IdMap
 
@@ -23,7 +23,7 @@ def _work(editor, area: str = "PHYSICS", **changes):
 def _issue(editor, **changes):
     """Adds an entry for a condition a reader meets, with default values."""
     values = dict(
-        area="BUILD", origin="toolchain", title="The link fails", done_when="the fix is taken",
+        area="BUILD", priority="P2", origin="toolchain", title="The link fails", done_when="the fix is taken",
         symptom="link.exe exits 1120", workaround="none")
     values.update(changes)
     return editor.add_issue(**values)
@@ -51,6 +51,66 @@ def test_add_issue_writes_the_symptom_and_workaround_to_the_detail_file(memory_e
     detail = memory_store.files.read_text(memory_store.detail_path(entry.ident))
     assert detail == "# B-1 The link fails\n\n- Symptom: link.exe exits 1120\n- Workaround: link twice\n"
     assert (entry.origin, entry.state) == ("", "open")
+
+
+@pytest.mark.parametrize("priority, because", [("P0", ""), ("P1", ""), ("P1", "important"), ("P2", "soon")])
+@pytest.mark.small
+def test_add_of_an_urgent_entry_without_a_named_reason_is_refused(memory_editor, priority, because):
+    """P0 and P1 are claimed by naming what makes them urgent, and no other word is one."""
+    with pytest.raises(RefusedChangeError, match="--because"):
+        _work(memory_editor, priority=priority, because=because)
+
+
+@pytest.mark.small
+def test_add_work_of_an_urgent_entry_writes_its_reason_to_the_detail_file(memory_editor, memory_store):
+    """The reason stays with the entry, for the owner to check."""
+    entry = _work(memory_editor, priority="P0", because="broken-gate")
+    detail = memory_store.files.read_text(memory_store.detail_path(entry.ident))
+    assert detail == "# B-1 Fix the step\n\n- Because: broken-gate\n"
+
+
+@pytest.mark.small
+def test_add_issue_of_an_urgent_entry_writes_its_reason_after_the_workaround(memory_editor, memory_store):
+    """One detail file holds what a reader sees, does and why it is urgent."""
+    entry = _issue(memory_editor, priority="P1", because="no-workaround")
+    detail = memory_store.files.read_text(memory_store.detail_path(entry.ident))
+    assert detail.endswith("- Workaround: none\n- Because: no-workaround\n")
+
+
+def _refusing(store):
+    """Returns an editor whose owner says no to every request."""
+    return BacklogEditor(store, owner_allows=lambda _entry: False)
+
+
+@pytest.mark.small
+def test_add_the_owner_refuses_takes_no_id_and_writes_no_detail(memory_editor, memory_store):
+    """A refused entry leaves the store as it was."""
+    with pytest.raises(RefusedChangeError, match="owner"):
+        _issue(_refusing(memory_store), priority="P2")
+    assert not memory_store.files.is_file(memory_store.detail_path("B-1"))
+    assert _work(memory_editor).ident == "B-1"
+
+
+@pytest.mark.small
+def test_add_of_an_urgent_entry_does_not_ask_the_owner(memory_store):
+    """P0 and P1 are the agent's to open."""
+    assert _work(_refusing(memory_store), priority="P1", because="blocks-work").ident == "B-1"
+
+
+@pytest.mark.small
+def test_set_lowering_an_entry_to_an_owners_priority_asks_the_owner(memory_editor, memory_store):
+    """Opening as P1 and lowering it afterwards asks all the same."""
+    entry = _work(memory_editor, priority="P1", because="blocks-work")
+    with pytest.raises(RefusedChangeError, match="owner"):
+        _refusing(memory_store).set_value(entry.ident, "Pri", "P3")
+    assert memory_store.find(entry.ident).entry.priority == "P1"
+
+
+@pytest.mark.small
+def test_set_of_another_column_does_not_ask_the_owner(memory_editor, memory_store):
+    """An entry the owner allowed is changed without asking again."""
+    entry = _work(memory_editor, priority="P3")
+    assert _refusing(memory_store).set_value(entry.ident, "Title", "Tidy it").title == "Tidy it"
 
 
 @pytest.mark.parametrize(

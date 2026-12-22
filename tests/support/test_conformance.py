@@ -101,7 +101,9 @@ def _memory_backlog(files: MemoryFiles, today: datetime.date = K_DAY) -> Backlog
 def _add(store: BacklogStore, priority: str) -> str:
     """Adds an entry of *priority* to the area CORE and returns its ID."""
     editor = BacklogEditor(store)
-    return editor.add_work(area="CORE", priority=priority, title="Do it", done_when="done").ident
+    because = "blocks-work" if priority in ("P0", "P1") else ""
+    return editor.add_work(
+        area="CORE", priority=priority, title="Do it", done_when="done", because=because).ident
 
 
 def _budget_findings(seconds: tuple[float, float, float]) -> int:

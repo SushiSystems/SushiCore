@@ -19,6 +19,7 @@ command are in [Backlog](../../../docs/reference/BACKLOG.md).
 | `StaleWork`, `stale_work` | `triage.py` | The work past the triage age of `backlog stale`, with the later commits to its `Source` |
 | `run_git` | `git_runner.py` | Run git in a checkout and return its output, or None when git cannot answer |
 | `BacklogEditor`, `Closed` | `editor.py` | Add, set, move, close, pin, and the areas |
+| `ask_owner`, `question_for` | `owner_dialog.py` | Ask the owner on their screen about a `P2` or `P3` entry |
 | `BacklogMigrator`, `MigrateResult` | `migrate.py` | `migrate`: a store of `RW-<n>` and `KI-<n>` tables moved to one table of `B-<n>`, with `ID_MAP.md` |
 | `BacklogRenumberer`, `RenumberResult` | `renumber.py` | `renumber` after a merge: both sides of every conflict, the counters, the index and clashing IDs |
 | `CommandContext`, `json_option`, `entry_payload`, `entry_line` | `command_context.py` | The repository, the printing and the history every command shares |

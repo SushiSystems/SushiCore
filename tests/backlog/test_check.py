@@ -68,7 +68,7 @@ def test_a_store_after_add_work_and_add_issue_is_clean(memory_editor, memory_sto
     """A store built by `add work` and `add issue` checks clean, every file read through the port."""
     _work(memory_editor)
     memory_editor.add_issue(
-        area="BUILD", origin="toolchain", title="The link fails", done_when="the fix is taken",
+        area="BUILD", priority="P2", origin="toolchain", title="The link fails", done_when="the fix is taken",
         symptom="link.exe exits 1120", workaround="none")
     assert _messages(memory_store) == []
 
@@ -202,7 +202,7 @@ def test_an_entry_past_the_age_limit_of_its_priority_is_listed_and_not_a_fault(
     memory_editor, memory_store,
 ):
     """A P0 entry past its 2-day limit is reported as late; the date never fails the check."""
-    _work(memory_editor, priority="P0")
+    _work(memory_editor, priority="P0", because="broken-gate")
     later = BacklogStore(memory_store.root, lambda: memory_store.today() + datetime.timedelta(days=3),
                          memory_store.files)
     late = [entry.ident for entry in late_entries(later, later.today())]
@@ -212,7 +212,7 @@ def test_an_entry_past_the_age_limit_of_its_priority_is_listed_and_not_a_fault(
 @pytest.mark.small
 def test_an_entry_at_the_age_limit_of_its_priority_is_not_late(memory_editor, memory_store):
     """A P0 entry 2 days old is at its limit, not past it."""
-    _work(memory_editor, priority="P0")
+    _work(memory_editor, priority="P0", because="broken-gate")
     today = memory_store.today() + datetime.timedelta(days=2)
     assert late_entries(memory_store, today) == []
 

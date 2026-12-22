@@ -103,7 +103,8 @@ class ShellTest(unittest.TestCase):
             })
             editor = backlog.BacklogEditor(backlog.BacklogStore(root))
             editor.add_area("BUILD")
-            editor.add_work(area="BUILD", priority="P1", title="Fix the gate", done_when="it passes")
+            editor.add_work(area="BUILD", priority="P1", because="blocks-work", title="Fix the gate",
+                            done_when="it passes")
             repository = collect([root])[0]
             self.assertTrue(repository.has_backlog)
             self.assertEqual(list(rule_backlog(repository)), [])

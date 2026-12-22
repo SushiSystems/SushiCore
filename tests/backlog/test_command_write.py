@@ -16,7 +16,7 @@ pytestmark = pytest.mark.medium
 def test_add_work_prints_the_new_id(store, invoke):
     """`add work` prints the ID the entry took."""
     code, lines = invoke(store.root, "add", "work", "--area", "PHYSICS", "--priority", "P1",
-                         "--title", "Fix the step", "--done-when", "it passes")
+                         "--because", "broken-gate", "--title", "Fix the step", "--done-when", "it passes")
     assert (code, lines) == (0, ["B-1"])
 
 
@@ -37,9 +37,33 @@ def test_close_without_a_commit_prints_the_line_with_the_id_alone(editor, store,
 def test_add_issue_prints_the_new_id_and_writes_its_detail(store, invoke):
     """`add issue` prints the ID the entry took and writes the symptom and workaround beside it."""
     code, lines = invoke(store.root, "add", "issue", "--area", "BUILD", "--origin", "toolchain",
-                         "--title", "The link fails", "--done-when", "the fix is taken",
+                         "--priority", "P2", "--title", "The link fails", "--done-when", "the fix is taken",
                          "--symptom", "link.exe exits 1120", "--workaround", "none")
     assert (code, lines, store.detail_path("B-1").is_file()) == (0, ["B-1"], True)
+
+
+def test_add_issue_without_a_priority_is_refused(store, invoke):
+    """A priority is never assumed, so the owner sees every P2 and P3 that is asked for."""
+    code, _ = invoke(store.root, "add", "issue", "--area", "BUILD", "--title", "The link fails",
+                     "--done-when", "the fix is taken", "--symptom", "exits 1120", "--workaround", "none")
+    assert (code, store.detail_path("B-1").is_file()) == (2, False)
+
+
+@pytest.mark.parametrize("priority", ["P2", "P3"])
+def test_add_work_the_owner_refuses_writes_nothing(store, invoke, priority):
+    """A P2 or P3 entry is opened only when the owner says yes to it."""
+    with pytest.raises(BacklogError, match="owner"):
+        invoke(store.root, "add", "work", "--area", "BUILD", "--priority", priority, "--title", "Tidy",
+               "--done-when", "it is tidy", owner=lambda _entry, _root: False)
+    assert store.entries() == []
+
+
+def test_add_asks_the_owner_about_the_entry_and_its_repository(store, invoke):
+    """The owner is shown which entry is asked for and where."""
+    asked = []
+    invoke(store.root, "add", "work", "--area", "BUILD", "--priority", "P3", "--title", "Tidy",
+           "--done-when", "it is tidy", owner=lambda entry, root: not asked.append((entry.title, root)))
+    assert asked == [("Tidy", store.root)]
 
 
 def test_migrate_refuses_a_store_that_holds_b_already(store):

@@ -18,6 +18,11 @@ from .errors import RowError
 
 K_PREFIX = "B"
 K_PRIORITIES = ("P0", "P1", "P2", "P3")
+K_URGENT_PRIORITIES = ("P0", "P1")
+#: The priorities an entry takes only with the owner's permission.
+K_OWNER_PRIORITIES = ("P2", "P3")
+#: What makes an entry P0 or P1; `add` takes one of these for it.
+K_URGENT_REASONS = ("data-loss", "broken-gate", "regression", "security", "no-workaround", "blocks-work")
 K_STATES = ("decision", "open", "blocked", "unmeasured")
 K_ORIGINS = ("toolchain", "dependency")
 K_OWN = "own"

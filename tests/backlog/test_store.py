@@ -38,9 +38,9 @@ def _rows_out_of_shape() -> str:
 
 def test_an_area_file_round_trips_through_the_shape_the_tool_writes(memory_editor, memory_store):
     """What the tool writes it reads back unchanged, one table holding both."""
-    memory_editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes")
+    memory_editor.add_work(area="PHYSICS", priority="P1", because="blocks-work", title="Fix the step", done_when="it passes")
     memory_editor.add_issue(
-        area="PHYSICS", origin="toolchain", title="The link fails", done_when="the fix is taken",
+        area="PHYSICS", priority="P2", origin="toolchain", title="The link fails", done_when="the fix is taken",
         symptom="link.exe exits 1120", workaround="none")
     path = memory_store.area_path("PHYSICS")
     text = memory_store.files.read_text(path)
@@ -87,7 +87,7 @@ def test_an_area_file_with_other_columns_is_a_fault():
 
 def test_merge_conflict_markers_are_dropped_when_tolerated(memory_editor, memory_store):
     """Renumber reads both sides of a conflict."""
-    memory_editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes")
+    memory_editor.add_work(area="PHYSICS", priority="P1", because="blocks-work", title="Fix the step", done_when="it passes")
     path = memory_store.area_path("PHYSICS")
     lines = memory_store.files.read_text(path).splitlines()
     row = next(line for line in lines if line.startswith("| B-1 "))
@@ -177,7 +177,7 @@ def test_config_without_areas_is_an_error():
 
 def test_index_counts_each_area(memory_editor, memory_store):
     """The generated README counts entries by state and priority."""
-    memory_editor.add_work(area="BUILD", priority="P0", title="Fix the gate", done_when="the gate passes")
+    memory_editor.add_work(area="BUILD", priority="P0", because="blocks-work", title="Fix the gate", done_when="the gate passes")
     index = memory_store.files.read_text(memory_store.folder / "README.md")
     assert "| [Build](BUILD.md) | 1 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 |" in index
 
@@ -215,7 +215,7 @@ def test_an_entry_is_added_and_found_with_no_disk():
     store = BacklogStore(Path("repo"), lambda: datetime.date(2026, 10, 28), files)
     editor = BacklogEditor(store)
     editor.add_area("PHYSICS")
-    editor.add_work(area="PHYSICS", priority="P1", title="Fix the step", done_when="it passes")
+    editor.add_work(area="PHYSICS", priority="P1", because="blocks-work", title="Fix the step", done_when="it passes")
     [entry] = store.entries()
     assert store.find(entry.ident).area == "PHYSICS"
     assert files.is_file(store.area_path("PHYSICS"))

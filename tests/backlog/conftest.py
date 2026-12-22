@@ -25,13 +25,13 @@ K_TODAY = datetime.date(2026, 10, 28)
 def invoke() -> Callable[..., tuple[int, list[str]]]:
     """Returns a function that runs one command of an application named `sx` and returns its code and its lines.
 
-    The function takes the repository root, the arguments after `backlog` and *history*, which
-    stands for git; by default git recorded nothing. A BacklogError reaches the caller, as it
-    reaches a CLI's entry point.
+    The function takes the repository root, the arguments after `backlog`, *history*, which
+    stands for git and by default recorded nothing, and *owner*, the answer to a request for a
+    P2 or P3 entry. A BacklogError reaches the caller, as it reaches a CLI's entry point.
     """
 
     def run(
-        root: Path, *arguments: str, history=lambda _root: Recorded(),
+        root: Path, *arguments: str, history=lambda _root: Recorded(), owner=lambda _entry, _root: True,
     ) -> tuple[int, list[str]]:
         console = RecordingConsole()
         app = typer.Typer(name="sx", no_args_is_help=True, add_completion=False)
@@ -42,7 +42,7 @@ def invoke() -> Callable[..., tuple[int, list[str]]]:
 
         register_backlog_commands(
             app, program="sx", panel="Project", project_root=lambda: root, report=console.info,
-            history=history,
+            history=history, owner_allows=owner,
         )
         result = CliRunner().invoke(app, ["backlog", *arguments])
         if result.exception and not isinstance(result.exception, SystemExit):

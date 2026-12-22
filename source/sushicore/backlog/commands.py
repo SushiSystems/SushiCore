@@ -19,6 +19,8 @@ from ..design.store import DesignStore
 from . import command_read, command_write
 from .command_context import CommandContext, TopicOf
 from .history import GitHistory, Recorded
+from .model import Entry
+from .owner_dialog import ask_owner
 
 if TYPE_CHECKING:
     import typer
@@ -37,6 +39,7 @@ def register_backlog_commands(
     history: Callable[[Path], Recorded | None] = GitHistory().read,
     invocation: str | None = None,
     topics: Callable[[Path], TopicOf] | None = None,
+    owner_allows: Callable[[Entry, Path], bool] = ask_owner,
 ) -> None:
     """Adds the `backlog` group to *app* under *panel*, with examples that name *program*.
 
@@ -48,6 +51,8 @@ def register_backlog_commands(
         history: Returns what git recorded of the backlog, or None when git cannot read it.
         topics: Returns, for a root, what tells the design topic a path belongs to; the
             repository's design topics by default.
+        owner_allows: Asks whether a P2 or P3 entry of a root may be opened; a window on the
+            owner's screen by default, whichever harness runs the command.
     """
     import typer
 
@@ -60,7 +65,8 @@ def register_backlog_commands(
 
     context = CommandContext(
         invocation=invocation or f"{program} {K_BACKLOG}", project_root=project_root, report=report,
-        history=history, topics=topics or _design_topics)
+        history=history, topics=topics or _design_topics, owner_allows=owner_allows,
+    )
     backlog_app = typer_app(K_HELP)
     add_app = typer_app("Add an entry of work, or one for a condition a reader meets.")
     area_app = typer_app("List or add the areas of the backlog.")

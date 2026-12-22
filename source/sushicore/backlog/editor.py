@@ -15,7 +15,16 @@ from dataclasses import dataclass
 from typing import final
 
 from .errors import EntryNotFoundError, RefusedChangeError
-from .model import K_REFERENCE, K_SIBLING, Entry, normal_origin, split_references
+from .model import (
+    K_OWNER_PRIORITIES,
+    K_REFERENCE,
+    K_SIBLING,
+    K_URGENT_PRIORITIES,
+    K_URGENT_REASONS,
+    Entry,
+    normal_origin,
+    split_references,
+)
 from .store import (
     K_CONFIG,
     K_IDS,
@@ -26,8 +35,6 @@ from .store import (
     is_area_name,
     render_detail,
 )
-
-K_DEFAULT_ISSUE_PRIORITY = "P2"
 
 
 @final
@@ -44,45 +51,51 @@ class Closed:
 class BacklogEditor:
     """Makes the changes of the backlog commands on one store."""
 
-    def __init__(self, store: BacklogStore) -> None:
-        """Keeps the store the changes are made on."""
+    def __init__(
+        self, store: BacklogStore, *, owner_allows: Callable[[Entry], bool] = lambda _entry: True,
+    ) -> None:
+        """Keeps the store the changes are made on and who is asked about a P2 or P3 entry."""
         self.store = store
+        self._owner_allows = owner_allows
 
     def add_work(
         self, *, area: str, priority: str, title: str, done_when: str, source: str = "",
-        blocked_by: str = "", state: str | None = None, origin: str = "",
+        blocked_by: str = "", state: str | None = None, origin: str = "", because: str = "",
     ) -> Entry:
         """Adds an entry and returns it with its new ID.
 
-        @throws RefusedChangeError When a value breaks a rule or the area is unknown.
+        @throws RefusedChangeError When a value breaks a rule, the area is unknown, or a P0 or P1
+            entry names no reason.
         """
-        blocks = self._current_ids(blocked_by)
-        chosen = state or ("blocked" if blocks else "open")
-        return self._add(area, lambda ident: Entry(
-            ident, priority, chosen, title, done_when, blocks, _source(source), normal_origin(origin),
-            self.store.today(),
-        ))
+        _refuse_reason(priority, because)
+        entry = self._add_row(
+            area=area, priority=priority, title=title, done_when=done_when, source=source,
+            blocked_by=blocked_by, state=state, origin=origin,
+        )
+        if because:
+            self._write_detail(entry, [("Because", because)])
+        return entry
 
     def add_issue(
-        self, *, area: str, title: str, done_when: str, symptom: str, workaround: str,
-        origin: str = "", priority: str = K_DEFAULT_ISSUE_PRIORITY, source: str = "",
-        blocked_by: str = "",
+        self, *, area: str, priority: str, title: str, done_when: str, symptom: str,
+        workaround: str, origin: str = "", source: str = "", blocked_by: str = "", because: str = "",
     ) -> Entry:
         """Adds an entry for a condition a reader meets, with its symptom and workaround in its detail file.
 
         An entry whose origin is not the repository's own waits on the fix from where it comes
         from, so without a block given it is blocked by that origin.
 
-        @throws RefusedChangeError When a value breaks a rule or the area is unknown.
+        @throws RefusedChangeError When a value breaks a rule, the area is unknown, or a P0 or P1
+            entry names no reason.
         """
+        _refuse_reason(priority, because)
         written = normal_origin(origin)
-        blocks = blocked_by or _origin_block(written)
-        entry = self.add_work(
+        entry = self._add_row(
             area=area, priority=priority, title=title, done_when=done_when, source=source,
-            blocked_by=blocks, origin=written,
+            blocked_by=blocked_by or _origin_block(written), state=None, origin=written,
         )
         facts = [("Symptom", symptom), ("Workaround", workaround)]
-        self.store.write_detail(entry.ident, render_detail(entry.ident, entry.title, facts))
+        self._write_detail(entry, facts + ([("Because", because)] if because else []))
         return entry
 
     def set_value(self, ident: str, column: str, value: str) -> Entry:
@@ -97,6 +110,8 @@ class BacklogEditor:
         if column == "State" and value != "blocked":
             changed = changed.with_value("Blocked by", "")
         _refuse_problems(changed)
+        if changed.priority != located.entry.priority:
+            self._require_owner(changed)
         area = self.store.read_area(located.area)
         area.put(changed)
         self._save(area)
@@ -221,17 +236,41 @@ class BacklogEditor:
             raise RefusedChangeError(
                 f"'{area}' is not an area; the areas are {', '.join(self.store.config().areas)}")
 
+    def _add_row(
+        self, *, area: str, priority: str, title: str, done_when: str, source: str, blocked_by: str,
+        state: str | None, origin: str,
+    ) -> Entry:
+        """Adds the row of a new entry, blocked when something blocks it, and returns it."""
+        blocks = self._current_ids(blocked_by)
+        chosen = state or ("blocked" if blocks else "open")
+        return self._add(area, lambda ident: Entry(
+            ident, priority, chosen, title, done_when, blocks, _source(source), normal_origin(origin),
+            self.store.today(),
+        ))
+
+    def _write_detail(self, entry: Entry, facts: list[tuple[str, str]]) -> None:
+        """Writes the detail file of an entry."""
+        self.store.write_detail(entry.ident, render_detail(entry.ident, entry.title, facts))
+
     def _add(self, area: str, build: Callable[[str], Entry]) -> Entry:
         """Takes the next ID, builds the entry, refuses it on a problem and writes it."""
         self._known_area(area)
         ledger = self.store.ledger()
         entry = build(ledger.take())
         _refuse_problems(entry)
+        self._require_owner(entry)
         parsed = self.store.read_area(area)
         parsed.put(entry)
         self.store.write_ledger(ledger)
         self._save(parsed)
         return entry
+
+    def _require_owner(self, entry: Entry) -> None:
+        """Raises when the entry has an owner's priority and the owner does not allow it."""
+        if entry.priority in K_OWNER_PRIORITIES and not self._owner_allows(entry):
+            raise RefusedChangeError(
+                f"a {entry.priority} entry needs the owner's permission and none was given; "
+                "finish it in the change, or say it in your reply")
 
     def _cell(self, column: str, value: str) -> str:
         """Returns the cell a given value is written as in its column."""
@@ -263,6 +302,13 @@ class BacklogEditor:
         """Writes an area file and the index."""
         self.store.write_area(area)
         self.store.write_index()
+
+
+def _refuse_reason(priority: str, because: str) -> None:
+    """Raises when a P0 or P1 entry names no reason, or a reason is none of the named ones."""
+    if because not in K_URGENT_REASONS and (because or priority in K_URGENT_PRIORITIES):
+        reasons = ", ".join(K_URGENT_REASONS)
+        raise RefusedChangeError(f"{priority} says why with --because: {reasons}")
 
 
 def _origin_block(origin: str) -> str:

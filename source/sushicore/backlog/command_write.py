@@ -9,12 +9,26 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional
 
 from .command_context import CommandContext, json_option, shown_path
-from .editor import K_DEFAULT_ISSUE_PRIORITY, BacklogEditor
 from .migrate import BacklogMigrator
+from .model import K_URGENT_REASONS
 from .renumber import BacklogRenumberer
 
 if TYPE_CHECKING:
     import typer
+
+
+def _because_option() -> str:
+    """Returns the option that names what makes an entry P0 or P1."""
+    import typer
+
+    return typer.Option("", "--because", help=f"Why it is P0 or P1: {', '.join(K_URGENT_REASONS)}.")
+
+
+def _priority_option() -> str:
+    """Returns the option that states an entry's priority; it has no default."""
+    import typer
+
+    return typer.Option(..., "--priority", help="P0, P1, P2 or P3; P2 and P3 are the owner's to allow.")
 
 
 def register_add_work(group: "typer.Typer", context: CommandContext) -> None:
@@ -23,12 +37,13 @@ def register_add_work(group: "typer.Typer", context: CommandContext) -> None:
 
     @group.command(
         "work",
-        epilog=f"{context.invocation} add work --area PHYSICS --priority P1 --title \"Fix the step\" "
-               "--done-when \"the test passes\"",
+        epilog=f"{context.invocation} add work --area PHYSICS --priority P1 --because blocks-work "
+               "--title \"Fix the step\" --done-when \"the test passes\"",
     )
     def add_work(
         area: str = typer.Option(..., "--area", help="The area."),
-        priority: str = typer.Option(..., "--priority", help="P0, P1, P2 or P3."),
+        priority: str = _priority_option(),
+        because: str = _because_option(),
         title: str = typer.Option(..., "--title", help="An imperative sentence, at most 90 characters."),
         done_when: str = typer.Option(..., "--done-when", help="One acceptance criterion, at most 160 characters."),
         source: str = typer.Option("", "--source", help="A path from the root, with an optional §<n>."),
@@ -37,9 +52,9 @@ def register_add_work(group: "typer.Typer", context: CommandContext) -> None:
         as_json: bool = json_option(),
     ) -> None:
         """Add an entry of work and print its ID."""
-        entry = BacklogEditor(context.store()).add_work(
+        entry = context.editor().add_work(
             area=area, priority=priority, title=title, done_when=done_when, source=source,
-            blocked_by=blocked_by, state="decision" if decision else None,
+            blocked_by=blocked_by, state="decision" if decision else None, because=because,
         )
         context.emit({"id": entry.ident}, [entry.ident], as_json)
 
@@ -50,8 +65,9 @@ def register_add_issue(group: "typer.Typer", context: CommandContext) -> None:
 
     @group.command(
         "issue",
-        epilog=f"{context.invocation} add issue --area BUILD --origin toolchain --title \"The link fails\" "
-               "--done-when \"the linker fix is taken\" --symptom \"link.exe exits 1120\" --workaround none",
+        epilog=f"{context.invocation} add issue --area BUILD --priority P1 --because broken-gate "
+               "--title \"The link fails\" --done-when \"the linker fix is taken\" "
+               "--symptom \"link.exe exits 1120\" --workaround none",
     )
     def add_issue(
         area: str = typer.Option(..., "--area", help="The area."),
@@ -61,16 +77,17 @@ def register_add_issue(group: "typer.Typer", context: CommandContext) -> None:
         workaround: str = typer.Option(
             ..., "--workaround", help="What a reader does, or 'none'; written to the detail file."),
         origin: str = typer.Option("own", "--origin", help="own, toolchain, dependency or '<repository> B-<n>'."),
-        priority: str = typer.Option(K_DEFAULT_ISSUE_PRIORITY, "--priority", help="P0, P1, P2 or P3."),
+        priority: str = _priority_option(),
+        because: str = _because_option(),
         source: str = typer.Option("", "--source", help="A path from the root, with an optional §<n>."),
         blocked_by: str = typer.Option(
             "", "--blocked-by", help="IDs, or 'external: <reason>'; an origin not own blocks on itself by default."),
         as_json: bool = json_option(),
     ) -> None:
         """Add an entry for a condition a reader meets and print its ID."""
-        entry = BacklogEditor(context.store()).add_issue(
+        entry = context.editor().add_issue(
             area=area, title=title, done_when=done_when, symptom=symptom, workaround=workaround,
-            origin=origin, priority=priority, source=source, blocked_by=blocked_by,
+            origin=origin, priority=priority, source=source, blocked_by=blocked_by, because=because,
         )
         context.emit({"id": entry.ident}, [entry.ident], as_json)
 
@@ -88,7 +105,7 @@ def register_set(group: "typer.Typer", context: CommandContext) -> None:
         value: str = typer.Argument(..., help="The new value; an empty string clears it."),
     ) -> None:
         """Change one column of an entry."""
-        entry = BacklogEditor(context.store()).set_value(ident, column, value)
+        entry = context.editor().set_value(ident, column, value)
         context.report(" | ".join(entry.cells()))
 
 
@@ -109,7 +126,7 @@ def register_close(group: "typer.Typer", context: CommandContext) -> None:
         as_json: bool = json_option(),
     ) -> None:
         """Delete an entry and print the changelog line to write."""
-        closed = BacklogEditor(context.store()).close(ident, commit=commit)
+        closed = context.editor().close(ident, commit=commit)
         context.emit(
             {"id": closed.entry.ident, "changelog": closed.changelog_line}, [closed.changelog_line], as_json)
 
@@ -124,7 +141,7 @@ def register_pin(group: "typer.Typer", context: CommandContext) -> None:
         at: Optional[int] = typer.Option(None, "--at", help="Its place in the pins, from 1; last by default."),
     ) -> None:
         """Put an entry in the owner's pins, which `next` returns first."""
-        context.report(", ".join(BacklogEditor(context.store()).pin(ident, at)))
+        context.report(", ".join(context.editor().pin(ident, at)))
 
 
 def register_unpin(group: "typer.Typer", context: CommandContext) -> None:
@@ -134,7 +151,7 @@ def register_unpin(group: "typer.Typer", context: CommandContext) -> None:
     @group.command("unpin", epilog=f"{context.invocation} unpin B-12")
     def unpin(ident: str = typer.Argument(..., help="The pinned entry.")) -> None:
         """Take an entry out of the pins."""
-        context.report(", ".join(BacklogEditor(context.store()).unpin(ident)) or "no pins")
+        context.report(", ".join(context.editor().unpin(ident)) or "no pins")
 
 
 def register_move(group: "typer.Typer", context: CommandContext) -> None:
@@ -147,7 +164,7 @@ def register_move(group: "typer.Typer", context: CommandContext) -> None:
         area: str = typer.Argument(..., help="The area it moves to."),
     ) -> None:
         """Move an entry to another area."""
-        left = BacklogEditor(context.store()).move(ident, area)
+        left = context.editor().move(ident, area)
         context.report(f"{ident}: {left} -> {area}")
 
 
@@ -168,7 +185,7 @@ def register_area_add(group: "typer.Typer", context: CommandContext) -> None:
     @group.command("add", epilog=f"{context.invocation} area add RENDERING")
     def area_add(name: str = typer.Argument(..., help="The area, upper case words joined by _.")) -> None:
         """Add an area and its empty file."""
-        context.report(", ".join(BacklogEditor(context.store()).add_area(name)))
+        context.report(", ".join(context.editor().add_area(name)))
 
 
 def register_area_merge(group: "typer.Typer", context: CommandContext) -> None:
@@ -181,7 +198,7 @@ def register_area_merge(group: "typer.Typer", context: CommandContext) -> None:
         source: str = typer.Argument(..., help="The area whose entries move and which is deleted."),
     ) -> None:
         """Move every entry of one area into another and delete the emptied one."""
-        count = BacklogEditor(context.store()).merge_areas(into, source)
+        count = context.editor().merge_areas(into, source)
         context.report(f"{count} entries: {source} -> {into}")
 
 
