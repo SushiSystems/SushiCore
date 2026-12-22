@@ -21,6 +21,12 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
+/**
+ * @file first_kernel.cpp
+ * @brief Defines the first kernel source of the device-objects fixture.
+ * @author Mustafa Garip
+ */
+
 int demo_first_kernel()
 {
     return 0;

@@ -21,6 +21,12 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
+/**
+ * @file host.cpp
+ * @brief Defines the host source of the device-objects fixture.
+ * @author Mustafa Garip
+ */
+
 int demo_host()
 {
     return 0;

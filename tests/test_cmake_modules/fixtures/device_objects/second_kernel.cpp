@@ -21,6 +21,12 @@
 /* permissions and limitations under the License.                         */
 /**************************************************************************/
 
+/**
+ * @file second_kernel.cpp
+ * @brief Defines the second kernel source of the device-objects fixture.
+ * @author Mustafa Garip
+ */
+
 int demo_second_kernel()
 {
     return 0;
