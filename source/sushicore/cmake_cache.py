@@ -67,6 +67,15 @@ def build_program_missing(build_dir: Path) -> bool:
     return bool(cached) and Path(cached).is_absolute() and not Path(cached).is_file()
 
 
+def launcher_script_missing(build_dir: Path) -> bool:
+    """Report whether *build_dir*'s compiler launcher runs a Python script that is no longer there.
+
+    @return False when the tree is unconfigured or its launcher names no script.
+    """
+    launcher = cached_value(build_dir, "CMAKE_CXX_COMPILER_LAUNCHER") or ""
+    return any(part.endswith(".py") and not Path(part).is_file() for part in launcher.split(";"))
+
+
 def home_directory(build_dir: Path) -> str | None:
     """The source directory *build_dir* was configured against, or None."""
     return cached_value(build_dir, "CMAKE_HOME_DIRECTORY")

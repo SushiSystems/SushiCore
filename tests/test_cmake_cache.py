@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from sushicore.cmake_cache import (build_program_missing, cached_value, generator_sentinel,
-                                   home_directory, is_stale)
+                                   home_directory, is_stale, launcher_script_missing)
 
 
 _CACHE = """\
@@ -78,6 +78,20 @@ def test_a_cached_build_program_that_exists_is_not_missing(tmp_path):
 def test_a_cache_naming_no_absolute_build_program_is_not_missing(tmp_path):
     (tmp_path / "CMakeCache.txt").write_text("CMAKE_MAKE_PROGRAM:FILEPATH=ninja\n", encoding="utf-8")
     assert build_program_missing(tmp_path) is False
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(("launcher", "missing"), [
+    ("python.exe;-I;{tree}/gone/build_gate.py;{tree}/state;--", True),
+    ("python.exe;-I;{tree}/build_gate.py;{tree}/state;--", False),
+    ("ccache.exe", False),
+])
+def test_a_launcher_is_missing_only_when_its_script_is_gone(tmp_path, launcher, missing):
+    (tmp_path / "build_gate.py").write_text("", encoding="utf-8")
+    named = launcher.format(tree=tmp_path.as_posix())
+    (tmp_path / "CMakeCache.txt").write_text(
+        f"CMAKE_CXX_COMPILER_LAUNCHER:UNINITIALIZED={named}\n", encoding="utf-8")
+    assert launcher_script_missing(tmp_path) is missing
 
 
 @pytest.mark.medium

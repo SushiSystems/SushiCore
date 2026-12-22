@@ -16,7 +16,7 @@ from typing import Mapping, Sequence
 
 from .cmake_modules import with_cmake_modules
 from .cmake_cache import (build_program_missing, cached_value, compiler_changed,
-                          generator_sentinel, is_stale)
+                          generator_sentinel, is_stale, launcher_script_missing)
 from .cmake_tool_config import CMakeToolConfig
 from .errors import SushiCoreError
 from .message_console import MessageConsole
@@ -143,7 +143,7 @@ class CMakeDriver:
             return True
         if not (build_dir / generator_sentinel(generator)).is_file():
             return True
-        if build_program_missing(build_dir):
+        if build_program_missing(build_dir) or launcher_script_missing(build_dir):
             return True
         if root is not None and is_stale(build_dir, root):
             self._console.warn(
