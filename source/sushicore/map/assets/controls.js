@@ -35,10 +35,9 @@ function listenToButtons(app) {
     button.onclick = () => app.showLevel(button.dataset.level);
   }
   const press = (id, act) => { document.getElementById(id).onclick = act; };
-  const toggle = (id, flip) => press(id, event => flip(event.target.classList.toggle("on")));
-  toggle("tests", on => app.showTests(on));
-  toggle("all-links", on => app.showAllLinks(on));
-  toggle("arrows", on => app.showArrows(on));
+  press("tests", () => app.showTests(!app.tests));
+  press("all-links", () => app.showAllLinks(!app.allLinks));
+  press("arrows", () => app.showArrows(!app.arrows));
   press("fit", () => app.showAll());
   press("reset", () => app.resetPlaces());
   press("problems", () => app.showTab("problems"));

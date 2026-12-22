@@ -22,7 +22,7 @@ K_SCRIPTS = (
     "tree.js", "outline.js", "nest.js", "levels.js", "reduction.js", "graph.js", "arrangement.js",
     "camera.js", "ink.js", "dots.js", "grounds.js", "edges.js", "labels.js", "renderer.js",
     "hit_test.js", "navigation.js", "unplug.js", "markdown.js", "panel.js", "pointer.js",
-    "search.js", "controls.js", "app.js",
+    "search.js", "toolbar.js", "controls.js", "app.js",
 )
 
 

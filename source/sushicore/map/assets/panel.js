@@ -43,6 +43,12 @@ class Panel {
   /** Hides the panel, leaving the graph the whole window. */
   hide() { this.element.hidden = true; }
 
+  /** Returns whether the panel is open. */
+  isOpen() { return !this.element.hidden; }
+
+  /** Returns how much of the window's width the panel covers. */
+  width() { return this.element.offsetWidth; }
+
   /** Returns the README of a folder and the pages below it, or a file's page or brief. */
   docs(node) {
     const tree = this.tree, data = this.data, path = tree.path[node];

@@ -11,6 +11,8 @@ class App {
     this.tree = new Tree(data.repository, data.nodes, data.modules, data.includes);
     this.camera = new Camera();
     this.canvas = document.getElementById("canvas");
+    this.banner = document.getElementById("banner");
+    this.toolbar = new Toolbar(document);
     this.renderer = new Renderer(this.canvas, this.camera);
     this.panel = new Panel(document.getElementById("panel"), this.tree, data);
     this.arrangement = new Arrangement(this.tree, () => window.localStorage);
@@ -28,10 +30,7 @@ class App {
 
   /** Shows the first picture. */
   start() {
-    document.getElementById("search").placeholder = `Search ${this.tree.repository}   ( / )`;
-    const p = this.data.problems;
-    const problems = p.cycles.length + p.undeclared.length + p.unused.length;
-    document.getElementById("problems").textContent = `Problems ${problems}`;
+    this.toolbar.describe(this.tree.repository, this.data.problems);
     this.rebuild();
     listenToControls(this);
     this.camera.set(this.navigation.whole());
@@ -53,9 +52,7 @@ class App {
     this.levels = new Levels(this.outline, this.nest, fit, this.mode);
     this.camera.limit(fit * 0.5, Math.max(8, fit * 400));
     this.graph = null;
-    for (const button of document.querySelectorAll("[data-level]")) {
-      button.classList.toggle("on", button.dataset.level === this.mode);
-    }
+    this.toolbar.showLevel(this.mode);
     this.redraw();
   }
 
@@ -63,7 +60,7 @@ class App {
   picture() {
     return {
       outline: this.outline, nest: this.nest, levels: this.levels,
-      width: this.canvas.clientWidth - this.panel.element.offsetWidth, height: this.canvas.clientHeight,
+      width: this.canvas.clientWidth - this.panel.width(), height: this.canvas.clientHeight,
     };
   }
 
@@ -164,18 +161,20 @@ class App {
   /** Remembers the tests switch and shows it on its button. */
   setTests(on) {
     this.tests = on;
-    document.getElementById("tests").classList.toggle("on", on);
+    this.toolbar.showSwitch("tests", on);
   }
 
   /** Switches the lines a longer path hides on or off. */
   showAllLinks(on) {
     this.allLinks = on;
+    this.toolbar.showSwitch("all-links", on);
     this.redraw();
   }
 
   /** Switches the arrow heads of every line on or off. */
   showArrows(on) {
     this.arrows = on;
+    this.toolbar.showSwitch("arrows", on);
     this.redraw();
   }
 
@@ -227,7 +226,7 @@ class App {
     if (node && !this.unplugged.delete(node)) this.unplugged.add(node);
     const impact = unplugImpact(this.tree, this.data, this.unplugged);
     this.broken = impact.broken;
-    showImpact(document.getElementById("banner"), this.tree, this.unplugged, impact, () => {
+    showImpact(this.banner, this.tree, this.unplugged, impact, () => {
       this.unplugged.clear();
       this.plug(0);
     });
@@ -237,7 +236,7 @@ class App {
 
   /** Steps back once: out of the panel, then out to the whole map. */
   back() {
-    if (!this.panel.element.hidden) this.select(0);
+    if (this.panel.isOpen()) this.select(0);
     else this.showAll();
   }
 }
