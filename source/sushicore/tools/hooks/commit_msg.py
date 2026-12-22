@@ -6,7 +6,7 @@
 
 Usage: python -m sushicore.tools.hooks.commit_msg MESSAGE_FILE
 
-Git runs it as the commit-msg hook: the subject, the pages, the test.
+Git runs it as the commit-msg hook. An accepted commit lists the records it leaves as they were.
 An amend is judged against the parent of the commit it replaces, since HEAD is that commit.
 """
 
@@ -23,6 +23,7 @@ from sushicore.tools.commits import commit_subject, tests_trailer  # noqa: E402
 from sushicore.tools.commits.history import git  # noqa: E402
 from sushicore.tools.documentation import docs_follow  # noqa: E402
 from sushicore.tools.documentation.docs_follow import Follow  # noqa: E402
+from sushicore.tools.hooks.record_reminder import RecordsError, read_reminders, reminder_lines  # noqa: E402
 
 K_EXIT_CLEAN = 0
 K_EXIT_REFUSED = 1
@@ -31,6 +32,7 @@ K_MERGE = "Merge "
 K_PARENT = "HEAD"
 K_AMENDED_PARENT = "HEAD^"
 K_AMEND_MIN_AGE_S = 2
+K_REMINDER = "the commit passes; it touches records it does not update:"
 
 
 def strip_comments(text: str) -> str:
@@ -80,6 +82,16 @@ def _read_follow(root: Path, message: str, parent: str) -> Follow | None:
     return docs_follow.read_follow(root, docs_follow.parse_changes(listing), message, parent, None)
 
 
+def record_lines(root: Path, parent: str) -> list[str]:
+    """Returns the lines about the records the staged change against *parent* leaves as they were."""
+    listing = git(root, "diff", "--cached", "--name-only", "-z", parent) or ""
+    try:
+        reminders = read_reminders(root, [path for path in listing.split("\0") if path])
+    except RecordsError as error:
+        return [f"records not checked: {error}"]
+    return [K_REMINDER, *reminder_lines(reminders)] if reminders else []
+
+
 def main(argv: list[str] | None = None) -> int:
     """Returns 1 and prints each fault when the message in the given file breaks the rule."""
     arguments = sys.argv[1:] if argv is None else argv
@@ -95,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     if tests_trailer.K_TESTS_LINE:
         staged = (git(root, "diff", "--cached", "--name-only") or "").splitlines()
         problems += tests_trailer.tests_problems(message, staged)
-    for line in refusal_lines(problems):
+    for line in refusal_lines(problems) or record_lines(root, parent):
         print(line, file=sys.stderr)
     return K_EXIT_REFUSED if problems else K_EXIT_CLEAN
 

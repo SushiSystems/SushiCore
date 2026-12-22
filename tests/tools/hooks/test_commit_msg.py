@@ -147,6 +147,19 @@ class HookTest(unittest.TestCase):
         self.repo.git("add", "-A")
         self.assertEqual(self._run("fix(a): change a\n\n# Please enter the message\n"), (0, ""))
 
+    def test_the_hook_accepts_a_change_and_names_the_entry_it_leaves_open(self) -> None:
+        self.repo.write("docs/backlog/backlog.toml", '[backlog]\nareas = ["CODE"]\n')
+        self.repo.write("docs/backlog/CODE.md", "# Code\n\n"
+                        "| ID | Pri | State | Title | Done when | Blocked by | Source | Origin | Opened |\n"
+                        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |\n"
+                        "| B-7 | P2 | open | Split a | a is split |  | `src/a.py` |  | 2026-01-01 |\n")
+        self.repo.write("src/a.py", "x = 2\n")
+        self.repo.write("docs/GUIDE.md", K_PAGE + "More.\n")
+        self.repo.git("add", "-A")
+        code, errors = self._run("fix(a): change a\n")
+        self.assertEqual(code, 0)
+        self.assertIn("B-7 Split a", errors)
+
     def test_the_hook_accepts_a_merge(self) -> None:
         self.assertEqual(self._run("Merge branch 'x'\n"), (0, ""))
 

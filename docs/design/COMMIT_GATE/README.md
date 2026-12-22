@@ -1,6 +1,6 @@
 # Commit gate
 
-**Status:** Open — option A ruled; phase 2 built, phases 1, 5 and 7 planned, phases 3, 4 and 6 withdrawn
+**Status:** Open — phases 1, 2, 5, 7 to be verified
 **About:** What the commit-msg hook judges in a commit, and what is left to the check command and CI
 **Modules:** `source/sushicore/tools/hooks`, `source/sushicore/tools/checking`
 
@@ -189,6 +189,22 @@ reads only the message and the staged change. `python -m sushicore.tools install
 `core.hooksPath` at `tools/hooks`, which holds `commit-msg`, and deletes a `pre-commit` file in
 `tools/hooks` or in the git folder's `hooks` whose text runs `sushicore.tools.hooks.pre_commit`.
 
+### Records a change touches
+
+Owner's ruling, 2026-12-22: agents forget to update designs and the backlog, so the tools name what
+a change touches, and neither hook refuses for it.
+
+`hooks/record_reminder.py` takes changed paths and returns one line per open entry whose `Source`
+covers one of them, and one per topic that owns a changed module file while its own pages did not
+change. It also lists a file of a `docs/agent/` folder opened after 2026-12-22, and a `SPEC.md`
+changed while nothing under `docs/design/` was. `commit-msg` prints the lines after it accepts a
+commit.
+
+A Claude Code `Stop` hook sent the agent back for the same records from 2026-12-22 until the owner
+removed it the same day. It drew one line of excuse per record and closed none, and it ran in one
+harness only. What keeps the backlog down is the gate on opening an entry, which is in the
+`backlog` commands themselves (`BACKLOG`).
+
 ### Cross-file references
 
 Cross-file references are judged at the tip of the branch, in CI, and by `check` on a clone. A
@@ -223,6 +239,8 @@ which also closes the need behind backlog entry B-197 (`check_all`'s plan in its
 - Running tree checkers at commit on a cached tree: the cache cannot see code not yet staged, which
   is failure 2.
 - The pre-commit framework: see Literature review.
+- Refusing a commit that changes a topic's module without the topic or a `Design: <TOPIC> unchanged`
+  line: the owner ruled against a stricter gate on 2026-12-22.
 
 ## Phases
 
@@ -235,6 +253,7 @@ which also closes the need behind backlog entry B-197 (`check_all`'s plan in its
 | 5 | The baseline is judged per scope in CI and tightened by command; acceptance: fixing a baselined finding in passing never fails a commit, and the pull request's CI fails until `known_findings --tighten` has lowered the count | planned |
 | 6 | The CI list of commits that bypassed the hook; acceptance: a commit made with `--no-verify` that breaks a file rule appears by hash in the CI job's output, and the job passes | withdrawn |
 | 7 | Every Sushi repository with `tools/hooks/` carries `commit-msg` as its only hook, and CI runs the full check, at the SushiCore release that ships this topic; acceptance: the release train's walk ends with each repository's pin at that release, `tools/hooks/` holding `commit-msg` alone, and its CI workflow running `python -m sushicore.tools check .` | planned |
+| 8 | The commit-msg hook names the backlog entries and design topics a change touches, and does not refuse; acceptance: the tests of tests/tools/hooks pass | verified |
 
 Phase 7 covers the 18 repositories under the owner's workspace that held `tools/hooks/pre-commit`;
 that file is removed from each of them. Each needs its pin moved and its baseline written for the

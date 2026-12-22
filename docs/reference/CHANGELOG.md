@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-22 — hooks: Listed the backlog entries and design topics an accepted commit leaves as they were (`source/sushicore/tools/hooks/`).
 - 2026-12-22 — checkers: Split the checkers into a pure core and a file-walking shell so their tests are small (B-194).
 - 2026-12-22 — checkers: Check the shape of docs/reference/BENCHMARKS.md and its raw result links (B-248).
 - 2026-12-22 — checkers: Read reference-style links and links around an image (B-187).
