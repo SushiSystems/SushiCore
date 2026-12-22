@@ -17,11 +17,17 @@ from .model import RepositoryMap
 
 
 K_FOLDER, K_MODULE, K_FILE = 0, 1, 2
+#: The page's scripts, in the order one may use another; `app.js` starts the page.
+K_SCRIPTS = (
+    "tree.js", "outline.js", "nest.js", "levels.js", "reduction.js", "graph.js", "arrangement.js",
+    "camera.js", "renderer.js", "unplug.js", "markdown.js", "panel.js", "pointer.js", "search.js",
+    "controls.js", "app.js",
+)
 
 
 @final
 class MapPage:
-    """Writes the zoomable map of one repository; the page needs no server and no network."""
+    """Writes the dependency graph of one repository; the page needs no server and no network."""
 
     def __init__(self, repository: RepositoryMap) -> None:
         """Keeps the repository to draw."""
@@ -32,7 +38,7 @@ class MapPage:
         parts = {
             "__TITLE__": html.escape(f"{self._repository.name} map"),
             "__STYLE__": self._asset("page.css"),
-            "__SCRIPT__": self._asset("page.js"),
+            "__SCRIPT__": "\n".join(self._asset(name) for name in K_SCRIPTS),
         }
         page = self._asset("page.html")
         for placeholder, text in parts.items():

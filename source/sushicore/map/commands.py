@@ -53,7 +53,7 @@ def create_map_app(
     shown = window or AppWindow()
     options = {} if group_cls is None else {"cls": group_cls}
     app = typer.Typer(
-        help=f"Show who depends on whom. `{say}` alone opens the zoomable map in a window.",
+        help=f"Show who depends on whom. `{say}` alone opens the dependency graph in a window.",
         invoke_without_command=True,
         add_completion=False,
         **options,
@@ -84,7 +84,7 @@ def create_map_app(
         out: Path | None = typer.Option(None, help="Write the page here instead of build/map/."),
         no_open: bool = typer.Option(False, "--no-open", help="Write the page and open nothing."),
     ) -> None:
-        """Opens the zoomable map of the repository in a window."""
+        """Opens the dependency graph of the repository in a window."""
         if context.invoked_subcommand is not None:
             return
         page = out or project_root() / K_PAGE_PATH

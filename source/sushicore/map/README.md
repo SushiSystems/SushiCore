@@ -1,6 +1,6 @@
 # map
 
-Reads who depends on whom in a CMake repository and shows it: as a zoomable window, or as an answer
+Reads who depends on whom in a CMake repository and shows it: as a graph in a window, or as an answer
 in the terminal. It needs no configured build tree and runs no CMake; it reads the `CMakeLists.txt`
 files and the `#include` lines of the working tree.
 
@@ -22,17 +22,37 @@ A module is named by its name or by its folder.
 
 ## The window
 
+The page draws the repository as one tree of dots: folders, modules and files. Farthest out it shows
+the top folders. Zooming in opens a folder into what it holds, a module into its folders and a folder
+into its files, each inside a faint circle that carries its name. A folder that holds only one folder
+is drawn as one dot under the outer name.
+
+A thin line is a dependency between the closed dots that hold its two ends, so the same include is a
+line between two folders from far away and between two files up close. A dashed line is a dependency
+CMake declares that nothing includes. In a graph of up to 1500 dots a line is hidden when a longer
+path already connects its ends.
+
 | Action | Result |
 | --- | --- |
-| Scroll | Zooms. Folders open into modules, and modules into their folders and files, as they grow. |
-| Drag the background | Pans. |
-| Drag a closed folder or module, or the header of an open one | Moves the box. The arrangement is kept between runs. A file does not move; dragging it pans. |
-| Click | Selects. Blue arrows are what it depends on, orange arrows are who uses it. |
-| Double-click | Flies into the box. |
-| **Unplug** | Takes the selection out and marks what still needs it. |
+| Scroll | Zooms; folders and modules open and close with it. |
+| **Zoom**, **Overview**, **Modules**, **Files** | Lets the zoom choose the depth, or holds it at the top folders, the modules or every file. |
+| Drag the background or an open circle | Pans. |
+| Drag a dot | Moves it inside its folder. The move is kept between runs. |
+| Hover or click | Lights what it depends on in blue and who uses it in orange. A click also opens the panel. |
+| Double-click, **Zoom in** | Flies to the dot and opens it. On the empty canvas it shows the whole map. |
+| **Tests** | Adds the test modules, which are off at the start. |
+| **Arrows** | Puts an arrow head on every line. |
+| **All links** | Shows the lines a longer path hides. |
+| **Unplug**, in the panel | Takes the selection out and marks what still needs it. |
+| **Fit**, **Reset** | Shows the whole map again; forgets the moved places. |
 
-The panel on the right shows the selection's `README.md`, its pages, its dependencies, its users and
-the repository's problems. The page is one HTML file with no network access.
+The search box finds a module, folder or file by name or path and flies to it. The panel shows the
+selection's `README.md` and pages, its dependencies, its users and the repository's problems. Escape
+closes the panel and then shows the whole map, `/` starts a search and `F` fits the map. The page is
+one HTML file with no network access and no library.
+
+A folder whose included code no module owns counts as a module. In a repository that declares no
+CMake target but its tests, every folder that holds a file counts as one.
 
 ## What counts as a module
 
@@ -64,4 +84,5 @@ owns no code, and a dependency a target only brings along are never listed as un
 
 Another source of files implements `RepositoryFiles` in `repository_files.py`; another way of showing
 the page implements `Window` in `app_window.py`. Both are arguments of `create_map_app`, so neither
-needs a change to the commands.
+needs a change to the commands. A new script of the page goes in `assets/` and is named in
+`K_SCRIPTS` of `map_page.py`, after the ones it uses; its rules are tested in `tests/map/test_map_page/`.

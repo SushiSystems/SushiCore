@@ -88,7 +88,7 @@ files a CLI hands it; the package re-exports it.
 | `aliases` | `AliasTable`: old spellings that still run, hidden, and name their replacement |
 | `entry` | `run`, the entry point that turns a `SushiCoreError` into one line and exit code 1 |
 | [`provision`](../../source/sushicore/provision/README.md) | The dependency root, the registry, the doctor and the commands `setup`, `doctor`, `link`, `unlink` |
-| [`map`](../../source/sushicore/map/README.md) | The `map` command group, registered with `register_map_command`: who depends on whom in a CMake repository, as terminal answers and as a zoomable window |
+| [`map`](../../source/sushicore/map/README.md) | The `map` command group, registered with `register_map_command`: who depends on whom in a CMake repository, as terminal answers and as a graph in a window |
 | [`docs_bundle`](../../source/sushicore/docs_bundle/README.md) | The `docs` command group and the documentation bundle `docs bundle` writes |
 | [`testing`](../../source/sushicore/testing/README.md) | `register_test_command`, the `test` command of every CLI with CTest tests, and the pieces it is built from |
 | `command_surface` | The canonical verbs and panels, `register_build_command`, `register_run_command`, `register_bench_command` and `register_check_command`, the service each calls, the shared `--sanitize` option and `assert_registers_verbs` |

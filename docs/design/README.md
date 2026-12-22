@@ -12,6 +12,7 @@ it.
 | [BUILD_THROUGHPUT](BUILD_THROUGHPUT/README.md) | Open | Shared CMake policy modules, memory-gated admission, compiler caching and header-preserving package installs for every Sushi C++ repository |
 | [COMMIT_GATE](COMMIT_GATE/README.md) | Open | What the commit-msg hook judges in a commit, and what is left to the check command and CI |
 | [GPU_TOOLKIT_SELECTION](GPU_TOOLKIT_SELECTION/README.md) | Shipped | Setup installs the CUDA or ROCm release that this machine's own graphics card supports, instead of one release pinned for every machine. |
+| [MAP](MAP/README.md) | Shipped | The dependency map of a repository and the page that draws it |
 | [PROVISION](PROVISION/README.md) | Shipped | A Sushi module installs its build tools into one dependency root with setup and checks them with doctor, on any machine. |
 | [RELEASE_TRAIN](RELEASE_TRAIN/README.md) | Shipped | How a SushiCore change reaches every Sushi library without a release of each one |
 | [STANDALONE_PROVISIONING](STANDALONE_PROVISIONING/README.md) | Shipped | A person who clones one Sushi module can set it up and build it with that module's own setup command, without installing the hub. |

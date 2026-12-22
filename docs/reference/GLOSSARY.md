@@ -23,6 +23,7 @@
 | Link pointer | The `[link] workspace` entry in a module's `cli/config.local.toml` that names the workspace the module is linked to |
 | Machine mode | A console built with `JsonRenderer`; stdout carries events and nothing else |
 | Marker | What marks a root by being there: the `.sushistack` folder for a workspace, the file named in a module's profile for a checkout |
+| Map | What `map` shows of a repository: its module folders, files and include edges, and the page that draws them |
 | Module CLI | The CLI of one module: `sr`, `se`, `sa`, `sb`, `sd` or `st`; `hub` is the workspace's CLI |
 | Profile | `ModuleProfile`, what one CLI says about itself: name, command, environment prefix, root marker |
 | Publish list | `docs/publish.toml`, where a repository says which sections of its manual it publishes |
@@ -32,7 +33,7 @@
 | Sink | `ConfigSink`, where the configure step writes its result: a workspace's `[tool]` table or a module's `cli/config.local.toml` |
 | Stamp | `.sushi_toolchain.json`, the file inside an installed toolchain that says what it is |
 | Theme | The style tokens of the console, as data; a preset or a registered one |
-| Work folder | `docs/agent/<YYYY_MM_DD>_<WORK_NAME>/`, holding the `SPEC.md`, `PLAN.md` and `REPORT.md` of one piece of agent work |
+| Work folder | `docs/agent/<YYYY_MM_DD>_<WORK_NAME>/`, the files of a piece of work opened before the folder closed to new work |
 | Workspace | A folder holding `.sushistack/workspace.toml`, which records the modules linked to it and the tools they share |
 
 ## Design topics

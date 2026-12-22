@@ -31,7 +31,7 @@ CLI's test when one that applies is missing.
 | `config`, `env` | Environment | Prints every resolved setting, or the environment build processes run under | `register_diagnostic_commands` |
 | `where` | Environment | Names where a file the CLI reads lives | the CLI |
 | `status` | Environment | Prints the state of the checkout and its build trees | the CLI |
-| `map` | Chosen by the CLI | Shows who depends on whom in a CMake repository, as a window or as a terminal answer | `register_map_command` |
+| `map` | Records | Shows who depends on whom in a CMake repository, as a window or as a terminal answer | `register_map_command` |
 | `backlog`, `design` | Records | Read and change the backlog and the design topics | `register_backlog_commands`, `register_design_commands` |
 
 ## The panels
@@ -47,7 +47,7 @@ panel of a canonical verb.
 | Run | `run`, `bench` |
 | The domain panel | The CLI's own commands, such as `sa train` or `sd host`; one panel at most |
 | Environment | `setup`, `doctor`, `link`, `unlink`, `config`, `env`, `where`, `status` |
-| Records | `backlog`, `design` |
+| Records | `backlog`, `design`, `map` |
 
 ## build
 

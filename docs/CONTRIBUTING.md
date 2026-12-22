@@ -44,7 +44,8 @@ python -m pytest tests/tools
 
 The checkers run through `python -m sushicore.tools check .` and in CI. The one git hook is
 `commit-msg`, which judges a commit's subject, the pages that follow its change and its tests
-trailer; `python -m sushicore.tools install-hooks .` installs it once per clone. A rule whose result
+trailer, then lists the backlog entries and design topics an accepted commit leaves as they were;
+`python -m sushicore.tools install-hooks .` installs it once per clone. A rule whose result
 changes with the date, the backlog's age limits and the grace of closed work, is reported and fails
 nothing: `python -m sushicore.backlog check --report` and `check_docs_layout.py --report` print them.
 
@@ -57,14 +58,19 @@ Every test carries exactly one size: `small`, `medium` or `large`, set by a modu
 outlives its size's timeout of 1, 10 or 120 seconds. A stage runs a size with
 `python -m pytest -m small`. A quarantined test also carries `quarantined`.
 
+The scripts of the dependency map's page are tested with Node's own test runner, without any npm
+package: `tests/map/test_map_page/test_<script>.js`, run by `tests/map/test_map_page.py`. The suite
+needs Node.js 24 on `PATH`.
+
 This repository has no CLI and nothing to compile. A change here is never proved by running a
 sibling repository's build.
 
 ## Agent work
 
-An agent's spec, plan and report go in one folder, `docs/agent/<YYYY_MM_DD>_<WORK_NAME>/`, as
-`SPEC.md`, `PLAN.md` and `REPORT.md`. Finished work is deleted once its decisions are in the design; the version history
-keeps it.
+What an agent will build and why goes into its design topic, `docs/design/<TOPIC>/`, from the first
+draft. Its plan stays in the session's scratch folder, its report is its reply, and what is left is a
+backlog entry. No folder is opened under `docs/agent/`; one that is still open moves its design into
+the topic when its work closes, and is deleted.
 
 ## Releases
 

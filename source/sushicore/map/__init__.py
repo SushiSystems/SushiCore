@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Reads who depends on whom from a CMake repository and shows it as a zoomable map."""
+"""Reads who depends on whom from a CMake repository and shows it as a graph."""
 
 from __future__ import annotations
 

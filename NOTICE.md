@@ -40,6 +40,14 @@ Packages those bring in:
 `exceptiongroup`, which pytest needs on Python below 3.11, was not installed where this list
 was read; its licence is unverified.
 
+## Test tools
+
+The tests need these on `PATH`; pip does not install them and none is copied into the tree.
+
+| Tool | Role | Version | Source | Licence | Read from |
+| --- | --- | --- | --- | --- | --- |
+| Node.js | runs the tests of the dependency map page's scripts, `tests/map/test_map_page.py` | 24.16.0 | https://github.com/nodejs/node | MIT, with the licences of the parts it bundles | `LICENSE` at tag `v24.16.0` |
+
 ## Software the provisioner installs
 
 `sushicore.provision` downloads or installs these on the user's machine when a module CLI runs

@@ -29,9 +29,11 @@ Source: not compiled
 ## Build
 
 ```bash
-pip install -e ".[typer]"
+pip install -e ".[test]"
 python -m pytest
 ```
+
+The tests of the dependency map's page also need Node.js 24 on `PATH`.
 
 ## Status
 

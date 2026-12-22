@@ -2,9 +2,14 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Tests the page a dependency map is drawn on."""
+"""Tests the page a dependency map is drawn on, its scripts through Node.js."""
 
 from __future__ import annotations
+
+import shutil
+import subprocess
+from importlib import resources
+from pathlib import Path
 
 import pytest
 
@@ -15,6 +20,8 @@ from .sample_repository import MemoryRepositoryFiles, two_tier_sample
 
 
 pytestmark = pytest.mark.medium
+
+K_SCRIPT_TESTS = sorted((Path(__file__).parent / "test_map_page").glob("test_*.js"))
 
 
 def _page(contents: dict[str, str] | None = None) -> MapPage:
@@ -53,7 +60,33 @@ def test_render_fills_every_placeholder():
     assert not any(mark in page for mark in ("__STYLE__", "__SCRIPT__", "__DATA__", "__TITLE__"))
 
 
+def test_render_carries_every_script_of_the_assets_folder():
+    """Puts each script file of the package in the page, so that none is left out of it."""
+    scripts = [f for f in (resources.files("sushicore.map") / "assets").iterdir() if f.name.endswith(".js")]
+    page = _page().render()
+    assert scripts
+    assert [f.name for f in scripts if f.read_text(encoding="utf-8") not in page] == []
+
+
+def test_render_starts_the_page_after_its_last_class():
+    """Calls the application only once every class a script declares has been read."""
+    page = _page().render()
+    assert page.rindex("\nclass ") < page.index("new App(")
+
+
 def test_render_keeps_a_document_from_closing_the_data_block():
     """Escapes a closing script tag that a README contains."""
     page = _page({"README.md": "</script><script>alert(1)</script>"}).render()
     assert r"<\/script><script>alert(1)<\/script>" in page
+
+
+@pytest.mark.parametrize("suite", K_SCRIPT_TESTS, ids=lambda path: path.stem)
+def test_page_script_rules_hold(suite: Path) -> None:
+    """Fails with Node's report when a rule of the page script *suite* does not hold."""
+    node = shutil.which("node")
+    if node is None:
+        pytest.fail("Node.js is not on PATH, and the tests of the map page need it; see NOTICE.md")
+    run = subprocess.run(
+        [node, "--test", str(suite)], capture_output=True, text=True, encoding="utf-8", timeout=9,
+    )
+    assert run.returncode == 0, run.stdout + run.stderr
