@@ -21,8 +21,9 @@ def filter_option() -> "typer.models.OptionInfo":
     """Returns the default of the ``--filter`` parameter, an ``Optional[str]``."""
     import typer
 
-    return typer.Option(None, "--filter", "-f", metavar="REGEX",
-                        help="ctest -R regex over 'Suite.Case' test names.")
+    return typer.Option(None, "--filter", "-f", metavar="FILTER",
+                        help="GoogleTest filter over 'Suite.Case' names: globs joined by ':', then '-' and the "
+                             "globs to leave out, as in 'Small_*:Medium_*-*Slow*'.")
 
 
 def repeat_option() -> "typer.models.OptionInfo":

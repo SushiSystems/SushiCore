@@ -15,3 +15,9 @@ def test_the_shared_options_carry_the_names_every_cli_spells_alike():
     spelled = [option.param_decls for option in (label_option(), filter_option(), repeat_option(),
                                                  jobs_option(), all_option())]
     assert spelled == [("--label", "-l"), ("--filter", "-f"), ("--repeat", "-r"), ("--jobs", "-j"), ("--all",)]
+
+
+def test_the_filter_option_is_described_as_a_googletest_filter():
+    option = filter_option()
+    assert option.metavar == "FILTER"
+    assert option.help.startswith("GoogleTest filter over 'Suite.Case' names")
