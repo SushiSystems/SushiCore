@@ -71,5 +71,34 @@ def test_a_tree_configured_for_another_source_folder_is_refused():
 
 
 @pytest.mark.small
+def test_a_tree_whose_folder_was_renamed_is_refused_with_both_ways_out():
+    """CMake accepts a tree only at the path it was configured at, which the cache records."""
+    driver = _driver(cache={"CMAKE_CACHEFILE_DIR": "/workspace/build/default-release"})
+
+    with pytest.raises(ConfigError) as error:
+        _refuse(driver)
+
+    assert "/workspace/build/default-release" in str(error.value)
+    assert "old path" in str(error.value) and "`xx clean`" in str(error.value)
+
+
+@pytest.mark.small
+def test_a_tree_at_the_path_it_was_configured_at_is_accepted():
+    _refuse(_driver(cache={"CMAKE_CACHEFILE_DIR": _TREE.absolute().as_posix()}))
+
+
+@pytest.mark.medium
+def test_a_tree_reached_by_another_name_of_its_folder_is_accepted(tmp_path, monkeypatch):
+    """One folder under two names, as a link or a substituted drive gives it, is one tree."""
+    recorded = tmp_path / "recorded"
+    recorded.mkdir()
+    monkeypatch.setattr("os.path.samefile", lambda left, right: True)
+    driver = MemoryCMakeDriver(RecordingConsole()).add_tree(
+        tmp_path, cache={"CMAKE_CACHEFILE_DIR": str(recorded)})
+
+    refuse_unreusable_tree(driver, tmp_path, generator="Ninja", root=_ROOT, program="xx")
+
+
+@pytest.mark.small
 def test_a_tree_of_this_source_folder_is_accepted():
     _refuse(_driver(cache={"CMAKE_HOME_DIRECTORY": str(_ROOT)}))

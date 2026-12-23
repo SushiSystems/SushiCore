@@ -23,8 +23,9 @@ packages beneath it, and RelWithDebInfo for its own kind.
 
 ## `tree_reuse`
 
-A build never removes a tree. `refuse_unreusable_tree` stops one whose generator is not the one the build uses, or that was configured for another
-source folder, because CMake cannot change either in place; the message names `<program> clean`. Every other difference, such as an option or a
+A build never removes a tree. `refuse_unreusable_tree` stops one whose generator is not the one the build uses, one that was configured for another
+source folder, and one that lies at another path than the one it was configured at, because CMake can change none of the three in place;
+the message names `<program> clean`, and for a tree at another path the old one. Every other difference, such as an option or a
 define, is configured in place, except that a tree whose compiler launcher names a script that is gone is configured again. The tree is read through
 the driver, so an in-memory tree is judged the way a real one is.
 

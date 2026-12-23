@@ -9,6 +9,7 @@ The reasoning is in docs/architecture/BUILD_TREES.md, section `tree_reuse`.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from .cmake_cache import same_path
@@ -23,9 +24,9 @@ def refuse_unreusable_tree(driver: CMakeDriverPort, build_dir: Path, *, generato
                            root: Path, program: str) -> None:
     """Raises ConfigError when CMake cannot configure *build_dir* again for this build.
 
-    CMake cannot change a tree's generator, and cannot move a tree to another source folder, in
-    place. The build says so and leaves the tree to `<program> clean`; every other difference is
-    configured in place.
+    CMake cannot change a tree's generator in place, cannot move a tree to another source folder
+    and does not accept a tree whose own folder was renamed or moved. The build says so and leaves
+    the tree to `<program> clean`; every other difference is configured in place.
 
     Args:
         generator: The generator this build wants; empty is the platform default.
@@ -47,6 +48,20 @@ def refuse_unreusable_tree(driver: CMakeDriverPort, build_dir: Path, *, generato
             f"{build_dir} was configured for {home}, and this build configures {root}. CMake cannot "
             f"move a tree to another source folder. Remove the tree with `{program} clean` (it "
             f"lists the trees and removes them with --yes), then build again.")
+    made_in = driver.cached_value(build_dir, "CMAKE_CACHEFILE_DIR")
+    if made_in and not _is_same_folder(made_in, build_dir):
+        raise ConfigError(
+            f"{build_dir} was configured as {made_in} and has been renamed or moved since. CMake "
+            f"accepts a tree only where it was configured. Give the tree its old path back, or remove "
+            f"it with `{program} clean` (it lists the trees and removes them with --yes), then build "
+            f"again.")
+
+
+def _is_same_folder(recorded: str, build_dir: Path) -> bool:
+    """Tells whether *recorded* leads to *build_dir*, through a link or another drive name too."""
+    if same_path(recorded, str(build_dir.absolute())):
+        return True
+    return os.path.isdir(recorded) and build_dir.is_dir() and os.path.samefile(recorded, build_dir)
 
 
 def _is_another_generator(configured: str, wanted: str) -> bool:
