@@ -6,9 +6,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from sushicore.backlog import register_backlog_commands
 from sushicore.design import register_design_commands
@@ -19,8 +19,19 @@ from .panels import K_RECORDS_PANEL
 if TYPE_CHECKING:
     import typer
 
-#: The register function of each group of the Records panel, in the order the help page lists them.
-K_RECORDS_GROUPS = (register_backlog_commands, register_design_commands, register_map_command)
+class RecordsRegistrar(Protocol):
+    """Adds one group of the Records panel to a CLI."""
+
+    def __call__(
+        self, app: "typer.Typer", *, program: str, panel: str, project_root: Callable[[], Path],
+        report: Callable[[str], None], group_cls: type | None,
+    ) -> None:
+        """Adds the group to *app* under *panel*."""
+
+
+#: The registrar of each group of the Records panel, in the order the help page lists them.
+K_RECORDS_GROUPS: tuple[RecordsRegistrar, ...] = (
+    register_backlog_commands, register_design_commands, register_map_command)
 
 
 def register_records_commands(
@@ -30,6 +41,7 @@ def register_records_commands(
     project_root: Callable[[], Path],
     report: Callable[[str], None] = print,
     group_cls: type | None = None,
+    registrars: Sequence[RecordsRegistrar] = K_RECORDS_GROUPS,
 ) -> None:
     """Adds every group of the Records panel to *app*.
 
@@ -39,7 +51,8 @@ def register_records_commands(
         project_root: Returns the repository root; called when a command runs.
         report: Prints one line of a result the way the CLI prints.
         group_cls: The click group class of the CLI's help pages.
+        registrars: Adds each group; a caller replaces one to give it other dependencies.
     """
-    for register in K_RECORDS_GROUPS:
+    for register in registrars:
         register(app, program=program, panel=K_RECORDS_PANEL, project_root=project_root,
                  report=report, group_cls=group_cls)

@@ -69,7 +69,7 @@ Every Sushi CLI registers the same surfaces, each with one call.
 | `sushicore.command_surface.register_run_command(app, service, *, program, build_types, ...)` | `run` with `TARGET`, `--type`, `--pick`, `--all`, `--no-build` and the arguments after `--` |
 | `sushicore.command_surface.register_bench_command(app, service, *, program, build_types, ...)` | `bench` with `--type` |
 | `sushicore.command_surface.register_check_command(app, service, *, program, ...)` | `check` with `--report` and `--rule` |
-| `sushicore.command_surface.register_records_commands(app, *, program, project_root, ...)` | `backlog`, `design` and `map`, listed under Records |
+| `sushicore.command_surface.register_records_commands(app, *, program, project_root, ...)` | `backlog`, `design` and `map`, listed under Records; `registrars` replaces the function that adds one |
 | `sushicore.aliases.AliasTable(program, aliases, *, stream=None, environ=None)` | Old spellings that still run, hidden, and name their replacement; the notice goes to `stream`, the standard error stream when None |
 | `sushicore.entry.run(app, report)` | An entry point that turns a `SushiCoreError` into one line and exit code 1 |
 

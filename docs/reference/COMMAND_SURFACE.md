@@ -123,8 +123,9 @@ address,thread`, exits `2` before the CLI's service runs; otherwise the exit cod
 
 ## Groups
 
-`backlog` and `design` are named once in `command_groups`, and a test checks a CLI carries them with
-`missing_groups`. `register_records_commands` adds both and `map`. `docs bundle` is declared by `docs_bundle/commands.py`.
+`backlog`, `design` and `map` are named once in `command_groups`, and a test checks a CLI carries
+them with `missing_groups`. `register_records_commands` adds all three, and its `registrars`
+argument replaces the function that adds one. `docs bundle` is declared by `docs_bundle/commands.py`.
 
 | Group or command | Does | Reference |
 | --- | --- | --- |

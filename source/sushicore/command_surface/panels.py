@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Optional, final
 
+from ..command_groups import K_GROUPS
 from . import verbs
 from .errors import DomainPanelError, UnknownVerbError
 
@@ -39,8 +40,7 @@ K_VERB_PANELS = MappingProxyType({
     verbs.K_ENV: K_ENVIRONMENT_PANEL,
     verbs.K_WHERE: K_ENVIRONMENT_PANEL,
     verbs.K_STATUS: K_ENVIRONMENT_PANEL,
-    verbs.K_BACKLOG: K_RECORDS_PANEL,
-    verbs.K_DESIGN: K_RECORDS_PANEL,
+    **dict.fromkeys(K_GROUPS, K_RECORDS_PANEL),
 })
 
 

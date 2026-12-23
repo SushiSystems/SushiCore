@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from ..command_groups import K_BACKLOG, K_DESIGN
+from ..command_groups import K_GROUPS
 
 K_SETUP = "setup"
 K_DOCTOR = "doctor"
@@ -28,5 +28,5 @@ K_STATUS = "status"
 #: Every canonical verb; a CLI registers each one that applies to its repository.
 K_CANONICAL_VERBS = (
     K_SETUP, K_DOCTOR, K_LINK, K_UNLINK, K_BUILD, K_TEST, K_RUN, K_BENCH, K_CHECK, K_CLEAN,
-    K_PACKAGE, K_DOCS, K_CONFIG, K_ENV, K_WHERE, K_STATUS, K_BACKLOG, K_DESIGN,
+    K_PACKAGE, K_DOCS, K_CONFIG, K_ENV, K_WHERE, K_STATUS, *K_GROUPS,
 )

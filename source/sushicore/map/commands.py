@@ -10,6 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..command_groups import K_MAP
 from .app_window import AppWindow, Window
 from .dependency_analysis import DependencyAnalysis, Relation
 from .errors import MapError
@@ -212,4 +213,4 @@ def register_map_command(
 ) -> None:
     """Adds the `map` group to *app* under *panel*; the arguments are those of `create_map_app`."""
     group = create_map_app(program=program, project_root=project_root, report=report, group_cls=group_cls)
-    app.add_typer(group, name="map", rich_help_panel=panel)
+    app.add_typer(group, name=K_MAP, rich_help_panel=panel)

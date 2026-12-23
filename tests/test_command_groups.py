@@ -10,6 +10,7 @@ import typer
 from sushicore.backlog import register_backlog_commands
 from sushicore.command_groups import exposed_groups, missing_groups
 from sushicore.design import register_design_commands
+from sushicore.map import register_map_command
 
 
 pytestmark = pytest.mark.medium
@@ -41,14 +42,15 @@ def _single_command_app():
 
 
 @pytest.mark.parametrize("make_app", [_app, _single_command_app])
-def test_an_app_with_neither_group_lacks_both(make_app):
-    assert missing_groups(make_app()) == ["backlog", "design"]
+def test_an_app_with_no_group_lacks_all_of_them(make_app):
+    assert missing_groups(make_app()) == ["backlog", "design", "map"]
 
 
 def test_an_app_that_registered_a_group_through_sushicore_exposes_it(tmp_path):
     app = _app()
     register_backlog_commands(app, program="st", panel="Docs", project_root=lambda: tmp_path)
     register_design_commands(app, program="st", panel="Docs", project_root=lambda: tmp_path)
+    register_map_command(app, program="st", panel="Docs", project_root=lambda: tmp_path)
     assert missing_groups(app) == []
     assert {"backlog", "design", "build"} <= exposed_groups(app)
 

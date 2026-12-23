@@ -13,9 +13,10 @@ if TYPE_CHECKING:
 
 K_BACKLOG = "backlog"
 K_DESIGN = "design"
+K_MAP = "map"
 
 #: The groups a CLI built on this package carries, in the order the registering functions add them.
-K_GROUPS = (K_BACKLOG, K_DESIGN)
+K_GROUPS = (K_BACKLOG, K_DESIGN, K_MAP)
 
 
 def exposed_groups(app: "typer.Typer") -> frozenset[str]:
