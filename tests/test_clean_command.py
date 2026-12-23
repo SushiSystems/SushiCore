@@ -407,3 +407,14 @@ def test_all_takes_no_feature_flag(variant_target):
 
     assert result.exit_code == 2
     assert variant_target.driver.removed == []
+
+
+def test_a_feature_word_with_a_hyphen_is_a_flag(target):
+    variants = TreeVariants((TreeFeature("sycl-cpu", "SX_SYCL_CPU"),))
+    tree_dir(target.root, "sycl-cpu", "release").mkdir()
+    app = _app_with(target, variants=variants)
+
+    result = CliRunner().invoke(app, ["clean", "--sycl-cpu", "--yes"])
+
+    assert result.exit_code == 0, result.output
+    assert target.driver.removed == [tree_dir(target.root, "sycl-cpu", "release")]

@@ -6,6 +6,8 @@
 - 2026-12-23 — backlog: Removed the allow-all default of `BacklogEditor`; `owner_allows` is now required (`source/sushicore/backlog/editor.py`).
 - 2026-12-23 — command_surface: Made `map` a canonical verb, so `assert_registers_verbs` now fails a CLI without it (`command_groups.py`).
 - 2026-12-23 — command_surface: Added `registrars` to `register_records_commands`, so a caller replaces what adds a group (`records_commands.py`).
+- 2026-12-23 — clean: Fixed a tree feature whose word has a hyphen stopping `clean` from being declared (`source/sushicore/clean_command.py`).
+- 2026-12-23 — commands: Added a cache reader argument to `TreeVariants.refuse_another_variant` (`source/sushicore/tree_variants.py`).
 - 2026-12-23 — provision: Removed `gpu.windows_installer`, `gpu.windows_installer_memory` and `checks.stale_gate_launcher_check`, which nothing called.
 - 2026-12-23 — provision: Removed `package_mirror.sync_tree_changed` and the package rebuild branch that no build reached (`package_builder.py`).
 - 2026-12-23 — commands: Release tree_variants and raise the sushicore floor of sr, sb, sa and st (B-258).

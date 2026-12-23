@@ -232,7 +232,8 @@ def register_clean_command(
     by_type = (f"\n{program} clean --type {sample} {K_YES_FLAG}  # Remove the {sample} tree only"
                if sample else "")
 
-    words = [feature.word for feature in variants.features]
+    flag_words = {f"feature_{index}": feature.word
+                  for index, feature in enumerate(variants.features)}
 
     def with_feature_flags(command: Callable[..., None]) -> Callable[..., None]:
         """Declares one flag per feature on *command*, which takes them as keywords."""
@@ -240,14 +241,14 @@ def register_clean_command(
         fixed = [parameter for parameter in signature.parameters.values()
                  if parameter.kind is not inspect.Parameter.VAR_KEYWORD]
         flags = [inspect.Parameter(
-            word, inspect.Parameter.KEYWORD_ONLY, annotation=bool,
+            name, inspect.Parameter.KEYWORD_ONLY, annotation=bool,
             default=typer.Option(False, f"--{word}",
                                  help=f"Select the trees built with --{word}."))
-            for word in words]
+            for name, word in flag_words.items()]
         command.__signature__ = signature.replace(parameters=[*fixed, *flags])
         command.__annotations__ = {
             **{key: value for key, value in command.__annotations__.items() if key != "features"},
-            **{word: bool for word in words}}
+            **{name: bool for name in flag_words}}
         return command
 
     @app.command(
@@ -279,7 +280,7 @@ def register_clean_command(
         **features: bool,
     ) -> None:
         """List the build trees a filter selects, and remove them only with --yes."""
-        chosen_words = [word for word in words if features.get(word)]
+        chosen_words = [word for name, word in flag_words.items() if features.get(name)]
         if everything and (not whole_build or type or sanitize or chosen_words):
             raise typer.BadParameter(
                 "--all selects the whole build folder and takes no --type or --sanitize."

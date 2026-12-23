@@ -93,3 +93,12 @@ def test_refuse_another_variant_accepts_a_cache_that_agrees_or_says_nothing(
 @pytest.mark.medium
 def test_refuse_another_variant_accepts_a_tree_that_does_not_exist(tmp_path):
     assert K_VARIANTS.refuse_another_variant(tmp_path / "absent", (), "sx clean --yes") is None
+
+
+@pytest.mark.small
+def test_refuse_another_variant_reads_the_cache_through_the_reader_it_is_given():
+    def read(build_dir: Path, entry: str) -> str | None:
+        return "ON" if entry == "SX_DISTRIBUTED" else None
+
+    with pytest.raises(ConfigError, match="--distributed"):
+        K_VARIANTS.refuse_another_variant(Path("tree"), (), "sx clean --yes", read=read)

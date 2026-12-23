@@ -9,7 +9,7 @@ The reasoning is in docs/guides/CLI_INTEGRATION.md.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from itertools import combinations
 from pathlib import Path
@@ -81,17 +81,17 @@ class TreeVariants:
                 raise ConfigError(f"-D {define}: {feature.variable} is set with "
                                   f"--{feature.word}, which picks the tree built with it")
 
-    def refuse_another_variant(self, build_dir: Path, enabled: Collection[str],
-                               clean_command: str) -> None:
+    def refuse_another_variant(
+            self, build_dir: Path, enabled: Collection[str], clean_command: str,
+            read: Callable[[Path, str], str | None] = cached_value) -> None:
         """Raises ConfigError when the cache of *build_dir* holds other feature values.
 
         Args:
             clean_command: The command that removes *build_dir*, named in the message.
+            read: Returns what the cache of a tree holds for an entry, or None.
         """
-        if not Path(build_dir).is_dir():
-            return
         for feature in self.features:
-            cached = cached_value(build_dir, feature.variable)
+            cached = read(Path(build_dir), feature.variable)
             if cached is None:
                 continue
             cached_on = cached.upper() in _K_TRUE_VALUES
