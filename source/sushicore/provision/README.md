@@ -236,10 +236,10 @@ The library CLI is the only door. In the library's checkout the builder runs
 `<cli> build --type <t> --build-dir build/pkg-<id> --lean <options>` and
 `<cli> package --build-dir build/pkg-<id> --prefix <staging> --no-archive --force`. `<cli>` is the
 entry point that the `pyproject.toml` in the checkout's `cli/` folder declares under that name.
-`CheckoutCliFinder` runs it in the consumer's own Python, with that folder first on `PYTHONPATH`, so
-the library's CLI is never installed and a command of that name on `PATH` is never used. The
-environment also carries `SUSHISTACK_CXX`, one `<NAME>_PACKAGE` per package below the library and
-`SUSHISTACK_PACKAGE_NESTED=1`. A CLI reads `<NAME>_PACKAGE` only beside the marker, and refuses a
+`CheckoutCliFinder` turns it into a command of the consumer's own Python, and `PackageEnvironment`
+puts that folder first on `PYTHONPATH`, so the library's CLI is never installed and a command of
+that name on `PATH` is never used. The environment also carries `SUSHISTACK_CXX`, one
+`<NAME>_PACKAGE` per package below the library and `SUSHISTACK_PACKAGE_NESTED=1`. A CLI reads `<NAME>_PACKAGE` only beside the marker, and refuses a
 package of another toolchain or build type. Before each step the compiler check probes the
 `CMAKE_CXX_COMPILER` of the tree and refuses one whose identity differs from the key's.
 
