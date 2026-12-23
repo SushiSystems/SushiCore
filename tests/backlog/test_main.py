@@ -35,7 +35,7 @@ def test_main_prints_a_backlog_error_as_one_line(store, capsys):
 
 def test_main_shows_an_arrow_on_a_cp1252_console_without_raising(store, monkeypatch):
     """A title with an arrow reaches a console that cannot hold it without a UnicodeEncodeError."""
-    entry = BacklogEditor(store).add_work(
+    entry = BacklogEditor(store, owner_allows=lambda _entry: True).add_work(
         area="PHYSICS", priority="P2", title="Step → solve", done_when="it passes")
     console = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
     monkeypatch.setattr(sys, "stdout", console)

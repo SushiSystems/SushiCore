@@ -374,6 +374,11 @@ class BacklogStore:
         """Returns the file that holds the longer explanation of an entry."""
         return self.folder / K_DETAIL / f"{ident}.md"
 
+    def read_detail(self, ident: str) -> str:
+        """Returns the text of an entry's detail file, or an empty string when it has none."""
+        path = self.detail_path(ident)
+        return self.files.read_text(path) if self.files.is_file(path) else ""
+
     def write_detail(self, ident: str, text: str) -> Path:
         """Writes the detail file of an entry and returns its path."""
         path = self.detail_path(ident)
@@ -458,6 +463,12 @@ def render_detail(ident: str, title: str, facts: list[tuple[str, str]]) -> str:
     """Returns a detail file that opens with its ID and title and lists each fact as `- Name: value`."""
     lines = [f"# {ident} {title}", ""] + [f"- {name}: {value}" for name, value in facts]
     return "\n".join(lines) + "\n"
+
+
+def with_fact(detail: str, name: str, value: str) -> str:
+    """Returns *detail* with the line of the fact *name* holding *value*, in place of an earlier one."""
+    kept = [line for line in detail.splitlines() if not line.startswith(f"- {name}:")]
+    return "\n".join([*kept, f"- {name}: {value}"]) + "\n"
 
 
 def is_area_name(name: str) -> bool:

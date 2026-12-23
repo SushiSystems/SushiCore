@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-23 — backlog: Required `--because` when `set` raises an entry to P0 or P1, and wrote it into the detail file (`source/sushicore/backlog/editor.py`).
+- 2026-12-23 — backlog: Removed the allow-all default of `BacklogEditor`; `owner_allows` is now required (`source/sushicore/backlog/editor.py`).
 - 2026-12-23 — provision: Removed `gpu.windows_installer`, `gpu.windows_installer_memory` and `checks.stale_gate_launcher_check`, which nothing called.
 - 2026-12-23 — provision: Removed `package_mirror.sync_tree_changed` and the package rebuild branch that no build reached (`package_builder.py`).
 - 2026-12-23 — commands: Release tree_variants and raise the sushicore floor of sr, sb, sa and st (B-258).

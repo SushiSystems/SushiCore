@@ -213,7 +213,7 @@ def test_an_entry_is_added_and_found_with_no_disk():
     """The store keeps its promise on the in-memory files: config, ledger, area and index."""
     files = MemoryFiles()
     store = BacklogStore(Path("repo"), lambda: datetime.date(2026, 10, 28), files)
-    editor = BacklogEditor(store)
+    editor = BacklogEditor(store, owner_allows=lambda _entry: True)
     editor.add_area("PHYSICS")
     editor.add_work(area="PHYSICS", priority="P1", because="blocks-work", title="Fix the step", done_when="it passes")
     [entry] = store.entries()

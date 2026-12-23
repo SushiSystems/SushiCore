@@ -34,6 +34,7 @@ from .store import (
     BacklogStore,
     is_area_name,
     render_detail,
+    with_fact,
 )
 
 
@@ -51,9 +52,7 @@ class Closed:
 class BacklogEditor:
     """Makes the changes of the backlog commands on one store."""
 
-    def __init__(
-        self, store: BacklogStore, *, owner_allows: Callable[[Entry], bool] = lambda _entry: True,
-    ) -> None:
+    def __init__(self, store: BacklogStore, *, owner_allows: Callable[[Entry], bool]) -> None:
         """Keeps the store the changes are made on and who is asked about a P2 or P3 entry."""
         self.store = store
         self._owner_allows = owner_allows
@@ -98,23 +97,32 @@ class BacklogEditor:
         self._write_detail(entry, facts + ([("Because", because)] if because else []))
         return entry
 
-    def set_value(self, ident: str, column: str, value: str) -> Entry:
+    def set_value(self, ident: str, column: str, value: str, *, because: str = "") -> Entry:
         """Changes one column of an entry and returns it.
 
         A state other than ``blocked`` also clears Blocked by, so an entry can leave a block in one change.
 
-        @throws RefusedChangeError When the new value breaks a rule.
+        @throws RefusedChangeError When the new value breaks a rule, an entry is raised to P0 or P1
+            with no reason, or a reason is given with another column.
         """
+        if because and column != "Pri":
+            raise RefusedChangeError("--because goes with Pri")
         located = self.store.find(ident)
         changed = located.entry.with_value(column, self._cell(column, value))
         if column == "State" and value != "blocked":
             changed = changed.with_value("Blocked by", "")
         _refuse_problems(changed)
-        if changed.priority != located.entry.priority:
+        raised = changed.priority != located.entry.priority
+        if column == "Pri" and (raised or because):
+            _refuse_reason(changed.priority, because)
+        if raised:
             self._require_owner(changed)
         area = self.store.read_area(located.area)
         area.put(changed)
         self._save(area)
+        if because:
+            text = self.store.read_detail(changed.ident) or render_detail(changed.ident, changed.title, [])
+            self.store.write_detail(changed.ident, with_fact(text, "Because", because))
         return changed
 
     def close(self, ident: str, *, commit: str | None = None) -> Closed:

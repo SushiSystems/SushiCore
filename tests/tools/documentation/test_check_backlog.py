@@ -101,7 +101,7 @@ class ShellTest(unittest.TestCase):
                 "docs/README.md": "# Docs\n",
                 "docs/design/PHYSICS/README.md": "# Physics\n\n**Status:** Open — phase P1 to be built\n",
             })
-            editor = backlog.BacklogEditor(backlog.BacklogStore(root))
+            editor = backlog.BacklogEditor(backlog.BacklogStore(root), owner_allows=lambda _entry: True)
             editor.add_area("BUILD")
             editor.add_work(area="BUILD", priority="P1", because="blocks-work", title="Fix the gate",
                             done_when="it passes")

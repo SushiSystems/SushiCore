@@ -59,7 +59,7 @@ def store(tmp_path: Path) -> BacklogStore:
     (root / "docs" / "design").mkdir(parents=True)
     (root / "modules" / "physics").mkdir(parents=True)
     current = BacklogStore(root, lambda: K_TODAY)
-    editor = BacklogEditor(current)
+    editor = BacklogEditor(current, owner_allows=lambda _entry: True)
     editor.add_area("PHYSICS")
     editor.add_area("BUILD")
     return current
@@ -68,14 +68,14 @@ def store(tmp_path: Path) -> BacklogStore:
 @pytest.fixture
 def editor(store: BacklogStore) -> BacklogEditor:
     """Returns the editor of the fixture store."""
-    return BacklogEditor(store)
+    return BacklogEditor(store, owner_allows=lambda _entry: True)
 
 
 @pytest.fixture
 def memory_store() -> BacklogStore:
     """Returns the store of a repository held in memory, with the areas BUILD and PHYSICS."""
     current = BacklogStore(Path("repo"), lambda: K_TODAY, MemoryFiles())
-    editor = BacklogEditor(current)
+    editor = BacklogEditor(current, owner_allows=lambda _entry: True)
     editor.add_area("PHYSICS")
     editor.add_area("BUILD")
     return current
@@ -84,4 +84,4 @@ def memory_store() -> BacklogStore:
 @pytest.fixture
 def memory_editor(memory_store: BacklogStore) -> BacklogEditor:
     """Returns the editor of the in-memory store."""
-    return BacklogEditor(memory_store)
+    return BacklogEditor(memory_store, owner_allows=lambda _entry: True)

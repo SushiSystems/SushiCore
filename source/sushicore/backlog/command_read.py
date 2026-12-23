@@ -79,8 +79,7 @@ def register_show(group: "typer.Typer", context: CommandContext) -> None:
         """Show one entry, with its detail file when it has one."""
         current = context.store()
         item = current.find(ident)
-        detail_path = current.detail_path(item.entry.ident)
-        detail = detail_path.read_text(encoding="utf-8") if detail_path.is_file() else ""
+        detail = current.read_detail(item.entry.ident)
         topic = context.designs()(item.entry)
         payload = {**entry_payload(item, current.today(), topic), "detail": detail}
         lines = [f"{name}: {value}" for name, value in zip(item.entry.COLUMNS, item.entry.cells())]

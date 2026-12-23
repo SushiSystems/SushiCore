@@ -162,7 +162,7 @@ def test_add_puts_a_bare_source_in_backticks(memory_editor):
 def test_set_changes_one_column(memory_editor, memory_store):
     """`set` rewrites one cell."""
     _work(memory_editor)
-    memory_editor.set_value("B-1", "Pri", "P0")
+    memory_editor.set_value("B-1", "Pri", "P0", because="data-loss")
     assert memory_store.find("B-1").entry.priority == "P0"
 
 
@@ -334,3 +334,30 @@ def test_add_area_refuses_a_name_out_of_shape_and_a_taken_one(memory_editor, nam
 def test_add_area_returns_the_areas_sorted(memory_editor):
     """The areas come back in order."""
     assert memory_editor.add_area("AUDIO") == ("AUDIO", "BUILD", "PHYSICS")
+
+
+@pytest.mark.small
+def test_set_refuses_raising_an_entry_to_p0_with_no_reason(memory_editor, memory_store):
+    """P0 and P1 say why on every path, not only when added."""
+    entry = _work(memory_editor)
+    with pytest.raises(RefusedChangeError, match="--because"):
+        memory_editor.set_value(entry.ident, "Pri", "P0")
+    assert memory_store.find(entry.ident).entry.priority == "P2"
+
+
+@pytest.mark.small
+def test_set_writes_the_reason_into_the_detail_file_in_place_of_the_old_one(memory_editor, memory_store):
+    """The detail file holds one reason, the latest, beside the facts it already had."""
+    entry = _issue(memory_editor, priority="P1", because="no-workaround")
+    memory_editor.set_value(entry.ident, "Pri", "P0", because="security")
+    detail = memory_store.read_detail(entry.ident)
+    assert detail.endswith("- Workaround: none\n- Because: security\n")
+    assert detail.count("- Because:") == 1
+
+
+@pytest.mark.small
+def test_set_refuses_a_reason_with_another_column(memory_editor):
+    """A reason belongs to a priority."""
+    entry = _work(memory_editor)
+    with pytest.raises(RefusedChangeError, match="goes with Pri"):
+        memory_editor.set_value(entry.ident, "Title", "Tidy it", because="regression")

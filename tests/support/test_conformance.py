@@ -94,13 +94,13 @@ def _memory_backlog(files: MemoryFiles, today: datetime.date = K_DAY) -> Backlog
     """Returns a backlog in memory read on *today*, with the area CORE added when it has none."""
     store = BacklogStore(K_ROOT, lambda: today, files)
     if not store.exists():
-        BacklogEditor(store).add_area("CORE")
+        BacklogEditor(store, owner_allows=lambda _entry: True).add_area("CORE")
     return store
 
 
 def _add(store: BacklogStore, priority: str) -> str:
     """Adds an entry of *priority* to the area CORE and returns its ID."""
-    editor = BacklogEditor(store)
+    editor = BacklogEditor(store, owner_allows=lambda _entry: True)
     because = "blocks-work" if priority in ("P0", "P1") else ""
     return editor.add_work(
         area="CORE", priority=priority, title="Do it", done_when="done", because=because).ident
@@ -150,7 +150,7 @@ def test_c3_backlog_read_offers_its_commands_and_puts_the_higher_priority_first(
 def test_c4_backlog_write_never_reuses_a_closed_id_and_close_prints_the_changelog_line():
     store = _memory_backlog(MemoryFiles())
     closed = _add(store, "P1")
-    line = BacklogEditor(store).close(closed).changelog_line
+    line = BacklogEditor(store, owner_allows=lambda _entry: True).close(closed).changelog_line
     added = _add(store, "P1")
     commands = set(backlog_command(K_ROOT).commands)
     assert ({"add", "set", "close"} <= commands, closed in line, added == closed) == (

@@ -79,7 +79,8 @@ in code the change does not touch.
 
 An agent opens a `P0` or `P1` entry itself and names why with `--because`, one of `data-loss`,
 `broken-gate`, `regression`, `security`, `no-workaround` and `blocks-work`. The reason is written to
-the entry's detail file.
+the entry's detail file. `set <ID> Pri P0` or `P1` takes the same `--because`, and the new reason
+replaces the old one.
 
 A `P2` or `P3` entry needs the owner's permission, and so does `set <ID> Pri P2` or `P3`. The
 command opens a window on the owner's screen that shows the entry, its `Done when` and the
@@ -100,7 +101,7 @@ every harness and in a person's own terminal alike.
 | `python -m sushicore.backlog stale [--days n] [--json]` | Lists the entries opened more than `n` days ago, 14 by default, for the owner's triage |
 | `python -m sushicore.backlog add work --area A --priority P [--because R] --title T --done-when D [--source S] [--blocked-by IDS] [--decision] [--json]` | Adds work and prints its ID |
 | `python -m sushicore.backlog add issue --area A --priority P [--because R] --title T --done-when D --symptom S --workaround W [--origin O] [--source S] [--blocked-by IDS] [--json]` | Adds an entry for a condition a reader meets, writes its symptom and workaround into its detail file, and prints its ID |
-| `python -m sushicore.backlog set <ID> <column> <value>` | Changes one column |
+| `python -m sushicore.backlog set <ID> <column> <value> [--because R]` | Changes one column; `--because` goes with `Pri` |
 | `python -m sushicore.backlog move <ID> <AREA>` | Moves an entry to another area |
 | `python -m sushicore.backlog close <ID> [--commit <hash>] [--json]` | Deletes the entry, its detail and its pin, records the ID as closed, and prints its changelog line; the line names the commit only when one is given, so the close can be made in the commit that does the work |
 | `python -m sushicore.backlog pin <ID> [--at n]`, `python -m sushicore.backlog unpin <ID>` | Changes the pins |

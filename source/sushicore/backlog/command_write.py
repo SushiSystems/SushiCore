@@ -97,15 +97,17 @@ def register_set(group: "typer.Typer", context: CommandContext) -> None:
     import typer
 
     @group.command(
-        "set", epilog=f"{context.invocation} set B-12 Pri P0\n{context.invocation} set B-12 State open",
+        "set", epilog=f"{context.invocation} set B-12 Pri P0 --because data-loss\n"
+                      f"{context.invocation} set B-12 State open",
     )
     def set_command(
         ident: str = typer.Argument(..., help="The ID."),
         column: str = typer.Argument(..., help="The column, as the table heads it."),
         value: str = typer.Argument(..., help="The new value; an empty string clears it."),
+        because: str = _because_option(),
     ) -> None:
         """Change one column of an entry."""
-        entry = context.editor().set_value(ident, column, value)
+        entry = context.editor().set_value(ident, column, value, because=because)
         context.report(" | ".join(entry.cells()))
 
 
