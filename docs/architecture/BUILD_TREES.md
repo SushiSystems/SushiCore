@@ -30,10 +30,12 @@ the driver, so an in-memory tree is judged the way a real one is.
 
 ## `tree_guard`
 
-`refuse_unfit_tree` is the one call a CLI makes before it configures a tree. It runs, in order, the
-refusal of another build type, of a feature set the tree's name does not claim (`VariantClaim`, left
-out when the caller chose the tree's path), of a stopped memory gate, and of a tree CMake cannot
-configure again. `source` is the folder CMake is configured from. A package consumer tree is
+`refuse_unfit_tree` is the call a CLI makes to judge a tree before it configures it. It runs, in
+order, the refusal of another build type, of a feature set the tree's name does not claim
+(`VariantClaim`, left out when the caller chose the tree's path), of a stopped memory gate, and of a
+tree CMake cannot configure again, and it reads the tree through the driver. A `-D` that sets a
+feature variable is not a fact about a tree, so `TreeVariants.refuse_defines` refuses it when the CLI
+reads its flags. `source` is the folder CMake is configured from. A package consumer tree is
 configured from its own folder, so judging it against the checkout root would refuse its own cache.
 
 ## `build_admission`

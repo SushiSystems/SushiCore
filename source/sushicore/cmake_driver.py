@@ -161,8 +161,8 @@ class CMakeDriver:
 
         The argv gains the module folder on ``CMAKE_MODULE_PATH``, so a project writes
         ``include(SushiBuild)``. A cache configured with a compiler at another path, or naming a
-        build program that is gone, is deleted first; the reason is in
-        docs/architecture/OVERVIEW.md, under `cmake_driver`.
+        build program that is gone, is deleted first; the reasons are in
+        docs/architecture/OVERVIEW.md, under `cmake_driver`, and BUILD_TREES.md, under `build_tree`.
         """
         argv = with_cmake_modules(args)
         self._drop_cache_of_another_compiler(argv)

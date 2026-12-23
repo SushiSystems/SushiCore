@@ -9,8 +9,8 @@ The reasoning is in docs/architecture/BUILD_TREES.md, section `build_tree`.
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Sequence
 
 from .cmake_cache import cached_value
 from .errors import ConfigError
@@ -40,19 +40,21 @@ def package_build_type(build_type: str, sanitized: bool = False) -> str:
     return lowered
 
 
-def refuse_another_build_type(build_dir: Path, build_type: str,
-                              defines: Sequence[str] = ()) -> None:
+def refuse_another_build_type(
+        build_dir: Path, build_type: str, defines: Sequence[str] = (),
+        read: Callable[[Path, str], str | None] = cached_value) -> None:
     """Raises ConfigError when a configure would give *build_dir* a build type not its own.
 
     A tree configured as another type would recompile every unit under that type's flags and
     stop being the tree its name says. *defines* are the caller's extra `VAR=VALUE` entries; one
-    naming CMAKE_BUILD_TYPE is refused, because the type picks the tree.
+    naming CMAKE_BUILD_TYPE is refused, because the type picks the tree. *read* returns what
+    the cache of a tree holds for an entry, or None.
     """
     for define in defines:
         if define.split("=", 1)[0].split(":", 1)[0] == "CMAKE_BUILD_TYPE":
             raise ConfigError(f"-D {define}: the build type is chosen with --type, which picks "
                               f"the tree of that type")
-    cached = cached_value(build_dir, "CMAKE_BUILD_TYPE") if Path(build_dir).is_dir() else None
+    cached = read(Path(build_dir), "CMAKE_BUILD_TYPE")
     if cached and cached != build_type:
         raise ConfigError(f"{build_dir} is a {cached} tree; a {build_type} build has a tree of "
                           f"its own. Delete {build_dir} if its name is wrong.")

@@ -20,12 +20,12 @@ from sushicore.tree_variants import TreeFeature, TreeVariants
 _VARIANTS = TreeVariants((TreeFeature("distributed", "XX_DISTRIBUTED"),))
 
 
-def _tree_holding(root: Path, *entries: str) -> Path:
-    tree = root / "build" / "default-debug"
-    tree.mkdir(parents=True)
-    (tree / "CMakeCache.txt").write_text("".join(f"{entry}\n" for entry in entries),
-                                         encoding="utf-8")
-    return tree
+_ROOT = Path("checkout")
+_TREE = _ROOT / "build" / "default-debug"
+
+
+def _driver_holding(**cache: str) -> MemoryCMakeDriver:
+    return MemoryCMakeDriver(RecordingConsole()).add_tree(_TREE, cache=cache)
 
 
 def _refuse(tree: Path, source: Path, driver: MemoryCMakeDriver | None = None,
@@ -40,12 +40,10 @@ def test_a_tree_that_is_not_there_is_accepted(tmp_path):
     _refuse(tmp_path / "build" / "default-debug", tmp_path)
 
 
-@pytest.mark.medium
-def test_a_tree_of_another_build_type_is_refused(tmp_path):
-    tree = _tree_holding(tmp_path, "CMAKE_BUILD_TYPE:STRING=Release")
-
+@pytest.mark.small
+def test_a_tree_of_another_build_type_is_refused():
     with pytest.raises(ConfigError, match="Release tree"):
-        _refuse(tree, tmp_path)
+        _refuse(_TREE, _ROOT, driver=_driver_holding(CMAKE_BUILD_TYPE="Release"))
 
 
 @pytest.mark.medium
@@ -55,19 +53,16 @@ def test_a_define_of_the_build_type_is_refused(tmp_path):
                 defines=("CMAKE_BUILD_TYPE=Release",))
 
 
-@pytest.mark.medium
-def test_a_tree_holding_a_feature_its_name_does_not_claim_is_refused(tmp_path):
-    tree = _tree_holding(tmp_path, "XX_DISTRIBUTED:BOOL=ON")
-
+@pytest.mark.small
+def test_a_tree_holding_a_feature_its_name_does_not_claim_is_refused():
     with pytest.raises(ConfigError, match="with --distributed"):
-        _refuse(tree, tmp_path, variant=VariantClaim(_VARIANTS, (), "xx clean --yes"))
+        _refuse(_TREE, _ROOT, driver=_driver_holding(XX_DISTRIBUTED="ON"),
+                variant=VariantClaim(_VARIANTS, (), "xx clean --yes"))
 
 
-@pytest.mark.medium
-def test_a_tree_whose_path_the_caller_chose_keeps_its_features(tmp_path):
-    tree = _tree_holding(tmp_path, "XX_DISTRIBUTED:BOOL=ON")
-
-    _refuse(tree, tmp_path)
+@pytest.mark.small
+def test_a_tree_whose_path_the_caller_chose_keeps_its_features():
+    _refuse(_TREE, _ROOT, driver=_driver_holding(XX_DISTRIBUTED="ON"))
 
 
 @pytest.mark.medium

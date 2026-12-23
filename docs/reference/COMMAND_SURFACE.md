@@ -124,12 +124,14 @@ address,thread`, exits `2` before the CLI's service runs; otherwise the exit cod
 ## Groups
 
 `backlog`, `design` and `map` are named once in `command_groups`, and a test checks a CLI carries
-them with `missing_groups`. `register_records_commands` adds all three, and its `registrars`
-argument replaces the function that adds one. `docs bundle` is declared by `docs_bundle/commands.py`.
+them with `missing_groups`. `register_records_commands` adds all three. Its `registrars` argument
+is the sequence of functions that add them, so a caller passes its own in one group's place.
+`docs bundle` is declared by `docs_bundle/commands.py`.
 
 | Group or command | Does | Reference |
 | --- | --- | --- |
 | `backlog` | Reads and changes the backlog; `check` exits `1` on a finding | [Backlog](BACKLOG.md) |
 | `design` | Reads and changes the design topics; `check` exits `1` on a finding | [Design topics](DESIGN.md) |
+| `map` | Shows who depends on whom in a CMake repository, in a window or as a terminal answer | [Map](../../source/sushicore/map/README.md) |
 | `check` | Runs every shared checker on a repository; `python -m sushicore.tools` runs them, and its `install-hooks` points git at the hooks | [Shared tools](../../source/sushicore/tools/README.md) |
 | `docs bundle` | Bundles the published documentation for a release | [Documentation bundle](DOCS_BUNDLE.md) |

@@ -69,7 +69,7 @@ Every Sushi CLI registers the same surfaces, each with one call.
 | `sushicore.command_surface.register_run_command(app, service, *, program, build_types, ...)` | `run` with `TARGET`, `--type`, `--pick`, `--all`, `--no-build` and the arguments after `--` |
 | `sushicore.command_surface.register_bench_command(app, service, *, program, build_types, ...)` | `bench` with `--type` |
 | `sushicore.command_surface.register_check_command(app, service, *, program, ...)` | `check` with `--report` and `--rule` |
-| `sushicore.command_surface.register_records_commands(app, *, program, project_root, ...)` | `backlog`, `design` and `map`, listed under Records; `registrars` replaces the function that adds one |
+| `sushicore.command_surface.register_records_commands(app, *, program, project_root, ...)` | `backlog`, `design` and `map`, listed under Records; `registrars` is the sequence of functions that add them, so a caller passes its own in one group's place |
 | `sushicore.aliases.AliasTable(program, aliases, *, stream=None, environ=None)` | Old spellings that still run, hidden, and name their replacement; the notice goes to `stream`, the standard error stream when None |
 | `sushicore.entry.run(app, report)` | An entry point that turns a `SushiCoreError` into one line and exit code 1 |
 
@@ -225,6 +225,11 @@ every feature, and two refusals: a `-D` that sets a feature variable and a tree 
 disagrees with its name. Handed to `register_clean_command` as `variants`, it gives `clean` one
 selecting flag per feature. A command without the flag works in the plain tree with the feature
 off; a cached value is never inherited.
+
+A CLI calls `refuse_defines` when it reads its flags. Before a configure it calls
+`sushicore.tree_guard.refuse_unfit_tree`, which refuses another build type, a cache that disagrees
+with the tree's name (`VariantClaim`), a stopped memory gate and a tree CMake cannot configure
+again. Its `source` argument is the folder that configure passes to `-S`.
 
 SushiCore supplies what the services call: `proc.Runner` to spawn a child,
 `cmake_driver.CMakeDriver` for the cmake and ctest command lines, `build_env` for the environment

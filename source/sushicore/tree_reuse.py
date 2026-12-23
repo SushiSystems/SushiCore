@@ -29,7 +29,7 @@ def refuse_unreusable_tree(driver: CMakeDriverPort, build_dir: Path, *, generato
 
     Args:
         generator: The generator this build wants; empty is the platform default.
-        root: The checkout this build configures.
+        root: The folder this build configures CMake from.
         program: The CLI's name, which the message points at.
     """
     if not driver.tree_exists(build_dir):
@@ -44,7 +44,7 @@ def refuse_unreusable_tree(driver: CMakeDriverPort, build_dir: Path, *, generato
     home = driver.cached_value(build_dir, "CMAKE_HOME_DIRECTORY")
     if home and not same_path(home, str(root)):
         raise ConfigError(
-            f"{build_dir} was configured for {home}, and this checkout is {root}. CMake cannot "
+            f"{build_dir} was configured for {home}, and this build configures {root}. CMake cannot "
             f"move a tree to another source folder. Remove the tree with `{program} clean` (it "
             f"lists the trees and removes them with --yes), then build again.")
 

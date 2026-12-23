@@ -146,7 +146,6 @@ K_LAYERED = (
             "fragments_memory": 1, "pipeline_memory": 1, "sinks_memory": 0, "git_client_memory": 4, "gpu.backend_memory": 2, "gpu.adapter_builder_memory": 2,
             "gpu.toolkit_vendor_memory": 1, "gpu.cuda_selection_memory": 1, "gpu.cuda_vendor_memory": 2,
             "gpu.rocm_vendor_memory": 2,
-            
             "target_plans": 0, "probe_plan": 0, "probe_plans": 2,
             "manager_plan": 3, "manager_plans": 4, "llvm_plan": 3, "llvm_plans": 5,
             "install_deps_plan": 5, "toolchain_install": 5, "install_deps_plans": 6,

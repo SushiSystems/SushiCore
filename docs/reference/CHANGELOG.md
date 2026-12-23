@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- 2026-12-23 — cli: Added `refuse_unfit_tree`, the one check a CLI runs before it configures a build tree (`source/sushicore/tree_guard.py`).
+- 2026-12-23 — cli: Added `refuse_unfit_tree`, which judges a build tree in one call before a CLI configures it (`source/sushicore/tree_guard.py`).
+- 2026-12-23 — cli: Added a cache reader argument to `refuse_another_build_type` (`source/sushicore/build_tree.py`).
 - 2026-12-23 — cmake: Fixed `sushi_unity_tests(... SKIP ...)` setting a property CMake does not read, so skipped sources were batched anyway (`SushiUnityBuild.cmake`).
 - 2026-12-23 — cmake: Fixed `sushi_build_policy()` failing a configure whose toolchain cannot link with lld, such as oneAPI `icx` on Linux (`SushiBuildPolicy.cmake`).
 - 2026-12-23 — backlog: Required `--because` when `set` raises an entry to P0 or P1, and wrote it into the detail file (`source/sushicore/backlog/editor.py`).
@@ -13,7 +14,7 @@
 - 2026-12-23 — commands: Added a cache reader argument to `TreeVariants.refuse_another_variant` (`source/sushicore/tree_variants.py`).
 - 2026-12-23 — provision: Removed `gpu.windows_installer`, `gpu.windows_installer_memory` and `checks.stale_gate_launcher_check`, which nothing called.
 - 2026-12-23 — provision: Removed `package_mirror.sync_tree_changed` and the package rebuild branch that no build reached (`package_builder.py`).
-- 2026-12-23 — commands: Release tree_variants and raise the sushicore floor of sr, sb, sa and st (B-258).
+- 2026-12-23 — commands: Released `tree_variants` in v0.26.0, which four library CLIs now require as their floor (B-258).
 
 ## v0.26.0 — 2026-12-23
 

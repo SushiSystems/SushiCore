@@ -53,8 +53,9 @@ def refuse_unfit_tree(driver: CMakeDriverPort, build_dir: Path, *, build_type: s
         ConfigError: The tree, or a define, does not fit this build.
         BuildStoppedError: The owner stopped builds of the tree.
     """
-    refuse_another_build_type(build_dir, build_type, defines)
+    refuse_another_build_type(build_dir, build_type, defines, driver.cached_value)
     if variant is not None:
-        variant.variants.refuse_another_variant(build_dir, variant.enabled, variant.clean_command)
+        variant.variants.refuse_another_variant(build_dir, variant.enabled, variant.clean_command,
+                                                driver.cached_value)
     refuse_a_stopped_gate(build_dir)
     refuse_unreusable_tree(driver, build_dir, generator=generator, root=source, program=program)
