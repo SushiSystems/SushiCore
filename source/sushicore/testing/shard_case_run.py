@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from ..files import Files
+from .filter_argument import filter_argument
 from .module_tests import ModuleTests
 from .shard_registrations import shard_registrations
 from .shards import program_of
@@ -30,7 +31,8 @@ def run_shard_cases(module: ModuleTests, tree: Path, files: Files, shard: str, c
         The exit code of the program.
     """
     registration = next((entry for entry in shard_registrations(tree, files) if entry.name == shard), None)
-    arguments = [f"--gtest_filter={':'.join(cases)}", f"--gtest_output=xml:{report}"]
+    arguments = [filter_argument(":".join(cases), report.with_name(shard + ".flags"), files),
+                 f"--gtest_output=xml:{report}"]
     if registration is None:
         return module.run_program(program_of(shard), arguments)
     return module.run_program(registration.program, [*arguments, *registration.arguments],

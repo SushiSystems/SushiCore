@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import final
 
 from ..files import Files
+from .filtered_run import rerun_filtered_shards
 from .module_tests import ModuleTests
 from .result_files import ResultFileError, failed_tests, failing_cases
 from .shard_case_run import run_shard_cases
@@ -44,17 +45,20 @@ class FailedTestRerun:
     """Reruns the failed tests of one run, once each, alone.
 
     A failed shard reruns only its failing cases, by ``--gtest_filter`` on its program. Any other
-    failed test reruns whole through CTest.
+    failed test reruns whole: through CTest, or under *case_filter* when it names one.
 
     Args:
         module: What the module CLI hands the command.
         tree: The built tree the run tested.
+        case_filter: The caller's GoogleTest filter when the run was ``run_filtered_shards``; None
+            for a run of CTest.
     """
 
-    def __init__(self, module: ModuleTests, tree: Path, files: Files) -> None:
+    def __init__(self, module: ModuleTests, tree: Path, files: Files, case_filter: str | None = None) -> None:
         self._module = module
         self._tree = tree
         self._files = files
+        self._case_filter = case_filter
 
     def rerun(self, failed: Sequence[str]) -> RerunOutcome:
         """Rerun the failed CTest tests *failed* alone once, and return what came of it."""
@@ -105,9 +109,12 @@ class FailedTestRerun:
     def _rerun_whole(self, names: Sequence[str], junit: Path) -> frozenset[str]:
         """Rerun the CTest tests *names* alone, one job, and return the ones that failed again."""
         self._files.remove(junit)
-        pattern = "^(" + "|".join(re.escape(name) for name in names) + ")$"
-        self._module.run_ctest(self._tree, label_regex=None, exclude_label_regex=None, filter=pattern,
-                               repeat=0, jobs=1, output_junit=junit)
+        if self._case_filter is not None:
+            rerun_filtered_shards(self._module, self._tree, names, self._case_filter, junit=junit, files=self._files)
+        else:
+            pattern = "^(" + "|".join(re.escape(name) for name in names) + ")$"
+            self._module.run_ctest(self._tree, label_regex=None, exclude_label_regex=None, filter=pattern,
+                                   repeat=0, jobs=1, output_junit=junit)
         if not self._files.is_file(junit):
             return frozenset(names)
         try:

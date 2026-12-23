@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 2026-12-23 — testing: Fixed `test --filter` for a filter too long for a command line, which reported a missing executable; the filter goes in a file (`filter_argument.py`).
+- 2026-12-23 — testing: Kept the caller's `--filter` in the rerun of a shard that wrote no result file; the whole shard ran before (`rerun.py`, `filtered_run.py`).
+
 ## v0.27.1 — 2026-12-23
 
 - 2026-12-23 — provision: Fixed a build that found no `sl` or `sp` command after `setup`: a library's CLI now runs from its checkout, never from `PATH` (`sushi_packages/library_cli.py`).

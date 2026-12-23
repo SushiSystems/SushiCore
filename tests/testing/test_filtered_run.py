@@ -70,6 +70,17 @@ def test_a_shard_of_another_size_than_the_filter_names_is_not_run_and_quarantine
     assert programs.calls[0][3] == 300.0
 
 
+def test_regression_a_filter_too_long_for_a_command_line_reaches_the_program_through_a_file():
+    """Windows starts no command over 32767 characters, which read as a missing executable."""
+    programs = _Programs()
+    many = ":".join(f"Small_Suite{index:05d}.*" for index in range(2000))
+    code, files = _run(programs, many)
+    arguments = programs.calls[0][1]
+    assert code == 0 and sum(len(argument) for argument in arguments) < 1000
+    flag_file = Path(arguments[0].removeprefix("--gtest_flagfile="))
+    assert files.read_text(flag_file) == f"--gtest_filter={many}\n"
+
+
 def test_a_filter_that_matches_no_shard_runs_nothing_and_passes():
     programs = _Programs()
     assert _run(programs, "Large_*")[0] == 0 and programs.calls == []

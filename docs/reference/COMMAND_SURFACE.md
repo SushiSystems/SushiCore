@@ -71,6 +71,7 @@ shard's program, size filter, `GTEST_TOTAL_SHARDS` and `GTEST_SHARD_INDEX`, labe
 `CTestTestfile.cmake` files and runs the program with `--gtest_filter` set to the cases the shard's filter and `--filter`
 both select (the shard's negative patterns and the filter's are kept; a shard that can hold no such case is not run),
 the shard's variables and timeout, `--jobs` shards at once, and `--gtest_output=xml:` into `test_results/gtest/<name>.xml`.
+A filter over 16000 characters goes into `<name>.flags` beside it, and the program gets `--gtest_flagfile`.
 The exit codes of the shards go into the JUnit file, so the rerun and the budget line work as for a CTest run. An
 unfiltered run stays on CTest. A module with no `run_program` gets the filter as `GTEST_FILTER`, which a shard that names
 its own filter overrides, and one whose CTest call neither names `gtest_filter` nor takes `**keywords` keeps the `-R`
@@ -80,7 +81,8 @@ A failed CTest test is rerun once, alone, after the run and before the budget li
 flaky, and the exit code stays CTest's. A failed shard reruns only its failing cases, read from its XML, by
 `--gtest_filter` on its program, through the `run_program` the module hands the command, into `test_results/rerun`,
 which the reader gets as `--rerun`. Any other failed test, and a shard whose cases cannot be read or whose module has no
-`run_program`, reruns whole by `ctest -R` into a JUnit file of its own.
+`run_program`, reruns whole by `ctest -R` into a JUnit file of its own. In a filtered run a shard whose cases
+cannot be read runs again under the same filter.
 
 The budget line comes from the budget reader of the package, `python -m sushicore.tools.testing.test_budget`, which
 holds the budgets of the `testing` skill; a repository carries no copy of it. The JUnit file is `junit.xml` in the tree's `Testing` folder; a run that wrote none prints

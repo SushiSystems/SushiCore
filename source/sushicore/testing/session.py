@@ -100,13 +100,15 @@ def run_tests(module: ModuleTests, selection: LabelSelection, *, name_filter: Op
         console.info(f"Shuffle seed: {shuffle_seed} (repeat with --seed {shuffle_seed})")
     rebuilt = sanitizer is not None or (module.rebuilt is not None and module.rebuilt(tree))
     started = time.monotonic()
-    if name_filter and module.run_program is not None and registers_shards(tree, files):
+    by_case = bool(name_filter) and module.run_program is not None and registers_shards(tree, files)
+    if by_case:
         code = run_filtered_shards(module, tree, selection, name_filter, jobs=jobs, repeat=repeat,
                                    shuffle_seed=shuffle_seed, junit=junit, files=files)
     else:
         code = _run_ctest(module, tree, selection, name_filter, repeat, jobs, shuffle_seed, junit, files)
     scope = scope_of(selection, filtered=bool(name_filter), every_size=every_size, repeated=repeat > 0)
-    outcome = _rerun_failures(module, tree, junit, files) if code != 0 else K_NOTHING_RERUN
+    outcome = (_rerun_failures(module, tree, junit, files, name_filter if by_case else None)
+               if code != 0 else K_NOTHING_RERUN)
     if sanitizer is None and time_limits:
         budget = judge_run(module, tree, junit, scope, time.monotonic() - started, rebuilt, files=files,
                            cases=results, rerun=outcome.results)
@@ -153,7 +155,8 @@ def _takes(run_ctest: Callable[..., int], keyword: str) -> bool:
                for parameter in parameters)
 
 
-def _rerun_failures(module: ModuleTests, tree: Path, junit: Path, files: Files) -> RerunOutcome:
+def _rerun_failures(module: ModuleTests, tree: Path, junit: Path, files: Files,
+                    case_filter: Optional[str]) -> RerunOutcome:
     """Rerun the tests that failed in the run whose JUnit file is *junit*, and say what came of it."""
     console = module.console()
     try:
@@ -161,7 +164,7 @@ def _rerun_failures(module: ModuleTests, tree: Path, junit: Path, files: Files) 
     except ResultFileError as error:
         console.warn(f"The failed tests are not rerun: {error}.")
         return K_NOTHING_RERUN
-    outcome = FailedTestRerun(module, tree, files).rerun(failed)
+    outcome = FailedTestRerun(module, tree, files, case_filter).rerun(failed)
     if outcome.flaky:
         console.warn("Flaky, failed in the run and passed alone: " + ", ".join(outcome.flaky))
     if outcome.failing:

@@ -399,6 +399,23 @@ def test_a_run_of_small_tests_alone_takes_every_core_where_medium_tests_would_no
     assert [call["jobs"] for call in module.ctest_calls] == [8, 2]
 
 
+def test_regression_a_filtered_shard_that_wrote_no_result_reruns_under_the_filter_and_not_whole():
+    """A program that ends before it writes its XML reruns with the caller's cases, never with all."""
+    sharded = ('add_test([=[core.small_shard_0of1]=] "/repo/build/core" "--gtest_filter=Small_*")\n'
+               'set_tests_properties([=[core.small_shard_0of1]=] PROPERTIES ENVIRONMENT '
+               '"GTEST_TOTAL_SHARDS=1;GTEST_SHARD_INDEX=0" LABELS "small" TIMEOUT "60")\n')
+    module = _Module(extra_files={K_BUILD / "CTestTestfile.cmake": sharded})
+    filters = []
+
+    def run_program(program, arguments, *, env=None, timeout=None):
+        filters.append(arguments[0])
+        return 0 if len(filters) == 2 else 3
+
+    assert module.run(module.tests(run_program=run_program), select_labels(None), name_filter="Small_A.*") == 1
+    assert filters == ["--gtest_filter=Small_A.*"] * 2 and module.ctest_calls == []
+    assert any("Flaky" in text and "core.small_shard_0of1" in text for text in module.console.texts("warn"))
+
+
 def test_a_filter_over_shards_of_a_module_with_run_program_runs_the_narrowed_shards_and_not_ctest():
     sharded = ('add_test([=[core.small_shard_0of1]=] "/repo/build/core" "--gtest_filter=Small_*")\n'
                'set_tests_properties([=[core.small_shard_0of1]=] PROPERTIES ENVIRONMENT '
