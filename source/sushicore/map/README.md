@@ -25,7 +25,7 @@ A module is named by its name or by its folder.
 The page draws the repository as one tree of dots: folders, modules and files. Farthest out it shows
 the top folders. Zooming in opens a folder into what it holds, a module into its folders and a folder
 into its files, each inside a faint circle that carries its name. A folder that holds only one folder
-is drawn as one dot under the outer name.
+is drawn as one dot under the outer name, or as `outer/inner` when the inner one is a module.
 
 A thin line is a dependency between the closed dots that hold its two ends, so the same include is a
 line between two folders from far away and between two files up close. A dashed line is a dependency
@@ -43,6 +43,7 @@ path already connects its ends.
 | **Tests** | Adds the test modules, which are off at the start. |
 | **Arrows** | Puts an arrow head on every line. |
 | **All links** | Shows the lines a longer path hides. |
+| **Problems** | Lists the cycles and the undeclared and unused dependencies in the panel. |
 | **Unplug**, in the panel | Takes the selection out and marks what still needs it. |
 | **Fit**, **Reset** | Shows the whole map again; forgets the moved places. |
 

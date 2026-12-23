@@ -22,9 +22,9 @@ sushi_sanitizers(sushiexample)
 | `sushi_toolchain_bootstrap()`, `sushi_vcpkg_toolchain()`, `sushi_default_compiler()` | `SushiToolchain.cmake` | Before `project()`: on a Windows host, point `CMAKE_TOOLCHAIN_FILE` at the vcpkg tree `VCPKG_ROOT` names; take the `clang++` on the search path when the configure names no compiler |
 | `sushi_build_policy()` | `SushiBuildPolicy.cmake` | After `project()`: link with lld on every platform through `CMAKE_LINKER_TYPE LLD`, write `compile_commands.json`, and give Debug host code `-gline-tables-only` on clang |
 | `sushi_pin_abi()` | `SushiAbiPinning.cmake` | After `project()`: the release C runtime `MultiThreadedDLL` in every build type, a Debug consumer mapped to the Release build of an imported target, and `_ITERATOR_DEBUG_LEVEL=0` for the MSVC STL |
-| `sushi_precompile_headers(<target> [EXTRA <header>...] [REUSE_FROM <donor>] [SKIP <source>...])`, `sushi_precompile_headers_donor(<target> [EXTRA <header>...] [LINK ...] [DEFINITIONS ...] [INCLUDES ...] [VISIBILITY_HIDDEN] [PIC])` | `SushiPrecompiledHeaders.cmake` | Precompile the common standard headers once per flag group in a donor target and reuse via `REUSE_FROM`, skipping `SKIP` sources |
+| `sushi_precompile_headers(<target> [EXTRA <header>...] [REUSE_FROM <donor>] [SKIP <source>...])`, `sushi_precompile_headers_donor(<target> [EXTRA <header>...] [LINK ...] [DEFINITIONS ...] [INCLUDES ...] [VISIBILITY_HIDDEN] [PIC])` | `SushiPrecompiledHeaders.cmake` | Precompile the common standard headers, in the target itself or once in a donor target that others name with `REUSE_FROM`, which takes no `EXTRA`; `SKIP` sources are left out |
 | `sushi_unity_tests(<target> [BATCH_SIZE <n>] [SKIP <source>...])` | `SushiUnityBuild.cmake` | Batch pure-host test translation units (default 8) while keeping `SKIP` (device) sources out of unity batches |
-| `sushi_header_checks(TARGET <name> INCLUDE_ROOT <dir> [OPTION <var>] ...)` | `SushiHeaderChecks.cmake` | Opt-in standalone header-self-containment compilation checks gated behind an `OPTION` (default `OFF`) |
+| `sushi_header_checks(TARGET <name> INCLUDE_ROOT <dir> [OPTION <var>] ...)` | `SushiHeaderChecks.cmake` | Compile every public header on its own, to show it includes what it needs; with `OPTION`, only when that variable is true |
 | `sushi_vcpkg_disable_applocal()`, `sushi_vcpkg_deploy_runtime([ROOT <dir>])` | `SushiVcpkgRuntime.cmake` | Disable per-target vcpkg applocal post-build hooks and deploy release vcpkg DLLs once per binary via a stamp |
 | `sushi_tier_libraries(PREFIX <prefix> MACRO_PREFIX <macro> TIERS <tier>... [HEADER_FOLDER <folder>])` | `SushiTierLibraries.cmake` | Declare the tiers, lowest first, and create the shared library `<prefix>_<tier>_tier` and the export header of each |
 | `sushi_tier_module(<target> <tier>)` | `SushiTierLibraries.cmake` | Make a STATIC or INTERFACE module part of its tier's library |
@@ -32,7 +32,7 @@ sushi_sanitizers(sushiexample)
 | `sushi_tier_archives(<target>...)` | `SushiTierLibraries.cmake` | Mark a target, such as a test or a probe, to link the archives of the tier modules it reaches, each whole on Windows, and no tier library |
 | `sushi_tier_export_header(<name> <building define>)` | `SushiTierLibraries.cmake` | Write the export header of a shared library outside the tiers |
 | `sushi_sanitizers(<prefix> [OPTION <name>])` | `SushiSanitizers.cmake` | Create the INTERFACE target `<prefix>_sanitizers` from the comma-separated cache entry `<PREFIX>_SANITIZE` |
-| `sushi_sycl_target(<target> [DEVICE_SOURCES <source>...] [HOST_HEADERS] [DEVICE_LINK] [HOST_ONLY])`, `sushi_sycl_device_options(<out_compile> <out_link>)`, `sushi_sycl_source_options(<out> <option>...)` | `SushiSyclTarget.cmake` | Apply the SYCL policy: `HOST_HEADERS` adds headers and host runtime import with zero `-fsycl` link; `DEVICE_LINK` links device archives; `DEVICE_SOURCES` compiles named units for the device with bounded parallel link jobs |
+| `sushi_sycl_target(<target> [DEVICE_SOURCES <source>...] [HOST_HEADERS] [DEVICE_LINK] [HOST_ONLY])`, `sushi_sycl_device_options(<out_compile> <out_link>)`, `sushi_sycl_source_options(<out> <option>...)` | `SushiSyclTarget.cmake` | Apply the SYCL policy. With no keyword every unit compiles for the device. `DEVICE_SOURCES` compiles only the named units for it, `DEVICE_LINK`, which `HOST_ONLY` also means, compiles none and links the device code of static libraries, and `HOST_HEADERS` gives only the headers and the host runtime |
 | `sushi_sycl_link_device_objects(<library> MODULE <module> [DEVICE_SOURCES <source>...])` | `SushiSyclTarget.cmake` | Link the device code of one static module once, on its own, and give the object to the shared library that holds the module, which then links for the host alone |
 | `sushi_check_test_sizes(<target> SOURCES <source>... [SUITE_REGEX <regex>])` | `SushiTestSizes.cmake`, `SushiCheckTestSizes.cmake` | Fail the build of a test program that declares a GoogleTest suite whose name carries no size |
 | `sushi_test_support(<target>)` | `SushiTestSupport.cmake` | Put the package's test support headers, `tolerance.hpp` among them, on the target's include path, so a test writes `#include "tolerance.hpp"` and no repository holds a copy |
@@ -111,18 +111,19 @@ intel/llvm build does. On one, `-gline-tables-only` and every sanitizer compile 
 On any other compiler the flags are passed as they are.
 
 `sushi_sycl_target` reads `SushiRuntime_SYCL_TOOLCHAIN` and `add_sycl_to_target()` from the
-SushiRuntime package, so that package is found first. On intel-llvm a unit compiles for the
-device only when its target names it in DEVICE_SOURCES; the others compile for the host with the
-SYCL headers on a system include path. The device optimisation level is `-O3` in every build
+SushiRuntime package, so that package is found first. On intel-llvm a target that names
+DEVICE_SOURCES compiles those units for the device and the others for the host, with the SYCL
+headers on a system include path; a target that gives no keyword compiles every unit for the device. The device optimisation level is `-O3` in every build
 type, so a Debug test program does not run its kernels unoptimised. A static library hands its
 device link options to the targets that link it, where the device link runs, unless that target
 takes device objects.
 
 `sushi_sycl_link_device_objects` runs the compiler with `-fsycl-link` over the objects of a
-module's device units and writes `<module>_device.obj` (`.o` off Windows) in the module's build
-folder. A change to a module then repeats the device link of that module and of no other. The
+module's device units and writes `<module>_device.obj` (`.o` off Windows) in the build folder of
+the `CMakeLists.txt` that makes the call. A change to a module then repeats the device link of that module and of no other. The
 device code of a module is complete on its own, so a kernel cannot call a `SYCL_EXTERNAL` function
-that another module defines. The Linux link has not been run yet.
+that another module defines. With another toolchain no device object is made and the library takes
+`DEVICE_LINK`. The Linux link has not been run yet.
 
 `SUSHI_SYCL_DEVICE_FLAGS` reaches the device compile and the device link,
 `SUSHI_SYCL_DEVICE_LINK_FLAGS` the link alone.

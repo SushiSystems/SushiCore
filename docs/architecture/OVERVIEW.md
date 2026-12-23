@@ -1,6 +1,6 @@
 # Architecture overview
 
-**Describes:** `source/sushicore/build_tree.py`, `source/sushicore/tree_reuse.py`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/edge_memory.py`, `source/sushicore/memory_need.py`, `source/sushicore/peak_forecast.py`, `source/sushicore/build_report.py`, `source/sushicore/build_trace.py`, `source/sushicore/build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
+**Describes:** `source/sushicore/build_tree.py`, `source/sushicore/tree_reuse.py`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/edge_memory.py`, `source/sushicore/memory_need.py`, `source/sushicore/memory_reading.py`, `source/sushicore/unit_peaks.py`, `source/sushicore/tree_variants.py`, `source/sushicore/peak_forecast.py`, `source/sushicore/build_report.py`, `source/sushicore/build_trace.py`, `source/sushicore/build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
 
 SushiCore is one Python package, `sushicore`, with thirteen sub-packages. Seven CLIs import it:
 `hub`, `sr`, `se`, `sa`, `sb`, `sd` and `st`. It registers commands on their Typer applications
@@ -54,7 +54,7 @@ files a CLI hands it; the package re-exports it.
 
 | Module | Owns |
 | --- | --- |
-| `proc`, `proc_memory`, `quiet_console`, `quiet_runner` | `CommandRunner`, the surface callers run commands through: `run` (with an optional `timeout` and `stdin`), `run_drained`, `run_quiet` (shows only the tail of a failure), `capture` (takes a list or a string command, an optional `timeout`, `input_text` for stdin and an `encoding`) and `capture_bytes` (undecoded output); in machine mode a child's output reaches the console as `line` events, never stdout. `Runner` spawns a child process for a CLI; `RecordingRunner` records the commands and answers scripted results. `QuietConsole` (`quiet_console`) is the console that drops all output but errors, and `quiet_runner` (`quiet_runner`) returns a `Runner` over it, for a caller that reads results and shows nothing; `build_gate` loads `quiet_console`, `proc`, `memory_reading` and `unit_peaks` by path, so none of them imports the package |
+| `proc`, `proc_memory`, `quiet_console`, `quiet_runner` | `CommandRunner`, the surface callers run commands through: `run` (with an optional `timeout` and `stdin`), `run_drained`, `run_quiet` (shows only the tail of a failure), `capture` (takes a list or a string command, an optional `timeout`, `input_text` for stdin and an `encoding`) and `capture_bytes` (undecoded output); in machine mode a child's output reaches the console as `line` events, never stdout. `Runner` spawns a child process for a CLI; `RecordingRunner` records the commands and answers scripted results. `QuietConsole` (`quiet_console`) is the console that drops all output but errors, and `quiet_runner` (`quiet_runner`) returns a `Runner` over it, for a caller that reads results and shows nothing; `build_gate` loads `quiet_console`, `proc`, `memory_reading`, `unit_peaks`, `edge_memory`, `peak_forecast` and `memory_need` by path, so none of them imports the package |
 | `build_env`, `stack_build_config`, `sycl_jit_cache` | The environment a build runs under, with the vcvars snapshot on Windows; `StackBuildConfig`, the config fields it reads; the persistent SYCL kernel cache in the build tree, so a kernel compiles once per tree |
 | `message_console`, `report_console` | `MessageConsole`, the four message calls a unit that only reports needs; `ReportConsole`, the header, info, error and table calls of a diagnostic report |
 | `cmake_cache` | What a `CMakeCache.txt` says about how its tree was configured |
@@ -66,7 +66,7 @@ files a CLI hands it; the package re-exports it.
 | `example_catalog` | `ExampleCatalog`, the examples a repository registers under `applications/examples/`, each with the `@brief` of its source |
 | `run_options` | `pick_option`, `list_all_option` and `old_pick_option`: the `--pick`, `--all` and old `--sort` options of a `run` command, declared once |
 | `run_program` | `run_program`: resolves a program under a build tree through an `ExecutableIndex` and runs it from the project root |
-| `clean_command` | `register_clean_command`, `select_trees` and `clean_trees`: the `clean` command, which lists the build trees a `--type` or `--sanitize` filter selects and removes them only with `--yes` |
+| `clean_command` | `register_clean_command`, `select_trees` and `clean_trees`: the `clean` command, which lists the build trees a `--type`, `--sanitize` or tree feature filter selects and removes them only with `--yes` |
 | `build_tree`, `tree_variants` | The tree a build type and its features build in, such as `build/distributed-release`, and the refusal of any other type or feature set in it |
 | `build_admission` | The launcher entries that put a tree's compiles and links behind the gate, and the job count |
 | `build_gate` | The memory gate itself, the script every compile and link of a tree runs through |
@@ -145,18 +145,18 @@ packages beneath it, and RelWithDebInfo for its own kind.
 
 ### `tree_reuse`
 
-A build never removes a tree. `refuse_unreusable_tree` stops one whose generator is not the one the
-build uses, or that was configured for another source folder, because CMake cannot change either in
-place; the message names `<program> clean`. Every other difference, such as an option or a define,
-is configured in place. The tree is read through the driver, so an in-memory tree is judged the way
-a real one is.
+A build never removes a tree. `refuse_unreusable_tree` stops one whose generator is not the one the build uses, or that was configured for another
+source folder, because CMake cannot change either in place; the message names `<program> clean`. Every other difference, such as an option or a
+define, is configured in place, except that a tree whose compiler launcher names a script that is gone is configured again. The tree is read through
+the driver, so an in-memory tree is judged the way a real one is.
 
 ### `build_admission`
 
-`launcher_defines` passes `CMAKE_C_COMPILER_LAUNCHER`, `CMAKE_CXX_COMPILER_LAUNCHER` and
-`CMAKE_CXX_LINKER_LAUNCHER`, and compiles at `resolve_jobs`; tests use that as a ceiling `choose_jobs` lowers to fit free memory. `default_jobs` is `hardware_threads` less four (at least one); `hardware_threads` reads `CMAKE_BUILD_PARALLEL_LEVEL` or CPU count. Each edge runs as `python -I build_gate.py <state> [--cache <ccache>] [--cache-device] -- <command>`. Every tree shares `build/build_gate`, and `refuse_a_stopped_gate` stops when `stop` exists.
-
-`compiler_cache` resolves `ccache_exe` or `PATH`; `cache_device=True` adds `--cache-device`.
+A CLI passes `launcher_defines` to its configure and compiles at the count `resolve_jobs` gives: `-j`, else the `build_jobs` key, else `default_jobs`, four under `hardware_threads`
+(`CMAKE_BUILD_PARALLEL_LEVEL` when set). The test command hands that count over exactly only for an explicit `-j`, and otherwise as a ceiling `choose_jobs` lowers to fit free memory.
+Every compile and link of the tree then runs as `python -I build_gate.py <state> [--cache <ccache>] [--cache-device] -- <command>`. The trees of a checkout share the state folder
+`build/build_gate`, so they share one memory budget and one record of unit peaks, and `refuse_a_stopped_gate` refuses a build while it holds a file named `stop`. `compiler_cache` gives
+ccache from the CLI's `ccache_exe` setting or from `PATH`; `--cache-device` caches device compiles and is added only for `cache_device=True`.
 
 ### `build_gate`
 
@@ -545,9 +545,8 @@ another one than the closure's.
 commands that run the tree resolve nothing again. `RunDirs.for_module(<module>)` names the file
 `.<module>_package_dirs.json`, the name every module CLI uses.
 
-Each consumer compiles from `<packages>/<name>/@<tree>-<consumer>`, kept by `PackageMirror`:
-unchanged files keep their timestamps while changed ones update, so only dependents recompile. On
-rebuilds, `package_builder` stages installs and syncs changed files through `sync_tree_changed`.
+Each consumer compiles from `<packages>/<name>/@<tree>-<consumer>`, kept by `PackageMirror`: unchanged files keep their
+timestamps while changed ones update, so only dependents recompile.
 
 ### `theme`
 

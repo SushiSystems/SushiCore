@@ -64,7 +64,7 @@ them. The designs are [`docs/design/PROVISION/README.md`](../../docs/design/PROV
 | `package_lists.py` | `dedup`: a list of package names without repeats, in first-seen order |
 | `sinks.py` | `ConfigSink` and its two forms: a workspace's `[tool]` table and a module's `cli/config.local.toml` |
 | `sinks_memory.py` | `InMemoryConfigSink`, a `ConfigSink` that records its calls and writes no file |
-| `doctor.py`, `doctor_report.py`, `checks.py` | `Doctor`, the report it builds and the stock checks; `doctor.py` re-exports `Check`, `CheckResult`, `FunctionCheck`, `Report` and `State` for the module CLIs that import them from here |
+| `doctor.py`, `doctor_report.py`, `checks.py` | `Doctor`, the report it builds and the stock checks, `standard_checks` among them with a row that warns when ccache is missing; `doctor.py` re-exports `Check`, `CheckResult`, `FunctionCheck`, `Report` and `State` for the module CLIs that import them from here |
 | `check.py`, `check_result.py`, `check_state.py`, `function_check.py` | The `Check` contract, the `CheckResult` and `State` it returns, and the `FunctionCheck` that wraps a function |
 | `config.py` | The configuration shape the steps read, and a concrete one for a standalone module |
 | `default_console.py` | `bind_console`, deprecated: sets the console a `ModuleProvision` without one prints through; `console_or_default`, deprecated: what each public constructor and function that takes `console=` uses when it is left out, with a warning |

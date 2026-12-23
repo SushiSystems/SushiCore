@@ -33,7 +33,7 @@ command line.
 | `tests/` | A tree that mirrors the source, one test file per source file |
 | `source/sushicore/tools/` | The checkers every Sushi repository runs, `python -m sushicore.tools`; `layering/check_package_layers.py` holds the layer table of each package |
 | `tools/` | This repository's settings, known findings and git hooks for those checkers |
-| `docs/` | The manual, the backlog and the design topics |
+| `docs/` | The manual, the backlog, the design topics, and the older work folders and archive |
 
 The layout is the single-package Python layout of `python-code-style`: `pyproject.toml` at the root, the package
 under `source/` and the tests in `tests/`. The package supports Python 3.11 and later, and the tests run on 3.11.

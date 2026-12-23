@@ -47,6 +47,8 @@ The list is generated in `docs/design/README.md`.
 
 **GPU_TOOLKIT_SELECTION**: The estate pinned CUDA 12.6.3 on every machine, for one reason: CUDA 13 dropped Pascal (sm_6x), and the owner develops on a Pascal card, so a newer toolkit broke that build at the ptxas... See [the design](../design/GPU_TOOLKIT_SELECTION/README.md).
 
+**MAP**: A person asks who depends on whom in a CMake repository; the topic draws the dependencies as one graph and answers in the terminal. See [the design](../design/MAP/README.md).
+
 **RELEASE_TRAIN**: A one-line SushiCore fix took a release of every Sushi library in dependency order; the topic removes the upper bound, the copied checkers and the hand walk that caused it. See [the design](../design/RELEASE_TRAIN/README.md).
 
 **STANDALONE_PROVISIONING**: A person who clones one open-source Sushi module must be able to build it after one command, without installing hub. See [the design](../design/STANDALONE_PROVISIONING/README.md).
@@ -55,4 +57,4 @@ The list is generated in `docs/design/README.md`.
 
 **UNLINKED_CHECKER**: The checker that reports unlinked files, docs pages, C++ headers and unused module-private Python definitions in one pass, without a build, and only what it proves unreferenced. See [the design](../design/UNLINKED_CHECKER/README.md).
 
-**BUILD_THROUGHPUT**: Shared CMake policy modules, memory-gated admission, compiler caching and header-preserving package installs for every Sushi C++ repository. See [the design](../design/BUILD_THROUGHPUT/README.md).
+**BUILD_THROUGHPUT**: The topic gives every Sushi C++ repository the same CMake policy modules, admits compiles by free memory, caches them with ccache and keeps the timestamps of unchanged package headers. See [the design](../design/BUILD_THROUGHPUT/README.md).

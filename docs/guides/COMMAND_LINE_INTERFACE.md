@@ -12,8 +12,10 @@ the canonical ones. How a CLI registers each verb is in [CLI integration](CLI_IN
 ## The verbs
 
 A CLI registers every verb that applies to its repository. `K_CANONICAL_VERBS` in
-`sushicore.command_surface` lists them, and `assert_registers_verbs(app, excluded=...)` fails a
-CLI's test when one that applies is missing.
+`sushicore.command_surface` lists all of them but `map`, and
+`assert_registers_verbs(app, excluded=...)` fails a CLI's test when a listed one that applies is
+missing. `map` comes with `register_records_commands` and is not a canonical verb: `panel_of` does
+not know it and `assert_registers_verbs` does not ask for it.
 
 | Verb | Panel | Does | Declared by |
 | --- | --- | --- | --- |
