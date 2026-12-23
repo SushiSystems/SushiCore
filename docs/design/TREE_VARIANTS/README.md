@@ -44,7 +44,7 @@ None.
 - A configure is refused when the feature values in the tree's cache differ from the tree's name,
   and when a `-D` sets a feature variable directly. This mirrors `refuse_another_build_type`.
 - The same flag selects the tree in `test`, `run`, `bench` and `clean`, in `sr package` and in
-  `sa train`. `sr run --distributed <role>` runs from the distributed tree, and `st infer` and
+  `sa train`. `sr run --distributed` runs a program of the distributed tree, and `st infer` and
   `st model add` always read the inference tree. The shared `package` command of `sb`, `sa` and
   `st` takes a variant tree through `--build-dir`.
 - A command without the flag works in the default tree with the feature off. The cached value is
