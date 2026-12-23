@@ -18,7 +18,7 @@ class LibraryNode:
 
     name: str
     checkout: Path
-    #: The command of the library's own CLI, empty when its fragment names none.
+    #: The command in the checkout's ``cli/pyproject.toml``, empty when its fragment names none.
     cli: str
     package_exclude: tuple[str, ...]
     depends_on: tuple[str, ...]

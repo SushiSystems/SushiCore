@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Mapping, final
 
@@ -14,6 +15,9 @@ K_MARKER = "SUSHISTACK_PACKAGE_NESTED"
 
 #: Carries the consumer's compiler to the library CLI, which honours it over its config.
 K_COMPILER = "SUSHISTACK_CXX"
+
+#: Names the folders Python imports from before its own.
+K_IMPORT_PATH = "PYTHONPATH"
 
 #: The suffix of the variable that hands a package prefix to a nested build.
 K_SUFFIX = "_PACKAGE"
@@ -36,14 +40,15 @@ class PackageEnvironment:
         """
         self._base = base
 
-    def assemble(self, compiler: str, below: Mapping[str, Path], *,
+    def assemble(self, compiler: str, below: Mapping[str, Path], cli_source: Path, *,
                  pass_compiler: bool = True) -> dict[str, str]:
         """Return the environment for a build against the packages *below*.
 
         When *pass_compiler* is True (the default for C++ ABI libraries), ``SUSHISTACK_CXX``
         carries *compiler* so the nested build compiles with the consumer's toolchain. When
         *pass_compiler* is False (for ``own_toolchain = true`` C-ABI libraries), ``SUSHISTACK_CXX``
-        is removed so the library's own CLI selects its required compiler.
+        is removed so the library's own CLI selects its required compiler. Python imports the
+        library's CLI from *cli_source*, before the folders the parent names.
         """
         env = {key: value for key, value in self._base.items()
                if not key.upper().endswith(K_SUFFIX)}
@@ -52,6 +57,8 @@ class PackageEnvironment:
         else:
             env.pop(K_COMPILER, None)
         env[K_MARKER] = "1"
+        env[K_IMPORT_PATH] = os.pathsep.join(
+            folder for folder in (str(cli_source), env.get(K_IMPORT_PATH, "")) if folder)
         for name, prefix in below.items():
             env[package_variable(name)] = str(prefix)
         return env

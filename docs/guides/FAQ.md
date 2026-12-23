@@ -109,6 +109,7 @@ fragment, sushicore finds the checkout, computes a key from the library's source
 compiler, build type, options and the packages below it, and looks for a package of that key
 under `<home>/packages/<name>/`. A match is reused and compiles nothing. A miss is built through
 the library's own CLI, named by `[module] cli`, in its own tree `build/pkg-<id>`, and installed.
+That CLI runs from the checkout, so it needs no `pip install` of its own.
 The build prints one line per library, `reused <short>` or `built <short> in <s>s`. The store
 keeps the three packages of a library that were chosen most recently; `package_keep` or
 `SUSHISTACK_PACKAGE_KEEP` changes the count. A change under `docs/`, `cli/`, `tests/`, `tools/`,

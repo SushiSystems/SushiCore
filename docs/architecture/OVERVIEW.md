@@ -443,7 +443,7 @@ A Sushi library compiled inside every consumer's build tree costs each consumer 
 runtime. The sub-package gives every consumer a built package. One
 file holds one job, so a rule changes in one place: the key (`package_key`), the source hash
 (`source_state`), the configure inputs, the toolchain identity, the store with its locks and
-its pruning, the per-consumer link, the builder that drives the library's own CLI, and the
+its pruning, the per-consumer link, the builder that runs the library's own CLI from its checkout, and the
 resolver that composes them bottom-up. The resolver takes every collaborator through its
 constructor, so each is replaced in a test and none starts a process there. The source hash is
 of content and not of a commit, and it leaves out the folders no install copies, so a commit

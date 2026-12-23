@@ -92,8 +92,9 @@ The short form is the first 12 hex digits.
 
 ## 4. Building a missing package
 
-The `cli` key of the library's `[module]` table names its CLI. The builder runs, in the library's
-checkout, with the environment of section 6:
+The `cli` key of the library's `[module]` table names its CLI, an entry point of the checkout's
+`cli/pyproject.toml`, which runs in the consumer's Python without an install. The builder runs, in
+the library's checkout, with the environment of section 6:
 
 1. `<cli> build --type <build_type> --build-dir build/pkg-<id> --lean <options...>`
 2. `<cli> package --build-dir build/pkg-<id> --prefix <store>/<name>/<digest>.partial/prefix --no-archive --force`
@@ -138,7 +139,8 @@ install time and the build seconds, and is written last: a folder without one is
 
 `PackageEnvironment` assembles it and the builder only runs it: `SUSHISTACK_CXX`; one
 `<NAME>_PACKAGE` per package already chosen below the library, holding its prefix; and the
-marker `SUSHISTACK_PACKAGE_NESTED=1`. No `_DIR` variable is set.
+marker `SUSHISTACK_PACKAGE_NESTED=1`; and the library's `cli/` in front of `PYTHONPATH`. No `_DIR`
+variable is set.
 
 A library CLI reads `<NAME>_PACKAGE` only when the marker is set (R9). Without it the variable
 is ignored and one warning names it. With it the package is forced: its stamp is read, its

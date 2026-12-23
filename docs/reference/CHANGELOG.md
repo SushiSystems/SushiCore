@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-23 — provision: Fixed a build that found no `sl` or `sp` command after `setup`: a library's CLI now runs from its checkout, never from `PATH` (`sushi_packages/library_cli.py`).
+
 ## v0.27.0 — 2026-12-23
 
 - 2026-12-23 — cli: Added `refuse_unfit_tree`, which judges a build tree in one call before a CLI configures it (`source/sushicore/tree_guard.py`).

@@ -195,7 +195,7 @@ its `lines()`, `definitions()` and `run_dirs(platform)`. The design and its deci
 | `package_request.py`, `library_node.py` | The consumer's request and one library of its chain |
 | `source_locator.py`, `closure_walk.py` | Finds each library's checkout and lists the chain, dependencies first, each once |
 | `source_state.py`, `configure_inputs.py`, `toolchain_identity.py`, `key_factory.py`, `package_key.py` | The key: source content, configure inputs, compiler identity, build type, options, recipe and the packages below |
-| `build_tree.py`, `compiler_check.py`, `package_environment.py`, `package_builder.py` | The build in `build/pkg-<id>` through `<cli> build` and `<cli> package`, its environment and its compiler check |
+| `build_tree.py`, `compiler_check.py`, `library_cli.py`, `package_environment.py`, `package_builder.py` | The build in `build/pkg-<id>` through `<cli> build` and `<cli> package`: the CLI of the checkout, its environment and the compiler check |
 | `package.py`, `package_store.py`, `package_locks.py`, `package_mirror.py`, `link_publisher.py` | The store under `<home>/packages`, its three locks and the consumer's own copy of a package, whose unchanged files keep their times |
 | `wall_clock.py`, `monotonic_clock.py` and their `system_` and `_memory` adapters | `IWallClock`, which the store reads, and `IMonotonicClock`, which the resolver reads; `ManualWallClock` and `ManualMonotonicClock` move only when told to |
 | `consumer_build.py` | What a consumer CLI takes from a `PackageSet`: `configure_arguments`, and `RunDirs`, which keeps the run-time folders in the build tree for the commands that run it |
@@ -234,8 +234,11 @@ changed, and it never moves a link of the library's own trees.
 
 The library CLI is the only door. In the library's checkout the builder runs
 `<cli> build --type <t> --build-dir build/pkg-<id> --lean <options>` and
-`<cli> package --build-dir build/pkg-<id> --prefix <staging> --no-archive --force`. The
-environment carries `SUSHISTACK_CXX`, one `<NAME>_PACKAGE` per package below the library and
+`<cli> package --build-dir build/pkg-<id> --prefix <staging> --no-archive --force`. `<cli>` is the
+entry point that the `pyproject.toml` in the checkout's `cli/` folder declares under that name.
+`CheckoutCliFinder` runs it in the consumer's own Python, with that folder first on `PYTHONPATH`, so
+the library's CLI is never installed and a command of that name on `PATH` is never used. The
+environment also carries `SUSHISTACK_CXX`, one `<NAME>_PACKAGE` per package below the library and
 `SUSHISTACK_PACKAGE_NESTED=1`. A CLI reads `<NAME>_PACKAGE` only beside the marker, and refuses a
 package of another toolchain or build type. Before each step the compiler check probes the
 `CMAKE_CXX_COMPILER` of the tree and refuses one whose identity differs from the key's.

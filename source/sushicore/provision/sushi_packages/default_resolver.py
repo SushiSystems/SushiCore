@@ -18,6 +18,7 @@ from .compiler_check import CompilerCheck
 from .configure_inputs import ConfigureInputs, probe_cmake_version
 from .forced_packages import ForcedPackages
 from .key_factory import KeyFactory
+from .library_cli import CheckoutCliFinder
 from .link_publisher import LinkPublisher
 from .package_builder import CliPackageBuilder, Run, run_process
 from .package_environment import PackageEnvironment
@@ -86,7 +87,8 @@ def default_resolver(keep: int, report: Callable[[str], None], warn: Callable[[s
     keys = KeyFactory(GitSourceInspector() if inspector is None else inspector,
                       ConfigureInputs(lambda: probe_cmake_version(cmake)),
                       compiler_identity, sushicore_version())
-    builder = CliPackageBuilder(run, CompilerCheck(warn=warn), PackageEnvironment(environment))
+    builder = CliPackageBuilder(run, CompilerCheck(warn=warn), PackageEnvironment(environment),
+                                CheckoutCliFinder())
     return PackageResolver(
         ClosureWalk(SushiSourceLocator(home=home)), keys, store, builder,
         ForcedPackages(environment, store, warn), locks,

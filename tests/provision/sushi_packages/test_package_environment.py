@@ -6,18 +6,23 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
 
 from sushicore.provision.sushi_packages.package_environment import (
     K_COMPILER,
+    K_IMPORT_PATH,
     K_MARKER,
     PackageEnvironment,
     package_variable,
 )
 
 pytestmark = pytest.mark.small
+
+#: The folder of the library's CLI in every test.
+K_SOURCE = Path("/log/cli")
 
 
 @pytest.mark.parametrize("name, variable", [
@@ -31,37 +36,37 @@ def test_the_variable_is_the_upper_case_name_with_package(name, variable):
 
 def test_the_environment_carries_the_compiler():
     """Check that the compiler variable holds the compiler given."""
-    assert PackageEnvironment({}).assemble("clang++", {})[K_COMPILER] == "clang++"
+    assert PackageEnvironment({}).assemble("clang++", {}, K_SOURCE)[K_COMPILER] == "clang++"
 
 
 def test_the_environment_carries_the_nested_marker():
     """Check that the nested marker is set."""
-    assert PackageEnvironment({}).assemble("clang++", {})[K_MARKER] == "1"
+    assert PackageEnvironment({}).assemble("clang++", {}, K_SOURCE)[K_MARKER] == "1"
 
 
 def test_the_environment_holds_one_variable_per_package_below():
     """Check that each package below is named by its own variable holding its prefix."""
     env = PackageEnvironment({}).assemble(
-        "clang++", {"sushilog": Path("/p/log"), "sushiruntime": Path("/p/rt")})
+        "clang++", {"sushilog": Path("/p/log"), "sushiruntime": Path("/p/rt")}, K_SOURCE)
     assert (env["SUSHILOG_PACKAGE"], env["SUSHIRUNTIME_PACKAGE"]) == (
         str(Path("/p/log")), str(Path("/p/rt")))
 
 
 def test_the_environment_keeps_the_variables_of_the_parent():
     """Check that a variable of the parent unrelated to packages is kept."""
-    assert PackageEnvironment({"PATH": "/bin"}).assemble("clang++", {})["PATH"] == "/bin"
+    assert PackageEnvironment({"PATH": "/bin"}).assemble("clang++", {}, K_SOURCE)["PATH"] == "/bin"
 
 
 def test_no_dir_variable_is_set():
     """Check that no variable ending in _DIR is added."""
-    env = PackageEnvironment({}).assemble("c", {"sushilog": Path("/p")})
+    env = PackageEnvironment({}).assemble("c", {"sushilog": Path("/p")}, K_SOURCE)
     assert not [key for key in env if key.endswith("_DIR")]
 
 
 def test_a_package_variable_of_the_parent_is_replaced():
     """Check that a variable the parent had for a library not below is dropped."""
     parent = {"SUSHIBLAS_PACKAGE": "/old", "SUSHILOG_PACKAGE": "/old-log"}
-    env = PackageEnvironment(parent).assemble("c", {"sushilog": Path("/new")})
+    env = PackageEnvironment(parent).assemble("c", {"sushilog": Path("/new")}, K_SOURCE)
     assert "SUSHIBLAS_PACKAGE" not in env
     assert env["SUSHILOG_PACKAGE"] == str(Path("/new"))
 
@@ -69,6 +74,17 @@ def test_a_package_variable_of_the_parent_is_replaced():
 def test_own_toolchain_omits_compiler_variable():
     """Check that pass_compiler=False strips SUSHISTACK_CXX for own-toolchain libraries."""
     env = PackageEnvironment({K_COMPILER: "cl.exe", "PATH": "/bin"}).assemble(
-        "cl.exe", {"sushilog": Path("/p")}, pass_compiler=False)
+        "cl.exe", {"sushilog": Path("/p")}, K_SOURCE, pass_compiler=False)
     assert K_COMPILER not in env
     assert env["SUSHILOG_PACKAGE"] == str(Path("/p"))
+
+
+def test_the_cli_of_the_library_is_imported_first():
+    """Check that the library's CLI comes before the folders the parent names."""
+    env = PackageEnvironment({K_IMPORT_PATH: "own"}).assemble("c", {}, K_SOURCE)
+    assert env[K_IMPORT_PATH].split(os.pathsep) == [str(K_SOURCE), "own"]
+
+
+def test_the_import_path_names_no_empty_folder():
+    """Check that a parent without an import path adds nothing, since Python reads that as here."""
+    assert PackageEnvironment({}).assemble("c", {}, K_SOURCE)[K_IMPORT_PATH] == str(K_SOURCE)

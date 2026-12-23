@@ -15,6 +15,7 @@ from sushicore.proc import CommandRunner
 from ...quiet_runner import quiet_runner
 from .build_tree import BuildTree
 from .compiler_check import CompilerCheck
+from .library_cli import ILibraryCliFinder, LibraryCli
 from .package_environment import PackageEnvironment
 from .package_error import PackageError
 from .package_key import PackageKey
@@ -141,40 +142,46 @@ class RecordingBuilder:
 class CliPackageBuilder:
     """Runs ``<cli> build`` then ``<cli> package`` in the library's checkout."""
 
-    def __init__(self, run: Run, check: CompilerCheck, environment: PackageEnvironment) -> None:
+    def __init__(self, run: Run, check: CompilerCheck, environment: PackageEnvironment,
+                 finder: ILibraryCliFinder) -> None:
         """Bind the builder to what touches the machine.
 
         Args:
             run: Runs a command.
             check: Compares the compiler of the build tree with the key's.
             environment: Assembles the environment of the build.
+            finder: Finds the library's CLI.
         """
         self._run = run
         self._check = check
         self._environment = environment
+        self._finder = finder
 
     def build(self, request: BuildRequest) -> None:
         """Check the tree, build, check the tree again, then install.
 
         Raises:
-            PackageError: A command fails, or the build tree was made with another compiler.
+            PackageError: The library has no such CLI, a command fails, or the build tree was made
+                with another compiler.
         """
         key = request.key
         tree = BuildTree(key.build_type, key.options, key.toolchain)
         relative = f"{K_BUILD_FOLDER}/{tree.folder}"
         folder = request.checkout / K_BUILD_FOLDER / tree.folder
-        env = self._environment.assemble(
-            request.compiler, request.below, pass_compiler=not request.own_toolchain)
+        cli = self._finder.find(request.checkout, request.cli)
+        env = self._environment.assemble(request.compiler, request.below, cli.source,
+                                         pass_compiler=not request.own_toolchain)
         self._check.verify(folder, key.toolchain)
-        self._step([request.cli, "build", "--type", key.build_type, "--build-dir", relative,
-                    "--lean", *key.options], request, env)
+        self._step(cli, ["build", "--type", key.build_type, "--build-dir", relative, "--lean",
+                         *key.options], request, env)
         self._check.verify(folder, key.toolchain)
-        self._step([request.cli, "package", "--build-dir", relative, "--prefix",
-                    str(request.prefix), "--no-archive", "--force"], request, env)
+        self._step(cli, ["package", "--build-dir", relative, "--prefix", str(request.prefix),
+                         "--no-archive", "--force"], request, env)
 
-    def _step(self, command: list[str], request: BuildRequest, env: Mapping[str, str]) -> None:
-        """Run one command of the build; raise when it exits non-zero."""
-        code = self._run(command, request.checkout, env)
+    def _step(self, cli: LibraryCli, arguments: list[str], request: BuildRequest,
+              env: Mapping[str, str]) -> None:
+        """Run *cli* once with *arguments*; raise when it exits non-zero."""
+        code = self._run([*cli.command, *arguments], request.checkout, env)
         if code != 0:
-            raise PackageError(
-                f"`{' '.join(command)}` failed with exit {code} in {request.checkout}.")
+            raise PackageError(f"`{' '.join([cli.name, *arguments])}` failed with exit {code} "
+                               f"in {request.checkout}.")

@@ -14,6 +14,7 @@ import pytest
 
 from sushicore.provision.sushi_packages.build_tree import BuildTree
 from sushicore.provision.sushi_packages.compiler_check import CompilerCheck
+from sushicore.provision.sushi_packages.library_cli import CheckoutCliFinder, MemoryCliFinder
 from sushicore.provision.sushi_packages.lines_memory import RecordedLines
 from sushicore.provision.sushi_packages.package_builder import (
     BuildRequest,
@@ -21,7 +22,11 @@ from sushicore.provision.sushi_packages.package_builder import (
     MemoryRun,
     run_process,
 )
-from sushicore.provision.sushi_packages.package_environment import K_COMPILER, PackageEnvironment
+from sushicore.provision.sushi_packages.package_environment import (
+    K_COMPILER,
+    K_IMPORT_PATH,
+    PackageEnvironment,
+)
 from sushicore.provision.sushi_packages.package_error import PackageError
 from sushicore.provision.sushi_packages.toolchain_identity import MemoryProbe
 
@@ -36,7 +41,8 @@ K_TREE = BuildTree("release", ("--distributed",), "tc").folder
 def _builder(run):
     """Return a builder over *run*, whose probe finds another compiler than the key's."""
     check = CompilerCheck(MemoryProbe({K_OTHER: (0, "version b")}), RecordedLines())
-    return CliPackageBuilder(run, check, PackageEnvironment({"PATH": "p"}))
+    return CliPackageBuilder(run, check, PackageEnvironment({"PATH": "p"}),
+                             MemoryCliFinder({"sr": ("python", "-c", "sr")}))
 
 
 def _request(tmp_path):
@@ -58,14 +64,14 @@ def test_the_build_command_runs_before_the_package_command(tmp_path):
     """Check the order of the two commands."""
     run = MemoryRun()
     _builder(run).build(_request(tmp_path))
-    assert [call[0][1] for call in run.calls] == ["build", "package"]
+    assert [call[0][3] for call in run.calls] == ["build", "package"]
 
 
 def test_the_build_command_names_the_type_the_tree_and_the_lean_options(tmp_path):
     """Check the arguments of the build command."""
     run = MemoryRun()
     _builder(run).build(_request(tmp_path))
-    assert run.calls[0][0] == ["sr", "build", "--type", "release", "--build-dir",
+    assert run.calls[0][0] == ["python", "-c", "sr", "build", "--type", "release", "--build-dir",
                                f"build/{K_TREE}", "--lean", "--distributed"]
 
 
@@ -74,8 +80,8 @@ def test_the_package_command_names_the_tree_and_the_prefix(tmp_path):
     run = MemoryRun()
     request = _request(tmp_path)
     _builder(run).build(request)
-    assert run.calls[1][0] == ["sr", "package", "--build-dir", f"build/{K_TREE}", "--prefix",
-                               str(request.prefix), "--no-archive", "--force"]
+    assert run.calls[1][0] == ["python", "-c", "sr", "package", "--build-dir", f"build/{K_TREE}",
+                               "--prefix", str(request.prefix), "--no-archive", "--force"]
 
 
 def test_both_commands_run_in_the_checkout(tmp_path):
@@ -91,6 +97,29 @@ def test_both_commands_run_with_the_compiler_and_the_packages_below(tmp_path):
     _builder(run).build(_request(tmp_path))
     assert [(call[2][K_COMPILER], call[2]["SUSHILOG_PACKAGE"]) for call in run.calls] == [
         ("clang++", str(Path("/p/log")))] * 2
+
+
+def test_both_commands_import_the_cli_of_the_checkout(tmp_path):
+    """Check that Python finds the library's CLI in the checkout."""
+    run = MemoryRun()
+    _builder(run).build(_request(tmp_path))
+    assert [call[2][K_IMPORT_PATH] for call in run.calls] == [str(tmp_path / "cli")] * 2
+
+
+def test_a_library_whose_cli_nobody_installed_is_built(tmp_path):
+    """Check that the build needs only the checkout, as after `setup` cloned the library."""
+    package = tmp_path / "cli" / "someruntime"
+    package.mkdir(parents=True)
+    (tmp_path / "cli" / "pyproject.toml").write_text(
+        '[project.scripts]\nsr = "someruntime.app:main"\n', encoding="utf-8")
+    (package / "__init__.py").write_text("", encoding="utf-8")
+    (package / "app.py").write_text(
+        "import sys\n\n\ndef main():\n"
+        "    with open('calls.txt', 'a', encoding='utf-8') as calls:\n"
+        "        calls.write(' '.join(sys.argv[:2]) + '\\n')\n", encoding="utf-8")
+    CliPackageBuilder(run_process, CompilerCheck(MemoryProbe({}), RecordedLines()),
+                      PackageEnvironment(os.environ), CheckoutCliFinder()).build(_request(tmp_path))
+    assert (tmp_path / "calls.txt").read_text(encoding="utf-8") == "sr build\nsr package\n"
 
 
 def test_a_failed_build_does_not_run_the_package_command(tmp_path):
@@ -121,7 +150,7 @@ def test_the_compiler_is_checked_before_the_install(tmp_path):
     run = MemoryRun(effects=[lambda: _write_cache(tmp_path)])
     with pytest.raises(PackageError, match="identity"):
         _builder(run).build(_request(tmp_path))
-    assert [call[0][1] for call in run.calls] == ["build"]
+    assert [call[0][3] for call in run.calls] == ["build"]
 
 
 def test_run_process_runs_a_command_with_no_console_of_its_own(tmp_path):
