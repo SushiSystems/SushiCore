@@ -277,7 +277,8 @@ that `label_regex` selects, from the one table in `testing/size_timeouts.py`.
 `configure` adds the folder of SushiCore's CMake modules to `CMAKE_MODULE_PATH`, after any
 folders the argv names, so a project writes `include(SushiBuild)` and finds the build policy and
 the helpers every Sushi C++ repository shares. The modules choose the linker themselves, lld
-through `CMAKE_LINKER_TYPE`, so the driver asks the compiler nothing.
+through `CMAKE_LINKER_TYPE` where the toolchain links with it, so the driver asks the compiler
+nothing.
 
 `configure` deletes `CMakeCache.txt` first when the tree was configured with a C++ compiler at
 another path than the one the argv names. CMake would otherwise delete the cache itself and

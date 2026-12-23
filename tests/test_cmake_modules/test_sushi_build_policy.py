@@ -40,3 +40,14 @@ def test_build_policy_stops_a_cmake_older_than_3_29_with_its_message(run_script)
         "sushi_build_policy()\n")
     assert done.code != 0
     assert done.says("needs CMake 3.29 or later; this configure runs CMake 3.28.6"), done.output
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("toolchain", ["unknown", "broken"])
+def test_build_policy_keeps_the_toolchains_linker_when_it_cannot_link_with_lld(
+        configure, toolchain):
+    done = configure("basic", f"-DBASIC_LLD={toolchain}")
+
+    assert done.code == 0, done.output
+    assert done.says("this toolchain cannot link with lld; using its own linker."), done.output
+    assert not done.says("CMAKE_LINKER_TYPE=LLD"), done.output

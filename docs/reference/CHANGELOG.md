@@ -3,6 +3,7 @@
 ## Unreleased
 
 - 2026-12-23 — cmake: Fixed `sushi_unity_tests(... SKIP ...)` setting a property CMake does not read, so skipped sources were batched anyway (`SushiUnityBuild.cmake`).
+- 2026-12-23 — cmake: Fixed `sushi_build_policy()` failing a configure whose toolchain cannot link with lld, such as oneAPI `icx` on Linux (`SushiBuildPolicy.cmake`).
 - 2026-12-23 — backlog: Required `--because` when `set` raises an entry to P0 or P1, and wrote it into the detail file (`source/sushicore/backlog/editor.py`).
 - 2026-12-23 — backlog: Removed the allow-all default of `BacklogEditor`; `owner_allows` is now required (`source/sushicore/backlog/editor.py`).
 - 2026-12-23 — command_surface: Made `map` a canonical verb, so `assert_registers_verbs` now fails a CLI without it (`command_groups.py`).

@@ -11,6 +11,13 @@ cmake_minimum_required(VERSION 3.29)
 include(SushiBuild)
 project(basic LANGUAGES CXX)
 
+# BASIC_LLD stands in for a toolchain CMake knows no lld for, or one whose lld link fails.
+if(BASIC_LLD STREQUAL "unknown")
+    unset(CMAKE_CXX_USING_LINKER_LLD)
+elseif(BASIC_LLD STREQUAL "broken")
+    set(CMAKE_EXE_LINKER_FLAGS "-lsushi-no-such-library")
+endif()
+
 sushi_build_policy()
 sushi_pin_abi()
 sushi_sanitizers(basic)
