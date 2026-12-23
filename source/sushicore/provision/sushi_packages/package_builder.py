@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-import shutil
 from typing import Callable, Mapping, Protocol, Sequence, final
 
 from sushicore.proc import CommandRunner
@@ -19,7 +18,6 @@ from .compiler_check import CompilerCheck
 from .package_environment import PackageEnvironment
 from .package_error import PackageError
 from .package_key import PackageKey
-from .package_mirror import sync_tree_changed
 
 #: The folder of the library's builds; a package tree lives below it.
 K_BUILD_FOLDER = "build"
@@ -171,16 +169,6 @@ class CliPackageBuilder:
         self._step([request.cli, "build", "--type", key.build_type, "--build-dir", relative,
                     "--lean", *key.options], request, env)
         self._check.verify(folder, key.toolchain)
-        if request.prefix.is_dir() and any(request.prefix.iterdir()):
-            staged = request.prefix.with_name(request.prefix.name + ".install_tmp")
-            shutil.rmtree(staged, ignore_errors=True)
-            try:
-                self._step([request.cli, "package", "--build-dir", relative, "--prefix",
-                            str(staged), "--no-archive", "--force"], request, env)
-                sync_tree_changed(staged, request.prefix)
-            finally:
-                shutil.rmtree(staged, ignore_errors=True)
-            return
         self._step([request.cli, "package", "--build-dir", relative, "--prefix",
                     str(request.prefix), "--no-archive", "--force"], request, env)
 

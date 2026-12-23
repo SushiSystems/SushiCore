@@ -135,8 +135,8 @@ def _found(rule: str, package: str, relative: str, text: str) -> list[tuple[str,
         ("rule_upward_import", "sushicore.provision", "gpu/cuda.py", "from .. import steps\n",
          [("gpu/cuda.py", 1, "gpu.cuda imports steps, which is not in a lower layer")]),
         ("rule_upward_import", "sushicore.provision", "brand_new.py", "from . import steps\n", []),
-        ("rule_upward_import", "sushicore.provision", "gpu/windows_installer.py", "from . import cuda\n",
-         [("gpu/windows_installer.py", 1, f"gpu.windows_installer imports {name}, which is not in a lower layer")
+        ("rule_upward_import", "sushicore.provision", "gpu/compiler_identity.py", "from . import cuda\n",
+         [("gpu/compiler_identity.py", 1, f"gpu.compiler_identity imports {name}, which is not in a lower layer")
           for name in ("gpu", "gpu.cuda")]),
         ("rule_ui_component", K_COMPONENTS, "title.py", K_COMPONENT, []),
         ("rule_ui_component", K_COMPONENTS, "header.py", K_COMPONENT,

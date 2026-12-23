@@ -200,17 +200,6 @@ class PackageMirror:
         os.replace(staged, mirror / K_DIGEST_FILE)
 
 
-def sync_tree_changed(source: Path, destination: Path) -> None:
-    """Copy only byte-changed files from *source* into *destination* and remove absent ones.
-
-    Files whose content is identical keep their existing modification timestamps so downstream
-    build trees do not recompile unchanged headers.
-    """
-    destination.mkdir(parents=True, exist_ok=True)
-    PackageMirror._copy_changed(source, destination)
-    PackageMirror._remove_absent(source, destination)
-
-
 def _holds_same_bytes(original: Path, copy: Path) -> bool:
     """Report whether *copy* is a file with the bytes of *original*: sizes first, then content."""
     if not copy.is_file():

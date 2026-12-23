@@ -125,7 +125,7 @@ K_LAYERED = (
             "default_console": 0, "dependency_home": 0, "download_checking": 0, "verifier_slot": 0, "output_memory": 0, "config": 0, "home": 0, "manifests": 0, "integrity": 0, "closure": 1, "closure_memory": 1,
             "download_verifier": 1, "selection": 2,
             "system": 1, "probe": 1, "glob_search": 0, "intel_oneapi_repo": 2, "gpu_vendor": 1, "vs_locator": 1, "toolchains.stamp": 1, "gpu.compiler_identity": 1,
-            "gpu.windows_installer": 1, "fragments": 1, "registry": 1, "lock": 1, "doctor": 1, "check_state": 0, "check_result": 1, "check": 1, "function_check": 1, "doctor_report": 1,
+            "fragments": 1, "registry": 1, "lock": 1, "doctor": 1, "check_state": 0, "check_result": 1, "check": 1, "function_check": 1, "doctor_report": 1,
             "pipeline": 1, "toolchain_selection": 0, "step_result": 0, "install_context": 1, "step": 1, "sinks": 2, "gpu.backend": 2, "gpu.cuda": 2, "gpu.cuda_hardware": 1,
             "gpu.cuda_redist": 1, "gpu.cuda_selection": 1, "gpu.cuda_toolkit_installer": 1,
             "gpu.toolkit_choice": 0, "gpu.toolkit_choice_file": 0, "gpu.gpu_hardware": 0,
@@ -146,7 +146,7 @@ K_LAYERED = (
             "fragments_memory": 1, "pipeline_memory": 1, "sinks_memory": 0, "git_client_memory": 4, "gpu.backend_memory": 2, "gpu.adapter_builder_memory": 2,
             "gpu.toolkit_vendor_memory": 1, "gpu.cuda_selection_memory": 1, "gpu.cuda_vendor_memory": 2,
             "gpu.rocm_vendor_memory": 2,
-            "gpu.windows_installer_memory": 1,
+            
             "target_plans": 0, "probe_plan": 0, "probe_plans": 2,
             "manager_plan": 3, "manager_plans": 4, "llvm_plan": 3, "llvm_plans": 5,
             "install_deps_plan": 5, "toolchain_install": 5, "install_deps_plans": 6,

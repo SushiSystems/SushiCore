@@ -53,8 +53,7 @@ def test_every_package_request_sends_the_sushicore_agent(
 @pytest.mark.medium
 @pytest.mark.parametrize("module", [
     "packages/github_release.py", "packages/direct_download.py", "gpu/cuda_redist.py",
-    "gpu/cuda_toolkit_installer.py", "gpu/rocm_tarball_index.py", "gpu/rocm_toolkit_installer.py",
-    "gpu/windows_installer.py"])
+    "gpu/cuda_toolkit_installer.py", "gpu/rocm_tarball_index.py", "gpu/rocm_toolkit_installer.py"])
 def test_no_module_spells_its_own_agent(module):
     """Check that a module that sends a request takes its agent from system.USER_AGENT."""
     text = (_ROOT / module).read_text(encoding="utf-8")
