@@ -26,3 +26,8 @@ sushi_test_support(probe)
 message(STATUS "sushi-probe CMAKE_LINKER_TYPE=${CMAKE_LINKER_TYPE}")
 message(STATUS "sushi-probe CMAKE_MSVC_RUNTIME_LIBRARY=${CMAKE_MSVC_RUNTIME_LIBRARY}")
 message(STATUS "sushi-probe CMAKE_MAP_IMPORTED_CONFIG_DEBUG=${CMAKE_MAP_IMPORTED_CONFIG_DEBUG}")
+
+if(BASIC_UNITY)
+    add_library(batched OBJECT probe.cpp suites_sized.cpp)
+    sushi_unity_tests(batched SKIP suites_sized.cpp)
+endif()

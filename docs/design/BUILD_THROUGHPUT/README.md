@@ -69,7 +69,7 @@ hand-rolled copies remain.
   compile-time header visibility and link-time code ownership.
 - **CMake Reference Documentation: `target_precompile_headers` (`REUSE_FROM`) and `UNITY_BUILD`**
   ([cmake.org](https://cmake.org/cmake/help/latest/command/target_precompile_headers.html)).
-  Taken: donor targets for flag-compatible PCH reuse and per-source `SKIP_UNITY_BUILD_SOURCES` for
+  Taken: donor targets for flag-compatible PCH reuse and per-source `SKIP_UNITY_BUILD_INCLUSION` for
   device translation units. Rejected: global `CMAKE_UNITY_BUILD=ON`, which mixes heavy device units
   and library targets with host test suites.
 - **Intel oneAPI DPC++ / SYCL Compiler Reference: Device Code Linking and Parallel Link Jobs**
@@ -112,7 +112,7 @@ accepts policy parameters without requiring edits to its body (Open/Closed):
      and GoogleTest host units.
 3. **New shared modules in `source/sushicore/cmake/` (Open/Closed).**
    - Unity test helper: applies `UNITY_BUILD ON` and `UNITY_BUILD_BATCH_SIZE` (default 8) to a test
-     target while automatically setting `SKIP_UNITY_BUILD_SOURCES ON` on any `DEVICE_SOURCES` list.
+     target while automatically setting `SKIP_UNITY_BUILD_INCLUSION ON` on any `DEVICE_SOURCES` list.
    - Header-check helper: registers per-header standalone compile units behind a repository option
      defaulting to `OFF`, or under an `EXCLUDE_FROM_ALL` aggregate target, so default and package
      builds pay zero header-check compiles while verification jobs run them on demand.

@@ -10,7 +10,7 @@ include_guard(GLOBAL)
 
 # sushi_unity_tests(<target> [BATCH_SIZE <n>] [SKIP <source>...])
 #   Enables UNITY_BUILD on <target> with a default batch size of 8 and marks every source in SKIP
-#   (typically DEVICE_SOURCES) with SKIP_UNITY_BUILD_SOURCES ON.
+#   (typically DEVICE_SOURCES) with SKIP_UNITY_BUILD_INCLUSION ON.
 function(sushi_unity_tests target)
     cmake_parse_arguments(ARG "" "BATCH_SIZE" "SKIP" ${ARGN})
     if(ARG_UNPARSED_ARGUMENTS)
@@ -29,6 +29,6 @@ function(sushi_unity_tests target)
     if(ARG_SKIP)
         set_source_files_properties(${ARG_SKIP}
             TARGET_DIRECTORY ${target}
-            PROPERTIES SKIP_UNITY_BUILD_SOURCES ON)
+            PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
     endif()
 endfunction()
