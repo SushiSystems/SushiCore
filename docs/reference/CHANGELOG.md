@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-23 — cli: Added `refuse_unfit_tree`, the one check a CLI runs before it configures a build tree (`source/sushicore/tree_guard.py`).
 - 2026-12-23 — cmake: Fixed `sushi_unity_tests(... SKIP ...)` setting a property CMake does not read, so skipped sources were batched anyway (`SushiUnityBuild.cmake`).
 - 2026-12-23 — cmake: Fixed `sushi_build_policy()` failing a configure whose toolchain cannot link with lld, such as oneAPI `icx` on Linux (`SushiBuildPolicy.cmake`).
 - 2026-12-23 — backlog: Required `--because` when `set` raises an entry to P0 or P1, and wrote it into the detail file (`source/sushicore/backlog/editor.py`).

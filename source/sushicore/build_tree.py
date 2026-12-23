@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Names a build tree by its build type, and keeps each tree to the type in its name.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `build_tree`.
+The reasoning is in docs/architecture/BUILD_TREES.md, section `build_tree`.
 """
 
 from __future__ import annotations

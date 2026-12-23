@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Refuses a build tree CMake cannot configure again, so a build never removes one.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `tree_reuse`.
+The reasoning is in docs/architecture/BUILD_TREES.md, section `tree_reuse`.
 """
 
 from __future__ import annotations

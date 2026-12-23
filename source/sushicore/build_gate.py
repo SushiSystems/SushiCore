@@ -7,7 +7,7 @@
 Run as `python -I build_gate.py <state dir> [--cache <ccache>] -- <command>`, the launcher
 `build_admission` gives a tree. Edges are admitted in arrival order against what the running ones
 hold and may still take; a `stop` file in the state folder fails every waiting edge. The reasoning is in
-docs/architecture/OVERVIEW.md, section `build_gate`.
+docs/architecture/BUILD_TREES.md, section `build_gate`.
 """
 
 from __future__ import annotations

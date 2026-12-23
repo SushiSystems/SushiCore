@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Summarises the clang time traces a build left beside its objects.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `build_trace`.
+The reasoning is in docs/architecture/BUILD_TREES.md, section `build_trace`.
 """
 
 from __future__ import annotations

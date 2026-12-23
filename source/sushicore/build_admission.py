@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Puts a tree's compiles and links behind the memory gate, `build_gate.py`.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `build_admission`.
+The reasoning is in docs/architecture/BUILD_TREES.md, section `build_admission`.
 """
 
 from __future__ import annotations

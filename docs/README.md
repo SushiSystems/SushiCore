@@ -14,6 +14,7 @@ from this page. The front door is [`README.md`](../README.md).
 | Document | Holds |
 | --- | --- |
 | [Overview](architecture/OVERVIEW.md) | What each module of the package owns and which way the imports point |
+| [Build trees and the memory gate](architecture/BUILD_TREES.md) | Which tree a build uses, what refuses it, and how many compiles run at once |
 
 ## Guides
 
