@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-23 — commands: Release tree_variants and raise the sushicore floor of sr, sb, sa and st (B-258).
+
 ## v0.26.0 — 2026-12-23
 
 - 2026-12-23 — command_surface: Added `register_records_commands`, which adds `backlog`, `design` and `map` under Records in one call, so a new records group needs no edit in a CLI (`source/sushicore/command_surface/records_commands.py`).
