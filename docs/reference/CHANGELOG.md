@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.26.0 — 2026-12-23
+
 - 2026-12-23 — command_surface: Added `register_records_commands`, which adds `backlog`, `design` and `map` under Records in one call, so a new records group needs no edit in a CLI (`source/sushicore/command_surface/records_commands.py`).
 - 2026-12-23 — tools: Moved the order of the benchmark page's sections into a checker of its own, so `check_docs_layout` no longer has `rule_benchmark_sections` (`source/sushicore/tools/documentation/check_benchmark_page.py`).
 - 2026-12-23 — testing: Fixed `test --filter` being described as a ctest regex; it takes a GoogleTest filter (`source/sushicore/testing/options.py`).
@@ -26,12 +28,6 @@
 - 2026-12-18 — build_gate: Fixed a build stopping when another program had the ledger or the peaks file open (`source/sushicore/build_gate.py`).
 - 2026-12-17 — build_gate: Admitted compiles by the memory the running ones hold now, and forecast a unit not measured yet from the units near it (`docs/design/BUILD_THROUGHPUT/README.md`).
 - 2026-12-17 — cmake: Added host-header and device-link modes, bounded device link jobs, donor PCH reuse, unity test batching, opt-in header checks and single-pass vcpkg runtime staging (`docs/design/BUILD_THROUGHPUT/README.md`).
-- 2026-12-17 — build_gate: Recalibrated default peaks, wired C launcher and opt-in device caching, added timestamp-preserving staged installs, and added ccache provisioning (`docs/design/BUILD_THROUGHPUT/README.md`).
+- 2026-12-17 — build_gate: Recalibrated default peaks, wired C launcher and opt-in device caching, and added ccache provisioning (`docs/design/BUILD_THROUGHPUT/README.md`).
 - 2026-12-17 — commands: Gave each tree-changing build flag a build tree of its own in `sr`, `sb`, `sa` and `st` (`docs/design/TREE_VARIANTS/README.md`).
 - 2026-12-17 — tree_variants: Named a build tree by the features it is built with and gave `clean` a flag per feature (`source/sushicore/tree_variants.py`).
-
-## v0.25.8 — 2026-12-17
-
-- 2026-12-17 — tests: Fixed the tolerance header test timing out while it compiles, because `tests/tools/conftest.py` set a timeout on every test in the suite (B-257, `442960f`).
-- 2026-12-17 — map: Added `map problems --check`, which exits with status 1 on any finding, for a repository's check command (`sushicore.map`).
-- 2026-12-17 — map: Fixed false undeclared and unused findings for headers-only links, header bundles, module internals, links on wrapper-made targets, outside packages and includes inside raw strings (B-251, `ad230b3`).
