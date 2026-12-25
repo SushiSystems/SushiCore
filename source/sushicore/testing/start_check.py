@@ -31,7 +31,8 @@ def require_programs_start(tree: Path, env: Mapping[str, str] | None, *, platfor
     """Start each program of the shards of *tree* once under *env*, on Windows alone.
 
     CTest makes Windows show a window for each start that fails, and it starts a program once a
-    shard. Another system prints one line per test and needs no check.
+    shard. Another system prints one line per test and needs no check. A file the system cannot
+    run at all is left to CTest, which reports its tests as failed.
 
     Args:
         platform: The platform name to test against ``"win32"``; ``sys.platform`` when None.
@@ -45,5 +46,9 @@ def require_programs_start(tree: Path, env: Mapping[str, str] | None, *, platfor
         return
     environment = None if env is None else dict(env)
     for executable in shard_executables(tree, files if files is not None else DiskFiles()):
-        require_started(executable, run_with_timeout([str(executable), *K_LIST_NOTHING], tree,
-                                                     environment, K_START_SECONDS, runner))
+        command = [str(executable), *K_LIST_NOTHING]
+        try:
+            code = run_with_timeout(command, tree, environment, K_START_SECONDS, runner)
+        except OSError:
+            continue
+        require_started(executable, code)

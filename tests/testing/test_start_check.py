@@ -65,6 +65,15 @@ def test_a_program_that_fails_after_its_start_is_left_to_the_run():
     assert len(_started(RecordingRunner(RecordingConsole()).script(exit_code=1))) == 2
 
 
+def test_a_file_the_system_cannot_run_is_left_to_the_run(tmp_path):
+    """Check that a cut-off link, which is no program, does not stop the run with a traceback."""
+    program = tmp_path / "core.exe"
+    program.write_bytes(b"no program")
+    files = {tmp_path / "CTestTestfile.cmake":
+             f'add_test([=[core.small_shard_0of1]=] "{program.as_posix()}")\n'}
+    require_programs_start(tmp_path, None, platform="win32", files=MemoryFiles(files))
+
+
 def test_another_system_is_not_asked():
     """Check that Linux, which shows no window, pays for no start."""
     assert _started(RecordingRunner(RecordingConsole()), "linux") == []
