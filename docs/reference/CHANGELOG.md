@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.28.0 — 2026-12-25
+
 - 2026-12-25 — provision: Changed `ToolchainSelection` to a set of toolchain names, `toolchains`, and `gpu`; the field per toolchain is gone (`toolchain_selection.py`).
 - 2026-12-25 — provision: Replaced `selection.COMPONENTS` and `toolchain_keys()` with `components()` and the names of the one toolchain table (`toolchains/registry.py`).
 - 2026-12-25 — provision: Removed `find_sycl_compiler`, `find_configured_toolchain` and `discover_installed_toolchains`; each toolchain's class answers now (`toolchains/building/`).
@@ -26,7 +28,3 @@
 - 2026-12-23 — testing: Fixed `test --filter` for a filter too long for a command line, which reported a missing executable; the filter goes in a file (`filter_argument.py`).
 - 2026-12-23 — testing: Kept the caller's `--filter` in the rerun of a shard that wrote no result file; the whole shard ran before (`rerun.py`, `filtered_run.py`).
 - 2026-12-23 — tree_reuse: Refused a build tree whose folder was renamed after its configure, and named the path it was configured at (`tree_reuse.py`).
-
-## v0.27.1 — 2026-12-23
-
-- 2026-12-23 — provision: Fixed a build that found no `sl` or `sp` command after `setup`: a library's CLI now runs from its checkout, never from `PATH` (`sushi_packages/library_cli.py`).
