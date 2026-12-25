@@ -17,6 +17,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -25,9 +26,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from sushicore.errors import SushiCoreError
-
-
-from sushicore.tools.checking.ignored_paths import walk_files  # noqa: E402
+from sushicore.process_tree import ProcessTree
+from sushicore.tools.checking.ignored_paths import walk_files
 
 K_DIFF_FILE = re.compile(r"^\+\+\+ b/(.+?)\t?$")
 K_DIFF_HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
@@ -67,11 +67,12 @@ class Mutation:
 
 @dataclass(frozen=True, slots=True)
 class Result:
-    """Holds the outcome of one mutant."""
+    """Holds the outcome of one mutant; *tested* is false when no test imports its file."""
 
     path: str
     mutation: Mutation
     killed: bool
+    tested: bool = True
 
 
 def parse_changed_lines(diff_text: str) -> dict[str, frozenset[int]]:
@@ -157,7 +158,7 @@ def imports_any(test_source: str, names: Sequence[str]) -> bool:
 
 def format_result(result: Result) -> str:
     """Returns the output line of one mutant."""
-    verdict = "killed" if result.killed else "survived"
+    verdict = "killed" if result.killed else "survived" if result.tested else "survived, no test imports the file"
     return f"{result.path}:{result.mutation.line} {result.mutation.label} {verdict}"
 
 
@@ -311,16 +312,19 @@ def _snapshot(root: Path, destination: Path) -> None:
 
 
 def _passes(command: Sequence[str], cwd: Path, pythonpath: str, timeout: int) -> bool:
-    """Runs the test command and returns whether it exited 0 before the timeout."""
+    """Runs the test command and returns whether it exited 0 before the timeout.
+
+    Every process the command started has ended when this returns.
+    """
     environment = {**os.environ, "PYTHONPATH": pythonpath, "PYTHONDONTWRITEBYTECODE": "1"}
     try:
-        completed = subprocess.run(
-            list(command), cwd=cwd, env=environment, capture_output=True, timeout=timeout)
+        with ProcessTree(command, cwd=str(cwd), env=environment, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as process:
+            return process.wait(timeout) == 0
     except subprocess.TimeoutExpired:
         return False
     except OSError as error:
         raise MutateError(f"cannot start the test command: {error}") from error
-    return completed.returncode == 0
 
 
 def _test_modules(tests_root: Path, names: Sequence[str]) -> list[str]:
@@ -334,16 +338,21 @@ def _test_modules(tests_root: Path, names: Sequence[str]) -> list[str]:
     return found
 
 
+def _every_test(tests_dir: str) -> list[str]:
+    """Returns the command that runs every test under the tests folder."""
+    return [sys.executable, "-m", "unittest", "discover", "-s", tests_dir, "-t", tests_dir]
+
+
 def _command_for(
     copy: Path, tests_dir: str, relative: str, test_command: Sequence[str] | None, narrow: bool
-) -> list[str]:
-    """Returns the test command for one mutated file: the given one, the narrowed one or the default."""
+) -> list[str] | None:
+    """Returns the test command for one mutated file, or None when *narrow* leaves it no test."""
     if test_command:
         return list(test_command)
-    modules = _test_modules(copy / tests_dir, module_names(relative)) if narrow else []
-    if modules:
-        return [sys.executable, "-m", "unittest", *modules]
-    return [sys.executable, "-m", "unittest", "discover", "-s", tests_dir, "-t", tests_dir]
+    if not narrow:
+        return _every_test(tests_dir)
+    modules = _test_modules(copy / tests_dir, module_names(relative))
+    return [sys.executable, "-m", "unittest", *modules] if modules else None
 
 
 def _run_mutant(target: Path, original: bytes, mutated: str, run: Callable[[], bool]) -> bool:
@@ -374,7 +383,7 @@ def mutate_diff(
         pythonpath = str(copy / tests_dir)
         if test_command is None and not (copy / tests_dir).is_dir():
             raise MutateError(f"the tests folder {tests_dir} does not exist")
-        baseline = _command_for(copy, tests_dir, "", test_command, narrow=False)
+        baseline = list(test_command) if test_command else _every_test(tests_dir)
         if not _passes(baseline, copy, pythonpath, timeout):
             raise MutateError("the test command fails or times out on the unmutated tree")
         for path in sorted(changed):
@@ -389,9 +398,9 @@ def mutate_diff(
                 if outcome is None:
                     continue
                 mutation, mutated = outcome
-                killed = _run_mutant(
+                killed = command is not None and _run_mutant(
                     target, original, mutated, lambda: _passes(command, copy, pythonpath, timeout))
-                result = Result(path, mutation, killed)
+                result = Result(path, mutation, killed, tested=command is not None)
                 results.append(result)
                 report(result)
     return results
@@ -416,9 +425,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     except MutateError as error:
         print(f"mutate_diff: {error}", file=sys.stderr)
         return 2
+    except KeyboardInterrupt:
+        print("mutate_diff: stopped", file=sys.stderr)
+        return 130
     print(format_summary(results))
     return 0
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     sys.exit(main())

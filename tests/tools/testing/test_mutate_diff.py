@@ -188,6 +188,25 @@ class TestShell(unittest.TestCase):
             )
             self.assertEqual((root / "calc.py").read_bytes(), before)
 
+    def test_a_mutant_no_test_imports_runs_no_test_and_says_so(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            _git(root, "init", "-q")
+            (root / "tests").mkdir()
+            (root / "tests" / "test_other.py").write_text(
+                "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_one(self) -> None:\n        pass\n",
+                encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-q", "-m", "start")
+            (root / "calc.py").write_text("K_TWO = 2\n", encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-q", "-m", "add calc")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                main([str(root), "--base", "HEAD~1", "--tests-dir", "tests", "--timeout", "60"])
+            self.assertEqual(out.getvalue().splitlines()[0],
+                             "calc.py:1 2 to 3 survived, no test imports the file")
+
     def test_main_fails_with_a_reason_outside_a_repository(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             err = io.StringIO()

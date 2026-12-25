@@ -76,9 +76,9 @@ class CommandRunner(Protocol):
             *, timeout: float | None = None, stdin: IO[str] | None = None) -> int:
         """Run *cmd* in *cwd* and return its exit code; in machine mode its output is re-emitted.
 
-        A command still running after *timeout* seconds is stopped and the run returns
-        `K_TIMEOUT_EXIT_CODE`. The command reads *stdin*, an open file, when it is given and this
-        process's own input when it is not.
+        A command still running after *timeout* seconds is stopped, with every process it
+        started, and the run returns `K_TIMEOUT_EXIT_CODE`. The command reads *stdin*, an open
+        file, when it is given and this process's own input when it is not.
         """
         ...
 
@@ -206,22 +206,23 @@ class Runner:
 
     def _run_timed(self, cmd: list[str], cwd: Path | None, env: dict[str, str] | None,
                    timeout: float, stdin: IO[str] | None) -> int:
-        """Run *cmd* under *timeout*; in machine mode its output is piped and re-emitted."""
+        """Run *cmd* under *timeout*; in machine mode its output is piped and re-emitted.
+
+        A command that is stopped takes every process it started with it.
+        """
+        from .process_tree import ProcessTree
         resolved = list(cmd)
         resolved[0] = self.resolve_exe(cmd[0], env)
         self._console.command(subprocess.list2cmdline(resolved))
         machine = self._console.is_machine()
         try:
-            if machine:
-                done = subprocess.run(
-                    resolved, cwd=_cwd_text(cwd), env=env, timeout=timeout, stdin=stdin,
-                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                    text=True, encoding="utf-8", errors="replace")
-                for line in (done.stdout or "").splitlines():
+            piped = dict(stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                         encoding="utf-8", errors="replace") if machine else {}
+            with ProcessTree(resolved, cwd=_cwd_text(cwd), env=env, stdin=stdin, **piped) as process:
+                output, _ = process.communicate(timeout=timeout)
+                for line in (output or "").splitlines():
                     emit_output_line(self._console, line)
-                return done.returncode
-            return subprocess.run(resolved, cwd=_cwd_text(cwd), env=env, timeout=timeout,
-                                  stdin=stdin).returncode
+                return process.returncode
         except subprocess.TimeoutExpired:
             return K_TIMEOUT_EXIT_CODE
         except FileNotFoundError:

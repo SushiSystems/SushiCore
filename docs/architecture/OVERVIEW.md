@@ -73,6 +73,8 @@ files a CLI hands it; the package re-exports it.
 | `tree_guard`, `tree_reuse` | `refuse_unfit_tree`, the one call that judges a tree before a configure, and the refusal of a tree CMake cannot configure again |
 | `build_admission` | The launcher entries that put a tree's compiles and links behind the gate, and the job count |
 | `build_gate` | The memory gate itself, the script every compile and link of a tree runs through |
+| `process_start` | When a process started, which tells it from a later one with its number; read by `build_gate`, which loads it by path |
+| `process_tree` | `ProcessTree`, which runs one command and ends every process it started: a job object on Windows, a session elsewhere. `Runner` runs a command with a `timeout` in one, and so does `mutate_diff` |
 | `edge_memory` | What one edge and every process it starts hold now and at their peak, read by `build_gate` from its own edge and from the others |
 | `memory_need` | How much more memory the running edges and one more may take |
 | `peak_forecast` | The peak to reserve for a unit, from the closest measurements there are |
