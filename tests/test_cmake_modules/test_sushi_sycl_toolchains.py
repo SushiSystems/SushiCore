@@ -282,6 +282,17 @@ def test_adaptivecpp_says_that_it_leaves_an_intel_device_unused(tree):
     assert "leaves spir64_gen unused" in said(result)
 
 
+def test_adaptivecpp_refuses_devices_stated_after_its_package_was_found(tree):
+    """The units would compile for the devices of the package without a word."""
+    body = ("sushi_sycl_load_package()\nset(SUSHI_SYCL_TARGETS nvidia_gpu_sm_86)\n"
+            "add_library(kernels INTERFACE)\nsushi_sycl_target(kernels)\n")
+
+    result = tree.configure(body, "acpp", SUSHI_SYCL_TOOLCHAIN="adaptivecpp")
+
+    assert "'cuda:sm_86' comes too late" in said(result)
+    assert '-DSUSHI_SYCL_TARGETS="nvidia_gpu_sm_86"' in said(result)
+
+
 def test_sushisycl_refuses_a_target_of_another_driver(tree):
     """The word would reach the driver and fail in every unit."""
     result = tree.configure(K_DEVICES.replace("amd_gpu_gfx1036", "amdgcn-amd-amdhsa"), "clang++",
@@ -353,11 +364,8 @@ def test_the_runtime_of_a_toolchain_is_named_with_its_folder(tree, toolchain, pa
     assert values == {"patterns": patterns, "folder": expected}
 
 
-@pytest.mark.parametrize("toolchain, link", [
-    ("intel-llvm", ""), ("adaptivecpp", ""), ("oneapi", ""),
-    ("sushisycl", "SushiSYCL::SushiSYCL"),
-])
-def test_the_package_file_works_without_these_modules(tree, tmp_path, toolchain, link):
+@pytest.mark.parametrize("toolchain", sorted(K_COMPILERS))
+def test_the_package_file_works_without_these_modules(tree, tmp_path, toolchain):
     """A library installs it, and a consumer without sushicore includes it."""
     copied = tmp_path / "Installed.cmake"
     tree.report("sushi_sycl_package_file(file)\nreport(file ${file})\n"
@@ -365,23 +373,24 @@ def test_the_package_file_works_without_these_modules(tree, tmp_path, toolchain,
     assert not re.search(r"sushi_\w+\(", copied.read_text(encoding="utf-8"))
 
     values = tree.report(f'include("{copied.as_posix()}")\n'
-                         "report_target(IntelSYCL::SYCL_CXX INTERFACE_LINK_LIBRARIES)\n"
                          "report_target(IntelSYCL::SYCL_CXX IMPORTED_GLOBAL)\n"
                          "add_library(consumer INTERFACE)\nadd_sycl_to_target(TARGET consumer)\n",
                          toolchain)
 
-    assert values == {"IntelSYCL::SYCL_CXX.INTERFACE_LINK_LIBRARIES": link,
-                      "IntelSYCL::SYCL_CXX.IMPORTED_GLOBAL": "TRUE"}
+    assert values == {"IntelSYCL::SYCL_CXX.IMPORTED_GLOBAL": "TRUE"}
 
 
-def test_a_consumer_of_intel_llvm_finds_the_headers_of_its_own_compiler(tree):
-    """The build machine's folder is no part of the package."""
+def test_a_consumer_of_intel_llvm_finds_the_files_of_its_own_compiler(tree):
+    """A unit and a link without -fsycl need both, and no path of the build machine is installed."""
     values = tree.report("sushi_sycl_load_package()\n"
-                         "report_target(IntelSYCL::SYCL_CXX INTERFACE_INCLUDE_DIRECTORIES)\n",
+                         "report_target(IntelSYCL::SYCL_CXX INTERFACE_INCLUDE_DIRECTORIES)\n"
+                         "report_target(IntelSYCL::SYCL_CXX INTERFACE_LINK_LIBRARIES)\n",
                          "intel-llvm")
 
-    assert values == {"IntelSYCL::SYCL_CXX.INTERFACE_INCLUDE_DIRECTORIES":
-                      (tree.compiler_root / "include").as_posix()}
+    assert values == {
+        "IntelSYCL::SYCL_CXX.INTERFACE_INCLUDE_DIRECTORIES":
+            (tree.compiler_root / "include").resolve().as_posix(),
+        "IntelSYCL::SYCL_CXX.INTERFACE_LINK_LIBRARIES": tree.host_library.resolve().as_posix()}
 
 
 @pytest.mark.parametrize("stated, compiled", [

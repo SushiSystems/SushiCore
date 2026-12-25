@@ -121,6 +121,8 @@ one file in `sycl_toolchains/`, which answers the questions listed at the top of
 `SushiSyclToolchains.cmake`, and one in `sycl_toolchains/package/`, which a library installs for its
 consumers. No other file compares a toolchain's name. A configure without the variable follows the
 packages it found, so find the package that brings SYCL before the first `sushi_sycl_target`.
+AdaptiveCpp's package compiles every unit for the devices it was found with, so a device stated after
+that stops the configure; name it in `-DSUSHI_SYCL_TARGETS`.
 
 A package tells these modules about itself in its config file:
 

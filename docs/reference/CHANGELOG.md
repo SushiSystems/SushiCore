@@ -17,6 +17,8 @@
 - 2026-12-25 — cmake: Changed the toolchain's name to `SUSHI_SYCL_TOOLCHAIN`; `SushiRuntime_SYCL_TOOLCHAIN` and `SushiRuntime::gpu_offload` are not read (`SushiSyclToolchains.cmake`).
 - 2026-12-25 — cmake: Changed a package to register its toolchain and devices in global properties, so SushiRuntime v0.10.0 needs `SUSHI_SYCL_TARGETS` (`SushiSyclTarget.cmake`).
 - 2026-12-25 — cmake: Refused a `DEVICE_SOURCES` entry that is no source of the target, whose options CMake dropped without a word (`SushiSyclTarget.cmake`).
+- 2026-12-25 — cmake: Added the SYCL library to `IntelSYCL::SYCL_CXX` on intel-llvm, so a program without a kernel links without `-fsycl` (`package/IntelLlvm.cmake`).
+- 2026-12-25 — cmake: Refused devices stated after AdaptiveCpp was found; the units compiled for the devices of its package (`sycl_toolchains/AdaptiveCpp.cmake`).
 - 2026-12-25 — cmake: Added one file per SYCL toolchain; on `sushisycl` a source without a kernel compiles for the host alone (`cmake/sycl_toolchains/`).
 - 2026-12-25 — cmake: Added the questions a library asks in place of a toolchain's name, `sushi_sycl_per_source()` among them (`SushiSyclTarget.cmake`).
 - 2026-12-25 — build_report: Fixed the report of a build before which Ninja had rewritten its log, which showed 0 edges; `ninja_log_offset` is deprecated, use `mark_ninja_log` (`ninja_log.py`).

@@ -52,7 +52,27 @@ function(sushi_sycl_toolchain_options out_compile out_link)
     set(${out_link} "" PARENT_SCOPE)
 endfunction()
 
+# _sushi_acpp_check_devices(<target>)
+#   Stops when SUSHI_SYCL_TARGETS names other devices than the package was found with, since the
+#   units of <target> would compile for those. An ACPP_TARGETS the caller stated wins.
+function(_sushi_acpp_check_devices target)
+    get_property(checked GLOBAL PROPERTY SUSHI_ACPP_CHECKED_DEVICES)
+    if(NOT SUSHI_SYCL_TARGETS OR "${SUSHI_SYCL_TARGETS}" STREQUAL "${checked}"
+       OR NOT "${ACPP_TARGETS}" STREQUAL "${SUSHI_ACPP_WRITTEN_TARGETS}")
+        return()
+    endif()
+    sushi_sycl_toolchain_spell_devices(targets ${SUSHI_SYCL_TARGETS})
+    if(NOT "${targets}" STREQUAL "${ACPP_TARGETS}")
+        message(FATAL_ERROR
+            "${target}: AdaptiveCpp was found with the devices '${ACPP_TARGETS}' and compiles every "
+            "unit for them, so '${targets}' comes too late. Configure with "
+            "-DSUSHI_SYCL_TARGETS=\"${SUSHI_SYCL_TARGETS}\".")
+    endif()
+    set_property(GLOBAL PROPERTY SUSHI_ACPP_CHECKED_DEVICES "${SUSHI_SYCL_TARGETS}")
+endfunction()
+
 function(sushi_sycl_toolchain_compile target sources options)
+    _sushi_acpp_check_devices(${target})
     _sushi_sycl_compile_whole_target(${target} "${sources}")
 endfunction()
 
