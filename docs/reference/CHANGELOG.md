@@ -9,7 +9,7 @@
 - 2026-12-25 — checking: Fixed `rule_ci_installs_the_bound` taking a release candidate for its final release, and passing `SushiCore` written with capitals (`check_sushicore_pin.py`).
 - 2026-12-25 — diag: Fixed `config` calling a setting that a build above chose the default; it names the variable, such as `SUSHISTACK_CXX` (`diag.py`).
 - 2026-12-25 — testing: Fixed a filtered run passing without running its cases when an earlier run had listed other suites or sizes of their program (`program_cases.py`, B-263).
-- 2026-12-25 — tests: Refused a `small` test that takes `tmp_path`; one of 60 outlived its second on a slow disk and stopped a release run (`tests/conftest.py`).
+- 2026-12-25 — tests: Refused a `small` test that takes `tmp_path`; 60 did, and one took over a second on a slow disk and stopped a release run (`tests/conftest.py`).
 
 ## v0.29.1 — 2026-12-25
 

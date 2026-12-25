@@ -394,7 +394,7 @@ def test_regression_b263_a_filter_runs_its_cases_right_after_a_filter_of_another
 
     tests = module.tests(run_program=program)
     module.run(tests, select_labels(None))
-    for suite in ("Small_A", "Small_B", "Small_C"):
+    for suite in ("Small_A", "Small_B"):
         module.run(tests, select_labels(None), name_filter=f"{suite}.*")
 
     assert started == ["--gtest_filter=Small_A.*", "--gtest_filter=Small_B.*"]

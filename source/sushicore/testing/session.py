@@ -132,7 +132,7 @@ def run_tests(module: ModuleTests, selection: LabelSelection, *, name_filter: Op
 
 
 def _warn_of_untimed_tests(module: ModuleTests, tree: Path, selection: LabelSelection, files: Files) -> None:
-    """Say which tests run under the limit of the largest size selected, for want of their own."""
+    """Warn of the tests of the selected sizes that register no ``TIMEOUT``."""
     untimed = untimed_tests(tree, files, [size.value for size in selection.sizes])
     if untimed:
         module.console().warn(

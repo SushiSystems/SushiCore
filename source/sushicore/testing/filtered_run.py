@@ -26,15 +26,17 @@ def run_filtered_shards(module: ModuleTests, tree: Path, selection: LabelSelecti
     """Run the selected shards of *tree* under *user_filter* through the module's ``run_program``.
 
     A shard runs with the filter narrowed to the cases its filter and *user_filter* both
-    select; a shard that cannot hold such a case is not run. *repeat* runs the cases of each
-    shard that many times, once when 0.
+    select; a shard that cannot hold such a case is not run, unless the listing of suites leaves
+    none, when every selected shard starts. *repeat* runs the cases of each shard that many times,
+    once when 0.
 
     Returns 0 when every shard that ran passed, otherwise 1.
     """
     suites = listed_suites(tree, files)
-    shards = [shard for shard in shard_registrations(tree, files) if selection.selects(shard.labels)
-              if may_hold_a_case(suites.get((shard.program, shard.size_filter)), user_filter)]
-    return _run_shards(module, tree, shards, user_filter, jobs=jobs, repeat=repeat,
+    selected = [shard for shard in shard_registrations(tree, files) if selection.selects(shard.labels)]
+    holding = [shard for shard in selected
+               if may_hold_a_case(suites.get((shard.program, shard.size_filter)), user_filter)]
+    return _run_shards(module, tree, holding or selected, user_filter, jobs=jobs, repeat=repeat,
                        shuffle_seed=shuffle_seed, junit=junit, files=files)
 
 

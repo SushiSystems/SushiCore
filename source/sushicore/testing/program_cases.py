@@ -23,6 +23,9 @@ from .shards import program_executable
 #: The version of the listing this module writes, and the only one it reads.
 K_FORMAT_VERSION = 1
 
+#: The keys of one entry of the listing.
+K_ENTRY_KEYS = ("program", "size_filter", "built", "suites")
+
 #: The cases of a program that one group of shards runs: the program and the filter they register.
 SuiteGroup = tuple[str, str]
 
@@ -83,8 +86,8 @@ def may_hold_a_case(suites: frozenset[str] | None, user_filter: str) -> bool:
     """Return whether a group with the given *suites* can hold a case *user_filter* selects.
 
     A group whose suites are not known (None or empty) may hold one, so it is never skipped on
-    missing data. A key is a whole suite name or one ``/`` part of it, and a part only adds a pattern
-    that selects nothing more than its whole suite does.
+    missing data. A key is a whole suite name or one ``/`` part of it; a part only adds a pattern, so
+    it can start a program needlessly and never skips one.
     """
     if not suites:
         return True
@@ -119,6 +122,7 @@ def _read_entries(tree: Path, files: Files) -> dict[SuiteGroup, Mapping[str, obj
         listing = json.loads(files.read_text(path))
         if listing["format_version"] != K_FORMAT_VERSION:
             return {}
-        return {(entry["program"], entry["size_filter"]): entry for entry in listing["groups"]}
+        return {(entry["program"], entry["size_filter"]): {key: entry[key] for key in K_ENTRY_KEYS}
+                for entry in listing["groups"]}
     except (ValueError, KeyError, TypeError):
         return {}

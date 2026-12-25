@@ -142,8 +142,9 @@ def _run_with_listing(programs, user_filter, suites, built=None, small_filter="S
     ({"json": ["Small_Json"], "core": ["Small_Rect"]}, {"json"}),
     ({"core": ["Small_Rect"]}, {"json"}),
     ({}, {"core", "json"}),
+    ({"json": ["Small_Tree"], "core": ["Small_Rect"]}, {"core", "json"}),
 ])
-def test_a_filter_skips_a_program_alone_whose_listed_suites_it_cannot_reach(suites, launched):
+def test_a_filter_skips_a_program_whose_listed_suites_it_cannot_reach_unless_it_would_skip_all(suites, launched):
     programs = _Programs()
     assert _run_with_listing(programs, "Small_Json*", suites) == 0
     assert {call[0] for call in programs.calls} == launched
