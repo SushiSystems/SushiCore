@@ -104,8 +104,9 @@ def test_a_capture_stopped_at_its_timeout_returns_though_a_child_held_the_pipe(t
 def test_a_capture_returns_though_a_process_that_got_away_holds_the_pipe(monkeypatch):
     monkeypatch.setattr(proc, "K_DRAIN_SECONDS", 0.2)
     started = time.monotonic()
-    code, _, _ = Runner(RecordingConsole(), "st").capture(["sh", "-c", "env -i sleep 5; true"], timeout=0.5)
-    assert code == K_TIMEOUT_EXIT_CODE and time.monotonic() - started < 4.0
+    code, stdout, _ = Runner(RecordingConsole(), "st").capture(
+        ["sh", "-c", "echo said; env -i sleep 5; true"], timeout=0.5)
+    assert (code, stdout) == (K_TIMEOUT_EXIT_CODE, "said\n") and time.monotonic() - started < 4.0
 
 
 def test_a_run_stopped_at_its_timeout_takes_its_children_along(tmp_path):

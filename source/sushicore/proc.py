@@ -10,6 +10,7 @@ it is an event and never a line on stdout.
 
 from __future__ import annotations
 
+import locale
 import os
 import shlex
 import shutil
@@ -380,10 +381,17 @@ def _finish(cmd: list[str] | str, cwd: Path | None, env: Mapping[str, str] | Non
             tree.end()
             try:
                 stdout, stderr = process.communicate(timeout=K_DRAIN_SECONDS)
-            except subprocess.TimeoutExpired:
-                stdout, stderr = expired.stdout, expired.stderr
+            except subprocess.TimeoutExpired as late:
+                stdout, stderr = (_decoded(read, streams) for read in (late.stdout, late.stderr))
             raise subprocess.TimeoutExpired(cmd, timeout, stdout, stderr) from expired
     return subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
+
+
+def _decoded(read: bytes | str | None, streams: Mapping[str, Any]) -> bytes | str | None:
+    """Return what a `TimeoutExpired` holds as *streams* ask for it; Python leaves text undecoded."""
+    if not streams.get("text") or not isinstance(read, bytes):
+        return read
+    return read.decode(streams.get("encoding") or locale.getencoding(), "replace")
 
 
 def _program_of(cmd: list[str] | str) -> str:
