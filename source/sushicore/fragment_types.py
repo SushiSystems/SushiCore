@@ -141,3 +141,5 @@ class Fragment:
     abi: str = "cpp"
     #: Whether the library builds with its own CLI toolchain instead of the consumer's compiler.
     own_toolchain: bool = False
+    #: The environment variables whose value changes what the module's build makes.
+    build_environment: list[str] = field(default_factory=list)

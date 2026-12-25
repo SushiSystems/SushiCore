@@ -380,10 +380,12 @@ def test_an_absent_fragment_reads_as_none_with_no_pins(tmp_path):
 
 @pytest.mark.medium
 def test_the_module_table_names_the_cli_and_the_package_exclusions(tmp_path):
-    """The cli command and the package exclusions of a library read from [module]."""
-    text = '[module]\ncli = "sr"\npackage_exclude = ["bench/", "*.txt"]\n'
+    """The cli command, the package exclusions and the variables of a library read from [module]."""
+    text = ('[module]\ncli = "sr"\npackage_exclude = ["bench/", "*.txt"]\n'
+            'build_environment = ["SR_AMD_ARCH"]\n')
     fragment = read(_fragment(tmp_path, text))
     assert (fragment.cli, fragment.package_exclude) == ("sr", ["bench/", "*.txt"])
+    assert fragment.build_environment == ["SR_AMD_ARCH"]
 
 
 @pytest.mark.medium
@@ -397,6 +399,7 @@ def test_a_module_table_without_the_keys_reads_them_empty(tmp_path):
     ("cli = 3", "cli is a int"),
     ('package_exclude = "docs"', "package_exclude"),
     ("package_exclude = [1]", "package_exclude"),
+    ('build_environment = "SR_AMD_ARCH"', "build_environment"),
 ])
 @pytest.mark.medium
 def test_a_malformed_cli_or_exclusion_is_refused(tmp_path, line, expected):

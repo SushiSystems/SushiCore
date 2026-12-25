@@ -37,6 +37,7 @@ def test_equal_parts_give_one_digest():
     {"options": ()},
     {"below": (("sushilog", "cc"),)},
     {"sycl": "sushisycl:id:tc"},
+    {"environment": (("SR_AMD_ARCH", "gfx1036"),)},
 ])
 def test_each_part_changes_the_digest(changes):
     """Check that changing any one part gives another digest."""
@@ -47,6 +48,11 @@ def test_the_order_of_below_does_not_matter():
     """Check that the digest does not depend on the order of the packages below."""
     swapped = _key(below=(("sushiprofiler", "bb"), ("sushilog", "aa")))
     assert swapped.digest() == _key().digest()
+
+
+def test_a_library_whose_variables_are_unset_has_no_environment_part():
+    """Check that naming a variable alone moves no key."""
+    assert "environment" not in _key().parts()
 
 
 def test_a_library_without_sycl_has_no_sycl_part():

@@ -28,3 +28,5 @@ class LibraryNode:
     own_toolchain: bool = False
     #: Whether the library or one below it compiles SYCL, so its package follows the toolchain.
     compiles_sycl: bool = False
+    #: The environment variables whose value changes what the library's build makes.
+    build_environment: tuple[str, ...] = ()

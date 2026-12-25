@@ -6,7 +6,8 @@
 
 from __future__ import annotations
 
-from typing import Callable, final
+from types import MappingProxyType
+from typing import Callable, Mapping, final
 
 from .configure_inputs import ConfigureInputs
 from .library_node import LibraryNode
@@ -26,7 +27,8 @@ class KeyFactory:
 
     def __init__(self, inspector: ISourceInspector, inputs: ConfigureInputs,
                  identify: Callable[[str], str], version: str,
-                 identify_c_abi: Callable[[str], str] = c_abi_identity) -> None:
+                 identify_c_abi: Callable[[str], str] = c_abi_identity,
+                 environ: Mapping[str, str] = MappingProxyType({})) -> None:
         """Bind the factory to the readers it composes.
 
         Args:
@@ -35,11 +37,13 @@ class KeyFactory:
             identify: Returns the identity of a compiler path for C++ ABI packages.
             version: The SushiCore version, part of the recipe.
             identify_c_abi: Returns the platform C ABI identity for ``abi = "c"`` packages.
+            environ: The environment the library builds run in.
         """
         self._inspector = inspector
         self._inputs = inputs
         self._identify = identify
         self._identify_c_abi = identify_c_abi
+        self._environ = environ
         self._recipe = f"{K_RECIPE}+sushicore-{version}"
         self._toolchains: dict[str, str] = {}
         self._c_abis: dict[str, str] = {}
@@ -66,6 +70,11 @@ class KeyFactory:
             return ""
         return ":".join((choice.name, choice.identity, self.toolchain(choice.compiler)))
 
+    def environment_for(self, node: LibraryNode) -> tuple[tuple[str, str], ...]:
+        """Return the set variables *node*'s build reads; an empty one counts as unset."""
+        return tuple((name, self._environ[name]) for name in node.build_environment
+                     if self._environ.get(name))
+
     def make(self, node: LibraryNode, request: PackageRequest,
              below: tuple[tuple[str, str], ...]) -> PackageKey:
         """Return the key of *node* for *request*, built against the packages *below*."""
@@ -79,4 +88,5 @@ class KeyFactory:
             options=tuple(request.options.get(node.name, ())),
             below=below,
             sycl=self.sycl_for(node, request.toolchain),
+            environment=self.environment_for(node),
         )

@@ -36,6 +36,7 @@ installers.
 | `depends_on` | The modules this one builds on. `setup` reads the fragment of each one it can find |
 | `cli` | The command of the module's own CLI, such as `sr`. A consumer that needs a built package of this module has sushicore run `<cli> build` and `<cli> package` in its checkout, from the entry point that the `pyproject.toml` in its `cli/` folder declares under `[project.scripts]`; nobody installs it |
 | `package_exclude` | Git pathspecs the source hash of a package build leaves out, besides `applications/`, `build/`, `cli/` (but `cli/sushistack.deps.toml`), `docs/`, `tests/`, `tools/`, `.github/`, `build-*/` and `*.md`. A pathspec ending in `/` is a folder prefix; any other is a glob |
+| `build_environment` | The environment variables whose value changes what the module's build makes, such as the GPU architecture. The set ones are a part of the package key with their values |
 | `abi` | The boundary a consumer links against: `cpp` (the default) or `c`. A `cpp` package is keyed by the consumer's compiler. A `c` package is keyed by the platform C ABI, so consumers with different compilers of that ABI reuse it |
 | `own_toolchain` | `true` when the module's CLI chooses its own compiler for the package build and resolves its `cpp` dependencies itself; a consumer's chain leaves those out. Allowed only with `abi = "c"`. The default is `false` |
 
@@ -57,7 +58,8 @@ commit  = "<the 40-hex hash the tag points at>"
 
 A module that other modules consume as a package names its CLI in `cli`; without it a missing
 package cannot be built and the consumer's `setup` stops naming the key to add. The reader raises
-`ConfigError` naming the file when `cli` is not a string or `package_exclude` is not a list of strings.
+`ConfigError` naming the file when `cli` is not a string, or `package_exclude` or `build_environment`
+is not a list of strings.
 
 ```toml
 [module]
@@ -192,6 +194,6 @@ fingerprint from Intel.
 ## Format version
 
 A fragment carries no `format_version`. An entry with a `sha256` also names its `version` and
-`url`, and the reader refuses one that does not. `cli` and `package_exclude` are optional keys of
-`[module]`. The pin tables are `[sushisystems.<name>]`; `[sushi.<name>]` is still read, with a
+`url`, and the reader refuses one that does not. `cli`, `package_exclude` and `build_environment`
+are optional keys of `[module]`. The pin tables are `[sushisystems.<name>]`; `[sushi.<name>]` is still read, with a
 `DeprecationWarning`.

@@ -86,7 +86,7 @@ def default_resolver(keep: int, report: Callable[[str], None], warn: Callable[[s
     locks = PackageLocks(root)
     keys = KeyFactory(GitSourceInspector() if inspector is None else inspector,
                       ConfigureInputs(lambda: probe_cmake_version(cmake)),
-                      compiler_identity, sushicore_version())
+                      compiler_identity, sushicore_version(), environ=environment)
     builder = CliPackageBuilder(run, CompilerCheck(warn=warn), PackageEnvironment(environment),
                                 CheckoutCliFinder())
     return PackageResolver(

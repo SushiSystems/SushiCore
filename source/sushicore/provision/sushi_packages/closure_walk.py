@@ -84,6 +84,7 @@ class ClosureWalk:
         done[name] = LibraryNode(
             name, checkout, fragment.cli, tuple(fragment.package_exclude),
             tuple(exposed_depends), fragment.abi, fragment.own_toolchain, compiles_sycl,
+            tuple(fragment.build_environment),
         )
 
     def _fragment(self, path: Path) -> deps_fragment.Fragment:

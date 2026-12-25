@@ -1,6 +1,6 @@
 # SYCL toolchains
 
-**Status:** Open — phases 1-4 to be verified
+**Status:** Open — phases 1 to 4 verified; phase 5 planned
 **About:** One choice of SYCL toolchain for a whole build: the table of toolchains, the command that selects one, and what the choice changes in packages, trees and CMake
 **Modules:** `source/sushicore/provision/toolchains`, `source/sushicore/cmake/sycl_toolchains`
 
@@ -110,6 +110,11 @@ for `sushisycl`, so a new SushiSYCL rebuilds what was made with the old one, and
 library below it, declares an entry with `provides = "sycl-toolchain"`, as SushiRuntime's does. SushiLog
 and SushiProfiler declare none and keep one package for every toolchain of the same compiler.
 
+A build may also read a variable that no part of the key shows: SushiRuntime takes the AMD
+architecture from `SR_AMD_ARCH`. The fragment names such variables in `build_environment`, and the key
+holds the set ones with their values. The key does not read every variable, since the search path of
+one shell would then rebuild the packages of another.
+
 A toolchain other than the default is a word in the tree's name, before the features of
 TREE_VARIANTS: `build/sushisycl-debug`, `build/sushisycl-distributed-debug`. A configure whose cache
 holds another toolchain is refused, as one with another build type is.
@@ -133,6 +138,12 @@ them and compares no name:
 configured for every toolchain. The tests a repository sets aside for a toolchain are that
 repository's.
 
+Intel's compiler can take one source at a time as `intel-llvm`'s does: same driver, headers beside it.
+`oneapi` answers no because the CMake package of Intel's compiler puts `-fsycl` on the target every
+library links, so each unit of each consumer compiles for the devices. Phase 5 gives `oneapi` the
+target `intel-llvm` has and leaves Intel's package out. It changes what a SushiRuntime package
+installs for `oneapi` consumers, and it is planned until the owner takes it.
+
 The CLI hands CMake `-DSUSHI_SYCL_TOOLCHAIN=<name>`. A configure without it takes the toolchain of the
 packages it found, else the one its compiler belongs to.
 
@@ -142,8 +153,9 @@ the global property `SUSHI_SYCL_PACKAGES` and puts the interface target that car
 with both names. `SUSHI_SYCL_TARGETS` replaces the devices of the packages.
 
 `sycl_toolchains/package/<File>.cmake` gives `IntelSYCL::SYCL_CXX` and `add_sycl_to_target()`, and uses no
-function of sushicore. SushiRuntime builds with it and installs a copy, so a consumer without
-sushicore gets what the library was built with.
+function of sushicore. The target carries the headers and the SYCL library, so a program without a
+kernel compiles and links for the host. SushiRuntime builds with the file and installs a copy, and a
+consumer without sushicore gets what the library was built with.
 
 On SushiSYCL `DEVICE_LINK` and the link of a module's device code do nothing, because every object is
 finished, and `HOST_HEADERS` gives a unit SushiSYCL's headers and library. AdaptiveCpp's package reads
@@ -185,17 +197,14 @@ builds and test runs of each repository on SushiSYCL are phases 2 to 5 of SushiS
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | One table of toolchains in sushicore, sushisycl among its rows, read by setup, doctor, the download pins and the selection. Done when: a test adds an invented toolchain as one row and all four take it without another edit | built |
-| 2 | The setting toolchain in StackConfig and the command <cli> toolchain in command_surface, SUSHISTACK_SYCL_TOOLCHAIN for nested builds, and a tree of its own per toolchain. Done when: the CLI tests of a chain of three stand-in libraries show one choice in every configure line | built |
-| 3 | The toolchain in the package key. Done when: intel-llvm and sushisycl give sushiruntime two keys and sushilog one, whether the choice came from a file, the environment or the command | built |
-| 4 | One CMake file per toolchain behind sushi_sycl_target() and sushi_sycl_link_device_objects(). Done when: neither function holds a toolchain's name and the CMake tests configure a target of each kind for every toolchain | built |
+| 1 | One table of toolchains in sushicore, sushisycl among its rows, read by setup, doctor, the download pins and the selection. Done when: a test adds an invented toolchain as one row and all four take it without another edit | verified |
+| 2 | The setting toolchain in StackConfig and the command <cli> toolchain in command_surface, SUSHISTACK_SYCL_TOOLCHAIN for nested builds, and a tree of its own per toolchain. Done when: the CLI tests of a chain of three stand-in libraries show one choice in every configure line | verified |
+| 3 | The toolchain in the package key. Done when: intel-llvm and sushisycl give sushiruntime two keys and sushilog one, whether the choice came from a file, the environment or the command | verified |
+| 4 | One CMake file per toolchain behind sushi_sycl_target() and sushi_sycl_link_device_objects(). Done when: neither function holds a toolchain's name and the CMake tests configure a target of each kind for every toolchain | verified |
+| 5 | One source at a time on oneapi, with icpx. Done when: the answer about one source is yes for oneapi, its kernel-free units compile without -fsycl, and the medium tests of SushiRuntime pass on oneapi in CI | planned |
 
 ## Open questions
 
-- **Which other variables change a SushiRuntime package?** The key ignores the environment, so an
-  `SR_CUDA_ARCH` or `SR_GPU_BACKEND` set there may have the same fault as `SR_SYCL_TOOLCHAIN`. Whether
-  each reaches CMake from the environment was not checked. If one does, the fragment names the
-  variables and the key holds their values.
 - **Does SushiHub get `hub toolchain <name>`?** The workspace layer would carry it to every module.
   One command fewer to run in each repository, against a second way to set the same value.
 - **When does the default move from `intel-llvm` to `sushisycl`?** Not before SushiSYCL's

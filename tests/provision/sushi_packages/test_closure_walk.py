@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -60,6 +61,15 @@ def test_a_node_carries_its_cli_and_dependencies():
     blas = _walk(_diamond().get)[2]
     assert (blas.cli, blas.depends_on) == ("x", ("sushiruntime", "sushilog"))
     assert blas.checkout == K_ROOT / "sushiblas"
+
+
+def test_a_node_carries_the_variables_its_build_reads():
+    """Check that the names reach the node, whose values the key then holds."""
+    fragments = _diamond()
+    path = K_ROOT / "sushiruntime" / K_FRAGMENT
+    fragments[path] = dataclasses.replace(fragments[path], build_environment=["SR_AMD_ARCH"])
+
+    assert [node.build_environment for node in _walk(fragments.get)] == [(), ("SR_AMD_ARCH",), ()]
 
 
 def test_a_cycle_raises_naming_the_trail():

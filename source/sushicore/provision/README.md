@@ -196,7 +196,7 @@ its `lines()`, `definitions()` and `run_dirs(platform)`. The design and its deci
 | --- | --- |
 | `package_request.py`, `library_node.py` | The consumer's request and one library of its chain |
 | `source_locator.py`, `closure_walk.py` | Finds each library's checkout and lists the chain, dependencies first, each once |
-| `source_state.py`, `configure_inputs.py`, `toolchain_identity.py`, `toolchain_choice.py`, `key_factory.py`, `package_key.py` | The key: source content, configure inputs, compiler identity, SYCL toolchain, build type, options, recipe and the packages below |
+| `source_state.py`, `configure_inputs.py`, `toolchain_identity.py`, `toolchain_choice.py`, `key_factory.py`, `package_key.py` | The key: source content, configure inputs, compiler identity, SYCL toolchain, the variables the build reads, build type, options, recipe and the packages below |
 | `build_tree.py`, `compiler_check.py`, `library_cli.py`, `package_environment.py`, `package_builder.py` | The build in `build/pkg-<id>` through `<cli> build` and `<cli> package`: the CLI of the checkout, its environment and the compiler check |
 | `package.py`, `package_store.py`, `package_locks.py`, `package_mirror.py`, `link_publisher.py` | The store under `<home>/packages`, its three locks and the consumer's own copy of a package, whose unchanged files keep their times |
 | `wall_clock.py`, `monotonic_clock.py` and their `system_` and `_memory` adapters | `IWallClock`, which the store reads, and `IMonotonicClock`, which the resolver reads; `ManualWallClock` and `ManualMonotonicClock` move only when told to |
@@ -210,7 +210,8 @@ untracked, not ignored file, without the top-level folders no install copies (`a
 `cli/sushistack.deps.toml` stays in (`K_KEPT_FILES`). A commit that changes only documentation,
 the CLI or the tests changes no key. The other parts are
 the compiler's identity (the hash of its `--version` and its toolchain tag), for a library that compiles
-SYCL the chosen toolchain, its installed build and its compiler, the build type,
+SYCL the chosen toolchain, its installed build and its compiler, the set variables the fragment
+names in `build_environment` with their values, the build type,
 the extra `build` arguments, the recipe (`lean-1` and the SushiCore version), the configure inputs
 (`cli/config.local.toml`, `vcpkg.json`, `vcpkg-configuration.json`, the vcpkg HEAD and triplet,
 the CMake major and minor version) and the key digests of the packages below. So a library's key

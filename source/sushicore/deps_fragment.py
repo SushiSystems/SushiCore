@@ -74,6 +74,7 @@ def read(path: Path) -> Fragment:
     package_exclude: list[str] = []
     abi = "cpp"
     own_toolchain = False
+    build_environment: list[str] = []
     pins: list[SushiPin] = []
     dependencies: list[Dependency] = []
     if SUSHI_TABLE in document and K_DEPRECATED_SUSHI_TABLE in document:
@@ -90,6 +91,8 @@ def read(path: Path) -> Fragment:
             depends_on = [str(module) for module in table.get("depends_on", [])]
             cli = _read_text(path, "cli", table.get("cli", ""))
             package_exclude = _read_texts(path, "package_exclude", table.get("package_exclude", []))
+            build_environment = _read_texts(path, "build_environment",
+                                            table.get("build_environment", []))
             abi = _read_abi(path, table.get("abi", "cpp"))
             own_toolchain = _read_bool(path, "own_toolchain", table.get("own_toolchain", False))
             if own_toolchain and abi != "c":
@@ -123,7 +126,8 @@ def read(path: Path) -> Fragment:
         _require_whole_download(path, dependencies[-1], table)
         _require_whole_git_pin(path, dependencies[-1])
     _match_pins(path, depends_on, pins)
-    return Fragment(dependencies, depends_on, pins, cli, package_exclude, abi, own_toolchain)
+    return Fragment(dependencies, depends_on, pins, cli, package_exclude, abi, own_toolchain,
+                    build_environment)
 
 
 def read_present(path: Path) -> Fragment | None:

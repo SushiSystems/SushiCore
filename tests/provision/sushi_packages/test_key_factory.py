@@ -33,11 +33,11 @@ def node(tmp_path):
     return LibraryNode("sushiruntime", tmp_path, "sr", (), ())
 
 
-def _factory_for(node, version="1", identity=None):
+def _factory_for(node, version="1", identity=None, **environ):
     """Return a factory whose inspector lists the one source file of *node*."""
     inspector = MemoryInspector({node.checkout: [Path("a.cpp")]})
     return KeyFactory(inspector, ConfigureInputs(MemoryCMakeVersion(), MemoryVcpkgHead()),
-                      identity or MemoryIdentity(), version)
+                      identity or MemoryIdentity(), version, environ=environ)
 
 
 def _request(tmp_path, **changes):
@@ -111,3 +111,12 @@ def test_the_sycl_part_names_the_toolchain_its_install_and_its_compiler(node, tm
     request = _request(tmp_path, toolchain=ToolchainChoice("sushisycl", "clang++", "ab12"))
     key = factory.make(dataclasses.replace(node, compiles_sycl=True), request, ())
     assert key.sycl == "sushisycl:ab12:tc"
+
+
+def test_the_key_holds_the_set_variables_the_build_of_the_library_reads(node, tmp_path):
+    """Check that a stated ISA is a part and that an unread or empty variable is none."""
+    reader = dataclasses.replace(node, build_environment=("SR_AMD_ARCH", "SR_EMPTY"))
+    factory = _factory_for(node, SR_AMD_ARCH="gfx1036", SR_EMPTY="", SR_OTHER="x")
+
+    assert factory.make(reader, _request(tmp_path), ()).environment == (("SR_AMD_ARCH", "gfx1036"),)
+    assert factory.make(node, _request(tmp_path), ()).environment == ()
