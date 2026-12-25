@@ -49,12 +49,12 @@ platform table `[tool.<platform>]`, then the variable the CLI maps to the key.
 
 ```toml
 [tool]
-build_jobs = 0         # 0 or absent: the hardware threads less four, at least one
+build_jobs = 0         # 0 or absent: the default of the command
 ```
 
 | Key | Effect |
 | --- | --- |
-| `build_jobs` | The job count of `build` and `test` when `--jobs` is not given. A value that is not a whole number of 0 or more is a `ConfigError` that names the key |
+| `build_jobs` | The job count of `build`, and the most jobs of `test`, when `--jobs` is not given. The default is the hardware threads less four, at least one; a CLI whose own `build` passes `hardware_threads` as the default compiles with all of them. A value that is not a whole number of 0 or more is a `ConfigError` that names the key |
 | `cxx`, `generator` | The C++ compiler and the CMake generator; an empty `cxx` leaves the choice to the module |
 | `cmake_exe`, `ctest_exe`, `ninja_exe`, `ccache_exe`, `doxygen_exe`, `rc_exe`, `pkgconf_exe`, `vs_vcvars` | The path of the tool the key names; an empty one is looked up |
 | `use_vcpkg`, `vcpkg_root`, `vcpkg_triplet` | Whether a build uses vcpkg, its folder and its triplet |
@@ -103,7 +103,7 @@ Low to high:
 | `SUSHISTACK_SYCL_<FIELD>` | `nested_build.py` | The chosen toolchain and the settings that name its files, such as `SUSHISTACK_SYCL_TOOLCHAIN`, handed to a library CLI that builds a package; it wins over every other layer of that CLI. sushicore sets them and removes those it finds, so nobody else does |
 | `PYTHONPATH` | `provision/sushi_packages/package_environment.py` | In the environment of a library build, the `cli/` folder of that library comes first, so Python imports the library's CLI from its checkout |
 | `<PREFIX>_<TOOL>` | `profile.py` | Overrides one tool path or build setting of one CLI, such as `SR_CMAKE`; the prefix is `ModuleProfile.env_prefix` |
-| `CMAKE_BUILD_PARALLEL_LEVEL` | `build_admission.py` | The hardware threads `default_jobs` counts, when it is a whole number above 0; otherwise the processor's threads. The job count is `--jobs`, else `build_jobs`, else those threads less four |
+| `CMAKE_BUILD_PARALLEL_LEVEL` | `build_admission.py` | The hardware threads `default_jobs` counts, when it is a whole number above 0; otherwise the processor's threads. `hardware_threads` counts them the same way |
 | `VSINSTALLDIR` | `provision/target/windows.py` | Set in a Visual Studio developer shell; the Windows target takes MSVC from it |
 | `ProgramFiles`, `ProgramFiles(x86)` | `provision/vs_locator.py` | Where the Visual Studio locator looks for an installation |
 | `<PROGRAM>_NO_DEPRECATION_NOTICE` | `aliases.py` | Set to `1`, silences the notice an old command spelling prints |

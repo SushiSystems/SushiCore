@@ -42,7 +42,7 @@ configured from its own folder, so judging it against the checkout root would re
 ## `build_admission`
 
 A CLI passes `launcher_defines` to its configure and compiles at the count `resolve_jobs` gives: `-j`, else the `build_jobs` key, else `default_jobs`, four under `hardware_threads`
-(`CMAKE_BUILD_PARALLEL_LEVEL` when set). The test command hands that count over exactly only for an explicit `-j`, and otherwise as a ceiling `choose_jobs` lowers to fit free memory.
+(`CMAKE_BUILD_PARALLEL_LEVEL` when set), or `hardware_threads` for a CLI that hands it over as the default. The test command hands that count over exactly only for an explicit `-j`, and otherwise as a ceiling `choose_jobs` lowers to fit free memory.
 Every compile and link of the tree then runs as `python -I build_gate.py <state> [--cache <ccache>] [--cache-device] -- <command>`. The trees of a checkout share the state folder
 `build/build_gate`, so they share one memory budget and one record of unit peaks, and `refuse_a_stopped_gate` refuses a build while it holds a file named `stop`. `compiler_cache` gives
 ccache from the CLI's `ccache_exe` setting or from `PATH`; `--cache-device` caches device compiles and is added only for `cache_device=True`.
