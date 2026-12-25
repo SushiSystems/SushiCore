@@ -91,7 +91,8 @@ def test_a_program_with_no_known_time_is_not_listed():
 
 @pytest.mark.parametrize("listing", [
     "not json", "[1, 2]", '{"format_version": 1}',
-    '{"format_version": 1, "groups": [{"program": "core", "size_filter": "Small_*"}]}', json.dumps({"format_version": 2, "groups": []}),
+    '{"format_version": 1, "groups": [{"program": "core", "size_filter": "Small_*"}]}',
+    '{"format_version": 1, "groups": [{"program": "core", "size_filter": "Small_*", "built": 5, "suites": 3}]}', json.dumps({"format_version": 2, "groups": []}),
 ])
 def test_a_listing_that_cannot_be_read_or_has_another_version_gives_no_entry(listing):
     files = _tree(core=5, json=5)

@@ -15,16 +15,13 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 from ..files import Files
-from .gtest_filter import intersect_filters
+from .gtest_filter import intersect_filters, positive_patterns
 from .result_files import ResultFileError, case_names
 from .shard_registrations import ShardRegistration, shard_registrations
 from .shards import program_executable
 
 #: The version of the listing this module writes, and the only one it reads.
 K_FORMAT_VERSION = 1
-
-#: The keys of one entry of the listing.
-K_ENTRY_KEYS = ("program", "size_filter", "built", "suites")
 
 #: The cases of a program that one group of shards runs: the program and the filter they register.
 SuiteGroup = tuple[str, str]
@@ -82,6 +79,18 @@ def listed_suites(tree: Path, files: Files) -> dict[SuiteGroup, frozenset[str]]:
             if entry["built"] == _built(group[0], tree, files)}
 
 
+def every_pattern_is_listed(tree: Path, user_filter: str, files: Files) -> bool:
+    """Return whether each pattern of *user_filter* reaches a suite the runs of *tree* listed.
+
+    The entry of a program that was built again since counts too. A pattern that reaches none asks for
+    a suite no run has seen, which any program may hold, through a DLL or a device found since.
+    """
+    keys = {key for entry in _read_entries(tree, files).values()
+            for suite in entry["suites"] for key in suite_keys(suite)}
+    return all(any(intersect_filters(f"{key}.*", pattern) is not None for key in keys)
+               for pattern in positive_patterns(user_filter))
+
+
 def may_hold_a_case(suites: frozenset[str] | None, user_filter: str) -> bool:
     """Return whether a group with the given *suites* can hold a case *user_filter* selects.
 
@@ -122,7 +131,9 @@ def _read_entries(tree: Path, files: Files) -> dict[SuiteGroup, Mapping[str, obj
         listing = json.loads(files.read_text(path))
         if listing["format_version"] != K_FORMAT_VERSION:
             return {}
-        return {(entry["program"], entry["size_filter"]): {key: entry[key] for key in K_ENTRY_KEYS}
+        return {(entry["program"], entry["size_filter"]): {
+                    "program": entry["program"], "size_filter": entry["size_filter"],
+                    "built": entry["built"], "suites": [str(suite) for suite in entry["suites"]]}
                 for entry in listing["groups"]}
     except (ValueError, KeyError, TypeError):
         return {}

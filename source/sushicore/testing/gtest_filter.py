@@ -19,6 +19,11 @@ def _split(text: str) -> tuple[list[str], list[str]]:
         [pattern for pattern in negative.split(":") if pattern]
 
 
+def positive_patterns(text: str) -> list[str]:
+    """Return the patterns of a GoogleTest filter that select cases, ``*`` when it states none."""
+    return _split(text)[0]
+
+
 @lru_cache(maxsize=None)
 def _both(first: str, second: str) -> frozenset[str]:
     """Return glob patterns whose union is exactly what *first* and *second* both match.

@@ -26,7 +26,7 @@ tree that breaks a time limit. Its options are in
 | `run_shard_cases` | `shard_case_run.py` | Run some cases of one shard through its program with the arguments, variables and timeout the shard registers, without its sharding variables |
 | `junit_text` | `junit_report.py` | Write the JUnit file of a run the command made itself |
 | `record_suites`, `listed_suites`, `may_hold_a_case`, `suite_keys` | `program_cases.py` | List the suites of each program and size in `suites.json` after a run no filter narrowed, read them back, and say whether a filter can reach one; a program and size the listing does not name is never skipped |
-| `run_filtered_shards`, `rerun_filtered_shards` | `filtered_run.py` | Run the selected shards under the caller's case filter through `run_program`, skipping the shards of a program and size whose listed suites the filter cannot reach, at most `--jobs` at once, the shards that need an accelerator one after another; run named shards again under the same filter, one at a time |
+| `run_filtered_shards`, `rerun_filtered_shards` | `filtered_run.py` | Run the selected shards under the caller's case filter through `run_program`, skipping the shards of a program and size whose listed suites the filter cannot reach when each of its patterns reaches a listed suite, at most `--jobs` at once, the shards that need an accelerator one after another; run named shards again under the same filter, one at a time |
 | `failed_tests`, `failing_cases`, `case_names`, `ResultFileError` | `result_files.py` | Read the failed CTest tests from the JUnit file, and the failing and all `Suite.Case` names from a shard's GoogleTest XML |
 | `FailedTestRerun`, `RerunOutcome` | `rerun.py` | Rerun the failed tests once, alone: a failed shard's failing cases by `--gtest_filter` on its program, any other test by `ctest -R`, and in a filtered run a shard that wrote no result under the caller's filter; tell flaky from failing |
 | `run_tests` | `session.py` | Refuse a run that cannot start, build a sanitizer tree when asked, empty the shard results, run CTest with a JUnit file and the resource file, rerun what failed and judge the run by its time limits, or hand the labels to the CLI's own pytest suite |
@@ -73,5 +73,5 @@ holds `format_version`, which is 1, and `groups`, one entry for each program and
 
 A run without `--filter` writes the entry of each group whose shards all left a result file, and keeps the others. An
 entry counts while the executable has the time it names. A group without such an entry starts, and
-so does every selected shard when the listing would leave none. A file of another version, or
+so does every selected shard when a pattern of the filter reaches no suite the file names. A file of another version, or
 one that cannot be read, counts as empty, and the next run without a filter writes it anew.

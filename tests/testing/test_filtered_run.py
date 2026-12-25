@@ -138,16 +138,29 @@ def _run_with_listing(programs, user_filter, suites, built=None, small_filter="S
                                shuffle_seed=None, junit=K_JUNIT, files=files)
 
 
-@pytest.mark.parametrize("suites, launched", [
-    ({"json": ["Small_Json"], "core": ["Small_Rect"]}, {"json"}),
-    ({"core": ["Small_Rect"]}, {"json"}),
-    ({}, {"core", "json"}),
-    ({"json": ["Small_Tree"], "core": ["Small_Rect"]}, {"core", "json"}),
-])
-def test_a_filter_skips_a_program_whose_listed_suites_it_cannot_reach_unless_it_would_skip_all(suites, launched):
+def test_a_filter_skips_a_program_whose_listed_suites_it_cannot_reach():
     programs = _Programs()
-    assert _run_with_listing(programs, "Small_Json*", suites) == 0
-    assert {call[0] for call in programs.calls} == launched
+    assert _run_with_listing(programs, "Small_Json*", {"json": ["Small_Json"], "core": ["Small_Rect"]}) == 0
+    assert {call[0] for call in programs.calls} == {"json"}
+
+
+@pytest.mark.parametrize("user_filter, suites", [
+    ("Small_Json*", {}),
+    ("Small_Json*", {"core": ["Small_Rect"]}),
+    ("Small_Json*", {"json": ["Small_Tree"], "core": ["Small_Rect"]}),
+    ("Small_New.*:Small_Tree.*", {"json": ["Small_Tree"], "core": ["Small_Rect"]}),
+])
+def test_a_pattern_that_reaches_no_listed_suite_starts_every_program(user_filter, suites):
+    """A suite of a DLL, or of a device found since, joins a program whose own file is unchanged."""
+    programs = _Programs()
+    assert _run_with_listing(programs, user_filter, suites) == 0
+    assert {call[0] for call in programs.calls} == {"core", "json"}
+
+
+def test_a_program_built_again_starts_alone_when_the_filter_reaches_the_suites_it_had():
+    programs = _Programs()
+    _run_with_listing(programs, "Small_Json*", {"json": ["Small_Json"], "core": ["Small_Rect"]}, {"json": 20})
+    assert {call[0] for call in programs.calls} == {"json"}
 
 
 def test_the_suites_of_one_size_say_nothing_of_another():

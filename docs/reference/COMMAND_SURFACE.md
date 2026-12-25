@@ -86,7 +86,8 @@ variable. A module that hands the command a `run_program` has the command run th
 shard's program, size filter, `GTEST_TOTAL_SHARDS` and `GTEST_SHARD_INDEX`, labels and timeout from the tree's
 `CTestTestfile.cmake` files and runs the program with `--gtest_filter` set to the cases the shard's filter and `--filter`
 both select (the shard's negative patterns and the filter's are kept; a shard that can hold no such case is not run, going by its
-filter and by the suites an unfiltered run of the present build listed for its program and size),
+filter and by the suites an unfiltered run of the present build listed for its program and size; a filter with a
+pattern that reaches no listed suite starts every selected shard),
 the shard's variables and timeout, `--jobs` shards at once, and `--gtest_output=xml:` into `test_results/gtest/<name>.xml`.
 A filter over 16000 characters goes into `<name>.flags` beside it, and the program gets `--gtest_flagfile`.
 The exit codes of the shards go into the JUnit file, so the rerun and the budget line work as for a CTest run, unless a program cannot load a library, which ends the command. An
