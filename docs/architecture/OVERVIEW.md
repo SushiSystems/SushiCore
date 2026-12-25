@@ -74,7 +74,7 @@ files a CLI hands it; the package re-exports it.
 | `build_admission` | The launcher entries that put a tree's compiles and links behind the gate, and the job count |
 | `build_gate` | The memory gate itself, the script every compile and link of a tree runs through |
 | `process_start` | When a process started, which tells it from a later one with its number; read by `build_gate`, which loads it by path |
-| `process_tree` | `ProcessTree`, which runs one command and ends every process it started: a job object on Windows, a session elsewhere. `Runner` runs a command with a `timeout` in one, and so does `mutate_diff` |
+| `process_tree` | `ProcessTree`, which runs one command and ends what it left running: the processes of a job object on Windows, those that inherited a marker variable on Linux. `Runner` runs each command with a `timeout` in one, and `mutate_diff` its tests |
 | `edge_memory` | What one edge and every process it starts hold now and at their peak, read by `build_gate` from its own edge and from the others |
 | `memory_need` | How much more memory the running edges and one more may take |
 | `peak_forecast` | The peak to reserve for a unit, from the closest measurements there are |

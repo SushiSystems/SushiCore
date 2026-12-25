@@ -15,7 +15,7 @@ import shlex
 import shutil
 import subprocess
 from pathlib import Path
-from typing import IO, Mapping, Protocol, final
+from typing import IO, Any, Mapping, Protocol, final
 
 K_TIMEOUT_EXIT_CODE = 124
 """The exit code a capture returns when its command outlives its timeout, as GNU `timeout` returns."""
@@ -206,11 +206,7 @@ class Runner:
 
     def _run_timed(self, cmd: list[str], cwd: Path | None, env: dict[str, str] | None,
                    timeout: float, stdin: IO[str] | None) -> int:
-        """Run *cmd* under *timeout*; in machine mode its output is piped and re-emitted.
-
-        A command that is stopped takes every process it started with it.
-        """
-        from .process_tree import ProcessTree
+        """Run *cmd* under *timeout*; in machine mode its output is piped and re-emitted."""
         resolved = list(cmd)
         resolved[0] = self.resolve_exe(cmd[0], env)
         self._console.command(subprocess.list2cmdline(resolved))
@@ -218,11 +214,10 @@ class Runner:
         try:
             piped = dict(stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                          encoding="utf-8", errors="replace") if machine else {}
-            with ProcessTree(resolved, cwd=_cwd_text(cwd), env=env, stdin=stdin, **piped) as process:
-                output, _ = process.communicate(timeout=timeout)
-                for line in (output or "").splitlines():
-                    emit_output_line(self._console, line)
-                return process.returncode
+            done = _finish(resolved, cwd, env, timeout, stdin=stdin, **piped)
+            for line in (done.stdout or "").splitlines():
+                emit_output_line(self._console, line)
+            return done.returncode
         except subprocess.TimeoutExpired:
             return K_TIMEOUT_EXIT_CODE
         except FileNotFoundError:
@@ -312,9 +307,10 @@ class Runner:
         """
         program = _program_of(cmd)
         try:
-            result = subprocess.run(
-                self._resolved(cmd, env), cwd=_cwd_text(cwd), env=env, capture_output=True,
-                text=True, encoding=encoding, errors="replace", input=input_text, timeout=timeout)
+            result = _finish(
+                self._resolved(cmd, env), cwd, env, timeout, input_text=input_text,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding=encoding,
+                errors="replace")
         except subprocess.TimeoutExpired as expired:
             stdout = expired.stdout if isinstance(expired.stdout, str) else ""
             return K_TIMEOUT_EXIT_CODE, stdout, timed_out_message(program, timeout)
@@ -334,8 +330,8 @@ class Runner:
         A timeout and a missing executable answer as `capture` does, with their message as bytes.
         """
         try:
-            result = subprocess.run(self._resolved(cmd, env), cwd=_cwd_text(cwd), env=env,
-                                    capture_output=True, timeout=timeout)
+            result = _finish(self._resolved(cmd, env), cwd, env, timeout,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         except subprocess.TimeoutExpired as expired:
             stdout = expired.stdout if isinstance(expired.stdout, bytes) else b""
             return K_TIMEOUT_EXIT_CODE, stdout, timed_out_message(cmd[0], timeout).encode()
@@ -358,6 +354,30 @@ class Runner:
         resolved = list(cmd)
         resolved[0] = self.resolve_exe(cmd[0], env)
         return resolved
+
+
+def _finish(cmd: list[str] | str, cwd: Path | None, env: Mapping[str, str] | None,
+            timeout: float | None, *, input_text: str | None = None,
+            **streams: Any) -> subprocess.CompletedProcess:
+    """Run *cmd* to its end, or raise `subprocess.TimeoutExpired` with the output read until then.
+
+    Under a *timeout* the processes the command started end with it, so none of them can hold a
+    pipe open that this reads from.
+    """
+    if timeout is None:
+        return subprocess.run(cmd, cwd=_cwd_text(cwd), env=env, input=input_text, **streams)
+    from .process_tree import ProcessTree
+    if input_text is not None:
+        streams["stdin"] = subprocess.PIPE
+    tree = ProcessTree(cmd, cwd=_cwd_text(cwd), env=env, **streams)
+    with tree as process:
+        try:
+            stdout, stderr = process.communicate(input_text, timeout=timeout)
+        except subprocess.TimeoutExpired as expired:
+            tree.end()
+            stdout, stderr = process.communicate()
+            raise subprocess.TimeoutExpired(cmd, timeout, stdout, stderr) from expired
+    return subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
 
 
 def _program_of(cmd: list[str] | str) -> str:

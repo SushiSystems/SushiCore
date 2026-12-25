@@ -15,7 +15,7 @@ import pytest
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc import K_TIMEOUT_EXIT_CODE, Runner
 from sushicore.process_start import start_of
-from sushicore.process_tree import ProcessTree
+from sushicore.process_tree import K_MARKER, ProcessTree, marked_processes
 
 pytestmark = pytest.mark.medium
 
@@ -74,6 +74,29 @@ def test_killing_the_owner_ends_the_command_and_its_child(tmp_path):
     owner.kill()
     owner.wait()
     assert _ends(child)
+
+
+def test_a_tree_inside_a_tree_ends_with_the_outer_one(tmp_path):
+    inner = [sys.executable, "-c", (
+        "import sys; from sushicore.process_tree import ProcessTree\n"
+        "with ProcessTree(sys.argv[1:]) as process: process.wait()"), *_parent(tmp_path / "pid", 60)]
+    with ProcessTree(inner):
+        child = _child_of(tmp_path / "pid")
+    assert _ends(child)
+
+
+def test_the_processes_of_a_tree_are_found_by_the_value_they_inherit(tmp_path):
+    for pid, variables in (("7", f"A=1\0{K_MARKER}=outer:inner\0"), ("8", f"{K_MARKER}=other\0"), ("self", "")):
+        (tmp_path / pid).mkdir()
+        (tmp_path / pid / "environ").write_text(variables, encoding="utf-8")
+    assert (marked_processes("outer", tmp_path), marked_processes("inner", tmp_path)) == ([7], [7])
+
+
+def test_a_capture_stopped_at_its_timeout_returns_though_a_child_held_the_pipe(tmp_path):
+    """The child kept the pipe open, so the capture waited for the child's end."""
+    started = time.monotonic()
+    code, _, _ = Runner(RecordingConsole(), "st").capture(_parent(tmp_path / "pid", 60), timeout=1.0)
+    assert code == K_TIMEOUT_EXIT_CODE and time.monotonic() - started < 8.0
 
 
 def test_a_run_stopped_at_its_timeout_takes_its_children_along(tmp_path):
