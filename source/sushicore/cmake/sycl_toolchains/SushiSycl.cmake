@@ -7,10 +7,11 @@
 # file gives are listed in SushiSyclToolchains.cmake.
 #
 # add_sycl_to_target() of its package puts the driver in front of the units it is given and compiles
-# them for the devices of SUSHISYCL_TARGETS. The device images are in the objects, so a binary has
-# no device link and takes no link option.
+# them for the devices of SUSHISYCL_TARGETS, behind the launcher SUSHISYCL_DRIVER_LAUNCHER names.
+# The device images are in the objects, so a binary has no device link and takes no link option.
 
 include("${CMAKE_CURRENT_LIST_DIR}/WholeTarget.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../SushiBuildPolicy.cmake")
 
 function(sushi_sycl_toolchain_find_compiler out)
     find_program(SUSHI_CLANGXX NAMES clang++)
@@ -21,6 +22,10 @@ macro(sushi_sycl_toolchain_prepare_project)
 endmacro()
 
 function(sushi_sycl_toolchain_per_source out)
+    set(${out} TRUE PARENT_SCOPE)
+endfunction()
+
+function(sushi_sycl_toolchain_precompiles_kernels out)
     set(${out} TRUE PARENT_SCOPE)
 endfunction()
 
@@ -41,11 +46,16 @@ function(sushi_sycl_toolchain_options out_compile out_link)
     set(${out_link} "" PARENT_SCOPE)
 endfunction()
 
-function(sushi_sycl_toolchain_compile target sources options)
+function(sushi_sycl_toolchain_compile target sources options precompiled_from)
     if(SUSHI_SYCL_TARGETS)
         sushi_sycl_toolchain_spell_devices(SUSHISYCL_TARGETS ${SUSHI_SYCL_TARGETS})
     endif()
-    _sushi_sycl_compile_whole_target(${target} "${sources}")
+    sushi_build_gate(SUSHISYCL_DRIVER_LAUNCHER)
+    set(header "")
+    if(precompiled_from)
+        set(header PRECOMPILED_FROM ${precompiled_from})
+    endif()
+    _sushi_sycl_compile_whole_target(${target} "${sources}" ${header})
 endfunction()
 
 function(sushi_sycl_toolchain_host target)

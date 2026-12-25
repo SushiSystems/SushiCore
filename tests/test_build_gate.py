@@ -227,6 +227,14 @@ def test_a_host_compile_runs_through_the_compiler_cache_beside_the_state_folder(
 
 
 @pytest.mark.small
+def test_the_driver_of_sushisycl_puts_the_cache_before_the_compiler_itself():
+    """A cache that is given the driver's own line would take the driver for a compiler."""
+    line = ["sushisycl++", "--front-end", "clang++", "--launch", "clang++", "-c", "a.cpp"]
+    command, env = build_gate.cached(line, "host_compile", "ccache", K_STATE, environ={})
+    assert command == [*line[:3], "--passthrough-launcher", "ccache", *line[3:]] and env is not None
+
+
+@pytest.mark.small
 @pytest.mark.parametrize("kind", ["device_compile", "host_link", "device_link"])
 def test_only_a_host_compile_runs_through_the_compiler_cache(kind):
     """Checks a device object never comes from the cache, where a stale one loses its kernels."""

@@ -44,6 +44,15 @@ function(sushi_sycl_per_source out)
     set(${out} "${answer}" PARENT_SCOPE)
 endfunction()
 
+# sushi_sycl_precompiles_kernels(<out>)
+#   Sets <out> to TRUE when a source with kernels can read a precompiled header, which then has to
+#   come from a target that compiles every unit for the devices.
+function(sushi_sycl_precompiles_kernels out)
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_precompiles_kernels(answer)
+    set(${out} "${answer}" PARENT_SCOPE)
+endfunction()
+
 # sushi_sycl_takes_driver_options(<out>)
 #   Sets <out> to TRUE when the compiler takes the options of DPC++'s driver, such as -fsycl-targets
 #   and -Xsycl-target-backend.
@@ -99,22 +108,23 @@ function(sushi_sycl_runtime_files out_patterns out_optional out_folder)
     set(${out_folder} "${folder}" PARENT_SCOPE)
 endfunction()
 
-# sushi_sycl_target(<target> [DEVICE_SOURCES <source>...] [HOST_HEADERS] [DEVICE_LINK] [HOST_ONLY]
-#                   [OPTIONS_OF <interface target>])
+# sushi_sycl_target(<target> [DEVICE_SOURCES <source>... [PRECOMPILED_FROM <donor>]] [HOST_HEADERS]
+#                   [DEVICE_LINK] [HOST_ONLY] [OPTIONS_OF <interface target>])
 #   Applies the SYCL policy to <target>:
 #     - with HOST_HEADERS: no unit compiles for the devices and nothing links device code; the
 #       target gets the SYCL headers and the SYCL library only.
 #     - with DEVICE_LINK (or legacy HOST_ONLY): no unit compiles for the devices, and the link takes
 #       the device code of the static archives and object libraries it links.
-#     - with DEVICE_SOURCES: only those sources compile for the devices.
+#     - with DEVICE_SOURCES: only those sources compile for the devices. They read the header <donor>
+#       precompiles on a toolchain sushi_sycl_precompiles_kernels() names, and none on another.
 #     - with none of the above: every unit compiles for the devices.
 #   On a toolchain that gives the device pass to whole targets alone, every mode but HOST_HEADERS
 #   compiles every unit for the devices. OPTIONS_OF names a target whose interface options replace
 #   those of sushi_sycl_device_options() on a compiler with DPC++'s driver; another compiler keeps
 #   its own, since the options of that driver mean nothing to it.
 function(sushi_sycl_target target)
-    cmake_parse_arguments(ARG "HOST_ONLY;HOST_HEADERS;DEVICE_LINK" "OPTIONS_OF" "DEVICE_SOURCES"
-        ${ARGN})
+    cmake_parse_arguments(ARG "HOST_ONLY;HOST_HEADERS;DEVICE_LINK" "OPTIONS_OF;PRECOMPILED_FROM"
+        "DEVICE_SOURCES" ${ARGN})
     if(ARG_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR
             "sushi_sycl_target(${target}): unexpected argument(s) '${ARG_UNPARSED_ARGUMENTS}'.")
@@ -129,6 +139,10 @@ function(sushi_sycl_target target)
         message(FATAL_ERROR
             "sushi_sycl_target(${target}): HOST_HEADERS, DEVICE_LINK, HOST_ONLY and DEVICE_SOURCES "
             "exclude each other.")
+    endif()
+    if(ARG_PRECOMPILED_FROM AND NOT ARG_DEVICE_SOURCES)
+        message(FATAL_ERROR
+            "sushi_sycl_target(${target}): PRECOMPILED_FROM needs DEVICE_SOURCES.")
     endif()
     if(NOT TARGET ${target})
         message(FATAL_ERROR "sushi_sycl_target(${target}): no target of that name exists.")
@@ -155,7 +169,8 @@ function(sushi_sycl_target target)
         sushi_sycl_toolchain_host(${target})
     endif()
     if(ARG_DEVICE_SOURCES OR NOT host_units)
-        sushi_sycl_toolchain_compile(${target} "${ARG_DEVICE_SOURCES}" "${compile}")
+        sushi_sycl_toolchain_compile(${target} "${ARG_DEVICE_SOURCES}" "${compile}"
+            "${ARG_PRECOMPILED_FROM}")
     endif()
     _sushi_sycl_link_device_code(${target} "${link}")
 endfunction()

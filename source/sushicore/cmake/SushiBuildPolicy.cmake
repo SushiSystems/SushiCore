@@ -34,6 +34,18 @@ function(sushi_links_with_lld out)
     set(${out} TRUE PARENT_SCOPE)
 endfunction()
 
+# sushi_build_gate(<out>)
+#   Sets <out> to the launcher that runs a whole command when the memory it needs is free, or to
+#   nothing in a tree whose CMAKE_CXX_COMPILER_LAUNCHER is another one. A driver that starts several
+#   compilers for one source, such as sushisycl++, goes behind it, not in front.
+function(sushi_build_gate out)
+    set(gate "")
+    if("${CMAKE_CXX_COMPILER_LAUNCHER}" MATCHES "/build_gate\\.py;")
+        set(gate "${CMAKE_CXX_COMPILER_LAUNCHER}")
+    endif()
+    set(${out} "${gate}" PARENT_SCOPE)
+endfunction()
+
 # sushi_build_policy()
 #   Called once after project(), before the first target, in the directory whose targets it covers;
 #   its subdirectories inherit it.

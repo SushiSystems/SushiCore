@@ -54,6 +54,9 @@ K_LEVELS = _unit_peaks.K_LEVELS
 K_RESERVE_MB = _memory.K_RESERVE_MB
 free_memory_mb = _memory.free_memory_mb
 
+#: What stands before the compiler on a line of `sushisycl++`, the driver of SushiSYCL.
+K_DRIVER_LAUNCH = "--launch"
+
 #: The compiler cache's size cap, which ccache reads as CCACHE_MAXSIZE.
 K_CACHE_SIZE = "5G"
 
@@ -362,7 +365,8 @@ def cached(
     By default only a host compile is cached. A device compile's object carries device images, and
     enters the cache only when *cache_device* is True after a determinism trial passes. Unless the
     environment says otherwise, the cache sits beside the gate's state folder and checks the
-    compiler by content.
+    compiler by content. A cache reads no line of `sushisycl++`, so that driver is told to put it
+    before the compiler.
     """
     eligible = kind == "host_compile" or (cache_device and kind == "device_compile")
     if not cache or not eligible:
@@ -370,7 +374,11 @@ def cached(
     defaults = {"CCACHE_DIR": str(state.parent / "ccache"), "CCACHE_MAXSIZE": K_CACHE_SIZE,
                 "CCACHE_COMPILERCHECK": "content", "CCACHE_SLOPPINESS": "pch_defines,time_macros"}
     # A setting the environment already makes, such as a CI job's cache folder, is kept.
-    return [cache, *command], {**defaults, **(os.environ if environ is None else environ)}
+    settings = {**defaults, **(os.environ if environ is None else environ)}
+    if K_DRIVER_LAUNCH in command:
+        at = command.index(K_DRIVER_LAUNCH)
+        return [*command[:at], "--passthrough-launcher", cache, *command[at:]], settings
+    return [cache, *command], settings
 
 
 def _wait_for_turn(state: Path, me: int, kind: str, key: str) -> bool:

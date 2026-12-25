@@ -15,14 +15,17 @@
 #   sushi_sycl_toolchain_find_compiler(<out>)        the compiler of a configure that names none
 #   sushi_sycl_toolchain_prepare_project()           a macro: the variables project() and its links read
 #   sushi_sycl_toolchain_per_source(<out>)           can one source of a target take the device pass
+#   sushi_sycl_toolchain_precompiles_kernels(<out>)  can a source with kernels read a precompiled header
 #   sushi_sycl_toolchain_takes_driver_options(<out>) does the compiler take DPC++'s driver options
 #   sushi_sycl_toolchain_names_cuda_arch(<out>)      does an NVIDIA pass define __SYCL_CUDA_ARCH__
 #   sushi_sycl_toolchain_links_modules(<out>)        can the device code of one module be linked alone
 #   sushi_sycl_toolchain_options(<out_compile> <out_link>)
 #                                                    the options of a device unit and of a device link
-#   sushi_sycl_toolchain_compile(<target> <sources> <options>)
+#   sushi_sycl_toolchain_compile(<target> <sources> <options> <precompiled from>)
 #                                                    compiles the sources for the devices, or every
-#                                                    unit of the target when the list is empty
+#                                                    unit of the target when the list is empty; the
+#                                                    last one names the target whose precompiled
+#                                                    header the sources read, or nothing
 #   sushi_sycl_toolchain_host(<target>)              the SYCL headers and library, for a target
 #                                                    without a kernel
 #   sushi_sycl_toolchain_link_module(<library> <module> <units>)

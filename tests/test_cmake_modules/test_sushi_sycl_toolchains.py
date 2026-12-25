@@ -24,7 +24,7 @@ pytestmark = pytest.mark.medium
 #: Every name the file of a toolchain answers to, as SushiSyclToolchains.cmake lists them.
 K_CONTRACT = """
 sushi_sycl_require_toolchain()
-foreach(name IN ITEMS find_compiler prepare_project per_source takes_driver_options
+foreach(name IN ITEMS find_compiler prepare_project per_source precompiles_kernels takes_driver_options
         names_cuda_arch links_modules options compile host link_module spell_devices publish_devices runtime)
     if(NOT COMMAND sushi_sycl_toolchain_${name})
         list(APPEND missing ${name})
@@ -239,6 +239,42 @@ def test_sushisycl_compiles_the_kernel_units_and_links_nothing_for_a_device(tree
     assert values["linker.LINK_LIBRARIES"] == "IntelSYCL::SYCL_CXX"
     assert values["host.LINK_LIBRARIES"] == "IntelSYCL::SYCL_CXX"
     assert values["kernels.LINK_OPTIONS"] + values["archive.INTERFACE_LINK_OPTIONS"] == ""
+
+
+@pytest.mark.parametrize("toolchain, answer, handed_on", [
+    ("sushisycl", "TRUE", " PRECOMPILED_FROM donor"), ("adaptivecpp", "FALSE", ""),
+])
+def test_only_a_toolchain_that_precompiles_kernels_gets_the_donor_of_a_header(
+        tree, toolchain, answer, handed_on):
+    """AdaptiveCpp's function would take the argument for a source of the target."""
+    values = tree.report(
+        K_DEVICES + "sushi_sycl_precompiles_kernels(precompiles)\nreport(precompiles ${precompiles})\n"
+        "add_library(donor STATIC main.cpp)\nsushi_sycl_target(donor)\n"
+        "add_library(kernels STATIC kernel.cpp)\n"
+        "sushi_sycl_target(kernels DEVICE_SOURCES kernel.cpp PRECOMPILED_FROM donor)\n"
+        'get_property(calls GLOBAL PROPERTY SYCL_CALLS)\nstring(REPLACE ";" " " calls "${calls}")\n'
+        'report(calls "${calls}")\n', toolchain)
+
+    assert values["precompiles"] == answer
+    assert ("PRECOMPILED_FROM donor" in values["calls"]) == bool(handed_on)
+
+
+@pytest.mark.parametrize("launcher, before_the_driver", [
+    ("python;-I;C:/core/build_gate.py;C:/tree/gate;--", True), ("ccache", False), ("", False),
+])
+def test_the_memory_gate_runs_sushisycls_driver_and_a_cache_does_not(
+        tree, launcher, before_the_driver):
+    """Both passes of a unit take memory, and the gate counts what it starts."""
+    values = tree.report(
+        K_DEVICES +
+        f'set(CMAKE_CXX_COMPILER_LAUNCHER "{launcher}")\n'
+        "function(add_sycl_to_target)\n"
+        "    report(launcher ${SUSHISYCL_DRIVER_LAUNCHER})\n"
+        "endfunction()\n"
+        "add_executable(kernels main.cpp kernel.cpp)\n"
+        "sushi_sycl_target(kernels DEVICE_SOURCES kernel.cpp)\n", "sushisycl")
+
+    assert values["launcher"] == (launcher if before_the_driver else "")
 
 
 @pytest.mark.parametrize("toolchain, spelled", [

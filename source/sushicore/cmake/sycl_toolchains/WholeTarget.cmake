@@ -6,9 +6,9 @@
 # What the toolchains whose package brings add_sycl_to_target() share: the call, and the headers of
 # a target that compiles nothing for a device.
 
-# _sushi_sycl_compile_whole_target(<target> <sources>)
+# _sushi_sycl_compile_whole_target(<target> <sources> [<argument>...])
 #   Gives <sources> of <target>, or the whole target when the list is empty, to
-#   add_sycl_to_target().
+#   add_sycl_to_target(), with every <argument> after them.
 function(_sushi_sycl_compile_whole_target target sources)
     if(NOT COMMAND add_sycl_to_target)
         message(FATAL_ERROR
@@ -17,9 +17,9 @@ function(_sushi_sycl_compile_whole_target target sources)
             "library that brings it, or call sushi_sycl_load_package(), before the first target.")
     endif()
     if(sources)
-        add_sycl_to_target(TARGET ${target} SOURCES ${sources})
+        add_sycl_to_target(TARGET ${target} SOURCES ${sources} ${ARGN})
     else()
-        add_sycl_to_target(TARGET ${target})
+        add_sycl_to_target(TARGET ${target} ${ARGN})
     endif()
 endfunction()
 

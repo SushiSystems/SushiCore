@@ -81,7 +81,9 @@ A write of the state waits up to 10 s for another program that has the file open
 
 With `--cache`, a host compile runs through ccache (5 GB in `build/ccache`, content compiler check)
 unless the environment overrides it. A `-fsycl` compile stays uncached unless `--cache-device` is
-passed for repositories that proved deterministic device objects. The gate writes to stderr.
+passed for repositories that proved deterministic device objects. `sushisycl++` runs behind the gate,
+which admits its passes as one edge; a cache cannot read the driver's line, so the gate hands it the
+cache as `--passthrough-launcher`. The gate writes to stderr.
 
 When the state folder holds `time_trace.txt` (`request_time_traces` in `build_admission` writes it,
 `clear_time_traces` removes it), the gate adds `-ftime-trace`, uncached, to the compile of each object
