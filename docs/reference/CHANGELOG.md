@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- 2026-12-25 — build_env: Added `CompilerBuildEnv`, the build environment of a module without a SYCL toolchain; it leaves the folder of a compiler that `PATH` finds in its place (`compiler_build_env.py`).
+- 2026-12-25 — build_env: Added `CompilerBuildEnv`, the build environment of a module without a SYCL toolchain; it leaves `/usr/bin`, and the folder of a compiler `PATH` finds, in its place (`compiler_build_env.py`).
 
 ## v0.29.2 — 2026-12-25
 

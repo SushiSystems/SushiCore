@@ -153,8 +153,9 @@ snapshot is read, on every run.
 
 `CompilerBuildEnv` in `compiler_build_env.py` composes them for a module that needs a C++ compiler
 alone. It puts the folder of the compiler first on `PATH` when `PATH` does not find that compiler by
-itself, and its `lib` folder on `LD_LIBRARY_PATH` outside Windows. The folder of a system compiler,
-`/usr/bin`, stays where it is, since the cmake beside it can be older than the one `PATH` names.
+itself, and its `lib` folder on `LD_LIBRARY_PATH` outside Windows. A compiler below `/`, `/usr` or
+`/usr/local` adds neither: the system finds its libraries, and the cmake in `/usr/bin` can be older
+than the one `PATH` names.
 
 `RUNTIME_DEVICE_VARS` names the variables that pick which accelerator a program runs on. The
 snapshot dumps the whole environment of the shell that produced it, so a variable exported for
