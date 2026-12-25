@@ -15,6 +15,7 @@ from typing import Callable, Optional
 from ..build_admission import default_jobs
 from ..memory_reading import free_memory_mb
 from ..files import DiskFiles, Files
+from ..job_resolution import resolve_jobs
 from .accelerator_slots import write_resource_spec
 from .budget import judge_run, scope_of
 from .filtered_run import run_filtered_shards
@@ -51,7 +52,7 @@ def run_tests(module: ModuleTests, selection: LabelSelection, *, name_filter: Op
               files: Files | None = None, seed_source: Callable[[int, int], int] | None = None,
               default_count: Callable[[], int] = default_jobs,
               free_memory: Callable[[], int] = free_memory_mb,
-              ceiling: Optional[int] = None, time_limits: bool = True) -> int:
+              time_limits: bool = True) -> int:
     """Run the tests *selection* names over the module's tree, then judge the run by its time limits.
 
     A sanitized run is not judged by them: a sanitizer makes every test several times slower, and its
@@ -61,8 +62,8 @@ def run_tests(module: ModuleTests, selection: LabelSelection, *, name_filter: Op
         name_filter: A CTest ``-R`` pattern; a GoogleTest filter over sharded tests.
         repeat: Reruns each test up to this many times, stopping at its first failure.
         jobs: The ``-j`` value; used exactly as given, never lowered.
-        ceiling: The most jobs a run without *jobs* may use (the ``build_jobs`` key or the default);
-            memory may lower it. None means *default_count*.
+        default_count: The most jobs of a run given neither *jobs* nor a ``build_jobs`` key; memory
+            may lower either.
         time_limits: False for a tree the module built under a sanitizer itself; it is not judged by
             the time limits either.
 
@@ -92,7 +93,8 @@ def run_tests(module: ModuleTests, selection: LabelSelection, *, name_filter: Op
     console.info("Labels: " + ", ".join(
         [size.value for size in selection.sizes] + (["quarantined"] if selection.quarantined else [])))
     if jobs is None:
-        choice = choose_jobs(ceiling if ceiling is not None else default_count(), free_memory(), share_of(selection.sizes))
+        ceiling = resolve_jobs(None, module.configured_jobs(), default_count)
+        choice = choose_jobs(ceiling, free_memory(), share_of(selection.sizes))
         console.info(choice.line())
         jobs = choice.jobs
     shuffle_seed = (seed if seed is not None else (seed_source or random.randint)(K_SEED_MIN, K_SEED_MAX)) if shuffle else None

@@ -217,12 +217,13 @@ Source: not compiled
   one domain panel; `CommandPanels(domain).order()` is the order to register in.
 - `examples` adds lines to the help page after the shared ones.
 - `configured_jobs` is a function that reads the `build_jobs` key of the CLI's config when the command runs, such as
-  `lambda: load_config().build_jobs`. `register_build_command` and `register_test_command` (through
-  `ModuleTests.configured_jobs`) hand the service `resolve_jobs(--jobs, build_jobs)`: the flag, else the
-  key when it is above 0, else `default_jobs()`, the hardware threads less four and at least one. A
-  CLI that declares `jobs_option` itself calls `sushicore.job_resolution.resolve_jobs` the same way.
-  The build command compiles at that count. The test command hands it over exactly only for an
-  explicit `-j`; otherwise it is a ceiling that `choose_jobs` lowers to fit free memory.
+  `lambda: load_config().build_jobs`. `register_build_command` hands the service
+  `resolve_jobs(--jobs, build_jobs)`: the flag, else the key when it is above 0, else `default_jobs()`,
+  the hardware threads less four and at least one. A CLI that declares `jobs_option` itself calls
+  `sushicore.job_resolution.resolve_jobs` the same way, with `hardware_threads` as its third argument
+  when the memory gate admits the compile jobs. `run_tests` reads `ModuleTests.configured_jobs`: an
+  explicit `-j` is used exactly, and otherwise the count is a ceiling that `choose_jobs` lowers to fit
+  free memory.
 
 A CLI that keeps its own `build`, `run`, `bench` or `check`, because it has not moved yet or the
 command takes a shape the shared one has not, declares the shared options from

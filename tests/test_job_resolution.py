@@ -26,6 +26,11 @@ def test_a_config_key_wins_over_the_default_when_no_flag_is_given():
     assert resolve_jobs(None, 9) == 9
 
 
+def test_a_caller_with_a_default_of_its_own_gets_it_last():
+    assert resolve_jobs(None, 0, lambda: 16) == 16
+    assert resolve_jobs(None, 9, lambda: 16) == 9
+
+
 @pytest.mark.parametrize("configured", [None, 0])
 def test_no_flag_and_no_config_key_take_the_threads_less_four(configured):
     assert resolve_jobs(None, configured) == 12

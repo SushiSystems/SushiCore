@@ -117,21 +117,21 @@ def test_a_run_given_little_memory_takes_fewer_jobs_than_the_default():
     assert module.ctest_calls[0]["jobs"] == 4
 
 
-def test_a_run_given_a_ceiling_lowers_it_to_fit_the_free_memory():
+def test_a_configured_job_count_is_lowered_to_fit_the_free_memory():
     module = _Module()
-    module.run(module.tests(), select_labels(None), ceiling=32, free_memory=lambda: 5632)
+    module.run(module.tests(configured_jobs=lambda: 32), select_labels(None), free_memory=lambda: 5632)
     assert module.ctest_calls[0]["jobs"] == 4
 
 
-def test_a_run_given_a_ceiling_below_the_memory_limit_keeps_the_ceiling():
+def test_a_configured_job_count_below_the_memory_limit_is_kept():
     module = _Module()
-    module.run(module.tests(), select_labels(None), ceiling=2, free_memory=lambda: 100000)
+    module.run(module.tests(configured_jobs=lambda: 2), select_labels(None), free_memory=lambda: 100000)
     assert module.ctest_calls[0]["jobs"] == 2
 
 
-def test_a_run_given_a_job_count_is_not_lowered_by_the_memory_or_the_ceiling():
+def test_a_run_given_a_job_count_is_not_lowered_by_the_memory_or_the_config():
     module = _Module()
-    module.run(module.tests(), select_labels(None), jobs=16, ceiling=4, free_memory=lambda: 0)
+    module.run(module.tests(configured_jobs=lambda: 4), select_labels(None), jobs=16, free_memory=lambda: 0)
     assert module.ctest_calls[0]["jobs"] == 16
 
 
