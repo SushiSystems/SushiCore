@@ -433,10 +433,8 @@ their own and consume the one `setup` or `hub install` provisions into a depende
 Resolving the compiler and vcpkg from those roots is identical work in all three, and each
 carried its own copy of it.
 
-SushiRuntime is not a subclass, by decision. It owns the bundle instead of consuming it,
-selects between toolchains (acpp, clang++, icpx) and resolves dependencies with a different
-signature. Forcing it into this shape would bend the base class around a case it does not
-describe.
+SushiRuntime's configuration is a subclass too. It adds the choice between SYCL toolchains and
+resolves its compilers from that choice.
 
 ### `provision/sushi_packages`
 

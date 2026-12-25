@@ -16,6 +16,7 @@ it.
 | [PROVISION](PROVISION/README.md) | Shipped | A Sushi module installs its build tools into one dependency root with setup and checks them with doctor, on any machine. |
 | [RELEASE_TRAIN](RELEASE_TRAIN/README.md) | Shipped | How a SushiCore change reaches every Sushi library without a release of each one |
 | [STANDALONE_PROVISIONING](STANDALONE_PROVISIONING/README.md) | Shipped | A person who clones one Sushi module can set it up and build it with that module's own setup command, without installing the hub. |
+| [SYCL_TOOLCHAINS](SYCL_TOOLCHAINS/README.md) | Open | One choice of SYCL toolchain for a whole build: the table of toolchains, the command that selects one, and what the choice changes in packages, trees and CMake |
 | [TREE_VARIANTS](TREE_VARIANTS/README.md) | Shipped | A flag that changes what a build tree contains names a tree of its own |
 | [UNLINKED_CHECKER](UNLINKED_CHECKER/README.md) | Open | One pass over the tracked files that reports unlinked files, docs pages, unincluded C++ headers and unused module-private Python definitions |
 <!-- topics:end -->

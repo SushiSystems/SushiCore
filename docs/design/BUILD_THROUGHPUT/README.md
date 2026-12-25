@@ -162,6 +162,12 @@ and 79 sampled memory curves, through both versions of the code on 5.8 GB of fre
 With an overlap of 0.25 the replay ran out of memory, and 0.5 left 768 MB free where 0.6 leaves 1,221.
 No recorded build has been timed with the new gate yet.
 
+### Toolchains
+
+`SushiSyclTarget.cmake` compares the toolchain's name and the package key holds the compiler alone.
+SYCL_TOOLCHAINS designs what takes their place, a CMake file per toolchain and the toolchain in the
+key, and its phases 3 and 4 change the two modules this topic owns.
+
 ### Alternatives set aside
 
 - **Global `CMAKE_UNITY_BUILD=ON` in `SushiBuildPolicy.cmake`.** Rejected because device units grow
