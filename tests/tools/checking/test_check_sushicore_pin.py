@@ -75,6 +75,16 @@ class SushicorePinTest(unittest.TestCase):
         self._constraints("0.10.1")
         self.assertEqual(self._check("sushicore>=0.10.0"), (0, ""))
 
+    def test_a_ci_candidate_of_the_bound_is_below_it(self) -> None:
+        self._constraints("0.29.0rc1")
+        code, output = self._check("sushicore>=0.29.0")
+        self.assertEqual((code, "rule_ci_installs_the_bound" in output), (1, True))
+
+    def test_a_bound_is_read_whatever_the_case_of_the_name(self) -> None:
+        self._constraints("0.28.0")
+        code, output = self._check("SushiCore>=0.29.0")
+        self.assertEqual((code, "rule_ci_installs_the_bound" in output), (1, True))
+
     def test_a_ci_release_without_its_last_zero_equals_the_bound(self) -> None:
         self._constraints("0.10")
         self.assertEqual(self._check("sushicore>=0.10.0"), (0, ""))

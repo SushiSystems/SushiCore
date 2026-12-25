@@ -27,9 +27,12 @@ K_CLI_FOLDER = Path("cli")
 K_PROJECT_FILES = (K_CLI_FOLDER / "pyproject.toml", Path("pyproject.toml"))
 K_SETTINGS_FILE = Path("tools") / "settings.py"
 K_MINIMUM_NAME = "K_TOOLING_MINIMUM_VERSION"
-K_REQUIREMENT = re.compile(r"^\s*sushicore(?![A-Za-z0-9_.-])\s*(?:\[[^\]]*\])?\s*(?P<spec>[^;]*)")
+K_REQUIREMENT = re.compile(r"^\s*sushicore(?![A-Za-z0-9_.-])\s*(?:\[[^\]]*\])?\s*(?P<spec>[^;]*)",
+                           re.IGNORECASE)
 K_UPPER = re.compile(r"(<|<=|==|~=|===)\s*[0-9]")
 K_LOWER = re.compile(r">=\s*(?P<version>[0-9][0-9A-Za-z.]*)")
+K_RELEASE = re.compile(r"[0-9]+(?:\.[0-9]+)*")
+K_PRERELEASE = re.compile(r"[0-9.](?:a|b|c|rc|alpha|beta|pre|preview|dev)[0-9]*", re.IGNORECASE)
 K_CONSTRAINTS_FILE = Path(".github") / "constraints.txt"
 K_CONSTRAINT = re.compile(r"^\s*sushicore\s*==\s*(?P<version>[0-9][0-9A-Za-z.]*)",
                           re.MULTILINE | re.IGNORECASE)
@@ -111,12 +114,13 @@ def _version(text: str) -> tuple[int | str, ...]:
     return tuple(parts)
 
 
-def _release(text: str) -> tuple[int, ...]:
-    """Returns the numbers that open the parts of version *text*, trailing zeros dropped, to order by."""
-    parts = [int(number.group()) for part in text.split(".") if (number := re.match(r"[0-9]+", part))]
+def _order(text: str) -> tuple[tuple[int, ...], bool]:
+    """Returns what version *text* is ordered by: its release numbers, then whether it is a final one."""
+    numbers = K_RELEASE.match(text)
+    parts = [int(part) for part in numbers.group().split(".")] if numbers else []
     while parts and parts[-1] == 0:
         parts.pop()
-    return tuple(parts)
+    return tuple(parts), K_PRERELEASE.search(text) is None
 
 
 def rule_no_upper_bound(project: ProjectFile) -> Iterator[Issue]:
@@ -152,7 +156,7 @@ def rule_ci_installs_the_bound(project: ProjectFile) -> Iterator[Issue]:
     if project.installed is None:
         return
     for dependency, bound in _lower_bounds(project):
-        if _release(project.installed) < _release(bound):
+        if _order(project.installed) < _order(bound):
             yield Issue(project.path, 1,
                         f"'{dependency}' cannot be installed with sushicore=={project.installed} of "
                         f"{K_CONSTRAINTS_FILE.as_posix()}; raise that one")
