@@ -100,7 +100,8 @@ endfunction()
 #     - with none of the above: every unit compiles for the devices.
 #   On a toolchain that gives the device pass to whole targets alone, every mode but HOST_HEADERS
 #   compiles every unit for the devices. OPTIONS_OF names a target whose interface options replace
-#   those of sushi_sycl_device_options().
+#   those of sushi_sycl_device_options() on a compiler with DPC++'s driver; another compiler keeps
+#   its own, since the options of that driver mean nothing to it.
 function(sushi_sycl_target target)
     cmake_parse_arguments(ARG "HOST_ONLY;HOST_HEADERS;DEVICE_LINK" "OPTIONS_OF" "DEVICE_SOURCES"
         ${ARGN})
@@ -131,7 +132,8 @@ function(sushi_sycl_target target)
         return()
     endif()
 
-    if(ARG_OPTIONS_OF)
+    sushi_sycl_toolchain_takes_driver_options(driver_options)
+    if(ARG_OPTIONS_OF AND driver_options)
         _sushi_sycl_interface_options(${ARG_OPTIONS_OF} compile link)
     else()
         sushi_sycl_toolchain_options(compile link)

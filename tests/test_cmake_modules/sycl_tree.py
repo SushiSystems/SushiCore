@@ -38,6 +38,7 @@ endfunction()
 
 _K_PACKAGES = {
     "AdaptiveCpp": _K_RECORD + """
+set(ACPP_TARGETS "${ACPP_TARGETS}" CACHE STRING "The devices of the package")
 set_property(GLOBAL PROPERTY ACPP_TARGETS_SEEN "${ACPP_TARGETS}")
 add_library(AdaptiveCpp::acpp-rt INTERFACE IMPORTED GLOBAL)
 """,

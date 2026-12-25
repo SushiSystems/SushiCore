@@ -159,7 +159,8 @@ consumer without sushicore gets what the library was built with.
 
 On SushiSYCL `DEVICE_LINK` and the link of a module's device code do nothing, because every object is
 finished, and `HOST_HEADERS` gives a unit SushiSYCL's headers and library. AdaptiveCpp's package reads
-its devices once, when it is found, so the library that publishes the devices does so first.
+its devices once, when it is found, so the library that publishes the devices does so first. There
+`SUSHI_SYCL_TARGETS` reaches the package through `sushi_toolchain_bootstrap()`.
 
 ### What each repository changes
 

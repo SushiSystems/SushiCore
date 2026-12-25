@@ -43,6 +43,14 @@ report(spelled ${spelled})
 sushi_sycl_load_package()
 """
 
+#: A program over a library built for one GPU, and the devices AdaptiveCpp's package then sees.
+K_CONSUMER = """
+set(SUSHI_SYCL_PACKAGE_DEVICES "generic;cuda:sm_61")
+sushi_sycl_load_package()
+get_property(seen GLOBAL PROPERTY ACPP_TARGETS_SEEN)
+report(seen ${seen})
+"""
+
 #: A target of every kind, and what each was given.
 K_TARGETS = """
 add_executable(kernels main.cpp kernel.cpp)
@@ -282,15 +290,38 @@ def test_adaptivecpp_says_that_it_leaves_an_intel_device_unused(tree):
     assert "leaves spir64_gen unused" in said(result)
 
 
-def test_adaptivecpp_refuses_devices_stated_after_its_package_was_found(tree):
+@pytest.mark.parametrize("stated, seen", [
+    ({}, "generic;cuda:sm_61"), ({"ACPP_TARGETS": "omp"}, "omp"),
+    ({"SUSHI_SYCL_TARGETS": "nvidia_gpu_sm_86"}, "cuda:sm_86"),
+])
+def test_adaptivecpp_compiles_a_consumer_for_the_devices_of_its_library(tree, stated, seen):
+    """The consumer's kernels reach the GPUs of the library it links, unless it names others."""
+    values = tree.report(K_CONSUMER, "adaptivecpp", "sushi_toolchain_bootstrap()", **stated)
+
+    assert values["seen"] == seen
+
+
+@pytest.mark.parametrize("before", ["", "sushi_toolchain_bootstrap()"])
+def test_adaptivecpp_follows_a_library_built_again_for_other_devices(tree, before):
+    """The package keeps its devices in the cache, where the first library's list outlived it."""
+    tree.report(K_CONSUMER, "adaptivecpp", before)
+
+    values = tree.report(K_CONSUMER.replace("sm_61", "sm_86"), "adaptivecpp", before)
+
+    assert values["seen"] == "generic;cuda:sm_86"
+
+
+@pytest.mark.parametrize("package", ["", "generic;cuda:sm_61"])
+def test_adaptivecpp_refuses_devices_stated_after_its_package_was_found(tree, package):
     """The units would compile for the devices of the package without a word."""
-    body = ("sushi_sycl_load_package()\nset(SUSHI_SYCL_TARGETS nvidia_gpu_sm_86)\n"
+    body = (f'set(SUSHI_SYCL_PACKAGE_DEVICES "{package}")\n'
+            "sushi_sycl_load_package()\nset(SUSHI_SYCL_TARGETS nvidia_gpu_sm_86)\n"
             "add_library(kernels INTERFACE)\nsushi_sycl_target(kernels)\n")
 
     result = tree.configure(body, "acpp", SUSHI_SYCL_TOOLCHAIN="adaptivecpp")
 
     assert "'cuda:sm_86' comes too late" in said(result)
-    assert '-DSUSHI_SYCL_TARGETS="nvidia_gpu_sm_86"' in said(result)
+    assert '-DACPP_TARGETS="cuda:sm_86"' in said(result)
 
 
 def test_sushisycl_refuses_a_target_of_another_driver(tree):
@@ -326,6 +357,19 @@ def test_the_options_of_an_interface_target_replace_the_devices(tree):
         "report_target(kernels LINK_OPTIONS)\n", "intel-llvm")
 
     assert values == {"options": "-fsycl;-Xown", "kernels.LINK_OPTIONS": "-fsycl;-Xown-link"}
+
+
+def test_a_compiler_without_the_driver_keeps_the_devices_a_library_chose(tree):
+    """icx-cl compiled for SPIR-V alone while the host believed the images of the choice existed."""
+    result = tree.configure(
+        "sushi_sycl_load_package()\nadd_library(own INTERFACE)\n"
+        "add_executable(kernels kernel.cpp)\nset(SUSHI_SYCL_TARGETS nvidia_gpu_sm_86)\n"
+        "sushi_sycl_target(kernels DEVICE_SOURCES kernel.cpp OPTIONS_OF own)\n"
+        "report_target(kernels COMPILE_OPTIONS)\nreport_target(kernels LINK_OPTIONS)\n",
+        "icx-cl", SUSHI_SYCL_TOOLCHAIN="oneapi")
+
+    devices = "-fsycl-targets=nvidia_gpu_sm_86"
+    assert reported(result) == {"kernels.COMPILE_OPTIONS": devices, "kernels.LINK_OPTIONS": devices}
 
 
 def test_a_device_source_the_target_does_not_have_is_refused(tree):

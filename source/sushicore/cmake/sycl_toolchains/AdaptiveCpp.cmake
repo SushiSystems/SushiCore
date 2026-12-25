@@ -66,7 +66,7 @@ function(_sushi_acpp_check_devices target)
         message(FATAL_ERROR
             "${target}: AdaptiveCpp was found with the devices '${ACPP_TARGETS}' and compiles every "
             "unit for them, so '${targets}' comes too late. Configure with "
-            "-DSUSHI_SYCL_TARGETS=\"${SUSHI_SYCL_TARGETS}\".")
+            "-DACPP_TARGETS=\"${targets}\".")
     endif()
     set_property(GLOBAL PROPERTY SUSHI_ACPP_CHECKED_DEVICES "${SUSHI_SYCL_TARGETS}")
 endfunction()
