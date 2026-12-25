@@ -207,12 +207,16 @@ class StackBuildEnv:
     def cache_key(self, cfg: StackBuildConfig) -> str:
         """Hash of everything that would change the snapshot.
 
-        The sibling directories are in here because moving one changes which
+        The toolchain's script is in here because a setting can name another one of the same
+        toolchain. The sibling directories are in here because moving one changes which
         toolchain bundle gets injected. They come from the profile rather than
         being listed again, which is exactly where the three copies differed.
         """
         material: dict[str, str] = {"platform": cfg.platform, "vs_vcvars": cfg.vs_vcvars,
                                     "toolchain": cfg.sycl_toolchain().name}
+        script = None if cfg.is_windows else self._toolchain_script(cfg)
+        if script is not None:
+            material["script"] = str(script.path)
         for name in self._profile.siblings:
             material[name + "_dir"] = str(getattr(cfg, name + "_dir", ""))
         return hashlib.sha256(
@@ -244,14 +248,13 @@ class StackBuildEnv:
                 if vcpkg_bin.is_dir():
                     prepend_path(env, "PATH", [str(vcpkg_bin)])
 
-    def _snapshot_script(self, cfg: StackBuildConfig) -> dict[str, str] | None:
-        """Return the environment of the script the chosen toolchain names, or None."""
+    def _toolchain_script(self, cfg: StackBuildConfig) -> EnvironmentScript | None:
+        """Return the script a Linux build sources for the chosen toolchain, or None."""
         try:
             root = self._find_root()
         except ProjectRootNotFoundError:
             return None
-        script = cfg.sycl_toolchain().environment_script(cfg.toolchain_search(root))
-        return snapshot_script(script, self._console)
+        return cfg.sycl_toolchain().environment_script(cfg.toolchain_search(root))
 
     def load(self, cfg: StackBuildConfig, build_dir: Path) -> dict[str, str]:
         """Return the environment for build, test and run subprocesses.
@@ -271,7 +274,7 @@ class StackBuildEnv:
             return env
 
         snapshot = (snapshot_windows(cfg, self._console) if cfg.is_windows
-                    else self._snapshot_script(cfg))
+                    else snapshot_script(self._toolchain_script(cfg), self._console))
         if not snapshot:
             env = dict(os.environ)
             self.inject_toolchain(cfg, env)

@@ -14,7 +14,7 @@ from typer.testing import CliRunner
 
 from sushicore.build_tree import tree_dir
 from sushicore.clean_command import (
-    CleanExtra, clean_trees, register_clean_command, select_trees, tree_size)
+    CleanExtra, ToolchainTrees, clean_trees, register_clean_command, select_trees, tree_size)
 from sushicore.console_memory import RecordingConsole
 from sushicore.tree_variants import TreeFeature, TreeVariants
 
@@ -418,3 +418,43 @@ def test_a_feature_word_with_a_hyphen_is_a_flag(target):
 
     assert result.exit_code == 0, result.output
     assert target.driver.removed == [tree_dir(target.root, "sycl-cpu", "release")]
+
+
+@pytest.fixture
+def toolchain_target(target: _Target) -> _Target:
+    """The four trees of *target*, and sushisycl-debug, sushisycl-release and asan-sushisycl-release."""
+    for name, build_type in (("sushisycl", "debug"), ("sushisycl", "release"),
+                             ("asan-sushisycl", "release")):
+        tree_dir(target.root, name, build_type).mkdir()
+    return target
+
+
+@pytest.mark.parametrize(("chosen", "arguments", "removed"), [
+    ("intel-llvm", ["--type", "debug"], ["default-debug"]),
+    ("sushisycl", ["--type", "debug"], ["sushisycl-debug"]),
+    ("sushisycl", ["--type", "debug", "--toolchain", "intel-llvm"], ["default-debug"]),
+    ("intel-llvm", ["--type", "asan", "--toolchain", "sushisycl"], ["asan-sushisycl-release"]),
+    ("intel-llvm", ["--toolchain", "sushisycl"],
+     ["asan-sushisycl-release", "sushisycl-debug", "sushisycl-release"]),
+    ("sushisycl", [], ["asan-release", "asan-sushisycl-release", "default-debug",
+                       "default-release", "sushisycl-debug", "sushisycl-release"]),
+])
+def test_the_trees_of_a_toolchain_are_selected_as_build_names_them(
+        toolchain_target, chosen, arguments, removed):
+    """Check that a filter means the chosen toolchain's tree and that no filter means every tree."""
+    app = _app_with(toolchain_target, names={None: "default"}, type_trees=K_ASAN_AS_TYPE,
+                    toolchains=ToolchainTrees(("intel-llvm", "sushisycl"), lambda _target: chosen))
+
+    result = CliRunner().invoke(app, ["clean", *arguments, "--yes"])
+
+    assert result.exit_code == 0, result.output
+    assert _names(toolchain_target.root, toolchain_target.driver.removed) == removed
+
+
+def test_all_takes_no_toolchain(target):
+    app = _app_with(target, whole_build=True,
+                    toolchains=ToolchainTrees(("sushisycl",), lambda _target: "sushisycl"))
+
+    result = CliRunner().invoke(app, ["clean", "--all", "--toolchain", "sushisycl", "--yes"])
+
+    assert (result.exit_code, target.driver.removed) == (2, [])

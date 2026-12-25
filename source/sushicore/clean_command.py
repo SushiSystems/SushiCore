@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional, Protocol
 
 from .build_tree import tree_dir
+from .provision.config import K_DEFAULT_TOOLCHAIN
+from .toolchain_tree import toolchain_base, toolchain_folder
 from .tree_variants import TreeVariants
 
 if TYPE_CHECKING:
@@ -68,6 +70,19 @@ class CleanExtra:
     flag: str
     help: str
     folders: Callable[[CleanTarget], Sequence[Path]]
+
+
+@dataclass(frozen=True)
+class ToolchainTrees:
+    """The SYCL toolchains a CLI builds with, each in trees of its own.
+
+    Args:
+        names: Every toolchain a tree can be built with.
+        chosen: Returns the one the settings choose, from what the command acts on.
+    """
+
+    names: Sequence[str]
+    chosen: Callable[[CleanTarget], str]
 
 
 def select_trees(
@@ -138,6 +153,21 @@ def _exists_of(driver: CleanDriver) -> Callable[[Path], bool]:
     return probe if callable(probe) else Path.is_dir
 
 
+def _toolchains_selected(toolchains: Optional[ToolchainTrees], target: CleanTarget,
+                         asked: Optional[str], narrowed: bool) -> list[str]:
+    """Returns the toolchains whose trees one call of the command looks at.
+
+    Args:
+        asked: The value of ``--toolchain``, or None.
+        narrowed: Whether another filter is given, which then stands for the trees ``build`` uses.
+    """
+    if toolchains is None:
+        return [K_DEFAULT_TOOLCHAIN]
+    if asked is not None:
+        return [asked]
+    return [toolchains.chosen(target)] if narrowed else list(toolchains.names)
+
+
 def clean_trees(target: CleanTarget, trees: Sequence[Path], *, yes: bool) -> int:
     """Lists *trees* and removes them when *yes*; returns the exit code.
 
@@ -193,7 +223,7 @@ def register_clean_command(
     with_all: Optional[Callable[[CleanTarget], Sequence[Path]]] = None,
     extra: Optional[CleanExtra] = None,
     named: Optional[Mapping[str, Callable[[Path], Sequence[Path]]]] = None,
-    variants: TreeVariants = K_NO_VARIANTS,
+    variants: TreeVariants = K_NO_VARIANTS, toolchains: Optional[ToolchainTrees] = None,
 ) -> None:
     """Adds ``clean`` to *app*.
 
@@ -216,6 +246,8 @@ def register_clean_command(
             from the checkout's root, for a CLI whose ``--type`` picks a tree.
         variants: The features a tree of the CLI can be built with; each is offered as the flag
             of its word, which selects the trees built with it.
+        toolchains: The SYCL toolchains of the CLI, offered as ``--toolchain``. A filter without
+            it selects trees of the toolchain the settings choose, as ``build`` does.
     """
     import enum
 
@@ -228,6 +260,9 @@ def register_clean_command(
     type_choice = enum.Enum(
         "BuildTypeChoice", {name: name for name in [*build_types, *type_trees, *named]}, type=str)
     sanitizer_choice = enum.Enum("SanitizerChoice", {name: name for name in sanitizers}, type=str)
+    toolchain_choice = enum.Enum(
+        "ToolchainChoice", {name: name for name in (toolchains.names if toolchains else ())},
+        type=str)
     sample = next(iter([*build_types, *type_trees, *named]), None)
     by_type = (f"\n{program} clean --type {sample} {K_YES_FLAG}  # Remove the {sample} tree only"
                if sample else "")
@@ -266,14 +301,18 @@ def register_clean_command(
         sanitize: Optional[list[sanitizer_choice]] = typer.Option(
             None, "--sanitize", case_sensitive=False, hidden=not sanitizers,
             help="Select the trees of this sanitizer, repeatable."),
+        toolchain: Optional[toolchain_choice] = typer.Option(
+            None, "--toolchain", case_sensitive=False, hidden=toolchains is None,
+            help="Select the trees built with this SYCL toolchain. Another filter without it "
+                 "selects those of the chosen toolchain."),
         everything: bool = typer.Option(
             False, "--all", hidden=not whole_build,
             help="Select the whole build folder: every tree, the gate's state and the "
-                 "generated files. Takes no --type or --sanitize."),
+                 "generated files. Takes no other filter."),
         selected_extra: bool = typer.Option(
             False, extra.flag if extra else "--extra", hidden=extra is None,
             help=(extra.help if extra else "")
-            + " Takes no --type, --sanitize or --all."),
+            + " Takes no other filter."),
         yes: bool = typer.Option(
             False, K_YES_FLAG, K_YES_SHORT_FLAG,
             help="Remove the trees. Without it the command only lists them."),
@@ -281,13 +320,14 @@ def register_clean_command(
     ) -> None:
         """List the build trees a filter selects, and remove them only with --yes."""
         chosen_words = [word for name, word in flag_words.items() if features.get(name)]
-        if everything and (not whole_build or type or sanitize or chosen_words):
+        narrowed = bool(type or sanitize or chosen_words)
+        if everything and (not whole_build or narrowed or toolchain):
             raise typer.BadParameter(
-                "--all selects the whole build folder and takes no --type or --sanitize."
+                "--all selects the whole build folder and takes no other filter."
                 if whole_build else f"{program} clean has no --all.")
-        if selected_extra and (extra is None or type or sanitize or everything or chosen_words):
+        if selected_extra and (extra is None or narrowed or everything or toolchain):
             raise typer.BadParameter(
-                f"{extra.flag} takes no --type, --sanitize or --all." if extra
+                f"{extra.flag} takes no other filter." if extra
                 else f"{program} clean has no such flag.")
         target = resolve(ctx)
         target.console.header("Project Clean")
@@ -297,11 +337,19 @@ def register_clean_command(
         elif everything:
             trees = [target.root / "build"] if present(target.root / "build") else []
         else:
-            trees = select_trees(
-                target.root, names, build_types, types=[choice.value for choice in type or ()],
-                sanitizers=[choice.value for choice in sanitize or ()], type_trees=type_trees,
-                named=named, exists=present, variants=variants, features=chosen_words)
-            if with_all is not None and not type and not sanitize and not chosen_words:
+            trees = []
+            for built_with in _toolchains_selected(
+                    toolchains, target, toolchain.value if toolchain else None, narrowed):
+                trees += [tree for tree in select_trees(
+                    target.root,
+                    {key: toolchain_base(name, built_with) for key, name in names.items()},
+                    build_types, types=[choice.value for choice in type or ()],
+                    sanitizers=[choice.value for choice in sanitize or ()],
+                    type_trees={key: toolchain_folder(folder, built_with)
+                                for key, folder in type_trees.items()},
+                    named=named, exists=present, variants=variants, features=chosen_words)
+                    if tree not in trees]
+            if with_all is not None and not narrowed and not toolchain:
                 trees += [folder for folder in with_all(target)
                           if present(folder) and folder not in trees]
         raise typer.Exit(clean_trees(target, trees, yes=yes))

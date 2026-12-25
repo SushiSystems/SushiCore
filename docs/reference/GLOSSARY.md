@@ -59,4 +59,4 @@ The list is generated in `docs/design/README.md`.
 
 **BUILD_THROUGHPUT**: The topic gives every Sushi C++ repository the same CMake policy modules, admits compiles by free memory, caches them with ccache and keeps the timestamps of unchanged package headers. See [the design](../design/BUILD_THROUGHPUT/README.md).
 
-**SYCL_TOOLCHAINS**: Only SushiRuntime lets a person choose the SYCL toolchain, and its choice decides for the libraries above without their saying so; the topic makes one choice travel through a whole build. See [the design](../design/SYCL_TOOLCHAINS/README.md).
+**SYCL_TOOLCHAINS**: A module's CLI chooses one of the four SYCL toolchains; the choice names the build tree, enters the key of each package and reaches the libraries the build makes. See [the design](../design/SYCL_TOOLCHAINS/README.md).

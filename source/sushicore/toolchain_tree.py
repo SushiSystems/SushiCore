@@ -37,6 +37,12 @@ def toolchain_base(base: str, toolchain: str) -> str:
     return toolchain if base == K_PLAIN_NAME else f"{base}-{toolchain}"
 
 
+def toolchain_folder(folder: str, toolchain: str) -> str:
+    """Returns the folder of `build/` that *folder* is with *toolchain*; its name ends in a build type."""
+    base, _, build_type = folder.rpartition("-")
+    return f"{toolchain_base(base, toolchain)}-{build_type}"
+
+
 def refuse_another_toolchain(build_dir: Path, toolchain: str,
                              read: Callable[[Path, str], str | None] = cached_value) -> None:
     """Raises ConfigError when a configure would give *build_dir* a toolchain not its own.

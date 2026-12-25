@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from sushicore.errors import ConfigError
-from sushicore.toolchain_tree import refuse_another_toolchain, toolchain_base
+from sushicore.toolchain_tree import refuse_another_toolchain, toolchain_base, toolchain_folder
 
 pytestmark = pytest.mark.small
 
@@ -25,6 +25,12 @@ pytestmark = pytest.mark.small
 def test_only_a_toolchain_that_is_not_the_default_names_the_tree(base, toolchain, expected):
     """Check that the trees there are keep their names."""
     assert toolchain_base(base, toolchain) == expected
+
+
+def test_a_folder_that_names_its_build_type_takes_the_word_before_it():
+    """Check the folder of a sanitizer type, which a CLI names outright."""
+    assert toolchain_folder("asan-release", "sushisycl") == "asan-sushisycl-release"
+    assert toolchain_folder("asan-release", "intel-llvm") == "asan-release"
 
 
 def test_a_tree_of_another_toolchain_is_refused():

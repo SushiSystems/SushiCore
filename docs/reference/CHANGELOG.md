@@ -11,6 +11,8 @@
 - 2026-12-25 — nested_build: Changed a library built for another module to take that module's compiler and toolchain over its own files (`nested_build.py`).
 - 2026-12-25 — command_surface: Added `toolchain`, which lists and chooses the SYCL toolchain of a module and of the libraries it builds (`toolchain_command.py`).
 - 2026-12-25 — toolchain_tree: Added a build tree per toolchain, and the refusal of a tree another toolchain built (`toolchain_tree.py`).
+- 2026-12-25 — clean_command: Added `clean --toolchain`, and the trees of every toolchain to a `clean` without a filter (`clean_command.py`).
+- 2026-12-25 — build_env: Fixed the cached environment of one oneAPI being used after a setting named another (`build_env.py`).
 - 2026-12-25 — cmake: Changed the toolchain's name to `SUSHI_SYCL_TOOLCHAIN`; `SushiRuntime_SYCL_TOOLCHAIN` and `SushiRuntime::gpu_offload` are not read (`SushiSyclToolchains.cmake`).
 - 2026-12-25 — cmake: Changed a package to register its toolchain and devices in global properties, so SushiRuntime v0.10.0 needs `SUSHI_SYCL_TARGETS` (`SushiSyclTarget.cmake`).
 - 2026-12-25 — cmake: Refused a `DEVICE_SOURCES` entry that is no source of the target, whose options CMake dropped without a word (`SushiSyclTarget.cmake`).

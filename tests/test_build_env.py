@@ -177,15 +177,30 @@ def test_prepend_path_puts_the_directories_first_in_a_case_insensitive_variable(
 ])
 def test_the_cache_key_changes_with_what_the_environment_is_made_of(changed):
     build_env = StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST", siblings=("core",)),
-                              console=None, find_root=None)
+                              console=None, find_root=Path.cwd)
     assert build_env.cache_key(replace(K_CONFIG, **changed)) != build_env.cache_key(K_CONFIG)
 
 
 @pytest.mark.small
 def test_the_cache_key_does_not_change_with_an_unrelated_setting():
     build_env = StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST", siblings=("core",)),
-                              console=None, find_root=None)
+                              console=None, find_root=Path.cwd)
     assert build_env.cache_key(replace(K_CONFIG, cxx="clang++")) == build_env.cache_key(K_CONFIG)
+
+
+@pytest.mark.medium
+def test_the_cache_key_changes_with_the_script_of_the_toolchain(tmp_path):
+    """Check that naming another oneAPI is not answered with the environment of the first."""
+    build_env = StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST"), console=None,
+                              find_root=lambda: tmp_path)
+    roots = [tmp_path / "oneapi-2025", tmp_path / "oneapi-2026"]
+    for root in roots:
+        root.mkdir()
+        (root / "setvars.sh").write_text("", encoding="utf-8")
+    keys = {build_env.cache_key(_SiblingConfig(platform="linux", toolchain="oneapi",
+                                               oneapi_root=str(root)))
+            for root in roots}
+    assert len(keys) == 2
 
 
 @pytest.mark.medium

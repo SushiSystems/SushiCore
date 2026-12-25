@@ -122,7 +122,7 @@ above into its settings.
 
 ## The SYCL toolchain
 
-A CLI whose module compiles SYCL derives its settings from `StackConfig` and takes four things from
+A CLI whose module compiles SYCL derives its settings from `StackConfig` and takes five things from
 sushicore, so it names no toolchain itself:
 
 - `register_toolchain_command(app, ToolchainChooser(...), program=..., names=...)` adds
@@ -133,6 +133,9 @@ sushicore, so it names no toolchain itself:
 - `toolchain_tree.toolchain_definition(cfg.toolchain)` is the configure argument the CMake modules
   read; `cfg.sycl_toolchain().definitions(cfg.toolchain_search(root))` are those the toolchain adds.
 - `StackBuildEnv` is the environment of the build.
+- `clean_command.ToolchainTrees`, handed to `register_clean_command` as `toolchains`, gives `clean` the
+  trees of every toolchain and the flag `--toolchain <name>`. `--type debug` alone selects the tree
+  `build --type debug` uses with the chosen toolchain.
 
 The provisioning commands and the `ModuleProvision` value they are registered from are in
 [`sushicore/provision/README.md`](../../source/sushicore/provision/README.md).
