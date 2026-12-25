@@ -225,11 +225,13 @@ parameter existed, leaves an otherwise fresh tree alone.
 The test command fails a run for a broken time limit only when the tree was current, so a stale program is
 never judged. Two steps stand in the way of asking Ninja that. A tree whose globs carry
 `CONFIGURE_DEPENDS` lists its own regeneration in every dry run, and Ninja ends a dry run of `build.ninja`
-there, before it looks at a single object. The dry run therefore reads a file that includes `build.ninja`,
-which no statement regenerates, after a real build of the `build.ninja` target. A custom target without an
-output, such as the copy of the DLLs beside the programs, runs in every build; Ninja explains it with a file
-of `CMakeFiles/` that nobody writes, and such a step is not counted. What is left is printed with Ninja's own
-reason, since a run that is not judged would otherwise not say why.
+there, before it looks at a single object. The driver therefore builds the `build.ninja` target for real and
+then asks for a dry run of a file of its own, one line that includes `build.ninja` and that no step
+regenerates. A custom target without an output, such as the copy of the DLLs beside the programs, runs in
+every build; Ninja explains it with a missing file straight in a `CMakeFiles/` folder, and such a step is
+not counted. The missing output of a custom command that writes into that folder would look the same. A tree
+of several configurations is not asked, because the question names none of them. One line says why a tree is
+not current: Ninja's reason for the first step that counts, else the last step it listed.
 
 ### `config`
 

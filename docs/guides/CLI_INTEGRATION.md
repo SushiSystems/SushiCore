@@ -77,7 +77,7 @@ A CLI whose `test` must also build first, or take options of its own such as `--
 `--package`, keeps its own command. It takes the shared options from `sushicore.testing` (`label_option`,
 `filter_option`, `repeat_option`, `jobs_option`, `all_option`, `shuffle_option` and `seed_option`), so they are spelled alike in every CLI, builds
 what it needs, and ends with `run_tests(module, selection, ...)`, which refuses an unfiltered `large` run, writes
-the JUnit file and, where the repository carries the budget reader, prints the budget line. Only the shared
+the JUnit file and prints the budget line. Only the shared
 options are guaranteed identical across CLIs.
 
 A CLI whose repository registers its test cases in shards also gives `ModuleTests` a `run_program(program, arguments)`, which runs the

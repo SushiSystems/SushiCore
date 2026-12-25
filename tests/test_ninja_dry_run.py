@@ -67,7 +67,7 @@ def test_a_tree_that_lost_an_output_is_not_current_and_the_line_names_it(tree):
 @pytest.mark.parametrize("stdout, stderr, expected", [
     ("ninja: no work to do.", "", None),
     ("[1/1] Staging", "ninja explain: output tests/CMakeFiles/stage doesn't exist", None),
-    ("[1/1] Staging", "ninja explain: output tests\\CMakeFiles\\stage-Debug doesn't exist", None),
+    ("[1/1] Staging", "ninja explain: output tests\\CMakeFiles\\stage doesn't exist", None),
     ("[1/1] Compiling", "ninja explain: output CMakeFiles/a.dir/a.o doesn't exist",
      "1 step(s) left: output CMakeFiles/a.dir/a.o doesn't exist"),
     ("[1/2] Staging\n[2/2] Compiling",

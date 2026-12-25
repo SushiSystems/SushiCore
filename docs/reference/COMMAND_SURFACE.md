@@ -105,7 +105,7 @@ holds the budgets of the `testing` skill; a repository carries no copy of it. Th
 a warning instead. The reader first lists the tests over a limit, which run again alone, one at a time, into
 `test_results/slow`; it then judges each by its time alone. When CTest passed, a broken limit ends the run with exit
 code 1, and a reader that cannot judge the run, such as one given a results file it cannot parse, with 2; when CTest failed, the code
-stays CTest's. A run the module does not report as current (a sanitizer run always is) ends its line with
+stays CTest's. A run of a tree the module does not report as current ends its line with
 "(not rebuilt)" and never gates; the repository's budget exemption file, `budget_exemptions.toml` in its tests folder
 when present, is handed to the reader. An entry there is `"Suite.Case" = "B-12"`, or
 `{ id = "B-12", platforms = ["linux"] }` to hold only on the platforms named (`linux`, `windows`, `macos`).

@@ -20,7 +20,7 @@ from .cmake_cache import (build_program_missing, cached_value, compiler_changed,
 from .cmake_tool_config import CMakeToolConfig
 from .errors import SushiCoreError
 from .message_console import MessageConsole
-from .ninja_dry_run import dry_run_arguments, work_left
+from .ninja_dry_run import K_DRY_RUN_ARGUMENTS, work_left, write_dry_run_file
 from .proc import CommandRunner
 from .testing.size_timeouts import timeout_of_labels
 from .testing.start_check import require_programs_start
@@ -111,23 +111,29 @@ class CMakeDriver:
         """Whether the Ninja tree at *build_dir* has nothing left to build, by a dry run of its build.
 
         *targets* narrows the dry run to the targets a CLI builds; none asks of the whole tree.
-        A tree of another generator, or a dry run that fails, reads as not current. The tree's own
-        regeneration runs first for real. A line says what a tree that is not current has left.
+        The tree's own regeneration runs first for real. A tree of another generator, one that holds
+        several configurations among them, or a call that fails reads as not current. One line says why.
         """
-        if cached_value(build_dir, "CMAKE_GENERATOR") not in ("Ninja", "Ninja Multi-Config"):
-            return False
+        reason = self._reason_not_current(cfg, build_dir, env, targets)
+        if reason is not None:
+            self._console.info(f"The build tree is not current: {reason}")
+        return reason is None
+
+    def _reason_not_current(self, cfg: CMakeToolConfig, build_dir: Path,
+                            env: Mapping[str, str] | None, targets: Sequence[str]) -> str | None:
+        """Returns why the tree at *build_dir* does not read as current, or None when it does."""
+        generator = cached_value(build_dir, "CMAKE_GENERATOR")
+        if generator != "Ninja":
+            return f"its generator is {generator}, and only a tree of Ninja is asked"
         command = [self.cmake(cfg), "--build", str(build_dir)]
         regenerated, _, _ = self._runner.capture([*command, "--target", "build.ninja"], build_dir, env)
         if regenerated != 0:
-            return False
+            return f"its regeneration exited with {regenerated}"
         for target in targets:
             command += ["--target", target]
-        code, stdout, stderr = self._runner.capture(
-            [*command, "--", *dry_run_arguments(build_dir)], build_dir, env)
-        left = work_left(stdout, stderr) if code == 0 else f"the dry run exited with {code}"
-        if left is not None:
-            self._console.info(f"The build tree is not current, {left}")
-        return left is None
+        write_dry_run_file(build_dir)
+        code, stdout, stderr = self._runner.capture([*command, "--", *K_DRY_RUN_ARGUMENTS], build_dir, env)
+        return work_left(stdout, stderr) if code == 0 else f"the dry run exited with {code}"
 
     def cached_value(self, build_dir: Path, entry: str) -> str | None:
         """The value the tree's cache holds for *entry*; see :func:`sushicore.cmake_cache.cached_value`."""

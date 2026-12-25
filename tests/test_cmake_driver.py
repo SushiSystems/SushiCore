@@ -14,7 +14,7 @@ from sushicore.cmake_modules import K_CMAKE_MODULES, with_cmake_modules
 from sushicore.config_base import ToolConfig
 from sushicore.console_memory import RecordingConsole
 from sushicore.loader_errors import ProgramStartError
-from sushicore.ninja_dry_run import K_DRY_RUN_FILE
+from sushicore.ninja_dry_run import K_DRY_RUN_ARGUMENTS
 from sushicore.proc_memory import RecordingRunner
 
 K_TREE = Path("tree")
@@ -463,7 +463,7 @@ def test_a_ninja_tree_with_no_work_left_is_current_after_its_regeneration_ran(tm
     assert driver.tree_is_current(_cfg(), _ninja_tree(tmp_path)) is True
     assert [list(command.argv) for command in runner.commands] == [
         ["cmake", "--build", str(tmp_path), "--target", "build.ninja"],
-        ["cmake", "--build", str(tmp_path), "--", "-f", K_DRY_RUN_FILE, "-n", "-d", "explain"]]
+        ["cmake", "--build", str(tmp_path), "--", *K_DRY_RUN_ARGUMENTS]]
 
 
 @pytest.mark.medium
@@ -479,9 +479,11 @@ def test_a_ninja_tree_with_work_left_or_a_failed_step_is_not_current(tmp_path):
 
 
 @pytest.mark.medium
-def test_a_tree_of_another_generator_is_not_current_and_runs_nothing(tmp_path):
+@pytest.mark.parametrize("generator", ["Unix Makefiles", "Ninja Multi-Config"])
+def test_a_tree_of_another_generator_is_not_current_and_runs_nothing(tmp_path, generator):
+    """A dry run of a tree of several configurations asks of its default one, whichever is tested."""
     driver, runner = _driver()
-    assert driver.tree_is_current(_cfg(), _ninja_tree(tmp_path, "Unix Makefiles")) is False
+    assert driver.tree_is_current(_cfg(), _ninja_tree(tmp_path, generator)) is False
     assert runner.commands == []
 
 
