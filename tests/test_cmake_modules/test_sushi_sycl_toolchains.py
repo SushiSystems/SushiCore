@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from sushicore import build_admission, build_gate
 from sushicore.cmake_modules import K_CMAKE_MODULES
 from sushicore.provision.toolchains.registry import DEFAULT_REGISTRY
 from tests.test_cmake_modules.sycl_tree import K_COMPILERS, SyclTree, reported, said
@@ -261,9 +262,9 @@ def test_only_a_toolchain_that_precompiles_kernels_gets_the_donor_of_a_header(
 
 
 @pytest.mark.parametrize("gate, launcher, before_the_driver", [
-    ("gate;state;--", "gate;state;--", "gate;state;--"),
+    ("gate;state;--", "gate;state;--", "gate;state;--cache-option;--passthrough-launcher;--"),
     ("gate;state;--cache;ccache;--", "gate;state;--cache;ccache;--",
-     "gate;state;--cache-option;--passthrough-launcher;--cache;ccache;--"),
+     "gate;state;--cache;ccache;--cache-option;--passthrough-launcher;--"),
     ("gate;state;--", "ccache", ""),
     ("", "", ""),
 ])
@@ -281,6 +282,21 @@ def test_the_memory_gate_runs_sushisycls_driver_and_a_cache_does_not(
         "sushi_sycl_target(kernels DEVICE_SOURCES kernel.cpp)\n", "sushisycl")
 
     assert values["launcher"] == before_the_driver
+
+
+def test_the_gate_reads_the_option_cmake_gives_the_driver(tree):
+    """The launcher the CLI writes comes back from CMake as a line the gate takes."""
+    launcher = build_admission.launcher_defines(Path("build"), "ccache")[-1].split("=", 1)[1]
+    values = tree.report(
+        f'set(SUSHI_BUILD_GATE "{launcher}")\n'
+        f'set(CMAKE_CXX_COMPILER_LAUNCHER "{launcher}")\n'
+        "sushi_build_gate(gate CACHE_OPTION --by)\n"
+        "report(gate ${gate})\n", "sushisycl")
+
+    argv = [*values["gate"].split(";")[2:], "driver"]
+    _, command, cache = build_gate.parse_command_line(argv)
+
+    assert (command, cache.program, cache.option) == (["driver"], "ccache", "--by")
 
 
 @pytest.mark.parametrize("toolchain, spelled", [

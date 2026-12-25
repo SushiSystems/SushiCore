@@ -83,8 +83,8 @@ With `--cache`, a host compile runs through ccache (5 GB in `build/ccache`, cont
 unless the environment overrides it. A `-fsycl` compile stays uncached unless `--cache-device` is
 passed for repositories that proved deterministic device objects. The gate writes to stderr.
 
-A program that starts compilers itself goes behind the gate as a whole, which admits all it starts as
-one edge. `sushi_build_gate()` gives its launcher; on SushiSYCL `sushi_sycl_target()` puts it before
+A program that starts compilers itself goes behind the gate as a whole, and the gate admits all it
+starts as one edge. `sushi_build_gate()` gives its launcher; on SushiSYCL `sushi_sycl_target()` puts it before
 `sushisycl++`. No cache can read the line of such a program, so with `--cache-option <option>` the gate
 hands it the cache by that option, for its host compiles alone: a source with kernels is not cached
 there, with or without `--cache-device`.
