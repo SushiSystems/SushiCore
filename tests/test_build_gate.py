@@ -20,6 +20,9 @@ from sushicore.proc_memory import RecordingRunner
 
 K_STATE = Path("tree") / "build_gate"
 
+#: A cache that stands before the compiler and answers host compiles alone.
+K_CCACHE = build_gate.CompilerCache("ccache")
+
 
 def _all_alive(pid: int) -> int:
     """Make every fake pid a process that has run since time 1."""
@@ -213,7 +216,7 @@ def test_a_stopped_gate_fails_the_edge_without_running_it(tmp_path):
 
 @pytest.mark.small
 def test_a_cache_setting_the_environment_makes_is_kept():
-    _, env = build_gate.cached(["clang++", "-c", "a.cpp"], "host_compile", "ccache", K_STATE,
+    _, env = build_gate.cached(["clang++", "-c", "a.cpp"], "host_compile", K_CCACHE, K_STATE,
                                environ={"CCACHE_DIR": "D:/ci/ccache"})
     assert env["CCACHE_DIR"] == "D:/ci/ccache" and env["CCACHE_COMPILERCHECK"] == "content"
 
@@ -221,17 +224,19 @@ def test_a_cache_setting_the_environment_makes_is_kept():
 @pytest.mark.small
 def test_a_host_compile_runs_through_the_compiler_cache_beside_the_state_folder():
     host = ["clang++", "-c", "a.cpp"]
-    command, env = build_gate.cached(host, "host_compile", "ccache", K_STATE, environ={})
+    command, env = build_gate.cached(host, "host_compile", K_CCACHE, K_STATE, environ={})
     assert command == ["ccache", *host]
     assert env["CCACHE_DIR"] == str(K_STATE.parent / "ccache") and env["CCACHE_COMPILERCHECK"] == "content"
 
 
 @pytest.mark.small
-def test_the_driver_of_sushisycl_puts_the_cache_before_the_compiler_itself():
+def test_a_driver_takes_the_cache_by_its_option_and_for_host_compiles_alone():
     """A cache that is given the driver's own line would take the driver for a compiler."""
-    line = ["sushisycl++", "--front-end", "clang++", "--launch", "clang++", "-c", "a.cpp"]
-    command, env = build_gate.cached(line, "host_compile", "ccache", K_STATE, environ={})
-    assert command == [*line[:3], "--passthrough-launcher", "ccache", *line[3:]] and env is not None
+    line = ["driver", "--front-end", "clang++", "--launch", "clang++", "-c", "a.cpp"]
+    cache = build_gate.CompilerCache("ccache", device=True, option="--behind")
+    command, env = build_gate.cached(line, "host_compile", cache, K_STATE, environ={})
+    assert command == ["driver", "--behind", "ccache", *line[1:]] and env is not None
+    assert build_gate.cached(line, "device_compile", cache, K_STATE, environ={}) == (line, None)
 
 
 @pytest.mark.small
@@ -239,33 +244,37 @@ def test_the_driver_of_sushisycl_puts_the_cache_before_the_compiler_itself():
 def test_only_a_host_compile_runs_through_the_compiler_cache(kind):
     """Checks a device object never comes from the cache, where a stale one loses its kernels."""
     host = ["clang++", "-c", "a.cpp"]
-    assert build_gate.cached(host, kind, "ccache", K_STATE, environ={}) == (host, None)
+    assert build_gate.cached(host, kind, K_CCACHE, K_STATE, environ={}) == (host, None)
 
 
 @pytest.mark.small
 def test_opt_in_device_cache_caches_device_compiles_but_never_links():
     device = ["clang++", "-fsycl", "-c", "a.cpp"]
-    command, env = build_gate.cached(device, "device_compile", "ccache", K_STATE,
-                                     environ={}, cache_device=True)
+    cache = build_gate.CompilerCache("ccache", device=True)
+    command, env = build_gate.cached(device, "device_compile", cache, K_STATE, environ={})
     assert command == ["ccache", *device] and env is not None
-    assert build_gate.cached(device, "device_link", "ccache", K_STATE,
-                             environ={}, cache_device=True) == (device, None)
-    argv = ["gate", "s", "--cache", "ccache", "--cache-device", "--", *device]
-    assert build_gate.parse_command_line(argv) == (Path("s"), device, "ccache")
-    assert build_gate.parse_cache_device(argv) is True
+    assert build_gate.cached(device, "device_link", cache, K_STATE, environ={}) == (device, None)
 
 
 @pytest.mark.small
 def test_no_cache_leaves_the_command_alone():
     host = ["clang++", "-c", "a.cpp"]
-    assert build_gate.cached(host, "host_compile", "", K_STATE, environ={}) == (host, None)
+    assert build_gate.cached(host, "host_compile", build_gate.CompilerCache(), K_STATE,
+                             environ={}) == (host, None)
 
 
 @pytest.mark.small
-def test_a_cache_option_reaches_the_gated_command():
-    parsed = build_gate.parse_command_line(
-        ["gate", "s", "--cache", "ccache", "--", "clang++", "-c", "a.cpp"])
-    assert parsed == (Path("s"), ["clang++", "-c", "a.cpp"], "ccache")
+@pytest.mark.parametrize("words, cache", [
+    ([], build_gate.CompilerCache()),
+    (["--cache", "ccache"], build_gate.CompilerCache("ccache")),
+    (["--cache", "ccache", "--cache-device"], build_gate.CompilerCache("ccache", device=True)),
+    (["--cache-option", "--behind", "--cache", "ccache"],
+     build_gate.CompilerCache("ccache", option="--behind")),
+])
+def test_the_words_before_the_command_state_its_cache(words, cache):
+    command = ["clang++", "-c", "a.cpp"]
+    parsed = build_gate.parse_command_line(["gate", "s", *words, "--", *command])
+    assert parsed == (Path("s"), command, cache)
 
 
 @pytest.mark.small
@@ -291,7 +300,8 @@ def test_a_requested_compile_runs_with_the_time_trace_flag_and_skips_the_cache(t
     monkeypatch.chdir(tmp_path)
     runner = RecordingRunner(RecordingConsole())
     build_gate.run(tmp_path / "gate", ["clang++", "-O0", "-o", "a.obj", "-c", "a.cpp"],
-                   cache="ccache", requested={build_gate.trace_key(tmp_path / "a.obj")}, runner=runner)
+                   cache=K_CCACHE, requested={build_gate.trace_key(tmp_path / "a.obj")},
+                   runner=runner)
     assert [c.argv for c in runner.commands] == [
         ("clang++", "-O0", "-o", "a.obj", "-c", "a.cpp", "-ftime-trace")]
 
@@ -301,7 +311,8 @@ def test_a_compile_not_requested_runs_through_the_cache_without_the_time_trace_f
     monkeypatch.chdir(tmp_path)
     runner = RecordingRunner(RecordingConsole())
     build_gate.run(tmp_path / "gate", ["clang++", "-O0", "-o", "b.obj", "-c", "b.cpp"],
-                   cache="ccache", requested={build_gate.trace_key(tmp_path / "a.obj")}, runner=runner)
+                   cache=K_CCACHE, requested={build_gate.trace_key(tmp_path / "a.obj")},
+                   runner=runner)
     assert [c.argv for c in runner.commands] == [
         ("ccache", "clang++", "-O0", "-o", "b.obj", "-c", "b.cpp")]
 

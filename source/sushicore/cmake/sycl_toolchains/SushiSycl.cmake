@@ -11,7 +11,7 @@
 # The device images are in the objects, so a binary has no device link and takes no link option.
 
 include("${CMAKE_CURRENT_LIST_DIR}/WholeTarget.cmake")
-include("${CMAKE_CURRENT_LIST_DIR}/../SushiBuildPolicy.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../SushiBuildGate.cmake")
 
 function(sushi_sycl_toolchain_find_compiler out)
     find_program(SUSHI_CLANGXX NAMES clang++)
@@ -46,16 +46,12 @@ function(sushi_sycl_toolchain_options out_compile out_link)
     set(${out_link} "" PARENT_SCOPE)
 endfunction()
 
-function(sushi_sycl_toolchain_compile target sources options precompiled_from)
+function(sushi_sycl_toolchain_compile target sources options)
     if(SUSHI_SYCL_TARGETS)
         sushi_sycl_toolchain_spell_devices(SUSHISYCL_TARGETS ${SUSHI_SYCL_TARGETS})
     endif()
-    sushi_build_gate(SUSHISYCL_DRIVER_LAUNCHER)
-    set(header "")
-    if(precompiled_from)
-        set(header PRECOMPILED_FROM ${precompiled_from})
-    endif()
-    _sushi_sycl_compile_whole_target(${target} "${sources}" ${header})
+    sushi_build_gate(SUSHISYCL_DRIVER_LAUNCHER CACHE_OPTION --passthrough-launcher)
+    _sushi_sycl_compile_whole_target(${target} "${sources}" ${ARGN})
 endfunction()
 
 function(sushi_sycl_toolchain_host target)

@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Admits one compile or link into the build only when the memory it will need is free.
 
-Run as `python -I build_gate.py <state dir> [--cache <ccache>] -- <command>`, the launcher
+Run as `python -I build_gate.py <state dir> [<cache options>] -- <command>`, the launcher
 `build_admission` gives a tree. Edges are admitted in arrival order against what the running ones
 hold and may still take; a `stop` file in the state folder fails every waiting edge. The reasoning is in
 docs/architecture/BUILD_TREES.md, section `build_gate`.
@@ -21,7 +21,7 @@ import sys
 import time
 from pathlib import Path
 from types import ModuleType
-from typing import TYPE_CHECKING, Callable, Mapping, final
+from typing import TYPE_CHECKING, Callable, Mapping, NamedTuple, final
 
 if TYPE_CHECKING:
     from .edge_memory import HeldMemory
@@ -54,8 +54,9 @@ K_LEVELS = _unit_peaks.K_LEVELS
 K_RESERVE_MB = _memory.K_RESERVE_MB
 free_memory_mb = _memory.free_memory_mb
 
-#: What stands before the compiler on a line of `sushisycl++`, the driver of SushiSYCL.
-K_DRIVER_LAUNCH = "--launch"
+#: How the gate is started.
+K_USAGE = ("build_gate.py <state dir> [--cache <ccache>] [--cache-option <option>] "
+           "[--cache-device] -- <command...>")
 
 #: The compiler cache's size cap, which ccache reads as CCACHE_MAXSIZE.
 K_CACHE_SIZE = "5G"
@@ -354,31 +355,50 @@ def object_of(command: list[str]) -> Path | None:
     return None
 
 
-def cached(
-    command: list[str], kind: str, cache: str, state: Path,
-    *, environ: Mapping[str, str] | None = None, cache_device: bool = False,
-) -> tuple[list[str], dict | None]:
-    """Returns *command* run through the compiler cache *cache*, and the environment it needs.
+class CompilerCache(NamedTuple):
+    """The compiler cache of a tree, and which commands it answers.
 
-    *environ* holds the variables the cache settings are read from; the process environment when None.
-
-    By default only a host compile is cached. A device compile's object carries device images, and
-    enters the cache only when *cache_device* is True after a determinism trial passes. Unless the
-    environment says otherwise, the cache sits beside the gate's state folder and checks the
-    compiler by content. A cache reads no line of `sushisycl++`, so that driver is told to put it
-    before the compiler.
+    Attributes:
+        program: The ccache executable, or "" for none.
+        device: Whether a device compile is cached too, which needs a passed determinism trial.
+        option: The option a driver takes the cache by, for a command whose line no cache can read;
+            "" puts the cache before the command.
     """
-    eligible = kind == "host_compile" or (cache_device and kind == "device_compile")
-    if not cache or not eligible:
+
+    program: str = ""
+    device: bool = False
+    option: str = ""
+
+    def answers(self, kind: str) -> bool:
+        """Returns whether an edge of *kind* may come out of the cache.
+
+        A driver that takes the cache by an option starts it for its host compiles alone.
+        """
+        return bool(self.program) and (
+            kind == "host_compile" or (self.device and not self.option and kind == "device_compile"))
+
+    def put_before(self, command: list[str]) -> list[str]:
+        """Returns *command* with the cache in it."""
+        if self.option:
+            return [command[0], self.option, self.program, *command[1:]]
+        return [self.program, *command]
+
+
+def cached(command: list[str], kind: str, cache: CompilerCache, state: Path,
+           *, environ: Mapping[str, str] | None = None) -> tuple[list[str], dict | None]:
+    """Returns *command* run through *cache*, and the environment it needs, None when it is not.
+
+    Unless the environment says otherwise, the cache sits beside the gate's state folder and checks
+    the compiler by content. *environ* holds the variables the cache settings are read from; the
+    process environment when None.
+    """
+    if not cache.answers(kind):
         return command, None
     defaults = {"CCACHE_DIR": str(state.parent / "ccache"), "CCACHE_MAXSIZE": K_CACHE_SIZE,
                 "CCACHE_COMPILERCHECK": "content", "CCACHE_SLOPPINESS": "pch_defines,time_macros"}
     # A setting the environment already makes, such as a CI job's cache folder, is kept.
     settings = {**defaults, **(os.environ if environ is None else environ)}
-    if K_DRIVER_LAUNCH in command:
-        at = command.index(K_DRIVER_LAUNCH)
-        return [*command[:at], "--passthrough-launcher", cache, *command[at:]], settings
-    return [cache, *command], settings
+    return cache.put_before(command), settings
 
 
 def _wait_for_turn(state: Path, me: int, kind: str, key: str) -> bool:
@@ -415,8 +435,8 @@ def _changed_at(path: Path) -> int | None:
 
 
 def run(
-    state: Path, command: list[str], cache: str = "", *, requested: set[str] | None = None,
-    runner: CommandRunner | None = None, cache_device: bool = False,
+    state: Path, command: list[str], cache: CompilerCache = CompilerCache(), *,
+    requested: set[str] | None = None, runner: CommandRunner | None = None,
 ) -> int:
     """Runs *command* once the gate admits it, records its peak and returns its exit code.
 
@@ -436,8 +456,8 @@ def run(
         kind, trace_key(written), _requested_units(state) if requested is None else requested)
     if traced:
         # A cache hit writes no trace, so a traced compile runs the compiler itself.
-        command, cache = [*command, "-ftime-trace"], ""
-    command, env = cached(command, kind, cache, state, cache_device=cache_device)
+        command, cache = [*command, "-ftime-trace"], CompilerCache()
+    command, env = cached(command, kind, cache, state)
     try:
         code = (runner if runner is not None else _proc.Runner(_quiet_console.QuietConsole(), "build_gate")).run(command, None, env)
         obj = object_of(command) if code == 0 and kind == "host_compile" else None
@@ -462,26 +482,20 @@ def run(
     return code
 
 
-def parse_cache_device(argv: list[str]) -> bool:
-    """Returns whether *argv* enables opt-in device-object caching before ``--``."""
-    rest = argv[2:]
-    separator = rest.index("--") if "--" in rest else len(rest)
-    return "--cache-device" in rest[:separator]
-
-
-def parse_command_line(argv: list[str]) -> tuple[Path, list[str], str] | None:
+def parse_command_line(argv: list[str]) -> tuple[Path, list[str], CompilerCache] | None:
     """Returns the state folder, the command and the cache *argv* names, or None when it is malformed.
 
-    *argv* reads `<program> <state dir> [--cache <ccache>] [--cache-device] -- <command...>`; the
-    cache is "" when absent.
+    *argv* reads as :data:`K_USAGE` says, after the program.
     """
-    cache = ""
+    cache = CompilerCache()
     rest = argv[2:]
     while rest and rest[0] != "--":
         if rest[0] == "--cache" and len(rest) > 1:
-            cache, rest = rest[1], rest[2:]
+            cache, rest = cache._replace(program=rest[1]), rest[2:]
+        elif rest[0] == "--cache-option" and len(rest) > 1:
+            cache, rest = cache._replace(option=rest[1]), rest[2:]
         elif rest[0] == "--cache-device":
-            rest = rest[1:]
+            cache, rest = cache._replace(device=True), rest[1:]
         else:
             return None
     if len(argv) < 2 or len(rest) < 2 or rest[0] != "--":
@@ -490,14 +504,12 @@ def parse_command_line(argv: list[str]) -> tuple[Path, list[str], str] | None:
 
 
 def main(argv: list[str]) -> int:
-    """Runs `build_gate.py <state dir> [--cache <ccache>] [--cache-device] -- <command...>`."""
+    """Runs the command line :data:`K_USAGE` describes and returns the exit code of its command."""
     parsed = parse_command_line(argv)
     if parsed is None:
-        print("usage: build_gate.py <state dir> [--cache <ccache>] [--cache-device] -- <command...>",
-              file=sys.stderr)
+        print(f"usage: {K_USAGE}", file=sys.stderr)
         return 2
-    state, command, cache = parsed
-    return run(state, command, cache, cache_device=parse_cache_device(argv))
+    return run(*parsed)
 
 
 if __name__ == "__main__":

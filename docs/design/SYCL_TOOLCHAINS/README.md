@@ -127,7 +127,7 @@ them and compares no name:
 | Answer | `intel-llvm` | `oneapi` | `adaptivecpp` | `sushisycl` |
 | --- | --- | --- | --- | --- |
 | Can one source of a target take the device pass? | Yes, with its headers beside the compiler | No | No | Yes |
-| Can a source with kernels read a precompiled header? | No | No | No | Yes, that of a target compiled for the devices as a whole |
+| Can the sources named for the devices read the header another target precompiles? | No | No | No | Yes, that of a target compiled for the devices as a whole |
 | Does a binary link the device code of its objects? | Yes | Yes | No | No |
 | Does the compiler take the options of DPC++'s driver? | Yes | Yes, except `icx-cl` | No | No |
 | How is a device spelled, and which are refused? | `nvidia_gpu_sm_86`, `spir64` | The same | `cuda:sm_86` and the other forms of `ACPP_TARGETS` | `nvidia_gpu_sm_86`, `spir64`, `host` |

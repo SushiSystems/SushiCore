@@ -99,6 +99,7 @@ def launcher_defines(build_dir: Path, cache: str = "", *,
 
     A non-empty *cache* is the ccache executable the gate runs compiles through; *cache_device*
     adds ``--cache-device`` for repositories whose device objects passed the determinism trial.
+    ``SUSHI_BUILD_GATE`` tells SushiBuildGate.cmake which launcher the gate is.
     """
     words = [Path(sys.executable).as_posix(), "-I", gate_script().as_posix(),
              state_dir(build_dir).as_posix()]
@@ -109,7 +110,8 @@ def launcher_defines(build_dir: Path, cache: str = "", *,
     launcher = ";".join([*words, "--"])
     return (f"CMAKE_C_COMPILER_LAUNCHER={launcher}",
             f"CMAKE_CXX_COMPILER_LAUNCHER={launcher}",
-            f"CMAKE_CXX_LINKER_LAUNCHER={launcher}")
+            f"CMAKE_CXX_LINKER_LAUNCHER={launcher}",
+            f"SUSHI_BUILD_GATE={launcher}")
 
 
 def hardware_threads() -> int:

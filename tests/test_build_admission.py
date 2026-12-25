@@ -20,7 +20,9 @@ def test_the_launcher_runs_the_gate_script_with_the_trees_state_folder():
     defines = build_admission.launcher_defines(K_TREE)
     assert [d.split("=")[0] for d in defines] == ["CMAKE_C_COMPILER_LAUNCHER",
                                                   "CMAKE_CXX_COMPILER_LAUNCHER",
-                                                  "CMAKE_CXX_LINKER_LAUNCHER"]
+                                                  "CMAKE_CXX_LINKER_LAUNCHER",
+                                                  "SUSHI_BUILD_GATE"]
+    assert len({d.split("=", 1)[1] for d in defines}) == 1
     parts = defines[1].split("=", 1)[1].split(";")
     assert Path(parts[2]) == build_admission.gate_script() and parts[2].endswith("build_gate.py")
     assert parts[3] == build_admission.state_dir(K_TREE).as_posix() and parts[4] == "--"

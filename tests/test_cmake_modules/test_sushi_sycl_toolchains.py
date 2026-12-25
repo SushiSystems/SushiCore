@@ -242,7 +242,8 @@ def test_sushisycl_compiles_the_kernel_units_and_links_nothing_for_a_device(tree
 
 
 @pytest.mark.parametrize("toolchain, answer, handed_on", [
-    ("sushisycl", "TRUE", " PRECOMPILED_FROM donor"), ("adaptivecpp", "FALSE", ""),
+    ("sushisycl", "TRUE", True), ("adaptivecpp", "FALSE", False), ("oneapi", "FALSE", False),
+    ("intel-llvm", "FALSE", False),
 ])
 def test_only_a_toolchain_that_precompiles_kernels_gets_the_donor_of_a_header(
         tree, toolchain, answer, handed_on):
@@ -256,17 +257,22 @@ def test_only_a_toolchain_that_precompiles_kernels_gets_the_donor_of_a_header(
         'report(calls "${calls}")\n', toolchain)
 
     assert values["precompiles"] == answer
-    assert ("PRECOMPILED_FROM donor" in values["calls"]) == bool(handed_on)
+    assert ("PRECOMPILED_FROM donor" in values["calls"]) == handed_on
 
 
-@pytest.mark.parametrize("launcher, before_the_driver", [
-    ("python;-I;C:/core/build_gate.py;C:/tree/gate;--", True), ("ccache", False), ("", False),
+@pytest.mark.parametrize("gate, launcher, before_the_driver", [
+    ("gate;state;--", "gate;state;--", "gate;state;--"),
+    ("gate;state;--cache;ccache;--", "gate;state;--cache;ccache;--",
+     "gate;state;--cache-option;--passthrough-launcher;--cache;ccache;--"),
+    ("gate;state;--", "ccache", ""),
+    ("", "", ""),
 ])
 def test_the_memory_gate_runs_sushisycls_driver_and_a_cache_does_not(
-        tree, launcher, before_the_driver):
+        tree, gate, launcher, before_the_driver):
     """Both passes of a unit take memory, and the gate counts what it starts."""
     values = tree.report(
         K_DEVICES +
+        f'set(SUSHI_BUILD_GATE "{gate}")\n'
         f'set(CMAKE_CXX_COMPILER_LAUNCHER "{launcher}")\n'
         "function(add_sycl_to_target)\n"
         "    report(launcher ${SUSHISYCL_DRIVER_LAUNCHER})\n"
@@ -274,7 +280,7 @@ def test_the_memory_gate_runs_sushisycls_driver_and_a_cache_does_not(
         "add_executable(kernels main.cpp kernel.cpp)\n"
         "sushi_sycl_target(kernels DEVICE_SOURCES kernel.cpp)\n", "sushisycl")
 
-    assert values["launcher"] == (launcher if before_the_driver else "")
+    assert values["launcher"] == before_the_driver
 
 
 @pytest.mark.parametrize("toolchain, spelled", [

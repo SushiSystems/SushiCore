@@ -79,7 +79,7 @@ function(_sushi_acpp_check_devices target)
     set_property(GLOBAL PROPERTY SUSHI_ACPP_CHECKED_DEVICES "${SUSHI_SYCL_TARGETS}")
 endfunction()
 
-function(sushi_sycl_toolchain_compile target sources options precompiled_from)
+function(sushi_sycl_toolchain_compile target sources options)
     _sushi_acpp_check_devices(${target})
     _sushi_sycl_compile_whole_target(${target} "${sources}")
 endfunction()

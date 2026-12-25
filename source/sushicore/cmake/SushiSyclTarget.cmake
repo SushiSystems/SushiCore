@@ -45,8 +45,8 @@ function(sushi_sycl_per_source out)
 endfunction()
 
 # sushi_sycl_precompiles_kernels(<out>)
-#   Sets <out> to TRUE when a source with kernels can read a precompiled header, which then has to
-#   come from a target that compiles every unit for the devices.
+#   Sets <out> to TRUE when the DEVICE_SOURCES of a target can read the header another target
+#   precompiles. That one then has to compile every unit for the devices.
 function(sushi_sycl_precompiles_kernels out)
     sushi_sycl_require_toolchain()
     sushi_sycl_toolchain_precompiles_kernels(answer)
@@ -116,7 +116,7 @@ endfunction()
 #     - with DEVICE_LINK (or legacy HOST_ONLY): no unit compiles for the devices, and the link takes
 #       the device code of the static archives and object libraries it links.
 #     - with DEVICE_SOURCES: only those sources compile for the devices. They read the header <donor>
-#       precompiles on a toolchain sushi_sycl_precompiles_kernels() names, and none on another.
+#       precompiles where sushi_sycl_precompiles_kernels() answers TRUE; elsewhere <donor> is ignored.
 #     - with none of the above: every unit compiles for the devices.
 #   On a toolchain that gives the device pass to whole targets alone, every mode but HOST_HEADERS
 #   compiles every unit for the devices. OPTIONS_OF names a target whose interface options replace
@@ -169,8 +169,12 @@ function(sushi_sycl_target target)
         sushi_sycl_toolchain_host(${target})
     endif()
     if(ARG_DEVICE_SOURCES OR NOT host_units)
-        sushi_sycl_toolchain_compile(${target} "${ARG_DEVICE_SOURCES}" "${compile}"
-            "${ARG_PRECOMPILED_FROM}")
+        set(header "")
+        sushi_sycl_toolchain_precompiles_kernels(precompiles)
+        if(ARG_PRECOMPILED_FROM AND precompiles)
+            set(header PRECOMPILED_FROM ${ARG_PRECOMPILED_FROM})
+        endif()
+        sushi_sycl_toolchain_compile(${target} "${ARG_DEVICE_SOURCES}" "${compile}" ${header})
     endif()
     _sushi_sycl_link_device_code(${target} "${link}")
 endfunction()

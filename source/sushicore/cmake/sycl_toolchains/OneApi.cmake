@@ -80,7 +80,7 @@ function(sushi_sycl_toolchain_options out_compile out_link)
     set(${out_link} "${link}" PARENT_SCOPE)
 endfunction()
 
-function(sushi_sycl_toolchain_compile target sources options precompiled_from)
+function(sushi_sycl_toolchain_compile target sources options)
     _sushi_sycl_compile_whole_target(${target} "${sources}")
     target_compile_options(${target} PRIVATE ${options})
 endfunction()
