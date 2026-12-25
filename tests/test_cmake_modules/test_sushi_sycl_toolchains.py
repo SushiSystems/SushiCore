@@ -166,6 +166,15 @@ def test_the_bootstrap_names_the_compiler_of_the_stated_toolchain(tree):
     assert Path(reported(result)["compiler"]).stem == "acpp"
 
 
+@pytest.mark.parametrize("toolchain, said_by_linker", [("intel-llvm", "FALSE"), ("oneapi", "FALSE"),
+                                                       ("adaptivecpp", ""), ("sushisycl", "")])
+def test_a_driver_that_unpacks_objects_for_one_link_keeps_them_out_of_the_build(tree, toolchain, said_by_linker):
+    """On Linux each build of SushiRuntime linked its 37 programs again, since those objects were gone."""
+    values = tree.report("report(depends ${CMAKE_LINK_DEPENDS_USE_LINKER})", toolchain,
+                         "sushi_sycl_select_toolchain()")
+    assert values["depends"] == said_by_linker
+
+
 def test_intel_llvm_gives_the_device_pass_to_the_kernel_unit_alone(tree):
     """A host unit with -fsycl compiles once more for every device."""
     values = tree.report(K_DEVICES + K_TARGETS, "intel-llvm")

@@ -13,6 +13,13 @@ set_property(GLOBAL PROPERTY SUSHI_DPCPP_MAX_LINK_JOBS 4)
 set_property(GLOBAL PROPERTY SUSHI_DPCPP_MEMORY_PER_LINK_JOB_MB 2048)
 set_property(GLOBAL PROPERTY SUSHI_DPCPP_MEMORY_RESERVE_MB 1536)
 
+# _sushi_dpcpp_prepare_project()
+#   Keeps the linker from listing the files it read. On Linux it lists objects the driver unpacked
+#   for the one link and deleted, so every build would link every program again.
+macro(_sushi_dpcpp_prepare_project)
+    set(CMAKE_LINK_DEPENDS_USE_LINKER FALSE)
+endmacro()
+
 # _sushi_dpcpp_link_jobs(<out>)
 #   Sets <out> to the device-code jobs one SYCL link runs at once: SUSHI_SYCL_DEVICE_LINK_JOBS when
 #   set, else what half the logical cores and the memory above the reserve allow, up to the most.

@@ -26,6 +26,7 @@ endfunction()
 # icx-cl needs its runtime library folders on the linker's search line to survive CMake's compiler
 # probe (LNK1104). They are taken from the compiler's own folder.
 macro(sushi_sycl_toolchain_prepare_project)
+    _sushi_dpcpp_prepare_project()
     if(WIN32 AND CMAKE_CXX_COMPILER MATCHES "icx-cl")
         get_filename_component(_sushi_compiler_folder "${CMAKE_CXX_COMPILER}" DIRECTORY)
         get_filename_component(_sushi_compiler_root "${_sushi_compiler_folder}" DIRECTORY)

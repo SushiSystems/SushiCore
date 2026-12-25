@@ -18,6 +18,7 @@ function(sushi_sycl_toolchain_find_compiler out)
 endfunction()
 
 macro(sushi_sycl_toolchain_prepare_project)
+    _sushi_dpcpp_prepare_project()
 endmacro()
 
 # Without the headers beside the compiler a host unit cannot find <sycl/sycl.hpp>.
