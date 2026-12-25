@@ -25,8 +25,8 @@ kernels with a package nobody named.
 
 A run needs the libraries its tree was linked against, so the search paths of a tree's environment
 come from the `SushiSYCL_DIR` of its CMake cache when no setting and no install names a package.
-Every other question about the toolchain still answers that it is not installed. `sr test` therefore
-finds `sushisycl.dll` in a shell that never set `SR_SUSHISYCL_ROOT`.
+`sr test` therefore finds `sushisycl.dll` in a shell that never set `SR_SUSHISYCL_ROOT`, while
+`toolchain` and `doctor` still report the package as not installed there.
 
 ## The environment of a build
 

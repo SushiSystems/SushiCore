@@ -63,9 +63,9 @@ them does.
 `2` before anything runs; `--all` adds every size and lifts that rule. A tree that is absent, or that the
 module reports as faulty, also exits `2`.
 
-On Windows each program of the shards is started once, listing no test, before CTest runs. A missing library
+On Windows `CMakeDriver.ctest_run` starts each program of the shards once, listing no test, before CTest. A missing library
 of one, or one of another version, ends the command with exit code `1` and one line that names the program and
-the reason. CTest would start the program once a shard, and Windows shows a window for each such start.
+the reason. CTest would start the program once a shard, and Windows shows a window for each start that fails.
 
 `--sanitize` builds the tree of that sanitizer and tests it; the run is not judged by the time limits and prints no budget line, because a sanitizer slows every test several times and its oracle is its report. A CLI that builds a sanitizer tree of its own, such as `sr test --type asan`, passes `time_limits=False` to `run_tests` for the same reason. `--cli` runs the pytest suite of the CLI itself for the
 labels and nothing else: it starts no CTest, writes no JUnit file, prints no budget line and checks neither the
@@ -88,7 +88,7 @@ shard's program, size filter, `GTEST_TOTAL_SHARDS` and `GTEST_SHARD_INDEX`, labe
 both select (the shard's negative patterns and the filter's are kept; a shard that can hold no such case is not run),
 the shard's variables and timeout, `--jobs` shards at once, and `--gtest_output=xml:` into `test_results/gtest/<name>.xml`.
 A filter over 16000 characters goes into `<name>.flags` beside it, and the program gets `--gtest_flagfile`.
-The exit codes of the shards go into the JUnit file, so the rerun and the budget line work as for a CTest run. An
+The exit codes of the shards go into the JUnit file, so the rerun and the budget line work as for a CTest run, unless a program cannot load a library, which ends the command. An
 unfiltered run stays on CTest. A module with no `run_program` gets the filter as `GTEST_FILTER`, which a shard that names
 its own filter overrides, and one whose CTest call neither names `gtest_filter` nor takes `**keywords` keeps the `-R`
 pattern, and the command warns.
