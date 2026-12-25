@@ -240,7 +240,7 @@ The module knows nothing about SYCL, toolchains or any module's compute schema. 
 provisions a SYCL toolchain subclasses `ToolConfig` and adds those fields in its own
 repository.
 
-`build_jobs`, a whole number, is the job count of a build and the most jobs of a test run; 0 or absent means `default_jobs`, or the default a CLI hands to `resolve_jobs` for its own build.
+`build_jobs`, a whole number, is the job count of a build and the most jobs of a test run when `--jobs` is not given; 0 or absent means `default_jobs`, or the default a CLI hands to `resolve_jobs` for its own build.
 
 Three of the fields exist because of where Windows installs the tools:
 
