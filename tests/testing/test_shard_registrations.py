@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from sushicore.files_memory import MemoryFiles
-from sushicore.testing.shard_registrations import shard_registrations
+from sushicore.testing.shard_registrations import shard_registrations, untimed_tests
 
 pytestmark = pytest.mark.small
 
@@ -30,6 +30,18 @@ def test_a_shard_registration_carries_its_filter_environment_labels_and_timeout(
         "core.small_shard_1of2", "core", "Small_*:*/Small_*-Small_Slow.*")
     assert shard.environment == {"GTEST_TOTAL_SHARDS": "2", "GTEST_SHARD_INDEX": "1"}
     assert (shard.labels, shard.timeout, shard.arguments) == (("small", "quarantined"), 1260.0, ())
+
+
+@pytest.mark.parametrize(("properties", "expected"), [
+    ('LABELS "small"', ["One"]),
+    ('LABELS "small" TIMEOUT "1"', []),
+    ('LABELS "package"', []),
+    ('LABELS "small;quarantined"', ["One"]),
+])
+def test_an_untimed_test_carries_a_selected_label_and_no_timeout(properties, expected):
+    text = f'add_test([=[One]=] "/repo/build/core.exe")\nset_tests_properties([=[One]=] PROPERTIES {properties})\n'
+    files = MemoryFiles({K_TREE / "CTestTestfile.cmake": text})
+    assert untimed_tests(K_TREE, files, ["small", "medium"]) == expected
 
 
 def test_a_test_with_no_shard_variables_is_no_shard():

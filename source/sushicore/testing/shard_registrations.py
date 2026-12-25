@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import final
@@ -69,6 +70,18 @@ def shard_registrations(tree: Path, files: Files) -> list[ShardRegistration]:
                 seen.add(shard.name)
                 registered.append(shard)
     return registered
+
+
+def untimed_tests(tree: Path, files: Files, labels: Collection[str]) -> list[str]:
+    """Return the names of the tests of *tree* with one of *labels* and no ``TIMEOUT``, sorted."""
+    untimed: set[str] = set()
+    for text in test_file_texts(tree, files):
+        for found in _K_PROPERTIES.finditer(text):
+            properties = _properties(found.group("properties"))
+            carried = properties.get("LABELS", "").split(";")
+            if "TIMEOUT" not in properties and not set(carried).isdisjoint(labels):
+                untimed.add(_name(found))
+    return sorted(untimed)
 
 
 def _properties(text: str) -> dict[str, str]:

@@ -21,7 +21,7 @@ tree that breaks a time limit. Its options are in
 | `ProgramRunner`, `run_with_timeout` | `program_runner.py` | Run a test program of a tree by the name its shards carry, under the module's environment, with variables and a timeout when given; a CLI hands it to `ModuleTests` as `run_program` |
 | `intersect_filters` | `gtest_filter.py` | Join a shard's GoogleTest filter and the caller's into the filter that selects the cases both select |
 | `filter_argument` | `filter_argument.py` | Give a test program its GoogleTest filter: on the command line, or in a file the argument names when it is over 16000 characters |
-| `ShardRegistration`, `shard_registrations` | `shard_registrations.py` | Read each shard's program, size filter, variables, labels, timeout and whether it declares `RESOURCE_GROUPS` from the tree's CTest test files |
+| `ShardRegistration`, `shard_registrations`, `untimed_tests` | `shard_registrations.py` | Read each shard's program, size filter, variables, labels, timeout and whether it declares `RESOURCE_GROUPS` from the tree's CTest test files; name the tests of the chosen sizes that register no timeout, which `run_tests` warns of |
 | `require_programs_start` | `start_check.py` | On Windows, start each program of the shards once, listing no test, and raise `ProgramStartError` when one misses a library or finds one of another version; `CMakeDriver.ctest_run` calls it before CTest |
 | `run_shard_cases` | `shard_case_run.py` | Run some cases of one shard through its program with the arguments, variables and timeout the shard registers, without its sharding variables |
 | `junit_text` | `junit_report.py` | Write the JUnit file of a run the command made itself |

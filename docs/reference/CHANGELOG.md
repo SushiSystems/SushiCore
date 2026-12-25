@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — testing: Made `test` name the tests that register no `TIMEOUT` and so run under the limit of the largest size selected (`shard_registrations.py`, B-231).
 - 2026-12-25 — proc: Fixed a command stopped at its timeout leaving the processes it had started running (`process_tree.py`).
 - 2026-12-25 — mutate_diff: Fixed test processes outliving a stopped run, and stopped running every test for a file that no test imports (`mutate_diff.py`, B-200).
 - 2026-12-25 — build_gate: Fixed every compile waiting for ever behind a dead edge whose process id another program had taken (`process_start.py`, B-223).

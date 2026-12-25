@@ -304,6 +304,26 @@ def test_a_ctest_call_without_the_shuffle_keyword_still_runs_and_the_run_says_so
         "This CLI's CTest call cannot take a resource file, so device shards may share a device."]
 
 
+@pytest.mark.parametrize(("names", "said"), [
+    (["One"], "1 test(s) register no TIMEOUT, so the limit of the largest size this run selects holds for them: One"),
+    (["A", "B", "C", "D"], "4 test(s) register no TIMEOUT, so the limit of the largest size this run selects "
+                           "holds for them: A, B, C, ..."),
+])
+def test_regression_b231_a_test_that_would_run_under_another_sizes_limit_is_named(names, said):
+    registry = "".join(f'add_test([=[{name}]=] "/repo/build/core")\n'
+                       f'set_tests_properties([=[{name}]=] PROPERTIES LABELS "small")\n' for name in names)
+    module = _Module(extra_files={K_BUILD / "CTestTestfile.cmake": registry})
+    module.run(module.tests(), select_labels(None))
+    assert [text for text in module.console.texts("warn") if "TIMEOUT" in text] == [said]
+
+
+def test_a_test_with_its_own_timeout_is_not_named():
+    registry = 'add_test([=[One]=] "/repo/build/core")\nset_tests_properties([=[One]=] PROPERTIES LABELS "small" TIMEOUT "1")\n'
+    module = _Module(extra_files={K_BUILD / "CTestTestfile.cmake": registry})
+    module.run(module.tests(), select_labels(None))
+    assert not [text for text in module.console.texts("warn") if "TIMEOUT" in text]
+
+
 K_GTEST_DIR = K_BUILD / "test_results" / "gtest"
 K_SHARD = "core.small_shard_0of1"
 K_SHARDED = {K_BUILD / "CTestTestfile.cmake": f'add_test([=[{K_SHARD}]=] "/repo/build/core")\n'}

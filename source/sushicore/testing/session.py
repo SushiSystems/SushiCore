@@ -25,6 +25,7 @@ from .module_tests import ModuleTests
 from .program_cases import record_suites
 from .rerun import K_NOTHING_RERUN, FailedTestRerun, RerunOutcome
 from .result_files import ResultFileError, failed_tests
+from .shard_registrations import untimed_tests
 from .shards import gtest_results_folder, registers_shards
 
 #: The exit code of a request the command could not act on, as for every shared command.
@@ -33,6 +34,9 @@ K_EXIT_UNUSABLE = 2
 #: The range of seeds GoogleTest accepts.
 K_SEED_MIN = 1
 K_SEED_MAX = 99999
+
+#: How many tests a warning about several names.
+K_NAMED_TESTS = 3
 
 
 class _Stop(Exception):
@@ -101,6 +105,7 @@ def run_tests(module: ModuleTests, selection: LabelSelection, *, name_filter: Op
     shuffle_seed = (seed if seed is not None else (seed_source or random.randint)(K_SEED_MIN, K_SEED_MAX)) if shuffle else None
     if shuffle_seed is not None:
         console.info(f"Shuffle seed: {shuffle_seed} (repeat with --seed {shuffle_seed})")
+    _warn_of_untimed_tests(module, tree, selection, files)
     rebuilt = sanitizer is not None or (module.rebuilt is not None and module.rebuilt(tree))
     started = time.monotonic()
     by_case = bool(name_filter) and module.run_program is not None and registers_shards(tree, files)
@@ -124,6 +129,16 @@ def run_tests(module: ModuleTests, selection: LabelSelection, *, name_filter: Op
         console.error(f"Tests failed (exit {code}).")
         return code
     return budget
+
+
+def _warn_of_untimed_tests(module: ModuleTests, tree: Path, selection: LabelSelection, files: Files) -> None:
+    """Say which tests run under the limit of the largest size selected, for want of their own."""
+    untimed = untimed_tests(tree, files, [size.value for size in selection.sizes])
+    if untimed:
+        module.console().warn(
+            f"{len(untimed)} test(s) register no TIMEOUT, so the limit of the largest size this run "
+            f"selects holds for them: {', '.join(untimed[:K_NAMED_TESTS])}"
+            f"{', ...' if len(untimed) > K_NAMED_TESTS else ''}")
 
 
 def _run_ctest(module: ModuleTests, tree: Path, selection: LabelSelection, name_filter: Optional[str],
