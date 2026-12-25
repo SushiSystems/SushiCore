@@ -100,3 +100,13 @@ def test_tier_link_of_an_unmarked_program_names_the_tier_library(tiers_tree):
     block = tiers_tree.link_block("shipped")
     assert re.search(tier_library("demo_high"), block)
     assert not re.search(archive("high_peer"), block)
+
+
+@pytest.mark.medium
+def test_tier_warnings_give_a_target_outside_the_tiers_the_warnings_of_a_module(tiers_tree):
+    def warnings_of(source: str) -> list[str]:
+        words = tiers_tree.compile_command(source).split()
+        return [word for word in words if re.match(r"[-/]W", word)]
+
+    assert warnings_of("donor.cpp")
+    assert warnings_of("donor.cpp") == warnings_of("low_mod.cpp")

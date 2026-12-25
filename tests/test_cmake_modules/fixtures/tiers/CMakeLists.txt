@@ -4,7 +4,8 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 # Two tiers, low and high, with one STATIC module in low and two in high, and three programs: one
-# linked through the tier libraries, one marked for the archives and one linked by plain CMake.
+# linked through the tier libraries, one marked for the archives and one linked by plain CMake. A
+# library outside the tiers takes the warnings of a module.
 # TIERS_DECLARE_TWICE, TIERS_LINK_UPWARDS and TIERS_LINK_EARLY turn on the three calls the module
 # refuses.
 
@@ -43,3 +44,5 @@ sushi_tier_archives(marked)
 sushi_tier_link(marked PRIVATE high_peer)
 add_executable(plain app.cpp)
 target_link_libraries(plain PRIVATE high_peer)
+add_library(donor STATIC donor.cpp)
+sushi_tier_warnings(donor)

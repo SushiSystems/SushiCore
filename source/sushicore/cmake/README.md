@@ -72,6 +72,8 @@ Windows, where the explicit instantiation definition carries the export, and the
 
 A static module compiles its own sources with `-Wall -Wextra`, `/W4` through the MSVC front end.
 `SUSHI_TIER_WARNINGS_AS_ERRORS`, off by default, makes each of those warnings fail the compile.
+`sushi_tier_warnings(<target>)` gives the same warnings to a target outside the tiers, such as the
+donor of a precompiled header that modules reuse, whose options have to equal theirs.
 
 Every link to a module goes through `sushi_tier_link`, which resolves it when it is declared: a
 module of the target's own tier is kept for its headers only, through `$<COMPILE_ONLY>`, and a

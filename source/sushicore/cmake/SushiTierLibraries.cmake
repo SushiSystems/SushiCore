@@ -153,7 +153,7 @@ function(sushi_tier_module target tier)
         string(TOUPPER "${prefix}" prefix_upper)
         string(TOUPPER "${tier}" tier_upper)
         target_compile_definitions(${target} PRIVATE ${prefix_upper}_BUILDING_${tier_upper}_TIER)
-        _sushi_tier_warnings(${target})
+        sushi_tier_warnings(${target})
         set_target_properties(${target} PROPERTIES
             POSITION_INDEPENDENT_CODE ON
             CXX_VISIBILITY_PRESET hidden
@@ -283,18 +283,25 @@ endfunction()
 # list of warnings the module code prints; a release tree turns it on.
 option(SUSHI_TIER_WARNINGS_AS_ERRORS "Fail a tier module's compile on any warning" OFF)
 
-# _sushi_tier_warnings(<target>)
-#   Compiles <target>'s own sources with the compiler's common and extra warnings: /W4 through the
-#   MSVC front end, which clang-cl reads as -Wall -Wextra, and -Wall -Wextra through the GNU one.
-#   SUSHI_TIER_WARNINGS_AS_ERRORS makes each of them an error. A header reached through an imported
+# sushi_tier_warnings(<target>)
+#   Compiles <target>'s own sources with the compiler's common and extra warnings, as every static
+#   tier module: /W4 through the MSVC front end, which clang-cl reads as -Wall -Wextra, and -Wall
+#   -Wextra through the GNU one. A target outside the tiers whose precompiled header the modules
+#   reuse takes them by this call. SUSHI_TIER_WARNINGS_AS_ERRORS makes each of them an error. A header reached through an imported
 #   target is a system header, so third-party code prints none of them.
-function(_sushi_tier_warnings target)
+function(sushi_tier_warnings target)
     if(CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
         target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/W4>")
     else()
         target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:-Wall;-Wextra>")
     endif()
     set_target_properties(${target} PROPERTIES COMPILE_WARNING_AS_ERROR ${SUSHI_TIER_WARNINGS_AS_ERRORS})
+endfunction()
+
+# _sushi_tier_warnings(<target>)
+#   Calls sushi_tier_warnings(); SushiEngine names it this way.
+function(_sushi_tier_warnings target)
+    sushi_tier_warnings(${target})
 endfunction()
 
 # _sushi_tier_setting(<property> <out>)
