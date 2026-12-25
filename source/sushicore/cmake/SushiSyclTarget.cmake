@@ -53,6 +53,16 @@ function(sushi_sycl_takes_driver_options out)
     set(${out} "${answer}" PARENT_SCOPE)
 endfunction()
 
+# sushi_sycl_names_cuda_arch(<out>)
+#   Sets <out> to TRUE when a device pass for an NVIDIA GPU defines __SYCL_CUDA_ARCH__, 860 for
+#   sm_86. Without it a kernel that chooses its instructions by the macro has the same body in every
+#   image, whatever card the image is for.
+function(sushi_sycl_names_cuda_arch out)
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_names_cuda_arch(answer)
+    set(${out} "${answer}" PARENT_SCOPE)
+endfunction()
+
 # sushi_sycl_publish_devices(<out> <interface target> DEVICES <device>... [OPTIONS <option>...]
 #                            [BUILD_OPTIONS <option>...] [PRECISE_FP32])
 #   Has kernels compile for the devices from here on, and sets <out> to them as the toolchain writes

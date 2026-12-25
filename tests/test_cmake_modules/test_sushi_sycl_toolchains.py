@@ -24,8 +24,8 @@ pytestmark = pytest.mark.medium
 #: Every name the file of a toolchain answers to, as SushiSyclToolchains.cmake lists them.
 K_CONTRACT = """
 sushi_sycl_require_toolchain()
-foreach(name IN ITEMS find_compiler prepare_project per_source takes_driver_options links_modules
-        options compile host link_module spell_devices publish_devices runtime)
+foreach(name IN ITEMS find_compiler prepare_project per_source takes_driver_options
+        names_cuda_arch links_modules options compile host link_module spell_devices publish_devices runtime)
     if(NOT COMMAND sushi_sycl_toolchain_${name})
         list(APPEND missing ${name})
     endif()
@@ -333,17 +333,18 @@ def test_sushisycl_refuses_a_target_of_another_driver(tree):
     assert "SushiSYCL compiles for no 'amdgcn-amd-amdhsa'" in said(result)
 
 
-@pytest.mark.parametrize("toolchain, per_source, driver_options", [
-    ("intel-llvm", "TRUE", "TRUE"), ("oneapi", "FALSE", "TRUE"),
-    ("adaptivecpp", "FALSE", "FALSE"), ("sushisycl", "TRUE", "FALSE"),
+@pytest.mark.parametrize("toolchain, per_source, driver_options, cuda_arch", [
+    ("intel-llvm", "TRUE", "TRUE", "TRUE"), ("oneapi", "FALSE", "TRUE", "TRUE"),
+    ("adaptivecpp", "FALSE", "FALSE", "FALSE"), ("sushisycl", "TRUE", "FALSE", "TRUE"),
 ])
-def test_a_library_can_ask_how_its_units_are_compiled(tree, toolchain, per_source, driver_options):
-    """A library shares a precompiled header, or splits a device link, by the answer."""
+def test_a_library_can_ask_how_its_units_are_compiled(tree, toolchain, per_source, driver_options,
+                                                      cuda_arch):
+    """A library shares a precompiled header, splits a device link or picks a kernel by the answer."""
     values = tree.report("sushi_sycl_per_source(per_source)\nreport(per_source ${per_source})\n"
-                         "sushi_sycl_takes_driver_options(driver)\nreport(driver ${driver})\n",
-                         toolchain)
+                         "sushi_sycl_takes_driver_options(driver)\nreport(driver ${driver})\n"
+                         "sushi_sycl_names_cuda_arch(cuda)\nreport(cuda ${cuda})\n", toolchain)
 
-    assert values == {"per_source": per_source, "driver": driver_options}
+    assert values == {"per_source": per_source, "driver": driver_options, "cuda": cuda_arch}
 
 
 def test_the_options_of_an_interface_target_replace_the_devices(tree):

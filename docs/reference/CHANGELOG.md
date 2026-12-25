@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-25 — cmake: Added `sushi_sycl_names_cuda_arch()`, by which a library learns that no image of AdaptiveCpp defines `__SYCL_CUDA_ARCH__` (`SushiSyclTarget.cmake`).
+
 ## v0.28.2 — 2026-12-25
 
 - 2026-12-25 — testing: Fixed `test` opening a Windows error window per shard when a library of a test program is missing; `ctest_run` stops first with one line (`start_check.py`, `loader_errors.py`).

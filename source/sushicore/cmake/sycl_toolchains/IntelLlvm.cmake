@@ -34,6 +34,10 @@ function(sushi_sycl_toolchain_takes_driver_options out)
     set(${out} TRUE PARENT_SCOPE)
 endfunction()
 
+function(sushi_sycl_toolchain_names_cuda_arch out)
+    set(${out} TRUE PARENT_SCOPE)
+endfunction()
+
 function(sushi_sycl_toolchain_links_modules out)
     set(${out} TRUE PARENT_SCOPE)
 endfunction()
