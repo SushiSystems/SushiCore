@@ -53,7 +53,9 @@ def test_the_moved_names_are_the_ones_each_module_held():
     """Check the tables list every name the module held and no more."""
     assert set(system.K_MOVED) == {"ensure_intel_oneapi_repo"}
     assert set(base.K_MOVED) == {"refresh_windows_path", "K_WINDOWS_PATH_SEPARATOR"}
-    assert set(probe.K_MOVED) == {"K_RC_GLOBS", "first_existing", "is_integrated_adapter"}
+    assert set(probe.K_MOVED) == {
+        "K_RC_GLOBS", "first_existing", "is_integrated_adapter", "active_sycl_compiler",
+        "installed_toolchain", "resolve_local_config", "toolchain_presence", "toolchain_status"}
     assert set(workspace.K_MOVED) == {
         "LINK_SECTION", "LinkEditError", "clear_link", "read_link", "write_link",
         "load_layered", "merge_platform_table"}

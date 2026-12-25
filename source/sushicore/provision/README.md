@@ -45,10 +45,12 @@ them. The designs are [`docs/design/PROVISION/README.md`](../../docs/design/PROV
 | `verifier_slot.py` | `VerifierSlot`, the object that holds the verifier of the current run |
 | `packages/` | One file per package manager: `linux_manager.py` holds the Linux contract, and `apt_manager.py`, `dnf_manager.py`, `yum_manager.py`, `pacman_manager.py` and `zypper_manager.py` each hold one manager, with `apt_names.py` translating apt names for the others; then winget, direct download, vcpkg, GitHub releases, `windows_path.py` and the GPU stack; `linux.py` is the deprecated module that re-exports the Linux managers; `base_memory.py` holds `InMemoryPackageManager` and its Linux form `InMemoryLinuxPackageManager`, which hold their packages in memory and run no command |
 | `process_run.py` | `provision_runner(console)` and `run`: run a command, stream its output through the console they are given and return its exit code; the package managers and `git_client.py` call them |
-| `probe.py` | Finds the SYCL and CUDA toolchains on this machine and checks that their binaries run; it re-exports the GPU vendor and Visual Studio finders, and answers the deprecated `K_RC_GLOBS`, `first_existing` and `is_integrated_adapter` from the modules that hold them |
+| `probe.py` | Checks that a binary runs and re-exports the GPU vendor and Visual Studio finders; it answers the names that moved, with a deprecation warning |
+| `toolchain_status.py` | Which SYCL toolchains and which CUDA toolkit this machine holds, and the compiler that starts, the chosen toolchain's first |
+| `local_config.py` | The tool paths a probe found, as the settings `setup` writes |
 | `glob_search.py`, `vs_locator.py`, `gpu_vendor.py` | The tool glob tables and lookups, the Visual Studio script finder, and the GPU vendor named from tools and display adapters |
 | `system.py`, `intel_oneapi_repo.py` | The operating-system facts and the bash call, which also answers the deprecated `ensure_intel_oneapi_repo` from `intel_oneapi_repo.py`; the Intel oneAPI apt repository setup |
-| `toolchains/` | The `Toolchain` contract and `ToolchainEnv` in `toolchain.py`, one file per toolchain (intel/llvm, AdaptiveCpp, oneAPI) each declaring its `Toolchain`, `registry.py` listing them in install order, the `.sushi_toolchain.json` stamp, and `toolchain_licence.py`, which installs a component's licence text under `share/licenses/llvm-sycl/`. Every intel/llvm install that returns a root outside a dry run leaves LLVM's text there, fetched at the stamped tag or the commit the compiler names, or warns once why it could not. A new toolchain adds a file and one line in `registry.py`, as a GPU backend does in `gpu/registry.py` |
+| `toolchains/` | The `Toolchain` contract and `ToolchainEnv` in `toolchain.py`, one file per toolchain (intel/llvm, AdaptiveCpp, oneAPI, SushiSYCL) each declaring its `Toolchain`, `sycl_toolchain.py` with the `SyclToolchain` contract a build asks, `building/` with one class of it per toolchain, `toolchain_search.py`, the reads of the disk and `PATH` those classes make, `registry.py`, the one table that pairs the two for each name in install order, the `.sushi_toolchain.json` stamp, and `toolchain_licence.py`, which installs a component's licence text under `share/licenses/llvm-sycl/`. Every intel/llvm install that returns a root outside a dry run leaves LLVM's text there, fetched at the stamped tag or the commit the compiler names, or warns once why it could not. A new toolchain adds its two classes, one row in `registry.py` and its CMake files (`cmake/README.md`); the selection, the checks and the download pins read the table |
 | `gpu/` | The GPU backend registry, the CUDA, ROCm and Level Zero locators, the CUDA and ROCm release selection, the adapter builder; `backend_memory.py` holds the in-memory `ToolkitLocator` |
 | `pipeline.py` | `InstallPipeline`; it re-exports `Step`, `StepResult`, `InstallContext` and `ToolchainSelection` for the module CLIs that import them from here |
 | `step.py`, `step_result.py`, `install_context.py`, `toolchain_selection.py` | `Step`, `StepResult`, `InstallContext` and `ToolchainSelection`, one file each |
@@ -140,7 +142,7 @@ Each command takes the console from `ModuleProvision.console` and hands it to th
 ## The dependency root
 
 The root is `SUSHISYSTEMS_HOME`, else `~/.sushisystems`; a consumer overrides it with
-a `DependencyHome` it passes as `ModuleProvision.home` (the deprecated `home.bind_root(provider)` sets the default one). The home reaches the code that reads the root by construction: the package managers, the probe, manager and LLVM plans, the toolchains and the GPU vendors take `home=` in their constructor, and the free functions of `home.py` take a `home=` keyword. The plan registries hold factories, so `managers_for(cfg, home=...)`, `probe.find_sycl_compiler(cfg, home=...)` and the toolchains' `install(ctx, env)` build or read with the home of the run. A caller that passes none gets the default home for one more release. Toolchains and vcpkg are looked up across `home.search_roots()`:
+a `DependencyHome` it passes as `ModuleProvision.home` (the deprecated `home.bind_root(provider)` sets the default one). The home reaches the code that reads the root by construction: the package managers, the probe, manager and LLVM plans, the toolchains and the GPU vendors take `home=` in their constructor, and the free functions of `home.py` take a `home=` keyword. The plan registries hold factories, so `managers_for(cfg, home=...)`, `toolchain_status.active_sycl_compiler(cfg, home=...)` and the toolchains' `install(ctx, env)` build or read with the home of the run. A caller that passes none gets the default home for one more release. Toolchains and vcpkg are looked up across `home.search_roots()`:
 the dependency root first, then the folder `SUSHISTACK_DEPS_DIR` names and a legacy
 `<workspace>/dependencies` tree. New installs go to the dependency root.
 `StackConfig.dependency_roots(root)` puts the tree of the workspace a module sits in, or is
@@ -194,7 +196,7 @@ its `lines()`, `definitions()` and `run_dirs(platform)`. The design and its deci
 | --- | --- |
 | `package_request.py`, `library_node.py` | The consumer's request and one library of its chain |
 | `source_locator.py`, `closure_walk.py` | Finds each library's checkout and lists the chain, dependencies first, each once |
-| `source_state.py`, `configure_inputs.py`, `toolchain_identity.py`, `key_factory.py`, `package_key.py` | The key: source content, configure inputs, compiler identity, build type, options, recipe and the packages below |
+| `source_state.py`, `configure_inputs.py`, `toolchain_identity.py`, `toolchain_choice.py`, `key_factory.py`, `package_key.py` | The key: source content, configure inputs, compiler identity, SYCL toolchain, build type, options, recipe and the packages below |
 | `build_tree.py`, `compiler_check.py`, `library_cli.py`, `package_environment.py`, `package_builder.py` | The build in `build/pkg-<id>` through `<cli> build` and `<cli> package`: the CLI of the checkout, its environment and the compiler check |
 | `package.py`, `package_store.py`, `package_locks.py`, `package_mirror.py`, `link_publisher.py` | The store under `<home>/packages`, its three locks and the consumer's own copy of a package, whose unchanged files keep their times |
 | `wall_clock.py`, `monotonic_clock.py` and their `system_` and `_memory` adapters | `IWallClock`, which the store reads, and `IMonotonicClock`, which the resolver reads; `ManualWallClock` and `ManualMonotonicClock` move only when told to |
@@ -207,7 +209,8 @@ untracked, not ignored file, without the top-level folders no install copies (`a
 `build-*/`, `*.md` and the module's `package_exclude`. The dependency fragment
 `cli/sushistack.deps.toml` stays in (`K_KEPT_FILES`). A commit that changes only documentation,
 the CLI or the tests changes no key. The other parts are
-the SYCL compiler's identity (the hash of its `--version` and its toolchain tag), the build type,
+the compiler's identity (the hash of its `--version` and its toolchain tag), for a library that compiles
+SYCL the chosen toolchain, its installed build and its compiler, the build type,
 the extra `build` arguments, the recipe (`lean-1` and the SushiCore version), the configure inputs
 (`cli/config.local.toml`, `vcpkg.json`, `vcpkg-configuration.json`, the vcpkg HEAD and triplet,
 the CMake major and minor version) and the key digests of the packages below. So a library's key
@@ -239,7 +242,8 @@ entry point that the `pyproject.toml` in the checkout's `cli/` folder declares u
 `CheckoutCliFinder` turns it into a command of the consumer's own Python, and `PackageEnvironment`
 puts that folder first on `PYTHONPATH`, so the library's CLI is never installed and a command of
 that name on `PATH` is never used. The environment also carries `SUSHISTACK_CXX`, one
-`<NAME>_PACKAGE` per package below the library and `SUSHISTACK_PACKAGE_NESTED=1`. A CLI reads `<NAME>_PACKAGE` only beside the marker, and refuses a
+`<NAME>_PACKAGE` per package below the library, `SUSHISTACK_PACKAGE_NESTED=1` and the chosen toolchain in
+`SUSHISTACK_SYCL_<FIELD>`. A CLI reads `<NAME>_PACKAGE` only beside the marker, and refuses a
 package of another toolchain or build type. Before each step the compiler check probes the
 `CMAKE_CXX_COMPILER` of the tree and refuses one whose identity differs from the key's.
 
@@ -262,9 +266,9 @@ broadcast for one and the file for the other, so a test passes a fake key or a t
 its version line, which looks like
 `clang version 21.0.0git (https://github.com/intel/llvm d5f649b7...)`.
 
-oneAPI installs system-wide, outside the dependency tree. `probe.py` therefore trusts the same
-probe the active-compiler row uses, `find_sycl_compiler`, so an `icx-cl` or `icpx` that a glob
-discovered counts as installed.
+oneAPI installs system-wide, outside the dependency tree. Its class in `toolchains/building/` therefore
+looks for `icpx` or `icx-cl` in the known install folders and on `PATH` too, and `setup`, `doctor` and a
+build ask that one class.
 
 ## Verifying downloads
 

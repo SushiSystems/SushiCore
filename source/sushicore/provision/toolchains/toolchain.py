@@ -42,11 +42,11 @@ class Toolchain(ToolkitFinder, typing.Protocol):
 
     Attributes:
         key: The toolchain's own name, e.g. ``"intel-llvm"``.
-        selection_field: The :class:`ToolchainSelection` field that selects it.
+        pinned_on: The platforms whose install downloads a file a fragment pins under ``key``.
     """
 
     key: str
-    selection_field: str
+    pinned_on: tuple[str, ...]
 
     def licences(self, ctx: InstallContext) -> list[Licence]:
         """Return the licences installing this toolchain needs for *ctx*; empty when none."""

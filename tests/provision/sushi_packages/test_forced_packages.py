@@ -70,3 +70,14 @@ def test_a_digest_that_is_not_in_the_store_is_refused(store, tmp_path):
            "SUSHIRUNTIME_PACKAGE": str(tmp_path / "x" / "deadbeef" / "prefix")}
     with pytest.raises(PackageError, match="not a complete package"):
         ForcedPackages(env, store).read(["sushiruntime"], "tc", "release")
+
+
+def test_a_package_of_another_sycl_toolchain_is_refused(store):
+    """Check that the message names both toolchains, and that the expected one is taken."""
+    package = install(store, make_key(sycl="intel-llvm::tc"))
+    forced = ForcedPackages({"SUSHISTACK_PACKAGE_NESTED": "1",
+                             "SUSHIRUNTIME_PACKAGE": str(package.prefix)}, store)
+    taken = forced.read(["sushiruntime"], "tc", "release", {"sushiruntime": "intel-llvm::tc"})
+    assert taken["sushiruntime"].digest == package.digest
+    with pytest.raises(PackageError, match="intel-llvm::tc.*sushisycl:id:tc"):
+        forced.read(["sushiruntime"], "tc", "release", {"sushiruntime": "sushisycl:id:tc"})

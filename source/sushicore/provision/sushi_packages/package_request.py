@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Collection, Mapping, final
 
 from ..closure import DEFAULT_FRAGMENT
+from .toolchain_choice import ToolchainChoice
 
 
 @final
@@ -24,6 +25,7 @@ class PackageRequest:
         compiler: The SYCL compiler the consumer builds with.
         build_type: The consumer's build type; lower-cased into the key.
         libraries: The libraries to resolve, with what each depends on; None resolves all.
+        toolchain: The SYCL toolchain of the whole build; None when the consumer chooses none.
     """
 
     owner: str
@@ -36,3 +38,4 @@ class PackageRequest:
     vcpkg_root: Path | None = None
     triplet: str = ""
     libraries: Collection[str] | None = None
+    toolchain: ToolchainChoice | None = None

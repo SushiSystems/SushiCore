@@ -39,6 +39,18 @@ exit code is the installer's.
 | `unlink` | `--workspace PATH` | Removes the module's entry and its link |
 | `package` | `--build-dir`, `--prefix`, `--no-archive`, `--force` | Installs a built tree to a prefix and archives it with CPack |
 
+## The SYCL toolchain
+
+`toolchain` is declared once by `register_toolchain_command`, for a CLI whose module compiles SYCL.
+
+| Command | Argument | Does |
+| --- | --- | --- |
+| `toolchain` | none | Lists the toolchains, marks the chosen one and names what installs each missing one |
+| `toolchain NAME` | `intel-llvm`, `adaptivecpp`, `oneapi` or `sushisycl` | Writes the choice to `cli/config.local.toml`; every later build of this module, and of the libraries it builds, uses it. An unknown name exits `1` and lists the known ones |
+
+An environment variable such as `SB_SYCL_TOOLCHAIN` and the setting `cxx` outrank the file. The command says so when one of
+them does.
+
 ## Tests
 
 `test` is declared once by `register_test_command`, for a CLI whose tests run under CTest.

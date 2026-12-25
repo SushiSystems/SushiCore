@@ -21,16 +21,17 @@ K_ID_LENGTH = 12
 @final
 @dataclass(frozen=True, slots=True)
 class BuildTree:
-    """The configuration identity of a package build: build type, options and toolchain."""
+    """The configuration identity of a package build: build type, options and toolchains."""
 
     build_type: str
     options: tuple[str, ...]
     toolchain: str
+    sycl: str = ""
 
     @property
     def id(self) -> str:
-        """Return the first :data:`K_ID_LENGTH` hex digits of the hash of the three parts."""
-        text = json.dumps([self.build_type, list(self.options), self.toolchain],
+        """Return the first :data:`K_ID_LENGTH` hex digits of the hash of the four parts."""
+        text = json.dumps([self.build_type, list(self.options), self.toolchain, self.sycl],
                           separators=(",", ":"))
         return hashlib.sha256(text.encode("utf-8")).hexdigest()[:K_ID_LENGTH]
 

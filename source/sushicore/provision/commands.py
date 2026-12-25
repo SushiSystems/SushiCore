@@ -13,13 +13,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable, Optional
 
-from . import selection
 from .doctor import GROUPS
 from .doctor_command import run_doctor
 from .link_command import run_link, run_unlink
 from .module_provision import ModuleProvision
 from .outcome import K_EXIT_USAGE, finish
 from .setup_command import run_setup
+from .toolchains.registry import DEFAULT_REGISTRY
 
 __all__ = ["ModuleProvision", "register_provision_commands"]
 
@@ -47,7 +47,7 @@ def register_provision_commands(app: "typer.Typer", module: ModuleProvision) -> 
             toolchain: Optional[list[str]] = typer.Option(
                 None, "--toolchain",
                 help="Also install this toolchain: "
-                     + " | ".join(selection.toolchain_keys()) + ". Repeatable."),
+                     + " | ".join(DEFAULT_REGISTRY.names()) + ". Repeatable."),
             no_gpu: bool = typer.Option(
                 False, "--no-gpu", help="Skip the toolkit for this machine's GPU."),
             accept_licences: bool = typer.Option(

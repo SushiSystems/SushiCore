@@ -19,11 +19,15 @@ from . import deps_fragment
 from .provision import home as provision_home
 from .provision import sushi_sources
 from .provision.sushi_packages import (
-    PackageRequest, PackageResolver, PackageSet, default_resolver,
+    PackageRequest, PackageResolver, PackageSet, ToolchainChoice, default_resolver,
 )
 from .provision.dependency_home import DEFAULT_HOME, DependencyHome
 from .provision.module_manifest import fragment_path
 from .provision.config import ProvisionSettings
+from .provision.toolchains.building.llvm_bundle import bundle_root
+from .provision.toolchains.registry import DEFAULT_REGISTRY, ToolchainRegistry
+from .provision.toolchains.sycl_toolchain import SyclToolchain
+from .provision.toolchains.toolchain_search import ToolchainSearch
 
 
 @dataclass
@@ -39,6 +43,12 @@ class StackConfig(ProvisionSettings):
 
     #: The home whose dependency root the module reads; a subclass names its own, the deprecated default home otherwise.
     home: ClassVar[DependencyHome] = DEFAULT_HOME
+
+    #: The SYCL toolchains the setting ``toolchain`` chooses from.
+    registry: ClassVar[ToolchainRegistry] = DEFAULT_REGISTRY
+
+    #: The compiler the build above hands down; empty outside a nested build. It outranks ``cxx``.
+    stack_cxx: str = ""
 
     def sibling_dir(self, root: Path, name: str, configured: str = "") -> Path:
         """Resolve a sibling module checkout.
@@ -128,7 +138,8 @@ class StackConfig(ProvisionSettings):
             owner=root.name.lower(), root=root, compiler=compiler or self.resolved_compiler(root),
             build_type=build_type, options=dict(options or {}), configured=configured,
             fragment=self.fragment or fragment_path(root), vcpkg_root=Path(vcpkg) if vcpkg else None,
-            triplet=self.vcpkg_triplet, libraries=libraries)
+            triplet=self.vcpkg_triplet, libraries=libraries,
+            toolchain=self.toolchain_choice(root))
         cmake = self.expand(self.cmake_exe) if self.cmake_exe else "cmake"
         build = assemble or partial(default_resolver, home=self.home)
         return build(self.package_keep, report, warn, cmake=cmake).resolve(request)
@@ -185,19 +196,31 @@ class StackConfig(ProvisionSettings):
         """Return the first of :meth:`dependency_roots`."""
         return self.dependency_roots(root)[0]
 
+    def sycl_toolchain(self) -> SyclToolchain:
+        """Return the toolchain the setting ``toolchain`` chooses.
+
+        Raises:
+            UnknownToolchainError: The setting names none; the message lists the names there are.
+        """
+        return self.registry.building(self.toolchain)
+
+    def toolchain_search(self, root: Path) -> ToolchainSearch:
+        """Return the search for toolchain files over :meth:`dependency_roots`."""
+        return ToolchainSearch(self, self.dependency_roots(root))
+
+    def toolchain_choice(self, root: Path) -> ToolchainChoice:
+        """Return the chosen toolchain as the packages below this module need to know it."""
+        toolchain, search = self.sycl_toolchain(), self.toolchain_search(root)
+        return ToolchainChoice(toolchain.name, toolchain.compiler(search),
+                               toolchain.identity(search), toolchain.settings(search))
+
     def bundled_llvm_root(self, root: Path) -> Path | None:
         """Return the intel/llvm bundle holding a clang++, or None when there is none.
 
-        An explicit ``llvm_root`` wins when its clang++ exists; otherwise the
-        first ``toolchains/llvm-sycl`` across :meth:`dependency_roots`.
+        An explicit ``llvm_root`` wins when its clang++ exists; otherwise the first bundle
+        below :meth:`dependency_roots`.
         """
-        exe = "clang++.exe" if self.is_windows else "clang++"
-        candidates = [Path(self.expand(self.llvm_root))] if self.llvm_root else []
-        candidates += [tree / "toolchains" / "llvm-sycl" for tree in self.dependency_roots(root)]
-        for bundle in candidates:
-            if (bundle / "bin" / exe).is_file():
-                return bundle
-        return None
+        return bundle_root(self.toolchain_search(root))
 
     def bundled_clang(self, root: Path) -> str:
         """The bundled clang++ under the shared toolchain, or '' if absent."""
@@ -207,10 +230,10 @@ class StackConfig(ProvisionSettings):
         return str(bundle / "bin" / ("clang++.exe" if self.is_windows else "clang++"))
 
     def resolved_compiler(self, root: Path) -> str:
-        """The compiler to drive the build: explicit, then bundled, then PATH."""
-        if self.cxx:
-            return self.expand(self.cxx)
-        return self.bundled_clang(root) or "clang++"
+        """The compiler to drive the build: the build above's, the pinned one, the toolchain's."""
+        if self.stack_cxx or self.cxx:
+            return self.expand(self.stack_cxx or self.cxx)
+        return self.sycl_toolchain().compiler(self.toolchain_search(root))
 
     def resolved_vcpkg(self, root: Path) -> str:
         """The vcpkg root: explicit, then the first tree a dependency root holds, else ''.

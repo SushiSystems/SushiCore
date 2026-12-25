@@ -13,11 +13,7 @@ from .target_plans import TargetPlans
 
 
 class IProbePlan(ABC):
-    """Finds the SYCL compiler and the machine-specific tool paths of one target."""
-
-    @abstractmethod
-    def find_sycl_compiler(self, cfg: ProvisionConfig) -> tuple[str | None, str]:
-        """Return ``(compiler, location)`` of the working SYCL compiler, or ``(None, "")``."""
+    """Finds the build tools of one target; the toolchains are found by the table of toolchains."""
 
     @abstractmethod
     def resolve_local_config(self, cfg: ProvisionConfig) -> dict[str, str]:

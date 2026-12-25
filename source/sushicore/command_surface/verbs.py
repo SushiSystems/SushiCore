@@ -25,6 +25,9 @@ K_ENV = "env"
 K_WHERE = "where"
 K_STATUS = "status"
 
+#: The verb of a CLI whose repository compiles SYCL; the others have no use for it.
+K_TOOLCHAIN = "toolchain"
+
 #: Every canonical verb; a CLI registers each one that applies to its repository.
 K_CANONICAL_VERBS = (
     K_SETUP, K_DOCTOR, K_LINK, K_UNLINK, K_BUILD, K_TEST, K_RUN, K_BENCH, K_CHECK, K_CLEAN,

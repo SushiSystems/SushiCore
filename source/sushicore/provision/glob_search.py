@@ -9,22 +9,14 @@ from __future__ import annotations
 import glob
 from pathlib import Path
 
-K_ICX_GLOBS = [
-    r"C:/Program Files (x86)/Intel/oneAPI/compiler/*/bin/icx-cl.exe",
-    r"C:/Program Files/Intel/oneAPI/compiler/*/bin/icx-cl.exe",
-]
 K_RC_GLOBS = [
     r"C:/Program Files (x86)/Windows Kits/10/bin/*/x64/rc.exe",
     r"C:/Program Files/Windows Kits/10/bin/*/x64/rc.exe",
 ]
-# Neither the apt CUDA toolkit nor oneAPI add themselves to PATH, so these well-known install locations are checked directly.
+# The apt CUDA toolkit does not add itself to PATH, so its well-known install locations are checked directly.
 K_NVCC_GLOBS_LINUX = [
     "/usr/local/cuda/bin/nvcc",
     "/usr/local/cuda-*/bin/nvcc",
-]
-K_ICX_GLOBS_LINUX = [
-    "/opt/intel/oneapi/compiler/*/bin/icpx",
-    "/opt/intel/oneapi/compiler/*/bin/icx",
 ]
 
 

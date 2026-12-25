@@ -9,6 +9,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
+from .provision.toolchains.sycl_toolchain import SyclToolchain
+from .provision.toolchains.toolchain_search import ToolchainSearch
+
 
 class StackBuildConfig(Protocol):
     """What :class:`sushicore.build_env.StackBuildEnv` reads from a module's config.
@@ -41,8 +44,12 @@ class StackBuildConfig(Protocol):
         """Expand ``~`` and environment variables in a path value."""
         ...
 
-    def bundled_llvm_root(self, root: Path) -> Path | None:
-        """Return the bundled LLVM tree of the checkout at *root*, or None."""
+    def sycl_toolchain(self) -> SyclToolchain:
+        """Return the SYCL toolchain the build uses."""
+        ...
+
+    def toolchain_search(self, root: Path) -> ToolchainSearch:
+        """Return the search for the toolchain's files from the checkout at *root*."""
         ...
 
     def resolved_vcpkg(self, root: Path) -> str:

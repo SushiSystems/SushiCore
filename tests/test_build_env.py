@@ -12,18 +12,20 @@ from pathlib import Path
 import pytest
 
 from sushicore.build_env import (CALLER_TEMP_VARS, RUNTIME_DEVICE_VARS, StackBuildEnv, merge_env,
-                                 parse_windows_set, prepend_path, read_cache, snapshot_vcvars,
-                                 snapshot_windows, without_caller_choices,
+                                 parse_windows_set, prepend_path, read_cache, snapshot_script,
+                                 snapshot_vcvars, snapshot_windows, without_caller_choices,
                                  without_device_selection, write_cache)
 from sushicore.config_base import ToolConfig
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
 from sushicore.profile import ModuleProfile
+from sushicore.provision.toolchains.sycl_toolchain import EnvironmentScript
+from sushicore.stack_config import StackConfig
 
 
 @dataclass
-class _SiblingConfig(ToolConfig):
-    """A tool config with one sibling checkout, as a module that builds a dependency in-tree has."""
+class _SiblingConfig(StackConfig):
+    """A stack config with one sibling checkout, as a module that builds a dependency in-tree has."""
 
     core_dir: str = ""
 
@@ -34,6 +36,21 @@ K_CONFIG = _SiblingConfig(platform="windows", vs_vcvars="C:/VS/vcvars64.bat", co
 def _runner(code, stdout):
     """Return a runner that answers the snapshot command with *code* and the lines of *stdout*."""
     return RecordingRunner(RecordingConsole()).script(code, tuple(stdout.splitlines()))
+
+
+class _Script(RecordingRunner):
+    """Answers the snapshot command with a text that holds NUL characters."""
+
+    def __init__(self, console, code: int, output: str) -> None:
+        """Script the exit code and the output."""
+        super().__init__(console)
+        self._answer = (code, output, "")
+        self.asked: list[list[str]] = []
+
+    def capture(self, cmd, cwd=None, env=None, timeout=None):
+        """Record the command and return the scripted answer."""
+        self.asked.append(list(cmd))
+        return self._answer
 
 
 @pytest.mark.small
@@ -156,8 +173,9 @@ def test_prepend_path_puts_the_directories_first_in_a_case_insensitive_variable(
     {"platform": "linux"},
     {"vs_vcvars": "C:/VS2/vcvars64.bat"},
     {"core_dir": "D:/elsewhere"},
+    {"toolchain": "sushisycl"},
 ])
-def test_the_cache_key_changes_with_the_platform_the_vcvars_or_a_sibling_directory(changed):
+def test_the_cache_key_changes_with_what_the_environment_is_made_of(changed):
     build_env = StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST", siblings=("core",)),
                               console=None, find_root=None)
     assert build_env.cache_key(replace(K_CONFIG, **changed)) != build_env.cache_key(K_CONFIG)
@@ -168,3 +186,46 @@ def test_the_cache_key_does_not_change_with_an_unrelated_setting():
     build_env = StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST", siblings=("core",)),
                               console=None, find_root=None)
     assert build_env.cache_key(replace(K_CONFIG, cxx="clang++")) == build_env.cache_key(K_CONFIG)
+
+
+@pytest.mark.medium
+def test_the_script_of_a_toolchain_is_sourced_by_bash(tmp_path):
+    """Check the command, that a value of several lines survives, and what the caller keeps."""
+    path = tmp_path / "setvars.sh"
+    path.write_text("", encoding="utf-8")
+    console = RecordingConsole()
+    output = "PATH=/oneapi/bin\0NOTE=first\nsecond\0ONEAPI_DEVICE_SELECTOR=cuda:gpu\0"
+    runner = _Script(console, 0, output)
+    found = snapshot_script(EnvironmentScript(path, ("--force",)), console, runner)
+    assert found == {"PATH": "/oneapi/bin", "NOTE": "first\nsecond"}
+    assert runner.asked == [["bash", "-c", f'source "{path}" --force >/dev/null 2>&1; env -0']]
+
+
+@pytest.mark.medium
+def test_a_script_that_fails_or_is_missing_leaves_the_environment(tmp_path):
+    """Check that both give None, and that only the failure is reported."""
+    path = tmp_path / "setvars.sh"
+    console = RecordingConsole()
+    assert snapshot_script(EnvironmentScript(path), console, _Script(console, 0, "A=b")) is None
+    assert snapshot_script(None, console, _Script(console, 0, "A=b")) is None
+    assert console.calls == []
+    path.write_text("", encoding="utf-8")
+    assert snapshot_script(EnvironmentScript(path), console, _Script(console, 1, "")) is None
+    assert console.texts("warn") == ["setvars.sh returned non-zero; using current env."]
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("platform, library_path", [("linux", "/old"), ("windows", None)])
+def test_the_folders_of_the_chosen_toolchain_lead_the_search_paths(tmp_path, platform, library_path):
+    """Check that the bundle's programs lead PATH, and its libraries the path of Linux alone."""
+    for name in ("bin", "lib"):
+        (tmp_path / name).mkdir()
+    for name in ("clang++", "clang++.exe"):
+        (tmp_path / "bin" / name).write_text("", encoding="utf-8")
+    cfg = _SiblingConfig(platform=platform, llvm_root=str(tmp_path), use_vcpkg=False)
+    environment = {"PATH": "/usr/bin", "LD_LIBRARY_PATH": "/old"}
+    StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST"), console=None,
+                  find_root=lambda: tmp_path).inject_toolchain(cfg, environment)
+    assert environment["PATH"].split(os.pathsep) == [str(tmp_path / "bin"), "/usr/bin"]
+    leading = [] if library_path is None else [str(tmp_path / "lib")]
+    assert environment["LD_LIBRARY_PATH"].split(os.pathsep) == [*leading, "/old"]

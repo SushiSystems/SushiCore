@@ -12,6 +12,10 @@ from typing import Protocol
 from ..config_base import ToolConfig
 
 
+#: The toolchain of settings that name none; the first row of toolchains/registry.py.
+K_DEFAULT_TOOLCHAIN = "intel-llvm"
+
+
 class ProvisionConfig(Protocol):
     """The fields and helpers provision code reads from a CLI's config."""
 
@@ -28,6 +32,8 @@ class ProvisionConfig(Protocol):
     icx_compiler: str
     llvm_root: str
     acpp_exe: str
+    sushisycl_root: str
+    toolchain: str
 
     def expand(self, value: str) -> str:
         """Expand ``~`` and environment variables in a path value."""
@@ -41,5 +47,8 @@ class ProvisionSettings(ToolConfig):
     icx_compiler: str = ""
     llvm_root: str = ""
     acpp_exe: str = ""
+    sushisycl_root: str = ""
+    #: The SYCL toolchain a build uses, by its name in the table of toolchains/registry.py.
+    toolchain: str = K_DEFAULT_TOOLCHAIN
     #: How many built packages of one Sushi library the store keeps.
     package_keep: int = 3

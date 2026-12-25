@@ -81,7 +81,7 @@ def _ctx(oneapi_selected: bool, dry_run: bool = False, detected: dict | None = N
     """Build the install context of a run."""
     return InstallContext(
         cfg=ProvisionSettings(),
-        selection=ToolchainSelection(oneapi=oneapi_selected),
+        selection=ToolchainSelection(frozenset({"oneapi"} if oneapi_selected else ())),
         dry_run=dry_run,
         detected=detected or {},
     )
@@ -95,9 +95,9 @@ def test_install_oneapi_noop_when_not_selected(recording_console):
 
 
 @pytest.mark.small
-def test_install_oneapi_noop_when_a_sycl_compiler_is_already_detected(recording_console):
-    """Check that nothing is downloaded or printed when a SYCL compiler is already detected."""
-    ctx = _ctx(oneapi_selected=True, detected={"sycl_compiler": True})
+def test_install_oneapi_noop_when_it_is_already_detected(recording_console):
+    """Check that nothing is downloaded or printed when oneAPI is already on the machine."""
+    ctx = _ctx(oneapi_selected=True, detected={"oneapi": True})
 
     assert oneapi.install_oneapi(ctx, console=recording_console) is True
     assert recording_console.calls == []

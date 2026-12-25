@@ -10,8 +10,8 @@ import pytest
 
 from sushicore.provision.fragments import Dependency
 from sushicore.provision.fragments_memory import InMemoryDependencySource
-from sushicore.provision.toolchain_selection import ToolchainSelection
-from sushicore.provision.selection import derive, enabled_keys, toolchain_keys
+from sushicore.provision.selection import derive, enabled_keys, selection_of
+from sushicore.provision.toolchains.registry import DEFAULT_REGISTRY
 
 
 pytestmark = pytest.mark.small
@@ -25,43 +25,53 @@ def _sycl(name: str) -> Dependency:
 _RUNTIME = InMemoryDependencySource([_sycl("intel-llvm"), _sycl("adaptivecpp"), _sycl("oneapi")])
 
 
+def _keys(source, present=None, **options) -> list[str]:
+    """Return the keys a run over *source* turns on."""
+    return enabled_keys(derive(source, present=present or {}, **options))
+
+
 def test_an_unsatisfied_group_turns_on_its_first_declared_member():
     """Check that an unsatisfied group turns on its first declared member."""
-    selection = derive(_RUNTIME, present={})
-    assert (selection.install_intel_llvm, selection.install_acpp, selection.oneapi) == (
-        True, False, False)
+    assert _keys(_RUNTIME) == ["intel-llvm"]
 
 
 def test_declaration_order_decides_the_default():
     """Check that declaration order decides the default."""
     source = InMemoryDependencySource([_sycl("adaptivecpp"), _sycl("intel-llvm")])
-    selection = derive(source, present={})
-    assert (selection.install_acpp, selection.install_intel_llvm) == (True, False)
+    assert _keys(source) == ["adaptivecpp"]
+
+
+def test_the_chosen_toolchain_is_installed_before_the_first_declared_one():
+    """Check that setup installs the toolchain the settings name."""
+    assert _keys(_RUNTIME, chosen="adaptivecpp") == ["adaptivecpp"]
+
+
+def test_a_chosen_toolchain_no_module_declares_is_not_installed():
+    """Check that a choice outside the group leaves the group its first member."""
+    source = InMemoryDependencySource([_sycl("intel-llvm")])
+    assert _keys(source, chosen="oneapi") == ["intel-llvm"]
 
 
 def test_a_satisfied_group_turns_nothing_on():
     """Check that a satisfied group turns nothing on."""
-    selection = derive(_RUNTIME, present={"oneapi": True})
-    assert not (selection.install_intel_llvm or selection.install_acpp or selection.oneapi)
+    assert _keys(_RUNTIME, {"oneapi": True}) == []
 
 
 def test_a_requested_key_turns_on_beside_the_default():
     """Check that a requested key turns on beside the default."""
-    selection = derive(_RUNTIME, present={}, requested=["adaptivecpp"])
-    assert (selection.install_intel_llvm, selection.install_acpp) == (True, True)
+    assert _keys(_RUNTIME, requested=["adaptivecpp"]) == ["intel-llvm", "adaptivecpp"]
 
 
 def test_a_requested_key_turns_on_in_a_satisfied_group():
     """Check that a requested key turns on in a satisfied group."""
-    selection = derive(_RUNTIME, present={"intel-llvm": True}, requested=["oneapi"])
-    assert (selection.install_intel_llvm, selection.oneapi) == (False, True)
+    assert _keys(_RUNTIME, {"intel-llvm": True}, requested=["oneapi"]) == ["oneapi"]
 
 
 def test_an_unknown_requested_key_raises_and_names_the_valid_ones():
     """Check that an unknown requested key raises and names the valid ones."""
     with pytest.raises(ValueError) as error:
         derive(_RUNTIME, present={}, requested=["typo"])
-    assert all(key in str(error.value) for key in toolchain_keys())
+    assert all(key in str(error.value) for key in DEFAULT_REGISTRY.names())
 
 
 def _optional_intel_llvm() -> InMemoryDependencySource:
@@ -72,19 +82,17 @@ def _optional_intel_llvm() -> InMemoryDependencySource:
 
 def test_an_optional_toolchain_is_not_installed_unasked():
     """Check that an optional toolchain is not installed unasked."""
-    assert derive(_optional_intel_llvm(), present={}).install_intel_llvm is False
+    assert _keys(_optional_intel_llvm()) == []
 
 
 def test_an_optional_toolchain_is_installed_when_requested():
     """Check that an optional toolchain is installed when it is requested."""
-    selection = derive(_optional_intel_llvm(), present={}, requested=["intel-llvm"])
-    assert selection.install_intel_llvm is True
+    assert _keys(_optional_intel_llvm(), requested=["intel-llvm"]) == ["intel-llvm"]
 
 
 def test_a_source_declaring_no_toolchain_selects_none():
     """Check that a source declaring no toolchain selects none."""
-    selection = derive(InMemoryDependencySource([Dependency(name="sdl2", owner="sushidsp")]), present={})
-    assert not (selection.install_intel_llvm or selection.install_acpp or selection.oneapi)
+    assert _keys(InMemoryDependencySource([Dependency(name="sdl2", owner="sushidsp")])) == []
 
 
 def _with_gpu_dependency() -> InMemoryDependencySource:
@@ -110,10 +118,10 @@ def test_gpu_stays_off_when_nothing_declared_needs_one():
 def test_a_shared_fragment_cannot_select_a_toolchain():
     """Check that a shared fragment cannot select a toolchain."""
     source = InMemoryDependencySource([Dependency(name="intel-llvm", owner="shared")])
-    assert derive(source, present={}).install_intel_llvm is False
+    assert _keys(source) == []
 
 
-def test_enabled_keys_follow_the_table_order():
-    """Check that enabled keys follow the table order."""
-    chosen = ToolchainSelection(install_intel_llvm=True, oneapi=True, gpu=True)
-    assert enabled_keys(chosen) == ["intel-llvm", "oneapi", "gpu"]
+def test_the_keys_of_a_selection_follow_the_table_order():
+    """Check that a selection made from keys gives them back in table order, the GPU last."""
+    assert enabled_keys(selection_of(["gpu", "oneapi", "intel-llvm"])) == [
+        "intel-llvm", "oneapi", "gpu"]

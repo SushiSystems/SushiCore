@@ -95,7 +95,9 @@ class PackageResolver:
         }
         forced = self._forced.read([node.name for node in nodes],
                                    expected_toolchains,
-                                   request.build_type.lower())
+                                   request.build_type.lower(),
+                                   {node.name: self._keys.sycl_for(node, request.toolchain)
+                                    for node in nodes})
         for node in nodes:
             if node.name in forced:
                 item = self._take_forced(node, forced[node.name], state)
@@ -140,7 +142,7 @@ class PackageResolver:
         for below_name, below_digest in package.below():
             state.choices.add(below_name, below_digest, f"the {node.name} package")
         self._store.touch(package)
-        tree = BuildTree(package.build_type, package.options, package.toolchain)
+        tree = BuildTree(package.build_type, package.options, package.toolchain, package.sycl)
         link = self._publisher.publish(package, tree.id, f"{state.request.owner}{K_NESTED_LINK}")
         return ResolvedPackage(package, None, built=False, link=link)
 
@@ -155,7 +157,7 @@ class PackageResolver:
             package, built, seconds = self._build(node, key, state)
         else:
             self._store.touch(package)
-        tree = BuildTree(key.build_type, key.options, key.toolchain)
+        tree = BuildTree(key.build_type, key.options, key.toolchain, key.sycl)
         link = self._publisher.publish(package, tree.id, state.request.owner)
         return ResolvedPackage(package, key, built, seconds, link)
 
@@ -195,7 +197,8 @@ class PackageResolver:
         try:
             self._builder.build(BuildRequest(key, node.checkout, node.cli, prefix,
                                              state.request.compiler, below,
-                                             own_toolchain=node.own_toolchain))
+                                             own_toolchain=node.own_toolchain,
+                                             toolchain=state.request.toolchain))
             seconds = self._clock() - started
             return self._store.commit(key, seconds), seconds
         except PackageError:

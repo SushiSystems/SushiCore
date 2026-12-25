@@ -13,7 +13,7 @@ from typing import Callable, final
 from rich.markup import escape
 
 from .default_console import console_or_default
-from . import home, probe, selection
+from . import home, selection
 from ..proc import CommandRunner
 from ..quiet_runner import quiet_runner
 from .config import ProvisionConfig
@@ -27,6 +27,7 @@ from .provision_console import ProvisionConsole
 from .step import Step
 from .step_result import StepResult
 from .target import target_of
+from .toolchain_status import active_sycl_compiler, toolchain_status
 
 
 #: The three statuses an inventory row can carry.
@@ -83,11 +84,11 @@ class DetectStep(Step):
     def __init__(self, source: IDependencySource,
                  managers: list[IPackageManager] | None = None,
                  after_inventory: Callable[[InstallContext, list[Dependency]], None] | None = None,
-                 *, toolchain_status: Callable[[ProvisionConfig, bool], list[tuple[str, bool, str]]] = probe.toolchain_status,
+                 *, toolchain_status: Callable[[ProvisionConfig, bool], list[tuple[str, bool, str]]] = toolchain_status,
                  gpu_vendor: Callable[[], str] = detect_gpu_vendor, console: ProvisionConsole | None = None,
                  runner: CommandRunner | None = None,
                  sycl_compiler: Callable[[ProvisionConfig, DependencyHome | None], tuple[str | None, str]]
-                 = lambda cfg, home: probe.active_sycl_compiler(cfg, home=home)) -> None:
+                 = lambda cfg, home: active_sycl_compiler(cfg, home=home)) -> None:
         """Wire the dependency source, the package managers and the machine probes.
 
         Args:

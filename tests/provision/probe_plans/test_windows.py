@@ -22,18 +22,15 @@ K_HOME = Path("C:/stub-home")
 def offline(monkeypatch):
     """Return a factory of Windows plans that read neither PATH, the disk nor the home's trees."""
     monkeypatch.setattr(windows_plan.home_paths, "found_vcpkg_dir", lambda **_: "")
-    monkeypatch.setattr(windows_plan, "discover_installed_toolchains", lambda *_, **__: None)
 
     def make(glob_hit: str = "", found: Path | None = None, on_path: dict[str, str] | None = None,
-             exists: set[str] | None = None, working: set[str] | None = None) -> WindowsProbePlan:
+             exists: set[str] | None = None) -> WindowsProbePlan:
         on_path = on_path or {}
         exists = exists or set()
-        working = working or set()
         return WindowsProbePlan(
             first_glob=lambda _patterns: glob_hit, vcvars_finder=lambda: found,
             home=DependencyHome(lambda: K_HOME), which=on_path.get,
-            existing=lambda paths: next((path for path in paths if path in exists), ""),
-            runs=lambda path: path in working)
+            existing=lambda paths: next((path for path in paths if path in exists), ""))
     return make
 
 
@@ -49,22 +46,6 @@ def test_the_visual_studio_script_is_looked_for_in_the_glob_then_the_finder(
         ProvisionSettings(platform="windows"))
 
     assert values["vs_vcvars"] == expected
-
-
-@pytest.mark.small
-@pytest.mark.parametrize(("glob_hit", "on_path", "working", "expected"), [
-    ("C:/oneAPI/icx-cl.exe", {"icx-cl": "C:/path/icx-cl.exe"}, {"C:/oneAPI/icx-cl.exe"},
-     ("icx-cl", "C:/oneAPI/icx-cl.exe")),
-    ("", {"icx": "C:/path/icx.exe"}, {"C:/path/icx.exe"}, ("icx-cl", "C:/path/icx.exe")),
-    ("C:/oneAPI/icx-cl.exe", {}, set(), (None, "")),
-], ids=["the install root comes before PATH", "icx on PATH is the fallback",
-        "a compiler that does not run is no compiler"])
-def test_the_sycl_compiler_is_the_first_one_found_that_runs(offline, glob_hit, on_path, working,
-                                                             expected):
-    """Check where find_sycl_compiler looks, and that it keeps only a compiler that runs."""
-    plan = offline(glob_hit=glob_hit, on_path=on_path, working=working)
-
-    assert plan.find_sycl_compiler(ProvisionSettings(platform="windows")) == expected
 
 
 @pytest.mark.small

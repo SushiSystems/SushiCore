@@ -71,7 +71,7 @@ and some declared dependency is `gpu_only`, so a module that declares none, such
 installs a GPU toolkit.
 
 `present` is a plain mapping, so the rule is a pure function. The caller fills it from
-`probe.toolchain_status`, the probe `DetectStep` already uses.
+`toolchain_status.toolchain_presence`, the probe `DetectStep` already uses.
 
 #### `provision/closure.py`
 

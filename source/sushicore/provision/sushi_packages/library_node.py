@@ -26,3 +26,5 @@ class LibraryNode:
     abi: str = "cpp"
     #: Whether the library builds with its own CLI toolchain instead of the consumer's compiler.
     own_toolchain: bool = False
+    #: Whether the library or one below it compiles SYCL, so its package follows the toolchain.
+    compiles_sycl: bool = False

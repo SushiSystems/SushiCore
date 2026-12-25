@@ -87,6 +87,8 @@ Low to high:
 | `SUSHISTACK_PACKAGE_NESTED` | `provision/sushi_packages/package_environment.py` | Set to `1` by sushicore in the environment of a library build it runs; a `<NAME>_PACKAGE` variable is honoured only beside it |
 | `<NAME>_PACKAGE` | `provision/sushi_packages/forced_packages.py` | The install prefix of the built package of the Sushi library `<name>`, handed to a nested library build; ignored with a warning without `SUSHISTACK_PACKAGE_NESTED` |
 | `SUSHISTACK_CXX` | `provision/sushi_packages/package_environment.py` | The consumer's compiler, handed to a library CLI that builds a package; the CLI uses it in place of its configured compiler |
+| `<PREFIX>_SYCL_TOOLCHAIN` | `profile.py` | Chooses the SYCL toolchain of one CLI, such as `SB_SYCL_TOOLCHAIN=sushisycl`, over its files |
+| `SUSHISTACK_SYCL_<FIELD>` | `nested_build.py` | The chosen toolchain and the settings that name its files, such as `SUSHISTACK_SYCL_TOOLCHAIN`, handed to a library CLI that builds a package; it wins over every other layer of that CLI. sushicore sets them and removes those it finds, so nobody else does |
 | `PYTHONPATH` | `provision/sushi_packages/package_environment.py` | In the environment of a library build, the `cli/` folder of that library comes first, so Python imports the library's CLI from its checkout |
 | `<PREFIX>_<TOOL>` | `profile.py` | Overrides one tool path or build setting of one CLI, such as `SR_CMAKE`; the prefix is `ModuleProfile.env_prefix` |
 | `CMAKE_BUILD_PARALLEL_LEVEL` | `build_admission.py` | The hardware threads `default_jobs` counts, when it is a whole number above 0; otherwise the processor's threads. The job count is `--jobs`, else `build_jobs`, else those threads less four |

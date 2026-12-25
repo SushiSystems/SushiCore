@@ -12,6 +12,9 @@ import pytest
 
 from sushicore.build_env import StackBuildEnv
 from sushicore.profile import ModuleProfile
+from sushicore.provision.config import ProvisionSettings
+from sushicore.provision.toolchains.registry import DEFAULT_REGISTRY
+from sushicore.provision.toolchains.toolchain_search import ToolchainSearch
 
 
 class _Fields:
@@ -27,9 +30,13 @@ class _Fields:
         """Return the value unchanged."""
         return value
 
-    def bundled_llvm_root(self, root: Path) -> Path | None:
-        """Report that no bundle is installed."""
-        return None
+    def sycl_toolchain(self):
+        """Return the toolchain of a config that names none."""
+        return DEFAULT_REGISTRY.default
+
+    def toolchain_search(self, root: Path) -> ToolchainSearch:
+        """Return a search that finds nothing."""
+        return ToolchainSearch(ProvisionSettings(platform="linux"), ())
 
     def resolved_vcpkg(self, root: Path) -> str:
         """Report that no vcpkg is set."""

@@ -19,6 +19,7 @@ from .library_cli import ILibraryCliFinder, LibraryCli
 from .package_environment import PackageEnvironment
 from .package_error import PackageError
 from .package_key import PackageKey
+from .toolchain_choice import ToolchainChoice
 
 #: The folder of the library's builds; a package tree lives below it.
 K_BUILD_FOLDER = "build"
@@ -92,6 +93,8 @@ class BuildRequest:
     below: Mapping[str, Path] = field(default_factory=dict)
     #: When True, omit SUSHISTACK_CXX so the library CLI builds with its own toolchain.
     own_toolchain: bool = False
+    #: The SYCL toolchain of the whole build, handed to the library's CLI.
+    toolchain: ToolchainChoice | None = None
 
 
 class IPackageBuilder(Protocol):
@@ -165,12 +168,13 @@ class CliPackageBuilder:
                 with another compiler.
         """
         key = request.key
-        tree = BuildTree(key.build_type, key.options, key.toolchain)
+        tree = BuildTree(key.build_type, key.options, key.toolchain, key.sycl)
         relative = f"{K_BUILD_FOLDER}/{tree.folder}"
         folder = request.checkout / K_BUILD_FOLDER / tree.folder
         cli = self._finder.find(request.checkout, request.cli)
         env = self._environment.assemble(request.compiler, request.below, cli.source,
-                                         pass_compiler=not request.own_toolchain)
+                                         pass_compiler=not request.own_toolchain,
+                                         toolchain=request.toolchain)
         self._check.verify(folder, key.toolchain)
         self._step(cli, ["build", "--type", key.build_type, "--build-dir", relative, "--lean",
                          *key.options], request, env)

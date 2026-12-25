@@ -9,8 +9,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable, Mapping, Sequence, final
 
+from ...nested_build import K_MARKER
 from .package import Package
-from .package_environment import K_MARKER, package_variable
+from .package_environment import package_variable
 from .package_error import PackageError
 from .package_store import PackageStore
 
@@ -33,12 +34,13 @@ class ForcedPackages:
         self._warn = warn
 
     def read(self, names: Sequence[str], toolchain: str | Mapping[str, str],
-             build_type: str) -> dict[str, Package]:
+             build_type: str, sycl: Mapping[str, str] | None = None) -> dict[str, Package]:
         """Return the forced package of each library in *names* that has a variable.
 
         Args:
             toolchain: Expected toolchain identity, either one string for all libraries or a
                 per-library mapping (for mixed C-ABI and C++ chains).
+            sycl: The SYCL toolchain expected of each library, '' for one that compiles none.
 
         Raises:
             PackageError: A package is not in the store or has another toolchain or build type.
@@ -54,10 +56,12 @@ class ForcedPackages:
                            "it is ignored.")
                 continue
             expected = toolchain[name] if isinstance(toolchain, Mapping) else toolchain
-            forced[name] = self._take(name, Path(value), expected, build_type)
+            forced[name] = self._take(name, Path(value), expected, build_type,
+                                      (sycl or {}).get(name, ""))
         return forced
 
-    def _take(self, name: str, prefix: Path, toolchain: str, build_type: str) -> Package:
+    def _take(self, name: str, prefix: Path, toolchain: str, build_type: str,
+              sycl: str) -> Package:
         """Return the stored package whose prefix is *prefix*, checked against the request."""
         digest = prefix.parent.name
         package = self._store.find_digest(name, digest)
@@ -70,4 +74,8 @@ class ForcedPackages:
                 f"{package_variable(name)} names a package of toolchain {package.toolchain} and "
                 f"build type {package.build_type}; the request is toolchain {toolchain} and "
                 f"build type {build_type}.")
+        if package.sycl != sycl:
+            raise PackageError(
+                f"{package_variable(name)} names a package of the SYCL toolchain "
+                f"{package.sycl or 'none'}; the request is {sycl or 'none'}.")
         return package

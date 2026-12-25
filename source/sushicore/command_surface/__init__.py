@@ -22,17 +22,20 @@ from .records_commands import register_records_commands
 from .run_command import register_run_command
 from .run_service import RunRequest, RunService
 from .sanitize_option import K_SANITIZER_KINDS, parse_sanitizers, sanitize_option
+from .toolchain_command import register_toolchain_command
+from .toolchain_service import ToolchainRequest, ToolchainService
 from .verb_assertions import assert_registers_verbs
-from .verbs import K_CANONICAL_VERBS
+from .verbs import K_CANONICAL_VERBS, K_TOOLCHAIN
 
 __all__ = [
     "BenchRequest", "BenchService", "BuildRequest", "BuildService", "BuildTypeError", "BuildTypes",
     "CheckRequest", "CheckService", "CommandPanels", "CommandParameter", "CommandSurfaceError",
     "DomainPanelError", "K_BUILD_PANEL", "K_CANONICAL_VERBS", "K_ENVIRONMENT_PANEL", "K_PANELS",
-    "K_RECORDS_PANEL", "K_RUN_PANEL", "K_SANITIZER_KINDS", "K_VERB_PANELS", "ParameterNameError",
-    "RunRequest", "RunService", "SanitizerConflictError", "UnknownSanitizerError", "UnknownVerbError",
+    "K_RECORDS_PANEL", "K_RUN_PANEL", "K_SANITIZER_KINDS", "K_TOOLCHAIN", "K_VERB_PANELS",
+    "ParameterNameError", "RunRequest", "RunService", "SanitizerConflictError", "ToolchainRequest",
+    "ToolchainService", "UnknownSanitizerError", "UnknownVerbError",
     "assert_registers_verbs", "define_option", "jobs_option", "no_build_option", "no_test_option",
     "panel_of", "parse_sanitizers", "register_bench_command", "register_build_command",
-    "register_check_command", "register_records_commands", "register_run_command", "report_option", "rule_option",
-    "sanitize_option", "target_argument", "type_option",
+    "register_check_command", "register_records_commands", "register_run_command",
+    "register_toolchain_command", "report_option", "rule_option", "sanitize_option", "target_argument", "type_option",
 ]

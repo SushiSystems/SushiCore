@@ -12,7 +12,7 @@ from typing import Any, Callable
 from .default_console import console_or_default
 from ..deps_fragment import pins_at
 from . import closure as closure_module
-from . import manifests, probe, sushi_setup
+from . import manifests, sushi_setup
 from .closure import Closure
 from .config import ProvisionConfig
 from .dependency_home import DEFAULT_HOME, DependencyHome
@@ -24,6 +24,7 @@ from .module_provision import ModuleProvision
 from .manager_plan import MANAGER_PLANS
 from .packages import IPackageManager
 from .target import target_of
+from .toolchain_status import toolchain_presence
 
 
 def managers_for(cfg: ProvisionConfig, console: Any = None,
@@ -59,8 +60,9 @@ def managers_of(module: ModuleProvision, cfg: ProvisionConfig,
 
 def presence_of(module: ModuleProvision, cfg: ProvisionConfig) -> dict[str, bool]:
     """Returns each SYCL toolchain mapped to whether *module*'s machine has it."""
-    read = module.seams.toolchains or probe.toolchain_status
-    return {name: present for name, present, _detail in read(cfg, False)}
+    if module.seams.toolchains:
+        return {name: present for name, present, _text in module.seams.toolchains(cfg, False)}
+    return toolchain_presence(cfg, home=module.home)
 
 
 def fragment_of(module: ModuleProvision, root: Path,

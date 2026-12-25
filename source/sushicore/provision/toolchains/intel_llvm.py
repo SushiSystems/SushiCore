@@ -46,7 +46,7 @@ class IntelLlvmToolchain:
     """The intel/llvm nightly SYCL bundle, the primary toolchain."""
 
     key = "intel-llvm"
-    selection_field = "install_intel_llvm"
+    pinned_on = ("windows", "linux")
 
     def __init__(self, *, home: DependencyHome = DEFAULT_HOME) -> None:
         """Bind the home :meth:`locate` reads; :meth:`install` reads the home of its context.

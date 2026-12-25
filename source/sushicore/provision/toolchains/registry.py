@@ -2,57 +2,114 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""The ordered set of declared SYCL toolchains and lookups over it."""
+"""The one table of SYCL toolchains: a row pairs what installs one with what builds with it."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from pathlib import Path
 from typing import final
 
-from ...errors import SushiCoreError
+from ...errors import ConfigError
 from .adaptivecpp import ADAPTIVECPP
+from .building.adaptive_cpp import AdaptiveCppBuilding
+from .building.intel_llvm import IntelLlvmBuilding
+from .building.one_api import OneApiBuilding
+from .building.sushi_sycl import SushiSyclBuilding
 from .intel_llvm import INTEL_LLVM
 from .oneapi import ONEAPI
+from .sushisycl import SUSHISYCL
+from .sycl_toolchain import SyclToolchain
 from .toolchain import Toolchain
 
 
-class DuplicateToolchainError(SushiCoreError, ValueError):
-    """Reports two toolchains that share a key or a selection field."""
+class ToolchainTableError(ConfigError):
+    """Reports a table with no row, two rows of one name, or a row of two toolchains."""
+
+
+class UnknownToolchainError(ConfigError):
+    """Reports a toolchain name that no row of the table carries."""
+
+
+@final
+@dataclass(frozen=True, slots=True)
+class ToolchainRow:
+    """One SYCL toolchain: what ``setup`` asks of it and what a build does."""
+
+    installer: Toolchain
+    building: SyclToolchain
+
+    @property
+    def name(self) -> str:
+        """Return the name both halves carry."""
+        return self.building.name
 
 
 @final
 class ToolchainRegistry:
-    """An ordered, duplicate-free set of :class:`Toolchain`.
+    """The SYCL toolchains in the order they are listed and installed, the default one first.
 
     Args:
-        toolchains: The toolchains to register, in install order.
+        rows: The toolchains.
 
     Raises:
-        DuplicateToolchainError: When two toolchains share a key or a selection field.
+        ToolchainTableError: There is no row, two rows share a name, or the halves of a row differ.
     """
 
-    def __init__(self, toolchains: tuple[Toolchain, ...]) -> None:
-        """Validate and store *toolchains*, indexing them by key."""
-        by_key: dict[str, Toolchain] = {}
-        fields: set[str] = set()
-        for toolchain in toolchains:
-            if toolchain.key in by_key:
-                raise DuplicateToolchainError(f"Duplicate toolchain key: '{toolchain.key}'")
-            if toolchain.selection_field in fields:
-                raise DuplicateToolchainError(f"Duplicate toolchain selection field: '{toolchain.selection_field}'")
-            by_key[toolchain.key] = toolchain
-            fields.add(toolchain.selection_field)
-        self._toolchains = tuple(toolchains)
-        self._by_key = by_key
+    def __init__(self, rows: tuple[ToolchainRow, ...]) -> None:
+        """Validate and store *rows*, indexing them by name."""
+        if not rows:
+            raise ToolchainTableError("A table of toolchains holds at least one.")
+        by_name: dict[str, ToolchainRow] = {}
+        for row in rows:
+            if row.installer.key != row.building.name:
+                raise ToolchainTableError(f"One row names the toolchains '{row.installer.key}' "
+                                          f"and '{row.building.name}'.")
+            if row.name in by_name:
+                raise ToolchainTableError(f"Two rows name the toolchain '{row.name}'.")
+            by_name[row.name] = row
+        self._rows = tuple(rows)
+        self._by_name = by_name
 
-    def all(self) -> tuple[Toolchain, ...]:
-        """Return every registered toolchain, in install order."""
-        return self._toolchains
+    def rows(self) -> tuple[ToolchainRow, ...]:
+        """Return every row, in order."""
+        return self._rows
 
-    def for_key(self, key: str) -> Toolchain | None:
-        """Return the toolchain named *key*, or None."""
-        return self._by_key.get(key)
+    def names(self) -> tuple[str, ...]:
+        """Return the name of every toolchain, in order."""
+        return tuple(self._by_name)
+
+    @property
+    def default(self) -> SyclToolchain:
+        """Return the toolchain of a build that names none."""
+        return self._rows[0].building
+
+    def row(self, name: str) -> ToolchainRow:
+        """Return the row of *name*.
+
+        Raises:
+            UnknownToolchainError: No row has that name; the message lists the names there are.
+        """
+        found = self._by_name.get(name)
+        if found is None:
+            raise UnknownToolchainError(
+                f"Unknown toolchain '{name}'; choose one of: {', '.join(self.names())}.")
+        return found
+
+    def building(self, name: str) -> SyclToolchain:
+        """Return what a build asks of the toolchain *name*; raises as :meth:`row` does."""
+        return self.row(name).building
+
+    def of_compiler(self, compiler: str, chosen: SyclToolchain) -> SyclToolchain:
+        """Return the toolchain whose C++ compiler *compiler* is; *chosen* when it is, or none is."""
+        name = Path(compiler).stem
+        return next((toolchain for toolchain in (chosen, *(row.building for row in self._rows))
+                     if toolchain.compilers[1] == name), chosen)
 
 
-TOOLCHAINS: tuple[Toolchain, ...] = (INTEL_LLVM, ADAPTIVECPP, ONEAPI)
-
-DEFAULT_REGISTRY = ToolchainRegistry(TOOLCHAINS)
+DEFAULT_REGISTRY = ToolchainRegistry((
+    ToolchainRow(INTEL_LLVM, IntelLlvmBuilding()),
+    ToolchainRow(ADAPTIVECPP, AdaptiveCppBuilding()),
+    ToolchainRow(ONEAPI, OneApiBuilding()),
+    ToolchainRow(SUSHISYCL, SushiSyclBuilding()),
+))

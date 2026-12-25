@@ -25,6 +25,7 @@ def test_the_name_is_stable_for_equal_input():
     BuildTree("debug", ("--a",), "tc"),
     BuildTree("release", (), "tc"),
     BuildTree("release", ("--a",), "tc2"),
+    BuildTree("release", ("--a",), "tc", "sushisycl:id:tc"),
 ])
 def test_each_part_gives_another_folder(other):
     """Check that a changed build type, option set or toolchain gives another folder."""

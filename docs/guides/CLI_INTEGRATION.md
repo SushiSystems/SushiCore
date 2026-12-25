@@ -117,7 +117,22 @@ CLI cleans nothing. `options` maps a library name to the extra `build` arguments
 library takes; `libraries=["sushilog"]` resolves only the named libraries and what they depend on, and
 `sushi_definitions` then adds no `-D<NAME>_DIR` for a library left out; a flag such as `--distributed` is the consumer's to map. A CLI that is also a
 library takes `--build-dir <path>` and `--lean` on `build`, which sushicore passes when it
-builds the library's package, and honours `SUSHISTACK_CXX` over its configured compiler.
+builds the library's package. `ModuleConfig.load` puts the compiler and the toolchain of the build
+above into its settings.
+
+## The SYCL toolchain
+
+A CLI whose module compiles SYCL derives its settings from `StackConfig` and takes four things from
+sushicore, so it names no toolchain itself:
+
+- `register_toolchain_command(app, ToolchainChooser(...), program=..., names=...)` adds
+  `<cli> toolchain`.
+- `toolchain_tree.toolchain_base(name, cfg.toolchain)` names the build tree, before the words of the
+  tree's features, and `refuse_another_toolchain(build_dir, cfg.toolchain)` stops a configure of a tree
+  that another toolchain built.
+- `toolchain_tree.toolchain_definition(cfg.toolchain)` is the configure argument the CMake modules
+  read; `cfg.sycl_toolchain().definitions(cfg.toolchain_search(root))` are those the toolchain adds.
+- `StackBuildEnv` is the environment of the build.
 
 The provisioning commands and the `ModuleProvision` value they are registered from are in
 [`sushicore/provision/README.md`](../../source/sushicore/provision/README.md).

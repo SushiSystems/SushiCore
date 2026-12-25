@@ -159,6 +159,24 @@ def toolchains_dir(base: Path | None = None, *, home: DependencyHome | None = No
     return (root(home=home) if base is None else base) / "toolchains"
 
 
+def installed_toolchain(name: str, relative: Path, roots: Sequence[Path] | None = None,
+                        is_file: Callable[[Path], bool] | None = None, *,
+                        home: DependencyHome | None = None) -> Path | None:
+    """Return the first ``toolchains/<name>/<relative>`` file across the dependency roots.
+
+    Args:
+        roots: The roots to look through, in order; the search roots when ``None``.
+        is_file: Asked whether a candidate is a file; ``Path.is_file`` when ``None``.
+        home: The home whose search roots are read when *roots* is ``None``; the default home when ``None``.
+    """
+    present = is_file or Path.is_file
+    for base in (search_roots(home=home) if roots is None else roots):
+        candidate = toolchains_dir(base) / name / relative
+        if present(candidate):
+            return candidate
+    return None
+
+
 def tools_dir(base: Path | None = None, *, home: DependencyHome | None = None) -> Path:
     """Return ``<root>/tools``, the root being *base* when given.
 

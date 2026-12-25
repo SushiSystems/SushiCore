@@ -14,6 +14,7 @@ from pathlib import Path
 
 from sushicore.provision.sushi_packages.package import Package
 from sushicore.provision.sushi_packages.package_set import PackageSet, ResolvedPackage
+from sushicore.provision.toolchains.registry import UnknownToolchainError
 from sushicore.stack_config import StackConfig
 
 
@@ -262,3 +263,30 @@ def test_sibling_dir_defaults_to_the_name_beside_the_root(tmp_path):
     root = tmp_path / "sushiblas"
     assert _Config(platform="linux").sibling_dir(root, "sushiruntime") == (
         tmp_path / "sushiruntime").resolve()
+
+
+@pytest.mark.parametrize("settings, expected", [
+    ({"stack_cxx": "/above/c++", "cxx": "/pinned/c++"}, "/above/c++"),
+    ({"cxx": "/pinned/c++"}, "/pinned/c++"),
+    ({"toolchain": "adaptivecpp", "acpp_exe": "/opt/acpp"}, "acpp"),
+    ({}, "clang++"),
+], ids=["the build above", "the pinned one", "the toolchain's", "the default toolchain's"])
+def test_the_compiler_is_the_first_of_four_choices(provision_home, tmp_path, monkeypatch, settings,
+                                                   expected):
+    """Check the order; a toolchain whose compiler is missing is left to PATH by its name."""
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert _Config(platform="linux", **settings).resolved_compiler(tmp_path) == expected
+
+
+def test_a_toolchain_no_row_has_is_an_error_and_not_the_default(tmp_path):
+    """Check that a typing error in the settings does not build with another toolchain."""
+    with pytest.raises(UnknownToolchainError, match="dpcpp"):
+        _Config(platform="linux", toolchain="dpcpp").sycl_toolchain()
+
+
+def test_the_choice_handed_to_the_packages_names_the_files_of_the_toolchain(provision_home, tmp_path):
+    """Check that a library below finds the install this module found."""
+    exe = _clang(provision_home)
+    choice = _Config(platform="linux").toolchain_choice(tmp_path)
+    assert (choice.name, choice.compiler) == ("intel-llvm", str(exe))
+    assert choice.settings == {"llvm_root": str(exe.parent.parent)}

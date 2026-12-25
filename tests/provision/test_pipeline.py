@@ -13,6 +13,7 @@ from sushicore.provision.install_context import InstallContext
 from sushicore.provision.pipeline import InstallPipeline
 from sushicore.provision.step_result import StepResult
 from sushicore.provision.pipeline_memory import ScriptedStep
+from sushicore.provision.toolchain_selection import ToolchainSelection
 
 
 def _ran(steps, console, **options):
@@ -93,9 +94,8 @@ def test_a_step_given_the_empty_selection_installs_nothing(recording_console):
 
     class _Probe(ScriptedStep):
         def run(self, ctx):
-            seen.append(ctx.selection.as_dict())
+            seen.append(ctx.selection)
             return super().run(ctx)
 
     _ran([_Probe("a", StepResult.OK, [])], console=recording_console)
-    assert seen == [{"install_intel_llvm": False, "install_acpp": False, "oneapi": False,
-                     "gpu": False}]
+    assert seen == [ToolchainSelection()]

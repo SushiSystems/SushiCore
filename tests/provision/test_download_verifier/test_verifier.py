@@ -25,6 +25,7 @@ K_CONTENT = b"an installer"
 K_DIGEST = hashlib.sha256(K_CONTENT).hexdigest()
 K_WRONG_DIGEST = "0" * 64
 K_WINDOWS_TOOLS = ["cmake", "ninja", "doxygen", "git"]
+K_PINNED = {"windows": ["intel-llvm", "oneapi"], "linux": ["intel-llvm"]}
 
 
 def _file(tmp_path):
@@ -117,14 +118,14 @@ def test_unbinding_leaves_a_verifier_that_pins_nothing(tmp_path, caplog):
 @pytest.mark.small
 def test_unpinned_downloads_lists_the_declared_tools_with_no_digest():
     """Check that the Windows tools a fragment declares are listed, and none it leaves out."""
-    assert unpinned_downloads(set(K_WINDOWS_TOOLS), {}, "windows") == K_WINDOWS_TOOLS
-    assert unpinned_downloads(set(), {}, "windows") == []
+    assert unpinned_downloads(set(K_WINDOWS_TOOLS), {}, "windows", K_PINNED["windows"]) == K_WINDOWS_TOOLS
+    assert unpinned_downloads(set(), {}, "windows", K_PINNED["windows"]) == []
 
 
 @pytest.mark.small
 def test_unpinned_downloads_lists_a_declared_toolchain_with_no_digest():
     """Check that a declared toolchain joins the list and an undeclared one does not."""
-    listed = unpinned_downloads({"intel-llvm", "hwloc"}, {}, "windows")
+    listed = unpinned_downloads({"intel-llvm", "hwloc"}, {}, "windows", K_PINNED["windows"])
 
     assert "intel-llvm" in listed
     assert "oneapi" not in listed and "hwloc" not in listed
@@ -135,7 +136,7 @@ def test_unpinned_downloads_leaves_out_what_is_pinned():
     """Check that a pinned download is not listed."""
     digests = {"cmake": K_DIGEST, "intel-llvm": K_DIGEST}
 
-    listed = unpinned_downloads({"cmake", "ninja", "intel-llvm"}, digests, "windows")
+    listed = unpinned_downloads({"cmake", "ninja", "intel-llvm"}, digests, "windows", K_PINNED["windows"])
 
     assert listed == ["ninja"]
 
@@ -143,8 +144,8 @@ def test_unpinned_downloads_leaves_out_what_is_pinned():
 @pytest.mark.small
 def test_unpinned_downloads_on_linux_names_only_the_declared_bundle():
     """Check that Linux, which fetches one bundle directly, lists that alone."""
-    assert unpinned_downloads(set(), {}, "linux") == []
-    assert unpinned_downloads({"intel-llvm", "oneapi", "cuda"}, {}, "linux") == ["intel-llvm"]
+    assert unpinned_downloads(set(), {}, "linux", K_PINNED["linux"]) == []
+    assert unpinned_downloads({"intel-llvm", "oneapi", "cuda"}, {}, "linux", K_PINNED["linux"]) == ["intel-llvm"]
 
 
 

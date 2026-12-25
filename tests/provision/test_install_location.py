@@ -17,5 +17,5 @@ pytestmark = pytest.mark.small
 
 def test_a_gpu_locator_and_every_toolchain_are_toolkit_finders():
     """Check that the in-memory GPU locator and each declared toolchain satisfy ToolkitFinder."""
-    finders = [InMemoryToolkitLocator(None), *DEFAULT_REGISTRY.all()]
-    assert [isinstance(finder, ToolkitFinder) for finder in finders] == [True] * 4
+    finders = [InMemoryToolkitLocator(None), *(row.installer for row in DEFAULT_REGISTRY.rows())]
+    assert [isinstance(finder, ToolkitFinder) for finder in finders] == [True] * 5

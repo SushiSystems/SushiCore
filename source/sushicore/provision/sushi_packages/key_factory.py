@@ -13,6 +13,7 @@ from .library_node import LibraryNode
 from .package_key import PackageKey
 from .package_request import PackageRequest
 from .source_state import ISourceInspector, describe_source
+from .toolchain_choice import ToolchainChoice
 from .toolchain_identity import c_abi_identity
 
 #: The recipe name of the library build: tests, examples and benchmarks off.
@@ -59,6 +60,12 @@ class KeyFactory:
         """Return the toolchain key component for *node* under *compiler*."""
         return self.c_abi(compiler) if node.abi == "c" else self.toolchain(compiler)
 
+    def sycl_for(self, node: LibraryNode, choice: ToolchainChoice | None) -> str:
+        """Return the SYCL key component of *node*: the toolchain, its identity and its compiler's."""
+        if choice is None or not node.compiles_sycl:
+            return ""
+        return ":".join((choice.name, choice.identity, self.toolchain(choice.compiler)))
+
     def make(self, node: LibraryNode, request: PackageRequest,
              below: tuple[tuple[str, str], ...]) -> PackageKey:
         """Return the key of *node* for *request*, built against the packages *below*."""
@@ -71,4 +78,5 @@ class KeyFactory:
             inputs=self._inputs.read(node.checkout, request.vcpkg_root, request.triplet),
             options=tuple(request.options.get(node.name, ())),
             below=below,
+            sycl=self.sycl_for(node, request.toolchain),
         )

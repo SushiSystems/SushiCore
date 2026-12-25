@@ -12,10 +12,11 @@ from typing import Callable, Optional, Sequence, final
 
 from sushicore.deps_fragment import Fragment
 
-from . import home, probe
+from . import home
 from .dependency_home import DependencyHome
 from .checks import (
     capability_check,
+    chosen_toolchain_check,
     digest_check,
     fragment_check,
     modules_check,
@@ -30,6 +31,7 @@ from .git_client import IGitClient
 from .git_trust_check import git_trust_check
 from .packages import IPackageManager
 from .sushi_source_check import pin_conflict_check, sushi_source_check, unpinned_check
+from .toolchain_status import toolchain_presence
 
 
 @final
@@ -81,11 +83,12 @@ def doctor_checks(state: ModuleState, managers: list[IPackageManager], git: IGit
     cfg = state.cfg
     fix = f"{state.program} setup"
     clone = "clone it beside this repository"
+    held = presence if presence is not None else toolchain_presence(cfg)
     return ((base_checks or standard_checks)(cfg, fix)
             + [git_trust_check(state.root, git),
                modules_check(state.missing, clone),
-               capability_check(state.source, (presence if presence is not None
-                                       else probe.toolchain_presence(cfg)), fix),
+               capability_check(state.source, held, fix),
+               chosen_toolchain_check(state.source, held, cfg.toolchain, state.program),
                fragment_check(state.source, cfg.platform, False, fix,
                               held_by_managers(managers, cfg.platform)),
                stamp_check(home.root(home=dependency_home)),

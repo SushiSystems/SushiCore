@@ -103,7 +103,7 @@ accepts policy parameters without requiring edits to its body (Open/Closed):
      `min(4, max(1, cores / 2))` when `SUSHI_SYCL_DEVICE_LINK_JOBS` is unset, and absorb the Windows
      AMD `-fuse-ld=lld` driver workaround currently duplicated in SushiBLAS.
    - Keep `SushiSyclTarget` free of repository names; target overrides arrive through cache entries
-     or `SushiRuntime::gpu_offload` (Dependency Inversion).
+     or the interface target a package registers (Dependency Inversion).
 2. **`source/sushicore/cmake/SushiPrecompiledHeaders.cmake` (SRP & reuse).**
    - Add an optional `REUSE_FROM <donor_target>` argument to `sushi_precompile_headers`. When set,
      CMake reuses the donor's compiled `.pch` without emitting another precompile edge, while still
@@ -164,9 +164,9 @@ No recorded build has been timed with the new gate yet.
 
 ### Toolchains
 
-`SushiSyclTarget.cmake` compares the toolchain's name and the package key holds the compiler alone.
-SYCL_TOOLCHAINS designs what takes their place, a CMake file per toolchain and the toolchain in the
-key, and its phases 3 and 4 change the two modules this topic owns.
+`SushiSyclTarget.cmake` holds the policy, which units take the device pass and what links device code,
+and compares no toolchain's name. How each toolchain does it is in the files of SYCL_TOOLCHAINS, which
+also puts the toolchain in the package key.
 
 ### Alternatives set aside
 

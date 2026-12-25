@@ -24,10 +24,9 @@ from .verifier_slot import VerifierSlot
 
 _log = logging.getLogger(__name__)
 
-#: The downloads each platform fetches for an entry a fragment declares, by manifest entry.
+#: The tools each platform downloads for an entry a fragment declares, by manifest entry.
 K_DOWNLOADS: dict[str, tuple[str, ...]] = {
-    "windows": ("cmake", "ninja", "doxygen", "git", "intel-llvm", "adaptivecpp", "oneapi"),
-    "linux": ("intel-llvm",),
+    "windows": ("cmake", "ninja", "doxygen", "git"),
 }
 
 
@@ -133,12 +132,13 @@ def pinned_download(name: str, *, verifier: DownloadChecking | None = None) -> D
 
 
 def unpinned_downloads(declared: Collection[str], digests: Mapping[str, str],
-                       platform: str) -> list[str]:
+                       platform: str, toolchains: Collection[str] = ()) -> list[str]:
     """Return the downloads a run on *platform* would fetch with no pinned digest.
 
     Args:
         declared: The names of the dependencies the fragments declare.
         digests: Manifest entry name to the digest pinned for *platform*.
+        toolchains: The SYCL toolchains whose install downloads a pinned file on *platform*.
     """
-    fetched = [name for name in K_DOWNLOADS.get(platform, ()) if name in declared]
+    fetched = [name for name in (*K_DOWNLOADS.get(platform, ()), *toolchains) if name in declared]
     return [name for name in fetched if not digests.get(name)]

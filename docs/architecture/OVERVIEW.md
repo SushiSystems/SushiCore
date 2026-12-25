@@ -1,6 +1,6 @@
 # Architecture overview
 
-**Describes:** `source/sushicore/build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
+**Describes:** `source/sushicore/build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/nested_build.py`, `source/sushicore/toolchain_chooser.py`, `source/sushicore/toolchain_tree.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
 
 SushiCore is one Python package, `sushicore`, with thirteen sub-packages. Seven CLIs import it:
 `hub`, `sr`, `se`, `sa`, `sb`, `sd` and `st`. It registers commands on their Typer applications
@@ -19,7 +19,9 @@ and has no application of its own.
 | `environment`, `environment_memory` | `Environment`, the port a config loader reads variables through; `ProcessEnvironment`, its default over `os.environ`; `MemoryEnvironment`, which holds each variable by name |
 | `config_base` | `ToolConfig`, the tool-path fields every CLI shares, and the layered load and `[tool]` write around them |
 | `module_config` | `ModuleConfig`: a module's project root and its layered config, the linked workspace's `[tool]` table included; `load` takes `root=`, `environment=` and `files=`, so a CLI test runs it with no disk and no process environment |
-| `stack_config` | `StackConfig`: the compiler and vcpkg of a module that consumes a dependency root, and `locate_sibling` |
+| `stack_config` | `StackConfig`: the SYCL toolchain a module chose, the compiler and vcpkg it resolves to, and `locate_sibling` |
+| `nested_build` | What the CLI a build starts from hands down to the library CLIs it runs: the compiler and the chosen toolchain, as environment variables and back as settings |
+| `toolchain_chooser`, `toolchain_tree` | `ToolchainChooser`, the service behind `<cli> toolchain`; the name of a toolchain's build tree, the configure argument that names the toolchain, and the refusal of a tree built with another |
 | `profile` | `ModuleProfile`: what one CLI says about itself, such as its name, command, environment prefix and root marker |
 | `deps_fragment` | The one reader of a `sushistack.deps.toml` fragment |
 | `errors` | `SushiCoreError`, the one base every exception class the package defines derives from, so a caller catches one type; `ConfigError`, `DigestMismatchError`, `ProjectRootNotFoundError`, `CommitMismatchError` and `KeyFingerprintMismatchError`, the failures an entry point prints as one line. Where a class also derived from a built-in, it keeps that built-in as a second base |
@@ -140,8 +142,9 @@ dumped and parsed, and that dictionary is handed to every cmake and ctest subpro
 snapshot is cached on disk, keyed by the configuration that produced it, so an unchanged config
 skips the shell.
 
-`StackBuildEnv` composes them the way a module that consumes the shared toolchain needs.
-SushiRuntime selects a toolchain instead of consuming one, and composes the primitives itself.
+`StackBuildEnv` composes them for a module that compiles SYCL. It asks the chosen toolchain for its
+folders and, on Linux, for the script a build sources first, so it names no toolchain; both are part
+of the cache's key.
 
 `RUNTIME_DEVICE_VARS` names the variables that pick which accelerator a program runs on. The
 snapshot dumps the whole environment of the shell that produced it, so a variable exported for
@@ -403,6 +406,9 @@ hang a module's logic: anything specific to one CLI belongs in that CLI.
 module CLI reads nothing but its presence; `hub` reads the product, version and platform inside it.
 The file is specified in section 5 of SushiStack's `docs/design/HUB.md`.
 
+The settings that name a toolchain or its files carry `SYCL_TOOLCHAIN` and the like after the prefix,
+so `SR_SYCL_TOOLCHAIN` and `SB_SYCL_TOOLCHAIN` choose for one module each.
+
 `_TOOL_ENV_SUFFIXES` maps a config field to the suffix its environment override carries after
 the module's own prefix. The table is shared because `ToolConfig`, whose fields it names, is
 shared: it is the same knob on every CLI, so `SR_CMAKE` and `SE_CMAKE` must not be allowed to
@@ -428,13 +434,14 @@ records a stream that refuses; their defaults keep stdout and the Windows consol
 
 ### `stack_config`
 
-SushiEngine, SushiAI and SushiBLAS are heads of the stack: they select no SYCL toolchain of
-their own and consume the one `setup` or `hub install` provisions into a dependency root.
-Resolving the compiler and vcpkg from those roots is identical work in all three, and each
-carried its own copy of it.
+SushiRuntime, SushiBLAS, SushiAI and SushiEngine compile SYCL and take the toolchain from one
+setting, `toolchain`, which `<cli> toolchain` writes. The compiler, the folders on the search paths and
+the part of a package's key that names the toolchain follow from it. A library built for another module
+takes that module's choice, so all libraries of one program are built with one SYCL runtime. How the
+choice travels, and why it is one choice of the whole build, is in
+[SYCL_TOOLCHAINS](../design/SYCL_TOOLCHAINS/README.md).
 
-SushiRuntime's configuration is a subclass too. It adds the choice between SYCL toolchains and
-resolves its compilers from that choice.
+vcpkg is resolved here too, from the same dependency roots.
 
 ### `provision/sushi_packages`
 

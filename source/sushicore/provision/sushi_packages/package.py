@@ -40,6 +40,11 @@ class Package:
         return str(self.stamp.get("parts", {}).get("toolchain", ""))
 
     @property
+    def sycl(self) -> str:
+        """Return the SYCL toolchain the stamp records, empty for a library that compiles none."""
+        return str(self.stamp.get("parts", {}).get("sycl", ""))
+
+    @property
     def build_type(self) -> str:
         """Return the build type the stamp records."""
         return str(self.stamp.get("parts", {}).get("build_type", ""))

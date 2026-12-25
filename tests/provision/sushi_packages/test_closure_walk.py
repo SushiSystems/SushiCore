@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.deps_fragment import Fragment, SushiPin
+from sushicore.deps_fragment import Dependency, Fragment, SushiPin
 from sushicore.provision.sushi_packages.closure_walk import ClosureWalk
 from sushicore.provision.sushi_packages.package_error import PackageError
 from sushicore.provision.sushi_packages.package_request import PackageRequest
@@ -89,3 +89,25 @@ def test_the_pin_of_the_consumer_decides_the_version():
     locator = _locator()
     _walk(fragments.get, locator)
     assert locator.asked == [("sushilog", "v1.0.0")]
+
+
+def test_a_library_above_one_that_compiles_sycl_follows_the_toolchain_too():
+    """Check that only the logger, which asks for no toolchain, has one package for every one."""
+    fragments = _diamond()
+    fragments[K_ROOT / "sushiruntime" / K_FRAGMENT] = Fragment(
+        [Dependency(name="intel-llvm", provides="sycl-toolchain")], ["sushilog"], [], "x")
+    follows = {node.name: node.compiles_sycl for node in _walk(fragments.get)}
+    assert follows == {"sushilog": False, "sushiruntime": True, "sushiblas": True}
+
+
+def test_a_private_dependency_that_compiles_sycl_makes_its_library_follow_the_toolchain():
+    """Check an own-toolchain library, whose C++ dependency is not in the chain."""
+    fragments = {
+        K_ROOT / "sushilog" / K_FRAGMENT: Fragment(
+            [Dependency(name="intel-llvm", provides="sycl-toolchain")], [], [], "x"),
+        K_ROOT / "sushiblas" / K_FRAGMENT: Fragment([], ["sushilog"], [], "x", abi="c",
+                                                    own_toolchain=True),
+        K_ROOT / "sushiai" / K_FRAGMENT: _fragment(("sushiblas",), cli=""),
+    }
+    assert [(node.name, node.compiles_sycl) for node in _walk(fragments.get)] == [
+        ("sushiblas", True)]

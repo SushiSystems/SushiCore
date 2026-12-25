@@ -13,7 +13,7 @@ from typing import Callable, final
 
 from .default_console import console_or_default
 from ..proc import CommandRunner
-from . import gpu_vendor, probe, vs_locator
+from . import gpu_vendor, local_config, vs_locator
 from .gpu_machine import ConfigResolver
 from .packages import refresh_windows_path
 from .install_context import InstallContext
@@ -54,7 +54,7 @@ class MachineActions:
     run_command: Callable[[list[str], ProvisionConsole], int] = (
         lambda cmd, console: run_machine_command(cmd, console=console))
     resolve_config: ConfigResolver = (
-        lambda cfg, gpu=False, home=None: probe.resolve_local_config(cfg, gpu=gpu, home=home))
+        lambda cfg, gpu=False, home=None: local_config.resolve_local_config(cfg, gpu=gpu, home=home))
     install_oneapi: Callable[[InstallContext, ProvisionConsole], bool] = (
         lambda ctx, console: oneapi.install_oneapi(ctx, console=console))
     detect_vendor: Callable[[], str] = lambda: gpu_vendor.detect_gpu_vendor()

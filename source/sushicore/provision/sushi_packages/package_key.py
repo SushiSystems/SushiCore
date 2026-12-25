@@ -26,6 +26,8 @@ class PackageKey:
         toolchain: The identity of the SYCL compiler the consumer builds with.
         build_type: The build type, lower case.
         below: The ``(name, digest)`` of each Sushi package this one was built against.
+        sycl: The chosen SYCL toolchain and what tells it apart, empty for a library that
+            compiles no SYCL.
     """
 
     name: str
@@ -36,10 +38,15 @@ class PackageKey:
     inputs: str
     options: tuple[str, ...] = ()
     below: tuple[tuple[str, str], ...] = ()
+    sycl: str = ""
 
     def parts(self) -> dict[str, Any]:
-        """Return the parts as plain JSON values, ``below`` sorted by name."""
-        return {
+        """Return the parts as plain JSON values, ``below`` sorted by name.
+
+        ``sycl`` is a part only when it is set, so a library that compiles no SYCL has one key
+        whatever the toolchain is.
+        """
+        parts: dict[str, Any] = {
             "name": self.name,
             "source": self.source,
             "toolchain": self.toolchain,
@@ -49,6 +56,9 @@ class PackageKey:
             "options": list(self.options),
             "below": [list(pair) for pair in sorted(self.below)],
         }
+        if self.sycl:
+            parts["sycl"] = self.sycl
+        return parts
 
     def digest(self) -> str:
         """Return the SHA-256, as hex, of the canonical JSON of the parts."""

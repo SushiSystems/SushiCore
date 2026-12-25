@@ -25,6 +25,8 @@ from sushicore.provision.fragments import Dependency, IDependencySource
 from sushicore.quiet_runner import quiet_runner
 from sushicore.provision.selection import required_groups
 from sushicore.provision.target import target_of
+from sushicore.provision.toolchains.registry import (
+    DEFAULT_REGISTRY, ToolchainRegistry, UnknownToolchainError)
 from sushicore.provision.toolchains.stamp import TOOLCHAIN_STAMP
 
 #: Timeout, in seconds, for every ``--version`` probe a check runs.
@@ -171,11 +173,11 @@ def modules_check(missing: Sequence[tuple[str, str]], fix: str) -> FunctionCheck
     return FunctionCheck("modules", "build", True, fn)
 
 
-def capability_check(source: IDependencySource, present: Mapping[str, bool],
-                     fix: str) -> FunctionCheck:
+def capability_check(source: IDependencySource, present: Mapping[str, bool], fix: str,
+                     registry: ToolchainRegistry = DEFAULT_REGISTRY) -> FunctionCheck:
     """Return a check failing for each required toolchain capability nothing present provides."""
     def fn() -> CheckResult:
-        declared = required_groups(source)
+        declared = required_groups(source, registry)
         if not declared:
             return CheckResult(State.OK, "no toolchain required")
         satisfied: list[str] = []
@@ -193,6 +195,29 @@ def capability_check(source: IDependencySource, present: Mapping[str, bool],
             return CheckResult(State.FAIL, "; ".join(unsatisfied), fix)
         return CheckResult(State.OK, "; ".join(satisfied))
     return FunctionCheck("toolchains", "build", True, fn)
+
+
+def chosen_toolchain_check(source: IDependencySource, present: Mapping[str, bool], chosen: str,
+                           program: str,
+                           registry: ToolchainRegistry = DEFAULT_REGISTRY) -> FunctionCheck:
+    """Return a check failing when the toolchain the settings select is unknown or absent.
+
+    Args:
+        chosen: The value of the ``toolchain`` setting.
+        program: The module's CLI, which the fix names.
+    """
+    def fn() -> CheckResult:
+        if not required_groups(source, registry):
+            return CheckResult(State.OK, "no toolchain required")
+        try:
+            toolchain = registry.building(chosen)
+        except UnknownToolchainError as error:
+            return CheckResult(State.FAIL, str(error), f"{program} toolchain <name>")
+        if present.get(chosen):
+            return CheckResult(State.OK, chosen)
+        return CheckResult(State.FAIL, f"{chosen} is chosen and not installed",
+                           toolchain.install_advice(program))
+    return FunctionCheck("chosen toolchain", "build", True, fn)
 
 
 def _disk_stamps(toolchains: Path) -> dict[str, bool] | None:
@@ -231,11 +256,13 @@ def stamp_check(root: Path,
     return FunctionCheck("toolchain stamps", "build", False, fn)
 
 
-def digest_check(source: IDependencySource, platform: str) -> FunctionCheck:
+def digest_check(source: IDependencySource, platform: str,
+                 registry: ToolchainRegistry = DEFAULT_REGISTRY) -> FunctionCheck:
     """Return a check warning about each download *platform* fetches with no pinned digest."""
     def fn() -> CheckResult:
         declared = {dep.name for dep in source.all()}
-        unpinned = unpinned_downloads(declared, source.digests(platform), platform)
+        toolchains = [row.name for row in registry.rows() if platform in row.installer.pinned_on]
+        unpinned = unpinned_downloads(declared, source.digests(platform), platform, toolchains)
         if not unpinned:
             return CheckResult(State.OK, "every download carries a pinned sha256")
         detail = "downloaded unverified, no sha256 pinned: " + ", ".join(unpinned)

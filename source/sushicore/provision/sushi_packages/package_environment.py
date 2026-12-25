@@ -10,11 +10,8 @@ import os
 from pathlib import Path
 from typing import Mapping, final
 
-#: Set in every nested build, so a library CLI knows a ``<NAME>_PACKAGE`` came from its parent.
-K_MARKER = "SUSHISTACK_PACKAGE_NESTED"
-
-#: Carries the consumer's compiler to the library CLI, which honours it over its config.
-K_COMPILER = "SUSHISTACK_CXX"
+from ...nested_build import K_COMPILER, K_MARKER, K_TOOLCHAIN_FIELD, handed_down, is_handed_down
+from .toolchain_choice import ToolchainChoice
 
 #: Names the folders Python imports from before its own.
 K_IMPORT_PATH = "PYTHONPATH"
@@ -41,21 +38,24 @@ class PackageEnvironment:
         self._base = base
 
     def assemble(self, compiler: str, below: Mapping[str, Path], cli_source: Path, *,
-                 pass_compiler: bool = True) -> dict[str, str]:
+                 pass_compiler: bool = True,
+                 toolchain: ToolchainChoice | None = None) -> dict[str, str]:
         """Return the environment for a build against the packages *below*.
 
         When *pass_compiler* is True (the default for C++ ABI libraries), ``SUSHISTACK_CXX``
         carries *compiler* so the nested build compiles with the consumer's toolchain. When
         *pass_compiler* is False (for ``own_toolchain = true`` C-ABI libraries), ``SUSHISTACK_CXX``
-        is removed so the library's own CLI selects its required compiler. Python imports the
-        library's CLI from *cli_source*, before the folders the parent names.
+        is removed so the library's own CLI selects its required compiler. The name of
+        *toolchain* and its paths go down in both cases, so every library is built with the one
+        the consumer chose. Python imports the library's CLI from *cli_source*, before the
+        folders the parent names.
         """
         env = {key: value for key, value in self._base.items()
-               if not key.upper().endswith(K_SUFFIX)}
+               if not key.upper().endswith(K_SUFFIX) and not is_handed_down(key)}
         if pass_compiler:
             env[K_COMPILER] = compiler
-        else:
-            env.pop(K_COMPILER, None)
+        if toolchain is not None:
+            env.update(handed_down({**toolchain.settings, K_TOOLCHAIN_FIELD: toolchain.name}))
         env[K_MARKER] = "1"
         env[K_IMPORT_PATH] = os.pathsep.join(
             folder for folder in (str(cli_source), env.get(K_IMPORT_PATH, "")) if folder)

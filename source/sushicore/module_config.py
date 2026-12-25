@@ -19,6 +19,7 @@ from .errors import ProjectRootNotFoundError
 from .files import Files
 from .layered_toml import has_marker, resolve_env_path, walk_up
 from .link_pointer import read_link
+from .nested_build import take_choices
 from .profile import ModuleProfile
 from .workspace import LEGACY_SHARED_CONFIG, WORKSPACE_MARKER, workspace_file
 
@@ -144,14 +145,14 @@ class ModuleConfig:
         """Load and resolve *config_cls* for the current platform.
 
         Precedence, low to high: repo config.toml -> workspace-shared
-        config.local.toml -> repo config.local.toml -> environment.
+        config.local.toml -> repo config.local.toml -> environment -> the build above.
 
         @param root        The module root, or None to walk up from the cwd for it.
         @param environment The variables read; the process environment when None.
         @param files       The file system read through; the disk when None.
         """
         plat = platform.system().lower()  # 'windows' | 'linux' | 'darwin'
-        return load_tool_config(
+        return take_choices(load_tool_config(
             config_cls, self.sources(root, environment=environment, files=files), plat,
             self._profile.env_overrides(), environment=environment, files=files
-        )
+        ), environment)

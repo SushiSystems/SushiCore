@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from sushicore.provision.sushi_packages.toolchain_choice import ToolchainChoice
 from sushicore.provision.sushi_packages.package_environment import (
     K_COMPILER,
     K_IMPORT_PATH,
@@ -88,3 +89,22 @@ def test_the_cli_of_the_library_is_imported_first():
 def test_the_import_path_names_no_empty_folder():
     """Check that a parent without an import path adds nothing, since Python reads that as here."""
     assert PackageEnvironment({}).assemble("c", {}, K_SOURCE)[K_IMPORT_PATH] == str(K_SOURCE)
+
+
+@pytest.mark.parametrize("pass_compiler", [True, False])
+def test_the_toolchain_and_its_paths_go_down_whatever_compiles_the_library(pass_compiler):
+    """Check that a library with a compiler of its own is still built with the chosen toolchain."""
+    choice = ToolchainChoice("sushisycl", "/llvm/clang++", "id", {"sushisycl_root": "/opt/sycl"})
+    env = PackageEnvironment({}).assemble("c", {}, K_SOURCE, pass_compiler=pass_compiler,
+                                          toolchain=choice)
+    assert env["SUSHISTACK_SYCL_TOOLCHAIN"] == "sushisycl"
+    assert env["SUSHISTACK_SYCL_SUSHISYCL_ROOT"] == "/opt/sycl"
+
+
+def test_the_toolchain_of_the_parent_is_replaced():
+    """Check that a path the chosen toolchain does not name is not inherited."""
+    parent = {"SUSHISTACK_SYCL_TOOLCHAIN": "oneapi", "SUSHISTACK_SYCL_ICX_COMPILER": "/icx"}
+    env = PackageEnvironment(parent).assemble("c", {}, K_SOURCE,
+                                              toolchain=ToolchainChoice("intel-llvm", "clang++"))
+    assert env["SUSHISTACK_SYCL_TOOLCHAIN"] == "intel-llvm"
+    assert "SUSHISTACK_SYCL_ICX_COMPILER" not in env

@@ -16,7 +16,7 @@ from typing import Mapping, final
 #: Names the file a release build writes at an install's root; docs/architecture/OVERVIEW.md.
 RELEASE_MANIFEST = "sushi-release.json"
 
-# One suffix per ToolConfig field, the same on every CLI; see docs/architecture/OVERVIEW.md.
+# One suffix per tool setting, the same on every CLI; see docs/architecture/OVERVIEW.md.
 _TOOL_ENV_SUFFIXES: Mapping[str, str] = {
     "cxx": "CXX",
     "generator": "CMAKE_GENERATOR",
@@ -31,6 +31,12 @@ _TOOL_ENV_SUFFIXES: Mapping[str, str] = {
     "ccache_exe": "CCACHE",
     "vcpkg_triplet": "VCPKG_TRIPLET",
     "target_bin": "TARGET_BIN",
+    "toolchain": "SYCL_TOOLCHAIN",
+    "llvm_root": "LLVM_ROOT",
+    "acpp_exe": "ACPP",
+    "oneapi_root": "ONEAPI_ROOT",
+    "icx_compiler": "ICX",
+    "sushisycl_root": "SUSHISYCL_ROOT",
 }
 
 

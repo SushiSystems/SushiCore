@@ -18,33 +18,11 @@ from sushicore.provision.install_context import InstallContext
 from sushicore.provision.toolchain_selection import ToolchainSelection
 from sushicore.provision.toolchain_install import install_toolchains
 from sushicore.provision.toolchains.registry import ToolchainRegistry
-from sushicore.provision.toolchains.toolchain import Toolchain, ToolchainEnv
+from sushicore.provision.toolchains.toolchain import Toolchain
+
+from .invented_toolchain import InventedInstaller, invented_row
 
 pytestmark = pytest.mark.small
-
-
-class _Recording:
-    """A toolchain that records its install and answers a fixed result."""
-
-    def __init__(self, key: str, field: str, result: bool, log: list[str]) -> None:
-        """Declare the toolchain *key*, selected by *field*."""
-        self.key = key
-        self.selection_field = field
-        self._result = result
-        self._log = log
-
-    def locate(self, cfg):
-        """Find nothing."""
-        return None
-
-    def licences(self, ctx):
-        """Name no licence."""
-        return []
-
-    def install(self, ctx: InstallContext, env: ToolchainEnv) -> bool:
-        """Record the install and answer the fixed result."""
-        self._log.append(self.key)
-        return self._result
 
 
 def _services() -> InstallServices:
@@ -59,12 +37,10 @@ def test_install_toolchains_installs_only_the_selected_ones_in_registry_order():
     """Check that selected toolchains install in registry order and a failure is reported."""
     log: list[str] = []
     registry = ToolchainRegistry((
-        _Recording("first", "install_intel_llvm", True, log),
-        _Recording("skipped", "install_acpp", True, log),
-        _Recording("last", "oneapi", False, log),
-    ))
+        invented_row("first", log=log), invented_row("skipped", log=log),
+        invented_row("last", log=log, result=False)))
     ctx = InstallContext(cfg=ProvisionSettings(platform="linux"),
-                         selection=ToolchainSelection(install_intel_llvm=True, oneapi=True))
+                         selection=ToolchainSelection(frozenset({"last", "first"})))
 
     ok = install_toolchains(ctx, _services(), mgr=None, vcpkg=None, registry=registry)
 
@@ -73,5 +49,4 @@ def test_install_toolchains_installs_only_the_selected_ones_in_registry_order():
 
 def test_a_recording_toolchain_answers_the_toolchain_contract():
     """Check that a test's own toolchain class satisfies the Toolchain protocol."""
-    assert isinstance(_Recording("k", "oneapi", True, []), Toolchain)
-
+    assert isinstance(InventedInstaller("k"), Toolchain)

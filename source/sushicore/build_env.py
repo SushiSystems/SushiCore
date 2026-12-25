@@ -20,6 +20,7 @@ from .errors import ProjectRootNotFoundError
 from .message_console import MessageConsole
 from .proc import CommandRunner
 from .profile import ModuleProfile
+from .provision.toolchains.sycl_toolchain import EnvironmentScript
 from .quiet_runner import quiet_runner
 from .stack_build_config import StackBuildConfig
 
@@ -135,6 +136,27 @@ def _snapshot(vcvars: str, console: MessageConsole, runner: CommandRunner | None
     return without_caller_choices(parse_windows_set(stdout))
 
 
+def snapshot_script(script: EnvironmentScript | None, console: MessageConsole,
+                    runner: CommandRunner | None = None) -> dict[str, str] | None:
+    """Source *script* in bash and return the environment it produced, or None.
+
+    None when there is no script or it fails, which callers treat as "use the current
+    environment".
+    """
+    if script is None or not script.path.is_file():
+        return None
+    console.info(f"Loading the environment of {script.path}...")
+    # env -0 separates the pairs with NUL, so a value of several lines survives.
+    command = " ".join(("source", f'"{script.path}"', *script.arguments, ">/dev/null 2>&1; env -0"))
+    code, stdout, _ = (runner if runner is not None else quiet_runner()).capture(
+        ["bash", "-c", command])
+    if code != 0:
+        console.warn(f"{script.path.name} returned non-zero; using current env.")
+        return None
+    pairs = (chunk.partition("=") for chunk in stdout.split("\0") if "=" in chunk)
+    return without_caller_choices({key: value for key, _, value in pairs})
+
+
 def read_cache(cache_file: Path, key: str) -> dict[str, str] | None:
     """The cached snapshot when it was produced by *key*, else None."""
     if not cache_file.is_file():
@@ -189,7 +211,8 @@ class StackBuildEnv:
         toolchain bundle gets injected. They come from the profile rather than
         being listed again, which is exactly where the three copies differed.
         """
-        material: dict[str, str] = {"platform": cfg.platform, "vs_vcvars": cfg.vs_vcvars}
+        material: dict[str, str] = {"platform": cfg.platform, "vs_vcvars": cfg.vs_vcvars,
+                                    "toolchain": cfg.sycl_toolchain().name}
         for name in self._profile.siblings:
             material[name + "_dir"] = str(getattr(cfg, name + "_dir", ""))
         return hashlib.sha256(
@@ -197,23 +220,21 @@ class StackBuildEnv:
         ).hexdigest()
 
     def inject_toolchain(self, cfg: StackBuildConfig, env: dict[str, str]) -> None:
-        """Add the shared bundled clang++ bin/lib to a build or run environment.
+        """Add the folders the chosen toolchain names, and vcpkg's, to a build or run environment.
 
-        Neither platform ships a system SYCL compiler: these modules build with
-        the intel/llvm clang++ provisioned into the shared SushiStack dependency
-        tree, so that bin must be on PATH -- and on Linux its lib on
-        LD_LIBRARY_PATH -- for the compiler and its SYCL runtime libraries to
-        resolve at build and run time.
+        Neither platform ships a system SYCL compiler, so the toolchain's programs must be on
+        PATH, and on Linux its libraries on LD_LIBRARY_PATH, for the compiler and its SYCL
+        runtime libraries to resolve at build and run time.
         """
         try:
             root = self._find_root()
         except ProjectRootNotFoundError:
             return
-        bundle = cfg.bundled_llvm_root(root)
-        if bundle is not None:
-            prepend_path(env, "PATH", [str(bundle / "bin")])
-            if not cfg.is_windows and (bundle / "lib").is_dir():
-                prepend_path(env, "LD_LIBRARY_PATH", [str(bundle / "lib")])
+        folders = cfg.sycl_toolchain().search_folders(cfg.toolchain_search(root))
+        prepend_path(env, "PATH", [name for name in folders.programs if Path(name).is_dir()])
+        if not cfg.is_windows:
+            prepend_path(env, "LD_LIBRARY_PATH",
+                         [name for name in folders.libraries if Path(name).is_dir()])
 
         # The runtime DLL needs vcpkg's bin on PATH on Windows; see docs/architecture/OVERVIEW.md.
         if cfg.is_windows:
@@ -222,6 +243,15 @@ class StackBuildEnv:
                 vcpkg_bin = Path(vcpkg) / "installed" / cfg.vcpkg_triplet / "bin"
                 if vcpkg_bin.is_dir():
                     prepend_path(env, "PATH", [str(vcpkg_bin)])
+
+    def _snapshot_script(self, cfg: StackBuildConfig) -> dict[str, str] | None:
+        """Return the environment of the script the chosen toolchain names, or None."""
+        try:
+            root = self._find_root()
+        except ProjectRootNotFoundError:
+            return None
+        script = cfg.sycl_toolchain().environment_script(cfg.toolchain_search(root))
+        return snapshot_script(script, self._console)
 
     def load(self, cfg: StackBuildConfig, build_dir: Path) -> dict[str, str]:
         """Return the environment for build, test and run subprocesses.
@@ -240,7 +270,8 @@ class StackBuildEnv:
             self.inject_toolchain(cfg, env)
             return env
 
-        snapshot = snapshot_windows(cfg, self._console) if cfg.is_windows else None
+        snapshot = (snapshot_windows(cfg, self._console) if cfg.is_windows
+                    else self._snapshot_script(cfg))
         if not snapshot:
             env = dict(os.environ)
             self.inject_toolchain(cfg, env)

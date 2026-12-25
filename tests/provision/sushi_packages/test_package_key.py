@@ -36,6 +36,7 @@ def test_equal_parts_give_one_digest():
     {"inputs": "in2"},
     {"options": ()},
     {"below": (("sushilog", "cc"),)},
+    {"sycl": "sushisycl:id:tc"},
 ])
 def test_each_part_changes_the_digest(changes):
     """Check that changing any one part gives another digest."""
@@ -46,6 +47,12 @@ def test_the_order_of_below_does_not_matter():
     """Check that the digest does not depend on the order of the packages below."""
     swapped = _key(below=(("sushiprofiler", "bb"), ("sushilog", "aa")))
     assert swapped.digest() == _key().digest()
+
+
+def test_a_library_without_sycl_has_no_sycl_part():
+    """Check that the manifest of such a package names no toolchain."""
+    assert "sycl" not in _key().parts()
+    assert _key(sycl="intel-llvm::tc").parts()["sycl"] == "intel-llvm::tc"
 
 
 def test_the_short_form_is_the_head_of_the_digest():

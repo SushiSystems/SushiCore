@@ -30,15 +30,14 @@ def install_toolchains(ctx: InstallContext, services: InstallServices,
                        vcpkg=vcpkg,
                        install_oneapi=lambda run: services.actions.install_oneapi(
                            run, services.console))
-    selected = ctx.selection.as_dict()
     ok = True
-    for toolchain in registry.all():
-        if selected.get(toolchain.selection_field, False):
-            ok = toolchain.install(ctx, env) and ok
+    for row in registry.rows():
+        if ctx.selection.includes(row.name):
+            ok = row.installer.install(ctx, env) and ok
     return ok
 
 
 def toolchain_licences(ctx: InstallContext,
                        registry: ToolchainRegistry = DEFAULT_REGISTRY) -> list[Licence]:
     """Return the licences the registered toolchains need for *ctx*, in registry order."""
-    return [licence for toolchain in registry.all() for licence in toolchain.licences(ctx)]
+    return [licence for row in registry.rows() for licence in row.installer.licences(ctx)]

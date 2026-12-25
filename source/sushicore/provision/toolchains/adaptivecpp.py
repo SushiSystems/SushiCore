@@ -62,7 +62,7 @@ class AdaptiveCppToolchain:
     """AdaptiveCpp built from source, the secondary SYCL toolchain."""
 
     key = "adaptivecpp"
-    selection_field = "install_acpp"
+    pinned_on = ("windows",)
 
     def __init__(self, *, home: DependencyHome = DEFAULT_HOME) -> None:
         """Bind the home :meth:`locate` reads; :meth:`install` reads the home of its context.
@@ -97,7 +97,7 @@ class AdaptiveCppToolchain:
             verifier=ctx.verifier)
         if acpp:
             ctx.resolved_paths["acpp_exe"] = acpp
-        elif not ctx.selection.install_intel_llvm:
+        elif ctx.selection.toolchains == {self.key}:
             message = ("AdaptiveCpp is the only toolchain selected but it did "
                        "not install; the project will not build.")
             env.console.warn(f"{message} {ctx.fallback_hint}".strip())

@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+from functools import partial
 from typing import Sequence
 
 from ..deps_fragment import pins_at
@@ -23,6 +24,7 @@ from .outcome import K_EXIT_USAGE, Outcome, failed
 from .install_context import InstallContext
 from .pipeline import InstallPipeline
 from .sinks import ModuleSink
+from .toolchain_status import toolchain_status
 
 #: Header written atop a module's ``config.local.toml``.
 K_SINK_HEADER = [
@@ -36,7 +38,8 @@ K_LOCK_TIMEOUT = 600.0
 
 def _detect_options(module: ModuleProvision) -> dict:
     """Return the keyword arguments of the detect step that *module* replaces."""
-    options: dict = {"toolchain_status": module.seams.toolchains} if module.seams.toolchains else {}
+    options: dict = {"toolchain_status": module.seams.toolchains
+                     or partial(toolchain_status, home=module.home)}
     if module.seams.sycl_compiler:
         options["sycl_compiler"] = module.seams.sycl_compiler
     if module.actions is not None:
@@ -77,7 +80,7 @@ def run_setup(module: ModuleProvision, *, dry_run: bool, yes: bool,
     source = module_plan.source_for(module, root, found)
     try:
         chosen = selection.derive(source, module_plan.presence_of(module, cfg),
-                                  requested=toolchains, gpu=gpu)
+                                  requested=toolchains, gpu=gpu, chosen=cfg.toolchain)
     except ValueError as exc:
         console.error(str(exc))
         return failed(K_EXIT_USAGE)

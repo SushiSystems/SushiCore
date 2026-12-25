@@ -55,7 +55,7 @@ class OneApiToolchain:
     """Intel oneAPI DPC++, the opt-in heavy toolchain: an offline installer, or the distro's apt repository."""
 
     key = "oneapi"
-    selection_field = "oneapi"
+    pinned_on = ("windows",)
 
     def locate(self, cfg: "ProvisionConfig") -> ToolkitInstall | None:
         """Return the configured oneAPI root when it is a folder, or None."""
@@ -77,8 +77,6 @@ class OneApiToolchain:
         """
         if env.mgr is None:
             return env.install_oneapi(ctx)
-        if not ctx.selection.oneapi:
-            return True
         if env.mgr.automates_oneapi:
             env.console.info("oneAPI: configuring the Intel apt repository and installing "
                              "intel-oneapi-compiler-dpcpp-cpp.")
@@ -99,8 +97,7 @@ def install_oneapi(ctx: "InstallContext", *, console: Any = None,
                    run_installer: Callable[[Path], bool] | None = None) -> bool:
     """Download and silently install Intel oneAPI DPC++, when selected and needed.
 
-    A no-op when oneAPI was not selected, a SYCL compiler was already detected, or the run is
-    a dry run. Returns True on success or when nothing needed doing.
+    A no-op when oneAPI was not selected, is already on the machine, or the run is a dry run. Returns True on success or when nothing needed doing.
 
     Args:
         download_installer: Fetches the installer; :func:`download_oneapi_installer` if omitted.
@@ -124,7 +121,8 @@ def install_oneapi(ctx: "InstallContext", *, console: Any = None,
 
 def oneapi_licences(ctx: "InstallContext") -> list[Licence]:
     """Returns the licences :func:`install_oneapi` needs for *ctx*; empty when it installs nothing."""
-    needed = ctx.selection.oneapi and not ctx.detected.get("sycl_compiler", False)
+    needed = (ctx.selection.includes(OneApiToolchain.key)
+              and not ctx.detected.get(OneApiToolchain.key, False))
     return [K_ONEAPI_LICENCE] if needed else []
 
 

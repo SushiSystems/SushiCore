@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,7 @@ from sushicore.provision.sushi_packages.key_factory import KeyFactory
 from sushicore.provision.sushi_packages.library_node import LibraryNode
 from sushicore.provision.sushi_packages.package_request import PackageRequest
 from sushicore.provision.sushi_packages.source_state import MemoryInspector
+from sushicore.provision.sushi_packages.toolchain_choice import ToolchainChoice
 from sushicore.provision.sushi_packages.toolchain_identity import MemoryIdentity
 
 pytestmark = pytest.mark.medium
@@ -88,3 +90,24 @@ def test_the_compiler_is_probed_once(node, tmp_path):
     factory.make(node, _request(tmp_path), ())
     factory.make(node, _request(tmp_path), ())
     assert identity.asked == ["clang++"]
+
+
+def test_the_toolchain_is_a_part_of_a_library_that_compiles_sycl_alone(node, tmp_path):
+    """Check that another toolchain gives the SYCL library another key and the plain one the same."""
+    factory = _factory_for(node, identity=MemoryIdentity("tc"))
+    sycl = dataclasses.replace(node, compiles_sycl=True)
+
+    def digest(library: LibraryNode, choice: ToolchainChoice) -> str:
+        return factory.make(library, _request(tmp_path, toolchain=choice), ()).digest()
+
+    default, other = ToolchainChoice("intel-llvm", "clang++"), ToolchainChoice("sushisycl", "clang++")
+    assert digest(node, default) == digest(node, other)
+    assert digest(sycl, default) != digest(sycl, other)
+
+
+def test_the_sycl_part_names_the_toolchain_its_install_and_its_compiler(node, tmp_path):
+    """Check the three parts, so a rebuilt SushiSYCL or another host compiler is another package."""
+    factory = _factory_for(node, identity=MemoryIdentity("tc"))
+    request = _request(tmp_path, toolchain=ToolchainChoice("sushisycl", "clang++", "ab12"))
+    key = factory.make(dataclasses.replace(node, compiles_sycl=True), request, ())
+    assert key.sycl == "sushisycl:ab12:tc"

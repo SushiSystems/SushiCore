@@ -13,6 +13,7 @@ from .package_error import PackageConflictError, PackageError
 from .package_request import PackageRequest
 from .package_resolver import PackageResolver
 from .package_set import PackageSet, ResolvedPackage
+from .toolchain_choice import ToolchainChoice
 
 __all__ = [
     "RunDirs",
@@ -22,6 +23,7 @@ __all__ = [
     "PackageResolver",
     "PackageSet",
     "ResolvedPackage",
+    "ToolchainChoice",
     "configure_arguments",
     "default_resolver",
     "effective_keep",
