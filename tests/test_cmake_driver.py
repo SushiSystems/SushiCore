@@ -14,6 +14,7 @@ from sushicore.cmake_modules import K_CMAKE_MODULES, with_cmake_modules
 from sushicore.config_base import ToolConfig
 from sushicore.console_memory import RecordingConsole
 from sushicore.loader_errors import ProgramStartError
+from sushicore.ninja_dry_run import K_DRY_RUN_FILE
 from sushicore.proc_memory import RecordingRunner
 
 K_TREE = Path("tree")
@@ -462,20 +463,14 @@ def test_a_ninja_tree_with_no_work_left_is_current_after_its_regeneration_ran(tm
     assert driver.tree_is_current(_cfg(), _ninja_tree(tmp_path)) is True
     assert [list(command.argv) for command in runner.commands] == [
         ["cmake", "--build", str(tmp_path), "--target", "build.ninja"],
-        ["cmake", "--build", str(tmp_path), "--", "-n"]]
-
-
-@pytest.mark.medium
-def test_a_tree_whose_dry_run_lists_only_its_glob_check_and_regeneration_is_current(tmp_path):
-    driver, runner = _driver()
-    runner.script().script(lines=("[0/2] Re-checking globbed directories...", "[1/2] Re-running CMake..."))
-    assert driver.tree_is_current(_cfg(), _ninja_tree(tmp_path)) is True
+        ["cmake", "--build", str(tmp_path), "--", "-f", K_DRY_RUN_FILE, "-n", "-d", "explain"]]
 
 
 @pytest.mark.medium
 def test_a_ninja_tree_with_work_left_or_a_failed_step_is_not_current(tmp_path):
     driver, runner = _driver()
-    runner.script().script(lines=("[0/2] Re-checking globbed directories...", "[1/2] Building CXX object a.o"))
+    runner.script().script(lines=("[1/1] Building CXX object a.o",),
+                           stderr="ninja explain: output a.o doesn't exist")
     runner.script().script(exit_code=1, lines=("ninja: no work to do.",))
     runner.script(exit_code=1)
     tree = _ninja_tree(tmp_path)
@@ -495,8 +490,8 @@ def test_a_dry_run_asks_only_of_the_targets_given(tmp_path):
     driver, runner = _driver()
     runner.script().script(lines=("ninja: no work to do.",))
     assert driver.tree_is_current(_cfg(), _ninja_tree(tmp_path), targets=("a", "b")) is True
-    assert list(runner.commands[1].argv) == ["cmake", "--build", str(tmp_path), "--target", "a", "--target", "b",
-                                             "--", "-n"]
+    assert list(runner.commands[1].argv[:7]) == ["cmake", "--build", str(tmp_path), "--target", "a",
+                                                 "--target", "b"]
 
 
 K_CONFIGURE_ARGV = ["cmake", "-S", "source", "-B", "tree", "-G", "Ninja"]

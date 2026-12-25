@@ -49,7 +49,7 @@ interpreter that runs the CLI; its budgets are the package's `K_BUDGET`, and a r
 JUnit file is `junit.xml` in the tree's `Testing` folder; a run that wrote no file prints a warning in place of the line. The shards of a build write `test_results/gtest/<shard>.xml`; the
 command empties that folder before a run and hands it to the reader as `--cases`. `ModuleTests.run_program` runs a test
 program by the name its CTest tests carry; without it a failed shard reruns whole. `ModuleTests.rebuilt` says whether the tree was current
-when the run began, which a CLI answers with `CMakeDriver.tree_is_current`; when it is absent the line ends "(not rebuilt)" and never
+when the run began, which a CLI answers with `CMakeDriver.tree_is_current`, a dry run that prints the first step left when it is not; when it is absent or false the line ends "(not rebuilt)" and never
 gates, and a sanitizer run is always rebuilt. Neither a `--sanitize` run nor a run given `time_limits=False`, which a
 CLI passes for a sanitizer tree it built itself, is judged by the time limits.
 

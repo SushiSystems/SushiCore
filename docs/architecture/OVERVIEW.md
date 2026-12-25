@@ -80,6 +80,7 @@ files a CLI hands it; the package re-exports it.
 | `unit_peaks` | `UnitPeaks`, the peak each build unit was last measured at and its kind, from which a kind's largest peak and unit count are read; written by `build_gate` and read by `build_report`, and it imports nothing from the package so `build_gate` loads it by path |
 | `build_report` | What each kind of edge of one build cost in time and peak memory |
 | `ninja_log` | The records of a tree's `.ninja_log`, and those one build added to it |
+| `ninja_dry_run` | What a tree has left to build, asked of Ninja without building it |
 | `build_trace` | What the clang time traces of a build say: the costliest headers and templates, and each unit's frontend and backend time |
 
 ### The surfaces every CLI registers
@@ -218,6 +219,17 @@ handling, an unconfigured tree and the rest. The `root` tests in `tests/test_cma
 are about how `needs_configure` wires that check in. Passing `root` turns the check on, it
 warns when it fires, and omitting `root`, which is what every call site did before the
 parameter existed, leaves an otherwise fresh tree alone.
+
+### `ninja_dry_run`
+
+The test command fails a run for a broken time limit only when the tree was current, so a stale program is
+never judged. Two steps stand in the way of asking Ninja that. A tree whose globs carry
+`CONFIGURE_DEPENDS` lists its own regeneration in every dry run, and Ninja ends a dry run of `build.ninja`
+there, before it looks at a single object. The dry run therefore reads a file that includes `build.ninja`,
+which no statement regenerates, after a real build of the `build.ninja` target. A custom target without an
+output, such as the copy of the DLLs beside the programs, runs in every build; Ninja explains it with a file
+of `CMakeFiles/` that nobody writes, and such a step is not counted. What is left is printed with Ninja's own
+reason, since a run that is not judged would otherwise not say why.
 
 ### `config`
 
