@@ -93,7 +93,9 @@ class SyclTree:
             "set(SUSHI_SYCL_DEVICE_LINK_JOBS 4)\n"
             "include(SushiBuild)\n"
             f"{before}\nproject(sycl_tree NONE)\n{_K_PREAMBLE}{body}", encoding="utf-8")
+        # A generator that asks nothing of the machine; without one Windows searches Visual Studio.
         arguments = [self._cmake, "-S", str(self._folder), "-B", str(self._folder / "build"),
+                     "-G", "Unix Makefiles", f"-DCMAKE_MAKE_PROGRAM={Path(self._cmake).as_posix()}",
                      f"-DCMAKE_PREFIX_PATH={(self._folder / 'prefix').as_posix()}"]
         if compiler:
             path = self.compiler_root / "bin" / compiler
