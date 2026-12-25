@@ -85,7 +85,8 @@ filter, and CTest cannot narrow a shard that names its own `--gtest_filter`, whi
 variable. A module that hands the command a `run_program` has the command run the selected shards itself: it reads each
 shard's program, size filter, `GTEST_TOTAL_SHARDS` and `GTEST_SHARD_INDEX`, labels and timeout from the tree's
 `CTestTestfile.cmake` files and runs the program with `--gtest_filter` set to the cases the shard's filter and `--filter`
-both select (the shard's negative patterns and the filter's are kept; a shard that can hold no such case is not run),
+both select (the shard's negative patterns and the filter's are kept; a shard that can hold no such case is not run, going by its
+filter and by the suites the last run without `--filter` found in its program),
 the shard's variables and timeout, `--jobs` shards at once, and `--gtest_output=xml:` into `test_results/gtest/<name>.xml`.
 A filter over 16000 characters goes into `<name>.flags` beside it, and the program gets `--gtest_flagfile`.
 The exit codes of the shards go into the JUnit file, so the rerun and the budget line work as for a CTest run, unless a program cannot load a library, which ends the command. An

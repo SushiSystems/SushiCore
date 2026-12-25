@@ -2,10 +2,9 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Tests for the listing that tells which test program holds a suite."""
+"""Tests which suites a run lists for each program, and which programs a filter can reach by them."""
 
-from __future__ import annotations
-
+import json
 from pathlib import Path
 
 import pytest
@@ -13,27 +12,90 @@ import pytest
 from sushicore.files_memory import MemoryFiles
 from sushicore.testing.program_cases import (
     executable_modified_time,
-    listing_is_current,
+    listed_suites,
     may_hold_a_case,
-    suites_by_program,
+    record_suites,
+    suites_file,
 )
 
 pytestmark = pytest.mark.small
 
 K_TREE = Path("/repo/build")
-K_REGISTRY = (
-    'add_test([=[core.small_shard_0of1]=] "/repo/build/core" "--gtest_filter=Small_*")\n'
-    'add_test([=[json.small_shard_0of1]=] "/repo/build/json" "--gtest_filter=Small_*")\n'
-)
+K_RESULTS = K_TREE / "test_results" / "gtest"
 
 
-def _files(listing, **built):
-    """Return files holding the registry, the listing at time 10 and each program at its time."""
-    files = MemoryFiles(
-        {K_TREE / "CTestTestfile.cmake": K_REGISTRY, K_TREE / "Testing" / "programs.json": listing},
-        {K_TREE / "Testing" / "programs.json": 10, **{K_TREE / name: at for name, at in built.items()}},
-    )
-    return files
+def _shard(name, program, size_filter):
+    """Return the registration of the shard *name* that runs *program* under *size_filter*."""
+    return (f'add_test([=[{name}]=] "/repo/build/{program}" "--gtest_filter={size_filter}")\n'
+            f'set_tests_properties([=[{name}]=] PROPERTIES ENVIRONMENT '
+            f'"GTEST_TOTAL_SHARDS=2;GTEST_SHARD_INDEX=0" LABELS "small" TIMEOUT "1")\n')
+
+
+#: Two shards of the small cases of ``core``, one of its medium cases and one of the program ``json``.
+K_REGISTRY = (_shard("core.small_shard_0of2", "core", "Small_*") + _shard("core.small_shard_1of2", "core", "Small_*")
+              + _shard("core.medium_shard_0of1", "core", "Medium_*") + _shard("json.small_shard_0of1", "json", "Small_*"))
+
+
+def _tree(**built):
+    """Return the files of the tree, each program built at the time given for it."""
+    return MemoryFiles({K_TREE / "CTestTestfile.cmake": K_REGISTRY},
+                       {K_TREE / name: at for name, at in built.items()})
+
+
+def _run(files, **suites):
+    """Record a run whose shards, ``core.small_shard_0of2`` as ``core__small_shard_0of2``, held *suites*."""
+    for path in files.children(K_RESULTS):
+        files.remove(path)
+    for shard, held in suites.items():
+        cases = "".join(f'<testcase classname="{suite}" name="Case"/>' for suite in held)
+        files.write_text(K_RESULTS / (shard.replace("__", ".") + ".xml"), f"<testsuites>{cases}</testsuites>")
+    record_suites(K_TREE, K_RESULTS, files)
+
+
+def test_a_group_lists_the_suites_of_all_its_shards_and_the_parts_of_their_names():
+    files = _tree(core=5, json=5)
+    _run(files, core__small_shard_0of2=["Small_Rect"], core__small_shard_1of2=["Grid/Small_Line"])
+    assert listed_suites(K_TREE, files) == {
+        ("core", "Small_*"): frozenset({"Small_Rect", "Grid/Small_Line", "Grid", "Small_Line"})}
+
+
+def test_a_group_with_a_shard_that_left_no_result_is_not_listed():
+    """A shard that crashed held suites the listing would leave out, and a filter would skip them."""
+    files = _tree(core=5, json=5)
+    _run(files, core__small_shard_0of2=["Small_Rect"])
+    assert listed_suites(K_TREE, files) == {}
+
+
+def test_a_run_of_other_sizes_or_programs_keeps_what_an_earlier_run_listed():
+    """The listing held the last run alone, so a small run hid every medium suite from the next filter."""
+    files = _tree(core=5, json=5)
+    _run(files, core__medium_shard_0of1=["Medium_Mesh"])
+    _run(files, json__small_shard_0of1=["Small_Json"])
+    assert listed_suites(K_TREE, files) == {("core", "Medium_*"): frozenset({"Medium_Mesh"}),
+                                            ("json", "Small_*"): frozenset({"Small_Json"})}
+
+
+def test_a_program_built_again_loses_its_entry_whatever_was_listed_later():
+    files = _tree(core=5, json=5)
+    _run(files, core__medium_shard_0of1=["Medium_Mesh"])
+    files.modified_times[K_TREE / "core"] = 7
+    _run(files, json__small_shard_0of1=["Small_Json"])
+    assert set(listed_suites(K_TREE, files)) == {("json", "Small_*")}
+
+
+def test_a_program_with_no_known_time_is_not_listed():
+    files = _tree(json=5)
+    _run(files, core__medium_shard_0of1=["Medium_Mesh"])
+    assert listed_suites(K_TREE, files) == {}
+
+
+@pytest.mark.parametrize("listing", [
+    "not json", "[1, 2]", '{"format_version": 1}', json.dumps({"format_version": 2, "groups": []}),
+])
+def test_a_listing_that_cannot_be_read_or_has_another_version_gives_no_entry(listing):
+    files = _tree(core=5, json=5)
+    files.write_text(suites_file(K_TREE), listing)
+    assert listed_suites(K_TREE, files) == {}
 
 
 def test_a_program_with_unknown_suites_may_hold_any_case():
@@ -49,40 +111,8 @@ def test_a_program_may_hold_a_case_only_when_the_filter_can_reach_one_of_its_sui
     assert may_hold_a_case(frozenset({"Small_Json"}), user_filter) is expected
 
 
-@pytest.mark.parametrize("listing_time, program_time, expected", [
-    (10.0, 5.0, True),
-    (10.0, 10.0, True),
-    (10.0, 20.0, False),
-    (None, 5.0, False),
-    (10.0, None, False),
-])
-def test_a_listing_is_current_only_when_it_is_not_older_than_the_program(listing_time, program_time, expected):
-    assert listing_is_current(listing_time, program_time) is expected
-
-
 def test_the_modified_time_falls_back_to_the_path_with_exe_and_is_none_when_neither_is_known():
     path = Path("/repo/build/core")
     assert executable_modified_time(MemoryFiles({}, {path.with_name("core.exe"): 7.0}), path) == 7.0
     assert executable_modified_time(MemoryFiles({}, {path: 3.0}), path) == 3.0
     assert executable_modified_time(MemoryFiles({}), path) is None
-
-
-def test_suites_are_grouped_by_the_program_that_holds_them():
-    files = _files('{"Small_Json": "json", "Grid": "json", "Small_Rect": "core"}', core=5, json=5)
-    assert suites_by_program(K_TREE, files) == {
-        "json": frozenset({"Small_Json", "Grid"}),
-        "core": frozenset({"Small_Rect"}),
-    }
-
-
-@pytest.mark.parametrize("listing", [None, "not json", "[1, 2]"])
-def test_a_missing_or_unreadable_listing_gives_no_entry(listing):
-    files = _files(listing, core=5, json=5)
-    if listing is None:
-        files.remove(K_TREE / "Testing" / "programs.json")
-    assert suites_by_program(K_TREE, files) == {}
-
-
-def test_a_program_built_after_the_listing_or_with_no_known_time_gets_no_entry():
-    files = _files('{"Small_Json": "json", "Small_Rect": "core"}', core=20)
-    assert suites_by_program(K_TREE, files) == {}

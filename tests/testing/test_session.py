@@ -353,6 +353,33 @@ def test_a_case_that_passes_alone_is_said_to_be_flaky_and_the_code_stays_ctests(
     assert any("Flaky" in text and "Small_A.One" in text for text in module.console.texts("warn"))
 
 
+def test_regression_b263_a_filter_runs_its_cases_right_after_a_filter_of_another_suite():
+    """The listing held the suites of the last run alone, so the second filter skipped the program and passed."""
+    registry = (f'add_test([=[{K_SHARD}]=] "/repo/build/core" "--gtest_filter=Small_*")\n'
+                f'set_tests_properties([=[{K_SHARD}]=] PROPERTIES ENVIRONMENT '
+                f'"GTEST_TOTAL_SHARDS=1;GTEST_SHARD_INDEX=0" LABELS "small" TIMEOUT "1")\n')
+    every_suite = "<testsuites>" + "".join(
+        f'<testcase classname="{suite}" name="One"/>' for suite in ("Small_A", "Small_B")) + "</testsuites>"
+    module = _Module(extra_files={K_BUILD / "CTestTestfile.cmake": registry},
+                     written_by_ctest={K_GTEST_DIR / f"{K_SHARD}.xml": every_suite})
+    module.files.modified_times[Path("/repo/build/core")] = 5
+    started = []
+
+    def program(name, arguments, *, env=None, timeout=None):
+        started.append(arguments[0])
+        suite = arguments[0].removeprefix("--gtest_filter=").removesuffix(".*")
+        module.files.write_text(K_GTEST_DIR / f"{K_SHARD}.xml",
+                                f'<testsuites><testcase classname="{suite}" name="One"/></testsuites>')
+        return 0
+
+    tests = module.tests(run_program=program)
+    module.run(tests, select_labels(None))
+    for suite in ("Small_A", "Small_B", "Small_C"):
+        module.run(tests, select_labels(None), name_filter=f"{suite}.*")
+
+    assert started == ["--gtest_filter=Small_A.*", "--gtest_filter=Small_B.*"]
+
+
 def test_a_failed_test_of_an_unsharded_build_is_rerun_by_its_ctest_name():
     junit = '<testsuite><testcase name="Small_A.One" status="fail"><failure/></testcase></testsuite>'
     module = _Module(ctest_code=1, junit_text=junit)

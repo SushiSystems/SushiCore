@@ -4,6 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Tests running the shards of a tree under a filter of the caller."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ from sushicore.profile import ModuleProfile
 from sushicore.testing.filtered_run import run_filtered_shards
 from sushicore.testing.labels import TestLabel, select_labels
 from sushicore.testing.module_tests import ModuleTests
+from sushicore.testing.program_cases import K_FORMAT_VERSION, suites_file
 from sushicore.testing.result_files import failed_tests
 
 pytestmark = pytest.mark.small
@@ -116,48 +118,50 @@ def test_shards_that_need_an_accelerator_run_in_turn_in_their_registered_order()
     assert (code, order) == (0, ["0", "1", "2", "3"])
 
 
-def _times(listing, **programs):
-    """Return the times by path: the listing at *listing*, and each executable ``/repo/build/<name>`` at its time."""
-    return {K_TREE / "Testing" / "programs.json": listing,
-            **{K_TREE / name: built for name, built in programs.items()}}
+def _run_with_listing(programs, user_filter, suites, built=None, small_filter="Small_*"):
+    """Run two programs, ``core`` and ``json``, whose small shards listed *suites* by program at time 5.
 
-
-def _run_with_listing(programs, user_filter, listing, times=None, small_filter="Small_*"):
-    """Run two programs, ``core`` and ``json``, with *listing* as the ``programs.json`` of the last run.
-
-    The small shards register *small_filter*, which a real build writes as ``Small_*:*/Small_*``.
+    *built* gives the time of an executable that is not 5. The small shards register *small_filter*,
+    which a real build writes as ``Small_*:*/Small_*``.
     """
     registered = K_FILE.replace('--gtest_filter=Small_*"', f'--gtest_filter={small_filter}"')
     text = registered + registered.replace("core.", "json.").replace("/repo/build/core", "/repo/build/json")
-    contents = {K_TREE / "CTestTestfile.cmake": text}
-    if listing is not None:
-        contents[K_TREE / "Testing" / "programs.json"] = listing
-    files = MemoryFiles(contents, times or _times(10, core=5, json=5))
+    groups = [{"program": program, "size_filter": small_filter, "built": 5, "suites": held}
+              for program, held in suites.items()]
+    files = MemoryFiles({K_TREE / "CTestTestfile.cmake": text,
+                         suites_file(K_TREE): json.dumps({"format_version": K_FORMAT_VERSION, "groups": groups})},
+                        {K_TREE / name: at for name, at in {"core": 5, "json": 5, **(built or {})}.items()})
     profile = ModuleProfile(name="core", program="co", env_prefix="CO", root_marker="m")
     module = ModuleTests(profile=profile, project_root=lambda: Path("/repo"), console=RecordingConsole,
                          build_tree=lambda: K_TREE, run_ctest=None, run=None, run_program=programs)
-    return run_filtered_shards(module, K_TREE, select_labels(None), user_filter, jobs=2, repeat=0,
+    return run_filtered_shards(module, K_TREE, select_labels([TestLabel.SMALL]), user_filter, jobs=2, repeat=0,
                                shuffle_seed=None, junit=K_JUNIT, files=files)
 
 
-def test_a_filter_that_matches_the_cases_of_one_program_launches_only_that_program():
+@pytest.mark.parametrize("suites, launched", [
+    ({"json": ["Small_Json"], "core": ["Small_Rect"]}, {"json"}),
+    ({"core": ["Small_Rect"]}, {"json"}),
+    ({}, {"core", "json"}),
+])
+def test_a_filter_skips_a_program_alone_whose_listed_suites_it_cannot_reach(suites, launched):
     programs = _Programs()
-    listing = '{"Small_Json": "json", "Small_Rect": "core"}'
-    assert _run_with_listing(programs, "Small_Json*", listing) == 0
-    assert {call[0] for call in programs.calls} == {"json"} and len(programs.calls) == 2
+    assert _run_with_listing(programs, "Small_Json*", suites) == 0
+    assert {call[0] for call in programs.calls} == launched
 
 
-def test_a_program_the_listing_does_not_name_still_runs():
+def test_the_suites_of_one_size_say_nothing_of_another():
+    """A program was skipped for its medium cases when the last run had listed its small ones alone."""
+    files = MemoryFiles({K_TREE / "CTestTestfile.cmake": K_FILE, suites_file(K_TREE): json.dumps(
+        {"format_version": K_FORMAT_VERSION, "groups": [
+            {"program": "core", "size_filter": "Small_*", "built": 5, "suites": ["Small_Rect"]}]})},
+        {K_TREE / "core": 5})
     programs = _Programs()
-    assert _run_with_listing(programs, "Small_Json*", '{"Small_Rect": "core"}') == 0
-    assert {call[0] for call in programs.calls} == {"json"}
-
-
-def test_without_a_listing_or_with_an_unreadable_one_every_program_runs():
-    for listing in (None, "not json", "[1, 2]"):
-        programs = _Programs()
-        _run_with_listing(programs, "Small_Json*", listing)
-        assert {call[0] for call in programs.calls} == {"core", "json"}
+    profile = ModuleProfile(name="core", program="co", env_prefix="CO", root_marker="m")
+    module = ModuleTests(profile=profile, project_root=lambda: Path("/repo"), console=RecordingConsole,
+                         build_tree=lambda: K_TREE, run_ctest=None, run=None, run_program=programs)
+    run_filtered_shards(module, K_TREE, select_labels([TestLabel.MEDIUM]), "Medium_Mesh.*", jobs=1,
+                        repeat=0, shuffle_seed=None, junit=K_JUNIT, files=files)
+    assert [call[1][0] for call in programs.calls] == ["--gtest_filter=Medium_Mesh.*"]
 
 
 @pytest.mark.parametrize("user_filter, launched", [
@@ -167,22 +171,13 @@ def test_without_a_listing_or_with_an_unreadable_one_every_program_runs():
 ])
 def test_a_parametrised_suite_is_reached_by_its_instantiation_prefix_and_by_its_suite_name(user_filter, launched):
     programs = _Programs()
-    listing = '{"Grid/Small_Json": "json", "Grid": "json", "Small_Json": "json", "Small_Rect": "core"}'
-    _run_with_listing(programs, user_filter, listing, small_filter="Small_*:*/Small_*")
+    _run_with_listing(programs, user_filter, {"json": ["Grid/Small_Json"], "core": ["Small_Rect"]},
+                      small_filter="Small_*:*/Small_*")
     assert {call[0] for call in programs.calls} == launched
 
 
-def test_a_program_built_after_its_listing_was_written_is_kept_whatever_the_filter():
+@pytest.mark.parametrize("built", [{"core": 20}, {"core": None}])
+def test_a_program_built_again_or_of_unknown_time_is_kept_whatever_the_filter(built):
     programs = _Programs()
-    listing = '{"Small_Json": "json", "Small_Rect": "core"}'
-    assert _run_with_listing(programs, "Small_Json*", listing, _times(10, core=5, json=20)) == 0
-    assert {call[0] for call in programs.calls} == {"json"}
-    programs = _Programs()
-    _run_with_listing(programs, "Small_Json*", listing, _times(10, core=20, json=5))
-    assert {call[0] for call in programs.calls} == {"core", "json"}
-
-
-def test_a_program_whose_executable_time_is_unknown_is_kept():
-    programs = _Programs()
-    _run_with_listing(programs, "Small_Json*", '{"Small_Json": "json", "Small_Rect": "core"}', _times(10, json=5))
+    _run_with_listing(programs, "Small_Json*", {"json": ["Small_Json"], "core": ["Small_Rect"]}, built)
     assert {call[0] for call in programs.calls} == {"core", "json"}

@@ -16,7 +16,7 @@ from .gtest_filter import intersect_filters
 from .junit_report import junit_text
 from .labels import LabelSelection
 from .module_tests import ModuleTests
-from .program_cases import may_hold_a_case, suites_by_program
+from .program_cases import listed_suites, may_hold_a_case
 from .shard_registrations import ShardRegistration, shard_registrations
 from .shards import gtest_results_folder
 
@@ -31,9 +31,9 @@ def run_filtered_shards(module: ModuleTests, tree: Path, selection: LabelSelecti
 
     Returns 0 when every shard that ran passed, otherwise 1.
     """
-    suites = suites_by_program(tree, files)
+    suites = listed_suites(tree, files)
     shards = [shard for shard in shard_registrations(tree, files) if selection.selects(shard.labels)
-              if may_hold_a_case(suites.get(shard.program), user_filter)]
+              if may_hold_a_case(suites.get((shard.program, shard.size_filter)), user_filter)]
     return _run_shards(module, tree, shards, user_filter, jobs=jobs, repeat=repeat,
                        shuffle_seed=shuffle_seed, junit=junit, files=files)
 

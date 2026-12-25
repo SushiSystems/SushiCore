@@ -22,6 +22,7 @@ from .filtered_run import run_filtered_shards
 from .job_count import choose_jobs, share_of
 from .labels import LabelSelection, large_needs_a_filter
 from .module_tests import ModuleTests
+from .program_cases import record_suites
 from .rerun import K_NOTHING_RERUN, FailedTestRerun, RerunOutcome
 from .result_files import ResultFileError, failed_tests
 from .shards import gtest_results_folder, registers_shards
@@ -108,6 +109,8 @@ def run_tests(module: ModuleTests, selection: LabelSelection, *, name_filter: Op
                                    shuffle_seed=shuffle_seed, junit=junit, files=files)
     else:
         code = _run_ctest(module, tree, selection, name_filter, repeat, jobs, shuffle_seed, junit, files)
+        if not name_filter and registers_shards(tree, files):
+            record_suites(tree, results, files)
     scope = scope_of(selection, filtered=bool(name_filter), every_size=every_size, repeated=repeat > 0)
     outcome = (_rerun_failures(module, tree, junit, files, name_filter if by_case else None)
                if code != 0 else K_NOTHING_RERUN)

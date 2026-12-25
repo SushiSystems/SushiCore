@@ -14,7 +14,7 @@ from pathlib import Path
 from ..files import DiskFiles, Files
 from .labels import K_DEFAULT_LABELS, LabelSelection
 from .module_tests import ModuleTests
-from .program_cases import programs_file
+from .program_cases import suite_keys
 from .result_files import ResultFileError, case_names
 from .shards import program_of
 from .slow_rerun import SlowTestRerun
@@ -98,9 +98,8 @@ def program_map(cases: Path, files: Files) -> dict[str, str]:
         except ResultFileError:
             continue
         for name in names:
-            suite = name.split(".")[0]
-            for part in (suite, *suite.split("/")):
-                programs[part] = program
+            for key in suite_keys(name.split(".")[0]):
+                programs[key] = program
     return programs
 
 
@@ -125,7 +124,7 @@ def judge_run(module: ModuleTests, tree: Path, junit: Path, scope: str, wall_sec
     present = cases if cases is not None and files.is_dir(cases) else None
     programs = None
     if present is not None:
-        programs = programs_file(tree)
+        programs = tree / "Testing" / "programs.json"
         files.write_text(programs, json.dumps(program_map(present, files), indent=2, sort_keys=True) + "\n")
     over_file = tree / "Testing" / "over_limit.txt"
     files.remove(over_file)

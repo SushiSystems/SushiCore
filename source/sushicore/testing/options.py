@@ -40,7 +40,8 @@ def jobs_option() -> "typer.models.OptionInfo":
 
     return typer.Option(None, "--jobs", "-j", min=1, metavar="N",
                         help="Run up to N tests concurrently (ctest --parallel). Default: the build_jobs "
-                             "config key, else the hardware threads less four, at least one.")
+                             "config key, else the hardware threads less four, at least one; free "
+                             "memory may lower either.")
 
 
 def all_option() -> "typer.models.OptionInfo":

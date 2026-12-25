@@ -25,7 +25,7 @@ tree that breaks a time limit. Its options are in
 | `require_programs_start` | `start_check.py` | On Windows, start each program of the shards once, listing no test, and raise `ProgramStartError` when one misses a library or finds one of another version; `CMakeDriver.ctest_run` calls it before CTest |
 | `run_shard_cases` | `shard_case_run.py` | Run some cases of one shard through its program with the arguments, variables and timeout the shard registers, without its sharding variables |
 | `junit_text` | `junit_report.py` | Write the JUnit file of a run the command made itself |
-| `programs_file`, `suites_by_program`, `may_hold_a_case` | `program_cases.py` | Read the suites each program held in the last run from `programs.json`, and say whether a filter can reach one; a program the listing does not name is never skipped |
+| `record_suites`, `listed_suites`, `may_hold_a_case`, `suite_keys` | `program_cases.py` | List the suites of each program and size in `suites.json` after a run no filter narrowed, read them back, and say whether a filter can reach one; a program and size the listing does not name is never skipped |
 | `run_filtered_shards`, `rerun_filtered_shards` | `filtered_run.py` | Run the selected shards under the caller's case filter through `run_program`, skipping a program whose listed suites the filter cannot reach, at most `--jobs` at once, the shards that need an accelerator one after another; run named shards again under the same filter, one at a time |
 | `failed_tests`, `failing_cases`, `case_names`, `ResultFileError` | `result_files.py` | Read the failed CTest tests from the JUnit file, and the failing and all `Suite.Case` names from a shard's GoogleTest XML |
 | `FailedTestRerun`, `RerunOutcome` | `rerun.py` | Rerun the failed tests once, alone: a failed shard's failing cases by `--gtest_filter` on its program, any other test by `ctest -R`, and in a filtered run a shard that wrote no result under the caller's filter; tell flaky from failing |
@@ -56,5 +56,21 @@ CLI passes for a sanitizer tree it built itself, is judged by the time limits.
 The reader runs twice. The first call, with `--list-over`, writes the tests over a limit to
 `over_limit.txt` in the tree's `Testing` folder; `SlowTestRerun` reruns them alone into `test_results/slow/<shard>.xml` or `slow_junit.xml`, and a shard whose rerun wrote no file is named with why: no executable in the tree, or the program's exit code; the second
 call, with `--gate`, judges each by its time alone and its exit code becomes the run's when CTest passed. A reader that
-cannot judge the run, such as one older than this command, fails it. `programs.json` there maps each suite to its program
-for `--programs`, and `resources.json` is the resource file CTest gets as `--resource-spec-file`.
+cannot judge the run, such as one older than this command, fails it. `programs.json` there maps each suite of the run to
+its program for `--programs`, and `resources.json` is the resource file CTest gets as `--resource-spec-file`.
+
+## The suites of a program
+
+`suites.json` in the tree's `Testing` folder lets a filtered run leave out the programs its filter cannot reach. It
+holds `format_version`, which is 1, and `groups`, one entry for each program and size filter:
+
+| Key | Holds |
+| --- | --- |
+| `program` | The test program, by the name its shards carry |
+| `size_filter` | The `--gtest_filter` its shards register, so the suites of one size say nothing of another |
+| `built` | The modification time of the executable when it ran |
+| `suites` | The suites its cases belong to |
+
+A run without `--filter` writes the entry of each group whose shards all left a result file, and keeps the others. An
+entry counts while the executable has the time it names; without one the program starts. A file of another version, or
+one that cannot be read, counts as empty, and the next run without a filter writes it anew.
