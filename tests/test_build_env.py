@@ -244,3 +244,20 @@ def test_the_folders_of_the_chosen_toolchain_lead_the_search_paths(tmp_path, pla
     assert environment["PATH"].split(os.pathsep) == [str(tmp_path / "bin"), "/usr/bin"]
     leading = [] if library_path is None else [str(tmp_path / "lib")]
     assert environment["LD_LIBRARY_PATH"].split(os.pathsep) == [*leading, "/old"]
+
+
+@pytest.mark.medium
+def test_a_tree_brings_the_folder_of_the_toolchain_it_was_configured_with(tmp_path):
+    """Check that a run finds SushiSYCL's libraries from the tree when no setting names them."""
+    package = tmp_path / "dist" / "lib" / "cmake" / "SushiSYCL"
+    package.mkdir(parents=True)
+    (tmp_path / "dist" / "bin").mkdir()
+    (package / "SushiSYCLConfig.cmake").write_text("", encoding="utf-8")
+    tree = tmp_path / "tree"
+    tree.mkdir()
+    (tree / "CMakeCache.txt").write_text(f"SushiSYCL_DIR:PATH={package.as_posix()}\n", encoding="utf-8")
+    cfg = _SiblingConfig(platform="windows", toolchain="sushisycl", use_vcpkg=False)
+    environment = {"PATH": "first"}
+    StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST"), console=None,
+                  find_root=lambda: tmp_path).inject_toolchain(cfg, environment, tree)
+    assert environment["PATH"].split(os.pathsep) == [str(tmp_path / "dist" / "bin"), "first"]

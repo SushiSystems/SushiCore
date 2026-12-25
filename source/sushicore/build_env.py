@@ -223,18 +223,22 @@ class StackBuildEnv:
             json.dumps(material, sort_keys=True).encode()
         ).hexdigest()
 
-    def inject_toolchain(self, cfg: StackBuildConfig, env: dict[str, str]) -> None:
+    def inject_toolchain(self, cfg: StackBuildConfig, env: dict[str, str],
+                         build_dir: Path | None = None) -> None:
         """Add the folders the chosen toolchain names, and vcpkg's, to a build or run environment.
 
         Neither platform ships a system SYCL compiler, so the toolchain's programs must be on
         PATH, and on Linux its libraries on LD_LIBRARY_PATH, for the compiler and its SYCL
-        runtime libraries to resolve at build and run time.
+        runtime libraries to resolve at build and run time. A toolchain no setting and no install
+        names is the one *build_dir* was configured with.
         """
         try:
             root = self._find_root()
         except ProjectRootNotFoundError:
             return
-        folders = cfg.sycl_toolchain().search_folders(cfg.toolchain_search(root))
+        search = cfg.toolchain_search(root)
+        folders = cfg.sycl_toolchain().search_folders(
+            search if build_dir is None else search.of_tree(build_dir))
         prepend_path(env, "PATH", [name for name in folders.programs if Path(name).is_dir()])
         if not cfg.is_windows:
             prepend_path(env, "LD_LIBRARY_PATH",
@@ -270,17 +274,17 @@ class StackBuildEnv:
         cached = read_cache(cache_file, key)
         if cached is not None:
             env = merge_env(os.environ, cached)
-            self.inject_toolchain(cfg, env)
+            self.inject_toolchain(cfg, env, build_dir)
             return env
 
         snapshot = (snapshot_windows(cfg, self._console) if cfg.is_windows
                     else snapshot_script(self._toolchain_script(cfg), self._console))
         if not snapshot:
             env = dict(os.environ)
-            self.inject_toolchain(cfg, env)
+            self.inject_toolchain(cfg, env, build_dir)
             return env
 
         write_cache(cache_file, key, snapshot)
         env = merge_env(os.environ, snapshot)
-        self.inject_toolchain(cfg, env)
+        self.inject_toolchain(cfg, env, build_dir)
         return env

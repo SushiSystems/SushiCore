@@ -14,7 +14,7 @@ list the functions a build calls.
 | `intel-llvm` | The bundle's `clang++` | `llvm_root`, else a bundle below a dependency root | Yes |
 | `adaptivecpp` | `acpp` | `acpp_exe`, else a dependency root or `PATH` | Yes |
 | `oneapi` | `icpx`, on Windows `icx-cl` | `icx_compiler`, else the installer's folder or `PATH`; `oneapi_root` names the folder of its setvars script | Yes |
-| `sushisycl` | `sushisycl++` of an installed package | `sushisycl_root`, else `toolchains/sushisycl` below a dependency root | No, so the advice names the setting |
+| `sushisycl` | `sushisycl++` of an installed package | `sushisycl_root`, else `toolchains/sushisycl` below a dependency root, else the package the build tree was configured with | No, so the advice names the setting |
 
 SushiSYCL is a package and no host compiler: `sushisycl++` compiles the sources that hold kernels, and
 the `clang++` of the intel/llvm bundle every other one. CMake gets the package as `SushiSYCL_DIR`, and
@@ -22,6 +22,10 @@ its `bin` folder goes on `PATH`, where the library loads its backends from.
 
 A configured prefix of SushiSYCL is the only one read. Falling back to another install would compile
 kernels with a package nobody named.
+
+A run asks for the libraries its tree was linked against, so the environment of a tree reads the
+`SushiSYCL_DIR` of its CMake cache when no setting and no install names a package. `sr test` therefore
+finds `sushisycl.dll` in a shell that never set `SR_SUSHISYCL_ROOT`.
 
 ## The environment of a build
 

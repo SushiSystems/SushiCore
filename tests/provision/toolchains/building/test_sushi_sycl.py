@@ -37,6 +37,19 @@ def test_a_wrong_setting_does_not_fall_back_to_another_install():
 
 
 @pytest.mark.small
+def test_a_tree_names_the_package_it_was_configured_with():
+    """Check that a run finds the libraries of its tree with no setting and no install."""
+    files = {"/built/dist/" + K_CONFIG}
+    cache = {"SushiSYCL_DIR": "/built/dist/lib/cmake/SushiSYCL"}
+    search = memory_search(files, cache=cache)
+    assert package_root(search) is None
+    assert package_root(search.of_tree(Path("/tree"))) == Path("/built/dist")
+    pinned = memory_search(files, cache=cache, sushisycl_root="/typo")
+    assert package_root(pinned.of_tree(Path("/tree"))) is None
+    assert package_root(memory_search(cache=cache).of_tree(Path("/tree"))) is None
+
+
+@pytest.mark.small
 def test_the_package_alone_is_not_an_installed_toolchain():
     """Check that SushiSYCL, which compiles no host code, needs a clang++ beside it."""
     alone = memory_search(K_INSTALLED, roots=(Path("/home"),))

@@ -107,7 +107,8 @@ def invented_row(name: str, *, program: str = "", identity: str = "", result: bo
 
 
 def memory_search(files: set[str] = frozenset(), *, roots: tuple = (), on_path: dict | None = None,
-                  glob: str = "", **settings: str) -> ToolchainSearch:
+                  glob: str = "", cache: dict[str, str] | None = None,
+                  **settings: str) -> ToolchainSearch:
     """Return a search of a machine that holds *files* and nothing else.
 
     Args:
@@ -115,8 +116,10 @@ def memory_search(files: set[str] = frozenset(), *, roots: tuple = (), on_path: 
         roots: The dependency roots.
         on_path: The programs on PATH, by name.
         glob: What every glob pattern matches.
+        cache: The entries of every build tree's CMake cache.
         settings: The settings of the module; the platform is Linux unless one names it.
     """
     return ToolchainSearch(ProvisionSettings(**{"platform": "linux", **settings}), roots,
                            is_file=lambda path: path.as_posix() in files,
-                           which=(on_path or {}).get, first_glob=lambda _patterns: glob)
+                           which=(on_path or {}).get, first_glob=lambda _patterns: glob,
+                           cached_value=lambda _tree, entry: (cache or {}).get(entry))

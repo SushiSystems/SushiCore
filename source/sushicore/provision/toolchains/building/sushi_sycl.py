@@ -24,6 +24,9 @@ K_PACKAGE_FOLDER = Path("lib") / "cmake" / "SushiSYCL"
 #: The file that tells an install from another folder.
 K_PACKAGE_FILE = K_PACKAGE_FOLDER / "SushiSYCLConfig.cmake"
 
+#: The CMake entry that names that folder, for find_package and in the cache of a tree.
+K_PACKAGE_ENTRY = "SushiSYCL_DIR"
+
 #: The folders of an install that change what a program compiled with it holds.
 K_IDENTITY_FOLDERS = ("bin", "include", "lib")
 
@@ -35,11 +38,18 @@ def package_root(search: ToolchainSearch) -> Path | None:
     """Return the prefix SushiSYCL is installed in, or None.
 
     A configured prefix is the only one read, so a wrong setting never falls back to another install.
+    Without a setting and an install it is the package the tree of *search* was configured with.
     """
     pinned = search.configured(search.settings.sushisycl_root)
     if pinned is not None:
         return pinned if search.is_file(pinned / K_PACKAGE_FILE) else None
-    return search.installed((K_FOLDER,), K_PACKAGE_FILE)
+    installed = search.installed((K_FOLDER,), K_PACKAGE_FILE)
+    if installed is not None:
+        return installed
+    package = search.cached(K_PACKAGE_ENTRY)
+    if package is None or not search.is_file(package / K_PACKAGE_FILE.name):
+        return None
+    return package.parents[len(K_PACKAGE_FOLDER.parts) - 1]
 
 
 @final
@@ -96,7 +106,7 @@ class SushiSyclBuilding:
     def definitions(self, search: ToolchainSearch) -> tuple[str, ...]:
         """Return the folder find_package(SushiSYCL) reads, once a package is found."""
         root = package_root(search)
-        return () if root is None else (f"-DSushiSYCL_DIR={(root / K_PACKAGE_FOLDER).as_posix()}",)
+        return () if root is None else (f"-D{K_PACKAGE_ENTRY}={(root / K_PACKAGE_FOLDER).as_posix()}",)
 
     def settings(self, search: ToolchainSearch) -> dict[str, str]:
         """Return the package's root and the bundle's, whose clang++ compiles the host code."""
