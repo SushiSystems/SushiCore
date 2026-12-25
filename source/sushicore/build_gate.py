@@ -386,6 +386,7 @@ def _wait_for_turn(state: Path, me: int, kind: str, key: str) -> bool:
             with Locked(state):
                 ledger = read_state(state / K_LEDGER, {})
                 ledger["queue"] = [entry for entry in ledger.get("queue", []) if entry[0] != me]
+                ledger.get("started", {}).pop(str(me), None)
                 _write(state / K_LEDGER, ledger)
             return False
         with Locked(state):
@@ -442,7 +443,8 @@ def run(
         peak = meter.peak_mb()
         with Locked(state):
             ledger = read_state(state / K_LEDGER, {})
-            ledger.get("running", {}).pop(str(me), None)
+            for part in ("running", "started"):
+                ledger.get(part, {}).pop(str(me), None)
             _write(state / K_LEDGER, ledger)
             if peak:
                 peaks = read_peaks(state)
