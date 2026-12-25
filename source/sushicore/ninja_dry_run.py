@@ -33,7 +33,7 @@ def write_dry_run_file(build_dir: Path) -> None:
 
 
 def work_left(stdout: str, stderr: str) -> str | None:
-    """Returns how many steps a dry run left and why, or None when a build would do nothing new.
+    """Returns one line on the steps a dry run left, or None when a build would do nothing new.
 
     A custom target without an output, such as the copy of a DLL beside the programs, runs in every
     build and is not work left.

@@ -2,7 +2,7 @@
 
 The `test` command every Sushi CLI with CTest tests registers, and the pieces it is built from. The
 rules it carries out are the `testing` skill's: a default of `small` and `medium`, no `large` run
-without a filter, and one budget line after every CTest run but a sanitizer's, which fails a passing run of a current
+without a filter, and one budget line after every CTest run but a sanitizer's. The line fails a passing run of a current
 tree that breaks a time limit. Its options are in
 [Command surface](../../../docs/reference/COMMAND_SURFACE.md).
 

@@ -231,7 +231,8 @@ regenerates. A custom target without an output, such as the copy of the DLLs bes
 every build; Ninja explains it with a missing file straight in a `CMakeFiles/` folder, and such a step is
 not counted. The missing output of a custom command that writes into that folder would look the same. A tree
 of several configurations is not asked, because the question names none of them. One line says why a tree is
-not current: Ninja's reason for the first step that counts, else the last step it listed.
+not current. When work is left, it gives Ninja's reason for the first step that counts, else the last step
+listed; otherwise it names the generator, the failed call's exit code, or that Ninja listed no step.
 
 ### `config`
 

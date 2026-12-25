@@ -5,7 +5,7 @@
 """Checks that sushicore is required with a lower bound only, and that the settings name that bound.
 
 `K_TOOLING_MINIMUM_VERSION` equals the bound in `cli/pyproject.toml`, or in the root file where there
-is no `cli/`, and the release `.github/constraints.txt` fixes for CI is not below it.
+is no `cli/`. The release `.github/constraints.txt` fixes for CI is below the bound of neither file.
 
 Usage: python -m sushicore.tools.checking.check_sushicore_pin [repository root] [--report] [--rule NAME]
 """
@@ -31,7 +31,8 @@ K_REQUIREMENT = re.compile(r"^\s*sushicore(?![A-Za-z0-9_.-])\s*(?:\[[^\]]*\])?\s
 K_UPPER = re.compile(r"(<|<=|==|~=|===)\s*[0-9]")
 K_LOWER = re.compile(r">=\s*(?P<version>[0-9][0-9A-Za-z.]*)")
 K_CONSTRAINTS_FILE = Path(".github") / "constraints.txt"
-K_CONSTRAINT = re.compile(r"^\s*sushicore\s*==\s*(?P<version>[0-9][0-9A-Za-z.]*)", re.MULTILINE)
+K_CONSTRAINT = re.compile(r"^\s*sushicore\s*==\s*(?P<version>[0-9][0-9A-Za-z.]*)",
+                          re.MULTILINE | re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,9 +112,11 @@ def _version(text: str) -> tuple[int | str, ...]:
 
 
 def _release(text: str) -> tuple[int, ...]:
-    """Returns the numbers that open the parts of version *text*, to order two releases by."""
-    numbers = (re.match(r"[0-9]+", part) for part in text.split("."))
-    return tuple(int(number.group()) for number in numbers if number is not None)
+    """Returns the numbers that open the parts of version *text*, trailing zeros dropped, to order by."""
+    parts = [int(number.group()) for part in text.split(".") if (number := re.match(r"[0-9]+", part))]
+    while parts and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
 
 
 def rule_no_upper_bound(project: ProjectFile) -> Iterator[Issue]:
