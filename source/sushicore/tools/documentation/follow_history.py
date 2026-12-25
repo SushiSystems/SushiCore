@@ -81,14 +81,6 @@ def follows_since(root: Path, since: str) -> list[tuple[Commit, Follow]]:
 def _follow(commit: Commit, raws: Sequence[RawChange], trees: Mapping[str, Mapping[str, str]],
             texts: Mapping[str, str]) -> Follow:
     """Returns what *commit* presents, from the trees and the page texts already read."""
-    after = trees[commit.sha]
-    return Follow(
-        changes=tuple(raw.change for raw in raws),
-        message=commit.message,
-        ignored=docs_follow.K_IGNORED,
-        pages=docs_follow.pages_of(commit.root, after),
-        versions=tuple(Versions(texts.get(raw.before, ""), texts.get(raw.after, ""))
-                       for raw in raws if raw.change.path.endswith(docs_follow.K_MARKDOWN)),
-        tree_before=frozenset(trees[commit.parent]),
-        tree_after=frozenset(after),
-    )
+    return docs_follow.follow_of(
+        commit.root, [raw.change for raw in raws], commit.message, (trees[commit.parent], trees[commit.sha]),
+        lambda index: Versions(texts.get(raws[index].before, ""), texts.get(raws[index].after, "")))

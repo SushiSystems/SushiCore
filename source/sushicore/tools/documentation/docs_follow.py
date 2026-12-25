@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 import sys
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path, PurePosixPath
@@ -202,26 +202,36 @@ def _reason(page: PageFacts, follow: Follow, changed: set[str]) -> str:
 K_PAGE_CACHE: dict[tuple[Path, str], PageFacts] = {}
 
 
+def follow_of(root: Path, changes: Sequence[Change], message: str, trees: tuple[Mapping[str, str], Mapping[str, str]],
+              versions_of: Callable[[int], Versions]) -> Follow:
+    """Returns what a commit presents to the rules, from the listings of its trees before and after.
+
+    *versions_of* gives the texts of the page the change at an index of *changes* touches.
+    """
+    before, after = trees
+    return Follow(
+        changes=tuple(changes),
+        message=message,
+        ignored=K_IGNORED,
+        pages=pages_of(root, after),
+        versions=tuple(versions_of(index) for index, change in enumerate(changes)
+                       if change.path.endswith(K_MARKDOWN)),
+        tree_before=frozenset(before),
+        tree_after=frozenset(after),
+    )
+
+
 def read_follow(root: Path, changes: list[Change], message: str,
                 before: str | None, after: str | None) -> Follow:
     """Reads what a commit presents to the rules from git; None as *after* means the index.
 
     *before* and *after* are the revisions on each side of the change.
     """
-    tree = listing_of(root, after)
-    return Follow(
-        changes=tuple(changes),
-        message=message,
-        ignored=K_IGNORED,
-        pages=pages_of(root, tree),
-        versions=tuple(
-            Versions(_text(root, before, change.old_path or change.path),
-                     _text(root, after, change.path))
-            for change in changes if change.path.endswith(K_MARKDOWN)
-        ),
-        tree_before=frozenset(listing_of(root, before)),
-        tree_after=frozenset(tree),
-    )
+    def versions_of(index: int) -> Versions:
+        change = changes[index]
+        return Versions(_text(root, before, change.old_path or change.path), _text(root, after, change.path))
+
+    return follow_of(root, changes, message, (listing_of(root, before), listing_of(root, after)), versions_of)
 
 
 def follow_problems(root: Path, changes: list[Change], message: str,
