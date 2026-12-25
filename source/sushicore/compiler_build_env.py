@@ -17,8 +17,8 @@ from .message_console import MessageConsole
 from .proc import CommandRunner
 from .stack_build_config import StackBuildConfig
 
-#: The prefixes whose programs and libraries a Linux system finds by itself.
-K_SYSTEM_PREFIXES = frozenset({"/", "/usr", "/usr/local"})
+#: The folders of the programs a Linux system comes with, whose libraries its loader finds.
+K_SYSTEM_FOLDERS = frozenset({"/bin", "/usr/bin"})
 
 
 @final
@@ -73,15 +73,14 @@ def add_compiler_folders(env: dict[str, str], compiler: str, *, windows: bool,
     A bare name, and a compiler of the system, add nothing. The system's lies beside other programs
     of its age: `/usr/bin` put first took an older cmake than the one PATH names.
     """
-    if not Path(compiler).is_absolute():
+    program = Path(compiler)
+    folder = program.parent
+    if not program.is_absolute() or folder.as_posix() in K_SYSTEM_FOLDERS:
         return
     path = next((value for name, value in env.items() if name.upper() == "PATH"), "")
-    program = Path(which(compiler, path=path) or compiler)
-    if program.parent.parent.as_posix() in K_SYSTEM_PREFIXES:
-        return
     found = which(program.name, path=path)
-    if not found or Path(found).resolve() != program.resolve():
-        prepend_path(env, "PATH", [str(program.parent)])
-    libraries = program.parent.parent / "lib"
+    if not found or Path(found).parent.resolve() != folder.resolve():
+        prepend_path(env, "PATH", [str(folder)])
+    libraries = folder.parent / "lib"
     if not windows and libraries.is_dir():
         prepend_path(env, "LD_LIBRARY_PATH", [str(libraries)])

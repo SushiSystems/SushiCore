@@ -56,14 +56,13 @@ def test_a_compiler_the_path_finds_adds_its_libraries_and_moves_no_folder(tmp_pa
     assert built == {"PATH": path, "LD_LIBRARY_PATH": str(tmp_path / "llvm" / "lib")}
 
 
-@pytest.mark.parametrize("compiler", ["/usr/bin/g++", "/usr/local/bin/clang++", "/bin/c++"])
+@pytest.mark.parametrize("compiler", ["/usr/bin/g++", "/bin/c++"])
 @pytest.mark.parametrize("first_found", [None, "/usr/lib/ccache/g++"])
 @pytest.mark.skipif(os.name == "nt", reason="a Windows system has no such folder")
 def test_a_compiler_of_the_system_adds_nothing(compiler, first_found):
     """/usr/bin moved before /usr/local/bin, and a release was configured with the older cmake there."""
     env = {"PATH": "/usr/local/bin:/usr/bin"}
-    add_compiler_folders(env, compiler, windows=False,
-                         which=lambda name, path: name if name == compiler else first_found)
+    add_compiler_folders(env, compiler, windows=False, which=lambda name, path: first_found)
     assert env == {"PATH": "/usr/local/bin:/usr/bin"}
 
 
