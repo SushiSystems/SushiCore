@@ -13,7 +13,7 @@
 #
 # sycl_toolchains/<File>.cmake defines
 #   sushi_sycl_toolchain_find_compiler(<out>)        the compiler of a configure that names none
-#   sushi_sycl_toolchain_prepare_project()           a macro: what CMake's compiler probe needs
+#   sushi_sycl_toolchain_prepare_project()           a macro: the variables project() and its links read
 #   sushi_sycl_toolchain_per_source(<out>)           can one source of a target take the device pass
 #   sushi_sycl_toolchain_takes_driver_options(<out>) does the compiler take DPC++'s driver options
 #   sushi_sycl_toolchain_names_cuda_arch(<out>)      does an NVIDIA pass define __SYCL_CUDA_ARCH__

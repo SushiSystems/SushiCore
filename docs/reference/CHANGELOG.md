@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- 2026-12-25 — cmake: Fixed every build with `intel-llvm` or `oneapi` on Linux linking all programs again, for objects the driver had deleted after the last link (`Dpcpp.cmake`).
+- 2026-12-25 — cmake: Fixed each build on Linux linking all programs again in a tree configured for `intel-llvm` or `oneapi`, for objects the driver had deleted after the last link (`Dpcpp.cmake`).
 - 2026-12-25 — testing: Made `test` name the tests that register no `TIMEOUT` and so run under the limit of the largest size selected (`shard_registrations.py`, B-231).
 - 2026-12-25 — proc: Fixed a command stopped at its timeout leaving the processes it had started running (`process_tree.py`).
 - 2026-12-25 — mutate_diff: Fixed test processes outliving a stopped run, and stopped running every test for a file that no test imports (`mutate_diff.py`, B-200).
