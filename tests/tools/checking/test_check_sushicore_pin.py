@@ -32,7 +32,7 @@ class SushicorePinTest(unittest.TestCase):
     def _check(self, requirement: str) -> tuple[int, str]:
         """Writes cli/pyproject.toml requiring *requirement*, runs the checker, returns code and output."""
         target = self.root / "cli" / "pyproject.toml"
-        target.parent.mkdir(parents=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(f'[project]\nname = "x"\ndependencies = ["typer>=0.9", "{requirement}"]\n', encoding="utf-8")
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
@@ -61,7 +61,7 @@ class SushicorePinTest(unittest.TestCase):
 
     def _constraints(self, release: str, name: str = "sushicore") -> None:
         """Writes .github/constraints.txt fixing sushicore, spelled *name*, at *release*."""
-        (self.root / ".github").mkdir()
+        (self.root / ".github").mkdir(exist_ok=True)
         (self.root / ".github" / "constraints.txt").write_text(
             f"# The release of CI.\n{name}=={release}\n", encoding="utf-8")
 
@@ -76,9 +76,11 @@ class SushicorePinTest(unittest.TestCase):
         self.assertEqual(self._check("sushicore>=0.10.0"), (0, ""))
 
     def test_a_ci_candidate_of_the_bound_is_below_it(self) -> None:
-        self._constraints("0.29.0rc1")
-        code, output = self._check("sushicore>=0.29.0")
-        self.assertEqual((code, "rule_ci_installs_the_bound" in output), (1, True))
+        for candidate in ("0.29.0rc1", "0.29.0-rc1", "0.29.0.dev3"):
+            with self.subTest(candidate):
+                self._constraints(candidate)
+                code, output = self._check("sushicore>=0.29.0")
+                self.assertEqual((code, "rule_ci_installs_the_bound" in output), (1, True))
 
     def test_a_bound_is_read_whatever_the_case_of_the_name(self) -> None:
         self._constraints("0.28.0")

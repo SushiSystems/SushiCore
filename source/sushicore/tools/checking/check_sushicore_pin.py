@@ -30,11 +30,11 @@ K_MINIMUM_NAME = "K_TOOLING_MINIMUM_VERSION"
 K_REQUIREMENT = re.compile(r"^\s*sushicore(?![A-Za-z0-9_.-])\s*(?:\[[^\]]*\])?\s*(?P<spec>[^;]*)",
                            re.IGNORECASE)
 K_UPPER = re.compile(r"(<|<=|==|~=|===)\s*[0-9]")
-K_LOWER = re.compile(r">=\s*(?P<version>[0-9][0-9A-Za-z.]*)")
+K_LOWER = re.compile(r">=\s*(?P<version>[0-9][0-9A-Za-z._-]*)")
 K_RELEASE = re.compile(r"[0-9]+(?:\.[0-9]+)*")
-K_PRERELEASE = re.compile(r"[0-9.](?:a|b|c|rc|alpha|beta|pre|preview|dev)[0-9]*", re.IGNORECASE)
+K_PRERELEASE = re.compile(r"[0-9][._-]?(?:a|b|c|rc|alpha|beta|pre|preview|dev)[0-9]*", re.IGNORECASE)
 K_CONSTRAINTS_FILE = Path(".github") / "constraints.txt"
-K_CONSTRAINT = re.compile(r"^\s*sushicore\s*==\s*(?P<version>[0-9][0-9A-Za-z.]*)",
+K_CONSTRAINT = re.compile(r"^\s*sushicore\s*==\s*(?P<version>[0-9][0-9A-Za-z._-]*)",
                           re.MULTILINE | re.IGNORECASE)
 
 
