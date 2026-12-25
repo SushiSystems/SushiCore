@@ -20,6 +20,9 @@ from typing import IO, Any, Mapping, Protocol, final
 K_TIMEOUT_EXIT_CODE = 124
 """The exit code a capture returns when its command outlives its timeout, as GNU `timeout` returns."""
 
+K_DRAIN_SECONDS = 2.0
+"""How long the output of a command that was ended is read for, when a process that got away holds its pipe."""
+
 K_QUIET_TAIL_LINES = 20
 """How many of the last output lines a quiet run shows when its command fails."""
 
@@ -361,8 +364,8 @@ def _finish(cmd: list[str] | str, cwd: Path | None, env: Mapping[str, str] | Non
             **streams: Any) -> subprocess.CompletedProcess:
     """Run *cmd* to its end, or raise `subprocess.TimeoutExpired` with the output read until then.
 
-    Under a *timeout* the processes the command started end with it, so none of them can hold a
-    pipe open that this reads from.
+    Under a *timeout* the processes the command started end with it, by `ProcessTree`. One that got
+    away may hold a pipe open, so the output is read for K_DRAIN_SECONDS more and then given up.
     """
     if timeout is None:
         return subprocess.run(cmd, cwd=_cwd_text(cwd), env=env, input=input_text, **streams)
@@ -375,7 +378,10 @@ def _finish(cmd: list[str] | str, cwd: Path | None, env: Mapping[str, str] | Non
             stdout, stderr = process.communicate(input_text, timeout=timeout)
         except subprocess.TimeoutExpired as expired:
             tree.end()
-            stdout, stderr = process.communicate()
+            try:
+                stdout, stderr = process.communicate(timeout=K_DRAIN_SECONDS)
+            except subprocess.TimeoutExpired:
+                stdout, stderr = expired.stdout, expired.stderr
             raise subprocess.TimeoutExpired(cmd, timeout, stdout, stderr) from expired
     return subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
 
