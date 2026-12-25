@@ -15,6 +15,7 @@ from this page. The front door is [`README.md`](../README.md).
 | --- | --- |
 | [Overview](architecture/OVERVIEW.md) | What each module of the package owns and which way the imports point |
 | [Build trees and the memory gate](architecture/BUILD_TREES.md) | Which tree a build uses, what refuses it, and how many compiles run at once |
+| [The SYCL toolchains](architecture/SYCL_TOOLCHAINS.md) | What a build is told about each toolchain: its compiler, its environment and its sanitizer flags |
 
 ## Guides
 
