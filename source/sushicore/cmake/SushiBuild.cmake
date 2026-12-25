@@ -11,6 +11,8 @@
 include_guard(GLOBAL)
 
 include("${CMAKE_CURRENT_LIST_DIR}/SushiSyclCompiler.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SushiSyclOptions.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SushiSyclToolchains.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/SushiToolchain.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/SushiBuildPolicy.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/SushiAbiPinning.cmake")

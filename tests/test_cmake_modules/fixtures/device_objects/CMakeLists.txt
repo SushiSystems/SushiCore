@@ -14,7 +14,7 @@ project(device_objects LANGUAGES CXX)
 function(sushi_sycl_include_dir out)
     set(${out} "${CMAKE_CURRENT_SOURCE_DIR}" PARENT_SCOPE)
 endfunction()
-set(SushiRuntime_SYCL_TOOLCHAIN intel-llvm)
+set(SUSHI_SYCL_TOOLCHAIN intel-llvm)
 set(SUSHI_SYCL_TARGETS spir64)
 set(SUSHI_SYCL_DEVICE_LINK_FLAGS "SHELL:-mllvm -demo-link-flag")
 

@@ -3,153 +3,107 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-# The SYCL policy of a target that compiles against SushiRuntime, in one place. On the intel-llvm
-# toolchain a unit compiles for the device only when its target names it in DEVICE_SOURCES; every
-# other unit compiles for the host alone, with the toolchain's SYCL headers on its include path.
-# HOST_HEADERS grants the SYCL headers and host runtime import library without a -fsycl device link,
-# for targets that only call pre-linked shared libraries. DEVICE_LINK attaches the device link
-# options without compiling device sources, for executables linking static device archives. A shared
-# library made of static modules takes sushi_sycl_link_device_objects() instead, which links the
-# device code of each module once, on its own.
+# The SYCL policy of a target, in one place. A unit compiles for the devices only when its target
+# names it in DEVICE_SOURCES; every other unit compiles for the host alone and finds the SYCL
+# headers. HOST_HEADERS is for a target that only calls shared libraries whose device code is
+# linked, DEVICE_LINK for one that links static archives of device code. A shared library made of
+# static modules takes sushi_sycl_link_device_objects(), which links the device code of each module
+# once, on its own. How a toolchain does each is in its file (SushiSyclToolchains.cmake).
 
 include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/SushiSyclCompiler.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SushiSyclOptions.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/SushiSyclToolchains.cmake")
 
 # Optional cache overrides shared by every repository that includes SushiBuild. Empty means follow
-# SushiRuntime::gpu_offload.
+# the packages the build found.
 set(SUSHI_SYCL_TARGETS "" CACHE STRING
-    "Semicolon-separated SYCL AOT targets overriding SushiRuntime::gpu_offload. Empty follows runtime.")
+    "Semicolon-separated devices to compile kernels for: cpu, spir64, nvidia_gpu_sm_86, amd_gpu_gfx1036. Empty follows the packages.")
 set(SUSHI_SYCL_DEVICE_FLAGS "" CACHE STRING
     "Extra flags passed to the SYCL device compiler and linker.")
 set(SUSHI_SYCL_DEVICE_LINK_FLAGS "" CACHE STRING
     "Extra flags passed to the SYCL device linker alone.")
 
-# Default ceiling on parallel split-module codegen jobs inside one SYCL link so concurrent
-# build_gate edges do not spill to the page file on 16 GB hosts.
-set(SUSHI_SYCL_BUILD_RESERVE_MB 1536)
-set(SUSHI_SYCL_MEMORY_PER_LINK_JOB_MB 2048)
-set(SUSHI_SYCL_DEFAULT_MAX_LINK_JOBS 4)
-
-# _sushi_sycl_device_link_jobs(<out>)
-#   Sets <out> to the device-code jobs one SYCL link runs at once: SUSHI_SYCL_DEVICE_LINK_JOBS when
-#   set, else bounded by both half the logical cores (capped at SUSHI_SYCL_DEFAULT_MAX_LINK_JOBS)
-#   and available physical memory above the reserve.
-function(_sushi_sycl_device_link_jobs out)
-    if(SUSHI_SYCL_DEVICE_LINK_JOBS)
-        set(${out} ${SUSHI_SYCL_DEVICE_LINK_JOBS} PARENT_SCOPE)
-        return()
-    endif()
-    cmake_host_system_information(RESULT memory_mb QUERY TOTAL_PHYSICAL_MEMORY)
-    cmake_host_system_information(RESULT cores QUERY NUMBER_OF_LOGICAL_CORES)
-    math(EXPR mem_jobs "(${memory_mb} - ${SUSHI_SYCL_BUILD_RESERVE_MB}) / ${SUSHI_SYCL_MEMORY_PER_LINK_JOB_MB}")
-    math(EXPR core_jobs "${cores} / 2")
-    if(core_jobs GREATER SUSHI_SYCL_DEFAULT_MAX_LINK_JOBS)
-        set(core_jobs ${SUSHI_SYCL_DEFAULT_MAX_LINK_JOBS})
-    endif()
-    set(jobs ${mem_jobs})
-    if(core_jobs LESS jobs)
-        set(jobs ${core_jobs})
-    endif()
-    if(jobs LESS 1)
-        set(jobs 1)
-    endif()
-    set(${out} ${jobs} PARENT_SCOPE)
-endfunction()
-
 # sushi_sycl_device_options(<out_compile> <out_link>)
-#   Sets <out_compile> to the options a device unit compiles with on intel-llvm and <out_link> to
-#   the options a SYCL link takes: -fsycl, the device targets (SUSHI_SYCL_TARGETS or else
-#   SushiRuntime::gpu_offload), -O3 device optimisation in every build type, SUSHI_SYCL_DEVICE_FLAGS,
-#   for the link SUSHI_SYCL_DEVICE_LINK_FLAGS as well, and bounded -fsycl-max-parallel-link-jobs.
+#   Sets <out_compile> to the options a device unit compiles with and <out_link> to those a device
+#   link takes, for the devices of SUSHI_SYCL_TARGETS or else of the packages. Both are empty on a
+#   toolchain whose add_sycl_to_target() gives a unit everything.
 function(sushi_sycl_device_options out_compile out_link)
-    set(compile -fsycl)
-    set(link -fsycl)
-    set(resolved_targets "")
-    if(SUSHI_SYCL_TARGETS)
-        string(REPLACE ";" "," target_list "${SUSHI_SYCL_TARGETS}")
-        list(APPEND compile "-fsycl-targets=${target_list}")
-        list(APPEND link "-fsycl-targets=${target_list}")
-        set(resolved_targets "${target_list}")
-    elseif(TARGET SushiRuntime::gpu_offload)
-        get_target_property(runtime_compile SushiRuntime::gpu_offload INTERFACE_COMPILE_OPTIONS)
-        get_target_property(runtime_link SushiRuntime::gpu_offload INTERFACE_LINK_OPTIONS)
-        if(runtime_compile)
-            list(APPEND compile ${runtime_compile})
-            set(resolved_targets "${runtime_compile}")
-        endif()
-        if(runtime_link)
-            list(APPEND link ${runtime_link})
-        endif()
-    endif()
-    list(APPEND compile "SHELL:-Xarch_device -O3")
-    list(APPEND link -O3)
-    if(SUSHI_SYCL_DEVICE_FLAGS)
-        list(APPEND compile ${SUSHI_SYCL_DEVICE_FLAGS})
-        list(APPEND link ${SUSHI_SYCL_DEVICE_FLAGS})
-    endif()
-    list(APPEND link ${SUSHI_SYCL_DEVICE_LINK_FLAGS})
-    _sushi_sycl_device_link_jobs(jobs)
-    if(jobs GREATER 1)
-        list(APPEND link "-fsycl-max-parallel-link-jobs=${jobs}")
-    endif()
-    # On Windows, AMD offload rejects -fuse-ld=lld-link; -fuse-ld=lld serves both host and device.
-    if(WIN32 AND resolved_targets MATCHES "amdgcn|amd_gpu_")
-        list(APPEND link "-fuse-ld=lld")
-    endif()
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_options(compile link)
     set(${out_compile} "${compile}" PARENT_SCOPE)
     set(${out_link} "${link}" PARENT_SCOPE)
 endfunction()
 
-# sushi_sycl_source_options(<out> <option>...)
-#   Sets <out> to <option>... in the form a source file's COMPILE_OPTIONS or a custom command takes.
-#   Neither expands a SHELL: group the way a target's options do, and each hands it to the compiler
-#   as one word, so each group becomes its own words here.
-function(sushi_sycl_source_options out)
-    set(options "")
-    foreach(option IN LISTS ARGN)
-        if(option MATCHES "^SHELL:(.*)$")
-            separate_arguments(group NATIVE_COMMAND "${CMAKE_MATCH_1}")
-            list(APPEND options ${group})
-        else()
-            list(APPEND options "${option}")
-        endif()
-    endforeach()
-    set(${out} "${options}" PARENT_SCOPE)
+# sushi_sycl_per_source(<out>)
+#   Sets <out> to TRUE when one source of a target can take the device pass, so the others compile
+#   for the host alone and can share a precompiled header.
+function(sushi_sycl_per_source out)
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_per_source(answer)
+    set(${out} "${answer}" PARENT_SCOPE)
 endfunction()
 
-# _sushi_sycl_apply_host_headers(<target> <scope>)
-#   Adds the SYCL system include directory, warning suppression and host SYCL runtime import library
-#   to <target> without enabling device compilation or device linking.
-function(_sushi_sycl_apply_host_headers target scope)
-    sushi_sycl_include_dir(include_dir)
-    if("${include_dir}" STREQUAL "")
+# sushi_sycl_takes_driver_options(<out>)
+#   Sets <out> to TRUE when the compiler takes the options of DPC++'s driver, such as -fsycl-targets
+#   and -Xsycl-target-backend.
+function(sushi_sycl_takes_driver_options out)
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_takes_driver_options(answer)
+    set(${out} "${answer}" PARENT_SCOPE)
+endfunction()
+
+# sushi_sycl_publish_devices(<out> <interface target> DEVICES <device>... [OPTIONS <option>...]
+#                            [BUILD_OPTIONS <option>...] [PRECISE_FP32])
+#   Has kernels compile for the devices from here on, and sets <out> to them as the toolchain writes
+#   them. A device is `cpu`, `spir64` (an Intel GPU, and any other that takes SPIR-V),
+#   `nvidia_gpu_sm_<n>`, `amd_gpu_gfx<n>`, or a name of the toolchain's own.
+#
+#   A toolchain with DPC++'s driver writes them on <interface target> as options, for this tree and
+#   for the consumers that link it: OPTIONS are the driver options the devices need, BUILD_OPTIONS
+#   those that name a path of this machine, and PRECISE_FP32 keeps the division and the square root
+#   of an ahead-of-time device correctly rounded. The other toolchains read a variable of theirs.
+function(sushi_sycl_publish_devices out target)
+    cmake_parse_arguments(PARSE_ARGV 2 ARG "PRECISE_FP32" "" "DEVICES;OPTIONS;BUILD_OPTIONS")
+    if(ARG_UNPARSED_ARGUMENTS OR NOT ARG_DEVICES)
         message(FATAL_ERROR
-            "sushi_sycl_target(${target}): no sycl/sycl.hpp beside ${CMAKE_CXX_COMPILER}, so a unit "
-            "compiled for the host alone cannot find the SYCL headers.")
+            "sushi_sycl_publish_devices(${target}): DEVICES is required and "
+            "'${ARG_UNPARSED_ARGUMENTS}' is not an argument.")
     endif()
-    target_include_directories(${target} SYSTEM ${scope} "$<BUILD_INTERFACE:${include_dir}>")
-    target_compile_definitions(${target} ${scope} SYCL_DISABLE_FSYCL_SYCLHPP_WARNING)
-    get_target_property(type ${target} TYPE)
-    if(NOT type STREQUAL "INTERFACE_LIBRARY" AND NOT type STREQUAL "OBJECT_LIBRARY")
-        sushi_sycl_host_runtime_lib(host_lib)
-        if(host_lib)
-            target_link_libraries(${target} PRIVATE "${host_lib}")
-        endif()
-    endif()
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_publish_devices(devices ${target}
+        "${ARG_DEVICES}" "${ARG_OPTIONS}" "${ARG_BUILD_OPTIONS}" "${ARG_PRECISE_FP32}")
+    set_property(GLOBAL PROPERTY SUSHI_SYCL_DEVICES_OF "${target}")
+    set(${out} "${devices}" PARENT_SCOPE)
 endfunction()
 
-# sushi_sycl_target(<target> [DEVICE_SOURCES <source>...] [HOST_HEADERS] [DEVICE_LINK] [HOST_ONLY])
-#   Applies the SYCL policy to <target>. On intel-llvm:
-#     - with HOST_HEADERS: no unit compiles for the device and the target takes no -fsycl link
-#       options; it gets the SYCL headers and host SYCL runtime import library only.
-#     - with DEVICE_LINK (or legacy HOST_ONLY): no unit compiles for the device, every unit gets
-#       the SYCL headers, and the link takes the device options to pull device images from linked
-#       static archives or object libraries.
-#     - with DEVICE_SOURCES: only those sources compile for the device, every other unit compiles
-#       for the host with SYCL headers, and the target links with the device options.
-#     - with none of the above: every unit compiles for the device and links with the device options.
+# sushi_sycl_runtime_files(<out_patterns> <out_optional> <out_folder>)
+#   Sets <out_folder> to the folder of the toolchain's runtime libraries, <out_patterns> to the file
+#   name patterns of those a program needs beside it on Windows, and <out_optional> to the names,
+#   without an extension, of those a program opens only when they are there.
+function(sushi_sycl_runtime_files out_patterns out_optional out_folder)
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_runtime(patterns optional folder)
+    set(${out_patterns} "${patterns}" PARENT_SCOPE)
+    set(${out_optional} "${optional}" PARENT_SCOPE)
+    set(${out_folder} "${folder}" PARENT_SCOPE)
+endfunction()
+
+# sushi_sycl_target(<target> [DEVICE_SOURCES <source>...] [HOST_HEADERS] [DEVICE_LINK] [HOST_ONLY]
+#                   [OPTIONS_OF <interface target>])
+#   Applies the SYCL policy to <target>:
+#     - with HOST_HEADERS: no unit compiles for the devices and nothing links device code; the
+#       target gets the SYCL headers and the SYCL library only.
+#     - with DEVICE_LINK (or legacy HOST_ONLY): no unit compiles for the devices, and the link takes
+#       the device code of the static archives and object libraries it links.
+#     - with DEVICE_SOURCES: only those sources compile for the devices.
+#     - with none of the above: every unit compiles for the devices.
+#   On a toolchain that gives the device pass to whole targets alone, every mode but HOST_HEADERS
+#   compiles every unit for the devices. OPTIONS_OF names a target whose interface options replace
+#   those of sushi_sycl_device_options().
 function(sushi_sycl_target target)
-    cmake_parse_arguments(ARG "HOST_ONLY;HOST_HEADERS;DEVICE_LINK" "" "DEVICE_SOURCES" ${ARGN})
+    cmake_parse_arguments(ARG "HOST_ONLY;HOST_HEADERS;DEVICE_LINK" "OPTIONS_OF" "DEVICE_SOURCES"
+        ${ARGN})
     if(ARG_UNPARSED_ARGUMENTS)
         message(FATAL_ERROR
             "sushi_sycl_target(${target}): unexpected argument(s) '${ARG_UNPARSED_ARGUMENTS}'.")
@@ -169,50 +123,66 @@ function(sushi_sycl_target target)
         message(FATAL_ERROR "sushi_sycl_target(${target}): no target of that name exists.")
     endif()
 
-    if(NOT SushiRuntime_SYCL_TOOLCHAIN STREQUAL "intel-llvm")
-        if(NOT COMMAND add_sycl_to_target)
-            message(FATAL_ERROR
-                "sushi_sycl_target(${target}): no SYCL toolchain is loaded; find the SushiRuntime "
-                "package before applying the SYCL policy.")
-        endif()
-        if(ARG_DEVICE_SOURCES)
-            add_sycl_to_target(TARGET ${target} SOURCES ${ARG_DEVICE_SOURCES})
-        elseif(NOT ARG_HOST_HEADERS)
-            add_sycl_to_target(TARGET ${target})
-        endif()
-        return()
-    endif()
+    _sushi_sycl_check_sources(${target} "${ARG_DEVICE_SOURCES}")
 
+    sushi_sycl_require_toolchain()
     if(ARG_HOST_HEADERS)
-        _sushi_sycl_apply_host_headers(${target} PRIVATE)
+        sushi_sycl_toolchain_host(${target})
         return()
     endif()
 
-    sushi_sycl_device_options(device_compile device_link)
+    if(ARG_OPTIONS_OF)
+        _sushi_sycl_interface_options(${ARG_OPTIONS_OF} compile link)
+    else()
+        sushi_sycl_toolchain_options(compile link)
+    endif()
+    set(host_units OFF)
+    sushi_sycl_toolchain_per_source(per_source)
+    if(per_source AND (ARG_DEVICE_SOURCES OR ARG_DEVICE_LINK OR ARG_HOST_ONLY))
+        set(host_units ON)
+        sushi_sycl_toolchain_host(${target})
+    endif()
+    if(ARG_DEVICE_SOURCES OR NOT host_units)
+        sushi_sycl_toolchain_compile(${target} "${ARG_DEVICE_SOURCES}" "${compile}")
+    endif()
+    _sushi_sycl_link_device_code(${target} "${link}")
+endfunction()
+
+# _sushi_sycl_check_sources(<target> <sources>)
+#   Stops when one of <sources> is no source of <target>. CMake would set its options and compile
+#   the unit that was meant without them.
+function(_sushi_sycl_check_sources target sources)
+    get_target_property(folder ${target} SOURCE_DIR)
+    get_target_property(listed ${target} SOURCES)
+    if("${listed}" MATCHES "[$]<")
+        return()
+    endif()
+    list(TRANSFORM listed REPLACE "^([^/:]+(/.*)?)$" "${folder}/\\1")
+    foreach(source IN LISTS sources)
+        cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            OUTPUT_VARIABLE path)
+        if(NOT source IN_LIST listed AND NOT path IN_LIST listed)
+            message(FATAL_ERROR
+                "sushi_sycl_target(${target}): DEVICE_SOURCES names '${source}', which is no source "
+                "of ${target}. List it under the target's sources as well.")
+        endif()
+    endforeach()
+endfunction()
+
+# _sushi_sycl_link_device_code(<target> <options>)
+#   Links <target> with the options of a device link. A static or object library hands them to what
+#   links it, except to a library that takes the device object of each module instead.
+function(_sushi_sycl_link_device_code target options)
+    if("${options}" STREQUAL "")
+        return()
+    endif()
     get_target_property(type ${target} TYPE)
     if(type STREQUAL "STATIC_LIBRARY" OR type STREQUAL "OBJECT_LIBRARY")
-        set(link_scope INTERFACE)
-        # A target that takes the module's device object links for the host alone.
         set(takes_objects "$<BOOL:$<TARGET_PROPERTY:SUSHI_SYCL_TAKES_DEVICE_OBJECTS>>")
-        set(device_link "$<$<NOT:${takes_objects}>:${device_link}>")
+        target_link_options(${target} INTERFACE "$<$<NOT:${takes_objects}>:${options}>")
     else()
-        set(link_scope PRIVATE)
+        target_link_options(${target} PRIVATE "${options}")
     endif()
-
-    if(NOT ARG_DEVICE_SOURCES AND NOT ARG_HOST_ONLY AND NOT ARG_DEVICE_LINK)
-        target_compile_options(${target} PRIVATE ${device_compile})
-        target_link_options(${target} ${link_scope} "${device_link}")
-        return()
-    endif()
-
-    _sushi_sycl_apply_host_headers(${target} PRIVATE)
-
-    if(ARG_DEVICE_SOURCES)
-        sushi_sycl_source_options(source_options ${device_compile})
-        set_property(SOURCE ${ARG_DEVICE_SOURCES} TARGET_DIRECTORY ${target}
-            APPEND PROPERTY COMPILE_OPTIONS ${source_options})
-    endif()
-    target_link_options(${target} ${link_scope} "${device_link}")
 endfunction()
 
 # sushi_sycl_link_device_objects(<library> MODULE <module> [DEVICE_SOURCES <source>...])
@@ -224,8 +194,8 @@ endfunction()
 #   each module's device code is complete on its own.
 #
 #   A target that links the archive of <module> itself still links its device code with its own.
-#   On a toolchain other than intel-llvm <library> links the device code of its archives, as with
-#   sushi_sycl_target(<library> DEVICE_LINK).
+#   On a toolchain that cannot link a module alone, <library> links as sushi_sycl_target() has it
+#   with DEVICE_LINK, which is nothing where the objects are finished.
 function(sushi_sycl_link_device_objects library)
     cmake_parse_arguments(ARG "" "MODULE" "DEVICE_SOURCES" ${ARGN})
     if(ARG_UNPARSED_ARGUMENTS OR NOT ARG_MODULE)
@@ -246,39 +216,21 @@ function(sushi_sycl_link_device_objects library)
             "device object is a STATIC library.")
     endif()
 
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_links_modules(links_modules)
     get_target_property(takes_objects ${library} SUSHI_SYCL_TAKES_DEVICE_OBJECTS)
-    if(NOT SushiRuntime_SYCL_TOOLCHAIN STREQUAL "intel-llvm")
-        if(NOT takes_objects)
-            sushi_sycl_target(${library} DEVICE_LINK)
-            set_target_properties(${library} PROPERTIES SUSHI_SYCL_TAKES_DEVICE_OBJECTS ON)
-        endif()
-        return()
-    endif()
     if(NOT takes_objects)
-        sushi_sycl_target(${library} HOST_HEADERS)
+        if(links_modules)
+            sushi_sycl_target(${library} HOST_HEADERS)
+        else()
+            sushi_sycl_target(${library} DEVICE_LINK)
+        endif()
         set_target_properties(${library} PROPERTIES SUSHI_SYCL_TAKES_DEVICE_OBJECTS ON)
     endif()
-
-    _sushi_sycl_device_unit_objects(${ARG_MODULE} units "${ARG_DEVICE_SOURCES}")
-    set(object "${CMAKE_CURRENT_BINARY_DIR}/${ARG_MODULE}_device${CMAKE_CXX_OUTPUT_EXTENSION}")
-    set(response "${CMAKE_CURRENT_BINARY_DIR}/${ARG_MODULE}_device.rsp")
-    # The names go through a file, since a long command line fails on Windows.
-    file(GENERATE OUTPUT "${response}" CONTENT "\"$<JOIN:${units},\"\n\">\"\n")
-    sushi_sycl_device_options(device_compile device_link)
-    sushi_sycl_source_options(link_words ${device_link})
-    set(position_independent "")
-    if(NOT WIN32)
-        set(position_independent -fPIC)
+    if(links_modules)
+        _sushi_sycl_device_unit_objects(${ARG_MODULE} units "${ARG_DEVICE_SOURCES}")
+        sushi_sycl_toolchain_link_module(${library} ${ARG_MODULE} "${units}")
     endif()
-    add_custom_command(OUTPUT "${object}"
-        COMMAND ${CMAKE_CXX_LINKER_LAUNCHER} "${CMAKE_CXX_COMPILER}" ${link_words}
-            ${position_independent} -fsycl-link "@${response}" -o "${object}"
-        DEPENDS "${units}" "${response}"
-        COMMENT "Linking the device code of ${ARG_MODULE}"
-        VERBATIM COMMAND_EXPAND_LISTS)
-    add_custom_target(${ARG_MODULE}_device_object DEPENDS "${object}")
-    add_dependencies(${library} ${ARG_MODULE}_device_object)
-    target_link_libraries(${library} PRIVATE "${object}")
 endfunction()
 
 # _sushi_sycl_device_unit_objects(<module> <out> <device sources>)

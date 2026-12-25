@@ -4,10 +4,12 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 
 # What a top-level Sushi C++ project settles before project() probes the compiler: the vcpkg
-# toolchain file on Windows, and clang++ as the compiler when the configure names none. The
-# libraries a project pulls in as subprojects find both settled, whichever reaches them first.
+# toolchain file on Windows, the SYCL toolchain the configure states, and the compiler when the
+# configure names none. The libraries a project pulls in as subprojects find all of it settled,
+# whichever reaches them first.
 
 include_guard(GLOBAL)
+include("${CMAKE_CURRENT_LIST_DIR}/SushiSyclToolchains.cmake")
 
 # sushi_vcpkg_toolchain()
 #   On a Windows host, points CMAKE_TOOLCHAIN_FILE at the vcpkg tree VCPKG_ROOT names, from the
@@ -28,9 +30,8 @@ function(sushi_vcpkg_toolchain)
 endfunction()
 
 # sushi_default_compiler()
-#   Sets CMAKE_CXX_COMPILER to the clang++ on the search path when the configure names no compiler,
-#   so a plain configure lands on the intel-llvm toolchain SushiRuntime defaults to. A configure
-#   that names one, such as acpp or icx-cl, keeps it.
+#   Sets CMAKE_CXX_COMPILER to the clang++ on the search path when the configure names no compiler.
+#   A configure that names one, such as acpp or icx-cl, keeps it.
 function(sushi_default_compiler)
     if(NOT DEFINED CMAKE_CXX_COMPILER OR "${CMAKE_CXX_COMPILER}" STREQUAL "")
         find_program(SUSHI_CLANGXX NAMES clang++)
@@ -41,11 +42,17 @@ function(sushi_default_compiler)
 endfunction()
 
 # sushi_toolchain_bootstrap()
-#   Called before project(): sushi_vcpkg_toolchain(), then sushi_default_compiler().
-function(sushi_toolchain_bootstrap)
-    if(ARGN)
+#   Called before project(): sushi_vcpkg_toolchain(), then sushi_sycl_select_toolchain() when
+#   SUSHI_SYCL_TOOLCHAIN names a toolchain and sushi_default_compiler() when it names none. A macro,
+#   since a toolchain sets variables CMake's compiler probe reads.
+macro(sushi_toolchain_bootstrap)
+    if(NOT "${ARGN}" STREQUAL "")
         message(FATAL_ERROR "sushi_toolchain_bootstrap(): it takes no argument; got '${ARGN}'.")
     endif()
     sushi_vcpkg_toolchain()
-    sushi_default_compiler()
-endfunction()
+    if("${SUSHI_SYCL_TOOLCHAIN}" STREQUAL "")
+        sushi_default_compiler()
+    else()
+        sushi_sycl_select_toolchain()
+    endif()
+endmacro()
