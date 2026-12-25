@@ -17,9 +17,9 @@ from pathlib import Path
 
 
 from sushicore.tools.checking.checker import Checker, Issue, run  # noqa: E402
-from sushicore.tools.commits.history import Commit, commits_since, git  # noqa: E402
 from sushicore.tools.documentation import docs_follow  # noqa: E402
 from sushicore.tools.documentation.docs_follow import Follow  # noqa: E402
+from sushicore.tools.documentation.follow_history import follows_since  # noqa: E402
 
 
 @dataclass(frozen=True, slots=True)
@@ -40,24 +40,9 @@ def rule_pages_follow(subject: CommitFollow) -> Iterator[Issue]:
 def collect(paths: list[Path]) -> list[CommitFollow]:
     """Returns each commit after the base below each given root, oldest first, read into values."""
     base = docs_follow.K_SINCE
-    return [
-        CommitFollow(
-            commit.root,
-            commit.sha,
-            docs_follow.read_follow(
-                commit.root, docs_follow.parse_changes(_read_listing(commit)), commit.message,
-                commit.parent, commit.sha,
-            ),
-        )
-        for root in paths if root.is_dir() and base
-        for commit in commits_since(root, base)
-    ]
-
-
-def _read_listing(commit: Commit) -> str:
-    """Returns the status listing of the paths a commit changes, from git; empty when git fails."""
-    return git(commit.root, "diff-tree", "-r", "--name-status", "-M", "--no-commit-id",
-               commit.parent, commit.sha) or ""
+    return [CommitFollow(commit.root, commit.sha, follow)
+            for root in paths if root.is_dir() and base
+            for commit, follow in follows_since(root, base)]
 
 
 K_CHECKER = Checker(

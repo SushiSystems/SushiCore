@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import re
 import sys
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import cache
 from pathlib import Path, PurePosixPath
 
 
@@ -206,21 +208,19 @@ def read_follow(root: Path, changes: list[Change], message: str,
 
     *before* and *after* are the revisions on each side of the change.
     """
-    after_entries = _listing(root, after)
-    followed = [(blob, name) for blob, name in after_entries
-                if is_followed_page(name, K_IGNORED)]
+    tree = listing_of(root, after)
     return Follow(
         changes=tuple(changes),
         message=message,
         ignored=K_IGNORED,
-        pages=_pages(root, followed),
+        pages=pages_of(root, tree),
         versions=tuple(
             Versions(_text(root, before, change.old_path or change.path),
                      _text(root, after, change.path))
             for change in changes if change.path.endswith(K_MARKDOWN)
         ),
-        tree_before=frozenset(name for _, name in _listing(root, before)),
-        tree_after=frozenset(name for _, name in after_entries),
+        tree_before=frozenset(listing_of(root, before)),
+        tree_after=frozenset(tree),
     )
 
 
@@ -234,28 +234,38 @@ def follow_problems(root: Path, changes: list[Change], message: str,
     return page_problems(read_follow(root, changes, message, before, after))
 
 
-def _listing(root: Path, revision: str | None) -> list[tuple[str, str]]:
-    """Returns the object hash and path of each file of a revision, or of the index for None."""
+def listing_of(root: Path, revision: str | None) -> dict[str, str]:
+    """Returns the object hash of each path of a revision, or of the index for None."""
     listing = git(root, "ls-tree", "-r", revision) if revision else git(root, "ls-files", "-s")
-    entries = []
+    entries = {}
     for line in (listing or "").splitlines():
         info, _, name = line.partition("\t")
         fields = info.split()
         if name and len(fields) >= 3:
-            entries.append((fields[2] if revision else fields[1], name))
+            entries[name] = fields[2] if revision else fields[1]
     return entries
 
 
-def _pages(root: Path, entries: list[tuple[str, str]]) -> tuple[PageFacts, ...]:
-    """Returns what each given page describes and follows, reading each version once.
-
-    The pages are cached by object hash, and the ones not yet seen are read in one git call.
-    """
-    missing = sorted({blob for blob, _ in entries if (root, blob) not in K_PAGE_CACHE})
+def remember_pages(root: Path, trees: Sequence[Mapping[str, str]]) -> None:
+    """Reads each version of a followed page of *trees* that no earlier call read, in one git call."""
+    missing = sorted({blob for tree in trees for name, blob in tree.items()
+                      if _is_page(name) and (root, blob) not in K_PAGE_CACHE})
     texts = blob_texts(root, missing)
     for blob in missing:
         K_PAGE_CACHE[(root, blob)] = page_facts("", texts.get(blob, ""))
-    return tuple(replace(K_PAGE_CACHE[(root, blob)], name=name) for blob, name in entries)
+
+
+def pages_of(root: Path, tree: Mapping[str, str]) -> tuple[PageFacts, ...]:
+    """Returns what each followed page of *tree* describes and follows, reading each version once."""
+    remember_pages(root, [tree])
+    return tuple(replace(K_PAGE_CACHE[(root, blob)], name=name)
+                 for name, blob in sorted(tree.items()) if _is_page(name))
+
+
+@cache
+def _is_page(name: str) -> bool:
+    """Returns whether a path is a page of this repository that the rule follows."""
+    return is_followed_page(name, K_IGNORED)
 
 
 def _text(root: Path, revision: str | None, path: str) -> str:

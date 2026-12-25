@@ -3,6 +3,7 @@
 ## Unreleased
 
 - 2026-12-25 — cmake: Added `sushi_sycl_names_cuda_arch()`, by which a library learns that no image of AdaptiveCpp defines `__SYCL_CUDA_ARCH__` (`SushiSyclTarget.cmake`).
+- 2026-12-25 — documentation: Made `check_docs_follow` read the whole range of commits in a few git calls, 0.9 s for 525 commits in place of 111 s (`follow_history.py`).
 
 ## v0.28.2 — 2026-12-25
 
