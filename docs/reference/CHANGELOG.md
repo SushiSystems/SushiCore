@@ -9,7 +9,7 @@
 - 2026-12-25 — provision: Fixed a package of another SYCL toolchain being reused when an environment variable had chosen the toolchain; its key holds the toolchain now (`package_key.py`).
 - 2026-12-25 — provision: Added `build_environment` to `[module]`, the variables a library's build reads; the package key holds the set ones with their values (`package_key.py`).
 - 2026-12-25 — stack_config: Refused an unknown `toolchain` with the list of the known ones; the default was built before (`stack_config.py`).
-- 2026-12-25 — nested_build: Changed a library built for another module to take that module's compiler and toolchain over its own files (`nested_build.py`).
+- 2026-12-25 — nested_build: Changed a library built for another module to take that module's toolchain and, unless it picks its own, its compiler (`nested_build.py`).
 - 2026-12-25 — command_surface: Added `toolchain`, which lists and chooses the SYCL toolchain of a module and of the libraries it builds (`toolchain_command.py`).
 - 2026-12-25 — toolchain_tree: Added a build tree per toolchain, and the refusal of a tree another toolchain built (`toolchain_tree.py`).
 - 2026-12-25 — clean_command: Added `clean --toolchain`, and the trees of every toolchain to a `clean` without a filter (`clean_command.py`).
@@ -19,7 +19,7 @@
 - 2026-12-25 — cmake: Refused a `DEVICE_SOURCES` entry that is no source of the target, whose options CMake dropped without a word (`SushiSyclTarget.cmake`).
 - 2026-12-25 — cmake: Added the SYCL library to `IntelSYCL::SYCL_CXX` on intel-llvm, so a program without a kernel links without `-fsycl` (`package/IntelLlvm.cmake`).
 - 2026-12-25 — cmake: Refused devices stated after AdaptiveCpp was found; the units compiled for the devices of its package (`sycl_toolchains/AdaptiveCpp.cmake`).
-- 2026-12-25 — cmake: Added one file per SYCL toolchain; on `sushisycl` a source without a kernel compiles for the host alone (`cmake/sycl_toolchains/`).
+- 2026-12-25 — cmake: Added one file per SYCL toolchain; on `sushisycl` a source outside `DEVICE_SOURCES` compiles for the host alone (`cmake/sycl_toolchains/`).
 - 2026-12-25 — cmake: Added the questions a library asks in place of a toolchain's name, `sushi_sycl_per_source()` among them (`SushiSyclTarget.cmake`).
 - 2026-12-25 — build_report: Fixed the report of a build before which Ninja had rewritten its log, which showed 0 edges; `ninja_log_offset` is deprecated, use `mark_ninja_log` (`ninja_log.py`).
 - 2026-12-25 — cmake: Added `sushi_tier_warnings()`, which gives a target outside the tiers the warnings of a tier module (`cmake/SushiTierLibraries.cmake`).

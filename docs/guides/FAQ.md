@@ -55,14 +55,14 @@ A CLI passes SushiCore its TOML files, by convention `cli/config.toml` and the m
 3. The `SUSHI_CLI_*` environment variables
 4. `NO_COLOR`, which turns colour off
 
-[Configuration](../reference/CONFIGURATION.md) lists every key and variable, the `[tool]` build
-settings included.
+[Configuration](../reference/CONFIGURATION.md) lists the keys and the variables, those of the `[tool]`
+table included.
 
 ## What do `setup` and `doctor` do?
 
 `setup` installs what a module needs to build, asking before it accepts any third-party licence,
-then runs `doctor`, a read-only check of the machine. Installs go to `~/.sushisystems`, or to the
-folder `SUSHISYSTEMS_HOME` names. `link` and `unlink` add a module to a workspace or remove it.
+then runs `doctor`, a read-only check of the machine. Toolchains and tools go to `~/.sushisystems`, or to
+the folder `SUSHISYSTEMS_HOME` names; what winget, apt or the oneAPI installer installs is system-wide. `link` and `unlink` add a module to a workspace or remove it.
 Options are in [the provisioning README](../../source/sushicore/provision/README.md), and the
 dependency file format is in [Dependency fragment](../reference/DEPENDENCY_FRAGMENT.md).
 

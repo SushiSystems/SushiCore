@@ -2,8 +2,8 @@
 
 The dependency root, the registry and the doctor every module CLI shares, and the four commands
 that drive them: `setup`, `doctor`, `link` and `unlink`. No module needs hub installed to use
-them. The designs are [`docs/design/PROVISION/README.md`](../../docs/design/PROVISION/README.md) and
-[`docs/design/STANDALONE_PROVISIONING/README.md`](../../docs/design/STANDALONE_PROVISIONING/README.md).
+them. The designs are [`docs/design/PROVISION/README.md`](../../../docs/design/PROVISION/README.md) and
+[`docs/design/STANDALONE_PROVISIONING/README.md`](../../../docs/design/STANDALONE_PROVISIONING/README.md).
 
 ## What it owns
 
@@ -50,7 +50,7 @@ them. The designs are [`docs/design/PROVISION/README.md`](../../docs/design/PROV
 | `local_config.py` | The tool paths a probe found, as the settings `setup` writes |
 | `glob_search.py`, `vs_locator.py`, `gpu_vendor.py` | The tool glob tables and lookups, the Visual Studio script finder, and the GPU vendor named from tools and display adapters |
 | `system.py`, `intel_oneapi_repo.py` | The operating-system facts and the bash call, which also answers the deprecated `ensure_intel_oneapi_repo` from `intel_oneapi_repo.py`; the Intel oneAPI apt repository setup |
-| `toolchains/` | The `Toolchain` contract and `ToolchainEnv` in `toolchain.py`, one file per toolchain (intel/llvm, AdaptiveCpp, oneAPI, SushiSYCL) each declaring its `Toolchain`, `sycl_toolchain.py` with the `SyclToolchain` contract a build asks, `building/` with one class of it per toolchain, `toolchain_search.py`, the reads of the disk and `PATH` those classes make, `registry.py`, the one table that pairs the two for each name in install order, the `.sushi_toolchain.json` stamp, and `toolchain_licence.py`, which installs a component's licence text under `share/licenses/llvm-sycl/`. Every intel/llvm install that returns a root outside a dry run leaves LLVM's text there, fetched at the stamped tag or the commit the compiler names, or warns once why it could not. A new toolchain adds its two classes, one row in `registry.py` and its CMake files (`cmake/README.md`); the selection, the checks and the download pins read the table |
+| `toolchains/` | The `Toolchain` contract and `ToolchainEnv` in `toolchain.py`, one file per toolchain (intel/llvm, AdaptiveCpp, oneAPI, SushiSYCL) each declaring its `Toolchain`, `sycl_toolchain.py` with the `SyclToolchain` contract a build asks, `building/` with one class of it per toolchain, `toolchain_search.py`, the reads of the disk and `PATH` those classes make, `registry.py`, the one table that pairs the two for each name in install order, the `.sushi_toolchain.json` stamp, and `toolchain_licence.py`, which installs a component's licence text under `share/licenses/llvm-sycl/`. Every intel/llvm install that returns a root outside a dry run leaves LLVM's text there, fetched at the stamped tag or the commit the compiler names, or warns once why it could not. A new toolchain adds its two classes, one row in `registry.py`, its CMake files with their line in `SushiSyclToolchains.cmake` (`cmake/README.md`) and, when a path of it can be set, a field in `config.py`; the selection, the checks and the download pins read the table |
 | `gpu/` | The GPU backend registry, the CUDA, ROCm and Level Zero locators, the CUDA and ROCm release selection, the adapter builder; `backend_memory.py` holds the in-memory `ToolkitLocator` |
 | `pipeline.py` | `InstallPipeline`; it re-exports `Step`, `StepResult`, `InstallContext` and `ToolchainSelection` for the module CLIs that import them from here |
 | `step.py`, `step_result.py`, `install_context.py`, `toolchain_selection.py` | `Step`, `StepResult`, `InstallContext` and `ToolchainSelection`, one file each |
@@ -190,7 +190,7 @@ A consumer links a Sushi library as a built package, never as a subdirectory of 
 `StackConfig.sushi_packages(root, build_type, options)` returns a `PackageSet`; its `libraries`
 keyword limits the resolution to the named libraries and what they depend on; the CLI uses
 its `lines()`, `definitions()` and `run_dirs(platform)`. The design and its decisions are in
-[`docs/agent/2026_10_26_PREBUILT_SUSHI_PACKAGES/SPEC.md`](../../docs/agent/2026_10_26_PREBUILT_SUSHI_PACKAGES/SPEC.md).
+[`docs/agent/2026_10_26_PREBUILT_SUSHI_PACKAGES/SPEC.md`](../../../docs/agent/2026_10_26_PREBUILT_SUSHI_PACKAGES/SPEC.md).
 
 | File | Job |
 | --- | --- |
@@ -277,7 +277,7 @@ A fragment entry pins a download with `version`, `url` and `sha256`, the three t
 installer of a pinned entry (`cmake`, `git`) reads its address from the entry through
 `download_verifier.pinned_download(name)` and resolves nothing. The keys, and the table of which
 entry pins which file, are in
-[`docs/reference/DEPENDENCY_FRAGMENT.md`](../../docs/reference/DEPENDENCY_FRAGMENT.md).
+[`docs/reference/DEPENDENCY_FRAGMENT.md`](../../../docs/reference/DEPENDENCY_FRAGMENT.md).
 
 `integrity.verify_sha256(path, expected)` is the comparison. It raises
 `sushicore.errors.DigestMismatchError`, which names the file, the expected digest and the one
@@ -292,7 +292,7 @@ before it extracts or runs the file. `name` is the fragment entry: `cmake`, `nin
 The CUDA toolkit is not a fragment entry. Its release is chosen per machine, so no fragment can
 pin it. `gpu/cuda_toolkit_installer.py` checks each archive against the SHA-256 that NVIDIA's
 own `redistrib_<version>.json` publishes for it, before unpacking. The design is in
-[`docs/design/GPU_TOOLKIT_SELECTION/README.md`](../../docs/design/GPU_TOOLKIT_SELECTION/README.md).
+[`docs/design/GPU_TOOLKIT_SELECTION/README.md`](../../../docs/design/GPU_TOOLKIT_SELECTION/README.md).
 
 A git clone of third-party code and a signing key are pinned the same way, in the base fragment.
 An entry that declares `ref` and `commit` (`vcpkg`, `adaptivecpp`, `unified-runtime`) pins the full
@@ -306,10 +306,6 @@ that declares `fingerprint` (`oneapi-apt-key`) pins a signing key:
 fingerprints with `gpg --show-keys --with-colons`, installs only the pinned key into
 `/usr/share/keyrings/` and names that keyring in `signed-by=`. A file without the pinned
 fingerprint is refused before anything is installed.
-
-What stays unverified, a download inside a shell pipeline, is listed in
-[`docs/backlog/README.md`](../../docs/reference/KNOWN_ISSUES.md), under "Installing
-third-party software".
 
 The call
 goes to the `DownloadVerifier` it is passed as `verifier=`, else the one the default `VerifierSlot` holds. `run_setup` builds one verifier from
@@ -337,7 +333,7 @@ and, through `[module] depends_on`, the fragment of every module it builds on, f
 `locate` callable. Before that it clones each library a `[sushisystems.<name>]` pin names and no
 `<NAME>_DIR` or sibling provides, and refuses a clone whose HEAD is not the pinned commit. It
 never fetches an unpinned module. The pins are described in
-[`DEPENDENCY_FRAGMENT.md`](../../docs/reference/DEPENDENCY_FRAGMENT.md).
+[`DEPENDENCY_FRAGMENT.md`](../../../docs/reference/DEPENDENCY_FRAGMENT.md).
 
 A bare `setup` installs one member of each toolchain capability a fragment marks `required`.
 When something on the machine already provides `sycl-toolchain`, nothing downloads; otherwise
@@ -392,6 +388,3 @@ project root that holds `.sushistack`.
 | 0 | The record was written or removed, or `unlink` found nothing to remove |
 | 1 | The module's `cli/config.local.toml` could not be edited |
 | 2 | No workspace was found |
-
-The defects of these commands that are still open are in
-[`docs/backlog/README.md`](../../docs/reference/KNOWN_ISSUES.md).

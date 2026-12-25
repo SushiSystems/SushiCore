@@ -2,7 +2,7 @@
 
 The archive a repository publishes to the documentation site, and the `docs` command group a
 CLI registers to build it. The archive's layout and the two files it is driven by are in
-[Documentation bundle](../../docs/reference/DOCS_BUNDLE.md).
+[Documentation bundle](../../../docs/reference/DOCS_BUNDLE.md).
 
 ## What it owns
 

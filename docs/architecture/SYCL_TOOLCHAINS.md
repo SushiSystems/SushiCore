@@ -13,7 +13,7 @@ list the functions a build calls.
 | --- | --- | --- | --- |
 | `intel-llvm` | The bundle's `clang++` | `llvm_root`, else a bundle below a dependency root | Yes |
 | `adaptivecpp` | `acpp` | `acpp_exe`, else a dependency root or `PATH` | Yes |
-| `oneapi` | `icpx`, on Windows `icx-cl` | `icx_compiler`, `oneapi_root`, else the installer's folder or `PATH` | Yes |
+| `oneapi` | `icpx`, on Windows `icx-cl` | `icx_compiler`, else the installer's folder or `PATH`; `oneapi_root` names the folder of its setvars script | Yes |
 | `sushisycl` | `sushisycl++` of an installed package | `sushisycl_root`, else `toolchains/sushisycl` below a dependency root | No, so the advice names the setting |
 
 SushiSYCL is a package and no host compiler: `sushisycl++` compiles the sources that hold kernels, and
@@ -44,7 +44,7 @@ nothing but compiler-rt.
 
 `sanitizer_flags` gives the AddressSanitizer flags of the compiler that builds, and `of_compiler` of the
 registry says whose compiler that is, so a substitute takes its own flags. `oneapi` names substitutes,
-`acpp` and then the bundle's `clang++`, because the device pass of `icpx` warns of every sanitizer
+the `acpp` on `PATH` and then the bundle's `clang++`, because the device pass of `icpx` warns of every sanitizer
 flag. With neither installed, `host_pass_only` gives each flag to the host pass of `icpx`. A `clang++`
 found on `PATH` alone is passed over: a system clang has no SYCL.
 
@@ -63,8 +63,8 @@ container broke the link when MSVC 14.51 began to annotate `std::optional`.
 
 `-fsanitize-address-use-after-return=never`. The detection of use after return moves locals into a fake
 stack, and for the MSVC ABI the compiler then writes exception tables the unwinder of the C run time
-cannot read: a throw from inside a catch handler faults in the unwinder before it reaches a handler. A
-program of twenty lines shows it, at `-O0` too. The reports of the fake stack are off unless
+cannot read: a throw from inside a catch handler faults in the unwinder before it reaches a handler, at
+`-O0` too. The reports of the fake stack are off unless
 `ASAN_OPTIONS` asks for them, so nothing a default run reports is lost.
 
 Linux unwinds with the tables of the Itanium ABI and keeps the detection.

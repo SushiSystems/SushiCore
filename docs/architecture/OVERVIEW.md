@@ -143,8 +143,9 @@ snapshot is cached on disk, keyed by the configuration that produced it, so an u
 skips the shell.
 
 `StackBuildEnv` composes them for a module that compiles SYCL. It asks the chosen toolchain for its
-folders and, on Linux, for the script a build sources first, so it names no toolchain; both are part
-of the cache's key.
+folders and, on Linux, for the script a build sources first, so it names no toolchain. The name of the
+toolchain and the path of the script are parts of the cache's key; the folders are added after the
+snapshot is read, on every run.
 
 `RUNTIME_DEVICE_VARS` names the variables that pick which accelerator a program runs on. The
 snapshot dumps the whole environment of the shell that produced it, so a variable exported for
@@ -437,7 +438,8 @@ records a stream that refuses; their defaults keep stdout and the Windows consol
 ### `stack_config`
 
 SushiRuntime, SushiBLAS, SushiAI and SushiEngine compile SYCL and take the toolchain from one
-setting, `toolchain`, which `<cli> toolchain` writes. The compiler, the folders on the search paths and
+setting, `toolchain`. `<cli> toolchain` writes it in the first three; SushiEngine reads it and has no
+command for it. The compiler, the folders on the search paths and
 the part of a package's key that names the toolchain follow from it. A library built for another module
 takes that module's choice, so all libraries of one program are built with one SYCL runtime. How the
 choice travels, and why it is one choice of the whole build, is in

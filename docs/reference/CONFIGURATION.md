@@ -1,6 +1,6 @@
 # Configuration
 
-**Describes:** `source/sushicore/config.py`, `source/sushicore/aliases.py`, `source/sushicore/build_admission.py`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/provision/gpu/cuda_vendor.py`, `source/sushicore/provision/gpu/rocm_vendor.py`, `source/sushicore/provision/home.py`, `source/sushicore/provision/sushi_packages/default_resolver.py`, `source/sushicore/provision/sushi_packages/forced_packages.py`, `source/sushicore/provision/sushi_packages/package_environment.py`, `source/sushicore/provision/sushi_sources.py`, `source/sushicore/provision/target/windows.py`, `source/sushicore/provision/vs_locator.py`, `source/sushicore/stack_config.py`, `source/sushicore/terminal_background.py`
+**Describes:** `source/sushicore/config.py`, `source/sushicore/aliases.py`, `source/sushicore/build_admission.py`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/config_base.py`, `source/sushicore/provision/config.py`, `source/sushicore/provision/gpu/cuda_vendor.py`, `source/sushicore/provision/gpu/rocm_vendor.py`, `source/sushicore/provision/home.py`, `source/sushicore/provision/sushi_packages/default_resolver.py`, `source/sushicore/provision/sushi_packages/forced_packages.py`, `source/sushicore/provision/sushi_packages/package_environment.py`, `source/sushicore/provision/sushi_sources.py`, `source/sushicore/provision/target/windows.py`, `source/sushicore/provision/vs_locator.py`, `source/sushicore/stack_config.py`, `source/sushicore/terminal_background.py`
 
 What SushiCore reads from a CLI's config files and from the environment.
 
@@ -44,7 +44,7 @@ The platform table is named after `platform.system()` in lower case: `windows`, 
 ## The `[tool]` table
 
 `ToolConfig`, the config every module CLI loads with `load_tool_config`, keeps the host build-tool
-paths and one setting every CLI shares. It is layered like `[cli]`: each file in order, then the
+paths and the settings every CLI shares. It is layered like `[cli]`: each file in order, then the
 platform table `[tool.<platform>]`, then the variable the CLI maps to the key.
 
 ```toml
@@ -55,6 +55,18 @@ build_jobs = 0         # 0 or absent: the hardware threads less four, at least o
 | Key | Effect |
 | --- | --- |
 | `build_jobs` | The job count of `build` and `test` when `--jobs` is not given. A value that is not a whole number of 0 or more is a `ConfigError` that names the key |
+| `cxx`, `generator` | The C++ compiler and the CMake generator; an empty `cxx` leaves the choice to the module |
+| `cmake_exe`, `ctest_exe`, `ninja_exe`, `ccache_exe`, `doxygen_exe`, `rc_exe`, `pkgconf_exe`, `vs_vcvars` | The path of the tool the key names; an empty one is looked up |
+| `use_vcpkg`, `vcpkg_root`, `vcpkg_triplet` | Whether a build uses vcpkg, its folder and its triplet |
+
+A module that compiles SYCL reads these too. `<cli> toolchain` writes the first one, and
+[the SYCL toolchains](../architecture/SYCL_TOOLCHAINS.md) says how each toolchain is found.
+
+| Key | Effect |
+| --- | --- |
+| `toolchain` | The SYCL toolchain: `intel-llvm` (the default), `adaptivecpp`, `oneapi` or `sushisycl`; another value stops the command with the list |
+| `llvm_root`, `acpp_exe`, `icx_compiler`, `oneapi_root`, `sushisycl_root` | The path of a toolchain's folder or compiler, read before the installed ones |
+| `package_keep` | How many built packages of one Sushi library the store keeps, 3 by default |
 
 ## Precedence
 
