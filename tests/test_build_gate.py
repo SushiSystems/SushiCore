@@ -21,24 +21,29 @@ from sushicore.proc_memory import RecordingRunner
 K_STATE = Path("tree") / "build_gate"
 
 
-def _all_alive(pid: int) -> bool:
-    """Make every fake pid a running process."""
-    return True
+def _all_alive(pid: int) -> int:
+    """Make every fake pid a process that has run since time 1."""
+    return 1
 
 
-def _all_alive_but_two(pid: int) -> bool:
+def _all_alive_but_two(pid: int) -> int | None:
     """Make every fake pid but 2 a running process."""
-    return pid != 2
+    return None if pid == 2 else 1
+
+
+def _two_is_another_process(pid: int) -> int:
+    """Make every fake pid a running process, 2 one that started later."""
+    return 9 if pid == 2 else 1
 
 
 def _nothing_known(pid: int) -> None:
     """Say nothing about what a fake pid holds, so it may still take its whole reservation."""
 
 
-def _admit(ledger: dict, me: int, expected: int, free_mb: int, now: float, *, is_alive=_all_alive,
+def _admit(ledger: dict, me: int, expected: int, free_mb: int, now: float, *, start_of=_all_alive,
            held_by=_nothing_known) -> bool:
     """Ask the gate to admit *me* without asking the system about the fake pids."""
-    return build_gate.admit(ledger, me, expected, free_mb, now, is_alive=is_alive, held_by=held_by)
+    return build_gate.admit(ledger, me, expected, free_mb, now, start_of=start_of, held_by=held_by)
 
 
 def _busy_ledger() -> dict:
@@ -72,7 +77,32 @@ def test_an_edge_that_does_not_fit_waits_while_the_running_ones_run():
 @pytest.mark.small
 def test_a_waiting_edge_is_admitted_when_the_running_ones_end():
     ledger = _busy_ledger()
-    assert _admit(ledger, 3, 8000, 10000, 2.0, is_alive=_all_alive_but_two)
+    assert _admit(ledger, 3, 8000, 10000, 2.0, start_of=_all_alive_but_two)
+
+
+@pytest.mark.small
+def test_regression_b223_a_dead_edge_whose_number_another_process_took_holds_nothing():
+    """The number alone was asked for, so the edge ran for ever and every compile waited."""
+    ledger = _busy_ledger()
+    assert _admit(ledger, 3, 8000, 10000, 2.0, start_of=_two_is_another_process)
+
+
+@pytest.mark.small
+def test_a_dead_head_whose_number_another_process_took_leaves_the_queue():
+    ledger: dict = {}
+    _admit(ledger, 1, 6000, 10000, 0.0)
+    _admit(ledger, 2, 8000, 10000, 0.0)
+    late = build_gate.K_BACKFILL_WINDOW + 1.0
+    assert _admit(ledger, 3, 500, 10000, late, start_of=_two_is_another_process)
+    assert (ledger["queue"], set(ledger["started"])) == ([], {"1", "3"})
+
+
+@pytest.mark.small
+def test_an_edge_of_a_gate_that_recorded_no_start_is_judged_by_its_number():
+    ledger = _busy_ledger()
+    del ledger["started"]
+    assert not _admit(ledger, 3, 8000, 10000, 2.0)
+    assert _admit(ledger, 3, 8000, 10000, 3.0, start_of=_all_alive_but_two)
 
 
 @pytest.mark.small

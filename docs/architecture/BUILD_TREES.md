@@ -55,7 +55,9 @@ free over a reserve of 1.5 GB. `memory_need` says what that is: each edge may st
 peak less what it holds now, the largest of these counts in full and the others at 0.6, because
 compiles seldom peak together. An edge that went over its reservation is expected to reach 1.5 times
 its peak so far. An edge that finds nothing running is always admitted. Edges are admitted in
-arrival order. A lighter edge may pass a waiting one for up to 10 s, then the queue drains, so a
+arrival order. The ledger names an edge by its process id and by when that process started, which
+`process_start` reads, so a new process with the number of a dead edge holds nothing and keeps no
+place in the queue. A lighter edge may pass a waiting one for up to 10 s, then the queue drains, so a
 heavy unit is never starved and Ninja can run at the hardware thread count without a pool sized
 for the worst unit.
 

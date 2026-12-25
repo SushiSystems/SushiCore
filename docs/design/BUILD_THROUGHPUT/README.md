@@ -148,7 +148,9 @@ while the first 19 of them needed 323 to 892 MB.
 - `peak_forecast.py` takes the nearest measured units in the folder tree as the guide to a new one.
   Over 243 measured device compiles that reserves 2.5 times what they use, against 7.8 before, and is
   too low for 6 %; an edge that goes over its forecast is reserved at more from then on.
-- `build_gate.py` keeps the queue and the ledger only.
+- `build_gate.py` keeps the queue and the ledger only. An edge is its process id together with the
+  start time of the process. The ledger holds the start times beside the ids, so a gate of an older
+  release still reads it while a build runs.
 
 The numbers come from replaying the 3,412 compiles of that build, with their recorded times and peaks
 and 79 sampled memory curves, through both versions of the code on 5.8 GB of free memory and 8 jobs:

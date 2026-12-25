@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-25 — build_gate: Fixed every compile waiting for ever behind a dead edge whose process id another program had taken (`process_start.py`, B-223).
 - 2026-12-25 — diag: Fixed `config` calling a setting that a build above chose the default; it names the variable, such as `SUSHISTACK_CXX` (`diag.py`).
 - 2026-12-25 — testing: Fixed a filtered run passing without running its cases when an earlier run had listed other suites or sizes of their program (`program_cases.py`, B-263).
 - 2026-12-25 — tests: Refused a `small` test that takes `tmp_path`; one of 60 outlived its second on a slow disk and stopped a release run (`tests/conftest.py`).

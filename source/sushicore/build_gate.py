@@ -46,6 +46,7 @@ _forecast = _load_sibling("peak_forecast")
 _memory = _load_sibling("memory_reading")
 _need = _load_sibling("memory_need")
 _proc = _load_sibling("proc")
+_process_start = _load_sibling("process_start")
 _quiet_console = _load_sibling("quiet_console")
 _unit_peaks = _load_sibling("unit_peaks")
 UnitPeaks = _unit_peaks.UnitPeaks
@@ -119,24 +120,6 @@ def _requested_units(state: Path) -> set[str]:
     return {line.strip() for line in lines if line.strip()}
 
 
-def alive(pid: int) -> bool:
-    """Returns whether process *pid* is still running."""
-    if sys.platform == "win32":
-        import ctypes
-        handle = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)  # QUERY_LIMITED_INFORMATION
-        if not handle:
-            return False
-        code = ctypes.c_ulong()
-        ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(code))
-        ctypes.windll.kernel32.CloseHandle(handle)
-        return code.value == 259  # STILL_ACTIVE
-    try:
-        os.kill(pid, 0)
-    except OSError:
-        return False
-    return True
-
-
 @final
 class Locked:
     """Holds the state directory's lock file for the length of a `with` block."""
@@ -196,23 +179,43 @@ def read_peaks(state: Path) -> UnitPeaks:
     return UnitPeaks.from_json(read_state(state / K_PEAKS, {}))
 
 
+def _drop_ended(ledger: dict, start_of: Callable[[int], int | None]) -> None:
+    """Removes from *ledger* each edge whose process ended, though a new one may bear its number.
+
+    `started` holds when the process of each edge started. An edge it does not name was written by a
+    gate that recorded no start, and is judged by its number alone.
+    """
+    started = ledger.setdefault("started", {})
+    running, queue = ledger["running"], ledger["queue"]
+
+    def runs(pid: str) -> bool:
+        now = start_of(int(pid))
+        return now is not None and started.get(pid) in (None, now)
+
+    for pid in [pid for pid in running if not runs(pid)]:
+        del running[pid]
+    queue[:] = [entry for entry in queue if runs(str(entry[0]))]
+    kept = {*running, *(str(entry[0]) for entry in queue)}
+    for pid in [pid for pid in started if pid not in kept]:
+        del started[pid]
+
+
 def admit(
     ledger: dict, me: int, expected: int, free_mb: int, now: float,
-    *, is_alive: Callable[[int], bool] = alive,
+    *, start_of: Callable[[int], int | None] = _process_start.start_of,
     held_by: Callable[[int], HeldMemory | None] = _edge_memory.held_by,
 ) -> bool:
     """Admits *me* into *ledger* when the memory it needs is free and its turn has come.
 
-    *is_alive* answers whether a process id is still running and *held_by* what its edge holds; the
-    defaults ask the system. What it needs free is what it and the running edges may still take,
+    *start_of* answers when a process id started, None when it is not running, and *held_by* what its
+    edge holds; the defaults ask the system. What it needs free is what it and the running edges may still take,
     less what they hold, over the reserve. Its turn has come when it heads the queue, or when it
     fits and the head has waited less than the backfill window. An edge alone is always admitted.
     """
     running = ledger.setdefault("running", {})
     queue = ledger.setdefault("queue", [])
-    for pid in [pid for pid in running if not is_alive(int(pid))]:
-        del running[pid]
-    queue[:] = [entry for entry in queue if is_alive(entry[0])]
+    _drop_ended(ledger, start_of)
+    ledger["started"][str(me)] = start_of(me)
     if not running and not queue:
         ledger["lowest_free"] = free_mb
     ledger["lowest_free"] = min(free_mb, ledger.get("lowest_free", free_mb))
