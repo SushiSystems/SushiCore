@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Finds a test program that cannot start before CTest starts all of them.
+"""Finds a test program that cannot load a library before CTest starts all of them.
 
 See source/sushicore/testing/README.md.
 """
@@ -10,13 +10,14 @@ See source/sushicore/testing/README.md.
 from __future__ import annotations
 
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 
-from ..files import Files
-from ..loader_errors import loader_failure
-from .module_tests import ModuleTests
-from .shard_registrations import shard_registrations
-from .shards import program_executable
+from ..files import DiskFiles, Files
+from ..loader_errors import require_started
+from ..proc import CommandRunner
+from .program_runner import run_with_timeout
+from .shards import shard_executables
 
 #: Makes a GoogleTest program start, list no test and end.
 K_LIST_NOTHING = ("--gtest_list_tests", "--gtest_filter=-*")
@@ -25,23 +26,24 @@ K_LIST_NOTHING = ("--gtest_list_tests", "--gtest_filter=-*")
 K_START_SECONDS = 30.0
 
 
-def start_fault(module: ModuleTests, tree: Path, files: Files, platform: str | None = None) -> str:
-    """Return why a test program of *tree* cannot start, or '' when each does.
+def require_programs_start(tree: Path, env: Mapping[str, str] | None, *, platform: str | None = None,
+                           files: Files | None = None, runner: CommandRunner | None = None) -> None:
+    """Start each program of the shards of *tree* once under *env*, on Windows alone.
 
-    Only Windows is asked: CTest makes it show a window for each start that fails, and a run starts
-    every shard. Another system prints one line per test.
+    CTest makes Windows show a window for each start that fails, and it starts a program once a
+    shard. Another system prints one line per test and needs no check.
 
     Args:
         platform: The platform name to test against ``"win32"``; ``sys.platform`` when None.
+        files: The disk when None.
+        runner: Starts the programs; the quiet one when None.
+
+    Raises:
+        ProgramStartError: A program cannot load a library; none after it was started.
     """
-    if (platform if platform is not None else sys.platform) != "win32" or module.run_program is None:
-        return ""
-    programs = {program_executable(tree, shard.program, files): shard.program
-                for shard in shard_registrations(tree, files)}
-    for executable, program in programs.items():
-        if executable is None:
-            continue
-        reason = loader_failure(module.run_program(program, K_LIST_NOTHING, timeout=K_START_SECONDS))
-        if reason:
-            return f"{executable.name} does not start: {reason}."
-    return ""
+    if (platform if platform is not None else sys.platform) != "win32":
+        return
+    environment = None if env is None else dict(env)
+    for executable in shard_executables(tree, files if files is not None else DiskFiles()):
+        require_started(executable, run_with_timeout([str(executable), *K_LIST_NOTHING], tree,
+                                                     environment, K_START_SECONDS, runner))

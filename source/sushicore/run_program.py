@@ -15,7 +15,7 @@ from typing import Protocol
 
 from .discovery import ConsoleLike, ExecutableIndex
 from .example_catalog import ExampleCatalog
-from .loader_errors import loader_failure
+from .loader_errors import require_started
 from .proc import CommandRunner
 
 
@@ -42,6 +42,9 @@ def run_program(
         index: The walk over the tree, with the directories its CLI skips.
         env: The environment the program runs under.
         app_args: The arguments handed to the program unchanged.
+
+    Raises:
+        ProgramStartError: Windows could not load a library of the program.
     """
     program = index.resolve(
         build_dir, console, target=target, sort=pick, default=default,
@@ -49,8 +52,4 @@ def run_program(
     if program is None:
         return 1
     console.info(f"Executing: {program.name}")
-    code = runner.run([str(program), *app_args], project_root, dict(env))
-    reason = loader_failure(code)
-    if reason:
-        console.error(f"{program.name} did not start: {reason}.")
-    return code
+    return require_started(program, runner.run([str(program), *app_args], project_root, dict(env)))

@@ -13,6 +13,7 @@ from sushicore.cmake_driver import CleanTreeError, CMakeDriver
 from sushicore.cmake_modules import K_CMAKE_MODULES, with_cmake_modules
 from sushicore.config_base import ToolConfig
 from sushicore.console_memory import RecordingConsole
+from sushicore.loader_errors import ProgramStartError
 from sushicore.proc_memory import RecordingRunner
 
 K_TREE = Path("tree")
@@ -507,3 +508,15 @@ def test_configure_puts_the_sushicore_cmake_modules_on_the_module_path(tmp_path)
     driver.configure(K_CONFIGURE_ARGV, tmp_path)
     assert _calls(runner) == [
         ("run", [*K_CONFIGURE_ARGV, f"-DCMAKE_MODULE_PATH={K_CMAKE_MODULES.as_posix()}"], str(tmp_path))]
+
+
+@pytest.mark.small
+def test_ctest_run_starts_nothing_when_a_test_program_cannot_start():
+    def refuse(tree, env):
+        raise ProgramStartError(f"{tree.name} {env['A']}")
+
+    console = RecordingConsole()
+    runner = RecordingRunner(console)
+    with pytest.raises(ProgramStartError, match=f"{K_TREE.name} 1"):
+        CMakeDriver(console, runner, start_check=refuse).ctest_run(_cfg(), K_TREE, {"A": "1"})
+    assert runner.commands == []

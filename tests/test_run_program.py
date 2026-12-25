@@ -13,6 +13,7 @@ import pytest
 from sushicore.console_memory import RecordingConsole
 from sushicore.discovery import ExecutableIndex
 from sushicore.proc_memory import RecordingRunner
+from sushicore.loader_errors import ProgramStartError
 from sushicore.run_program import run_program
 
 
@@ -84,10 +85,8 @@ def test_the_default_runs_when_no_target_is_given(project):
 
 
 def test_a_program_windows_cannot_load_is_named_with_the_reason(project):
-    code, _, console = _run(project, exit_code=0xC0000135, target="alpha")
-
-    assert code == 0xC0000135
-    assert console.texts("error")[0].startswith("alpha_tests.exe did not start: a library it needs")
+    with pytest.raises(ProgramStartError, match="alpha_tests.exe did not start: a library it needs"):
+        _run(project, exit_code=0xC0000135, target="alpha")
 
 
 def test_a_target_that_matches_nothing_returns_one_and_starts_nothing(project):

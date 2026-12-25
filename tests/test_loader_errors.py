@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
-from sushicore.loader_errors import keep_loader_windows_closed, loader_failure
+from sushicore.loader_errors import (ProgramStartError, keep_loader_windows_closed,
+                                     require_started)
 
 
 class _Mode:
@@ -51,16 +53,17 @@ def test_another_system_has_no_such_mode():
 @pytest.mark.parametrize("code, words", [(0xC0000135, "in no folder on PATH"),
                                          (0xC0000135 - 2**32, "in no folder on PATH"),
                                          (0xC0000139, "another version")])
-def test_a_code_of_the_loader_has_a_reason(code, words):
+def test_a_code_of_the_loader_names_the_program_and_the_reason(code, words):
     """Check that the code is read whether the caller took it signed or not."""
-    assert words in loader_failure(code)
+    with pytest.raises(ProgramStartError, match=rf"core\.exe did not start: .*{words}"):
+        require_started(Path("/tree/core.exe"), code)
 
 
 @pytest.mark.small
 @pytest.mark.parametrize("code", [0, 1, -11, 0xC0000005])
-def test_a_program_that_started_has_none(code):
+def test_the_code_of_a_program_that_started_is_passed_on(code):
     """Check that a failure of the program itself is not put on the loader."""
-    assert loader_failure(code) == ""
+    assert require_started(Path("core.exe"), code) == code
 
 
 @pytest.mark.medium

@@ -54,7 +54,6 @@ class _Module:
     def run(self, tests, selection, **options):
         options.setdefault("default_count", lambda: 8)
         options.setdefault("free_memory", lambda: 16384)
-        options.setdefault("start_check", lambda module, tree, files: "")
         return run_tests(tests, selection, files=self.files, **options)
 
     def reader_argv(self):
@@ -89,13 +88,6 @@ def test_a_missing_tree_stops_the_run_and_names_the_build_command():
     module = _Module(trees=())
     assert module.run(module.tests(), select_labels(None)) == 2
     assert "st build" in module.console.texts("error")[0]
-
-
-def test_a_program_that_cannot_start_stops_the_run_before_ctest():
-    module = _Module()
-    code = module.run(module.tests(), select_labels(None), start_check=lambda *_: "core.exe does not start.")
-    assert (code, module.ctest_calls) == (2, [])
-    assert module.console.texts("error") == ["core.exe does not start. No test was run."]
 
 
 def test_a_run_hands_ctest_its_filter_and_an_absolute_junit_path():

@@ -63,9 +63,9 @@ them does.
 `2` before anything runs; `--all` adds every size and lifts that rule. A tree that is absent, or that the
 module reports as faulty, also exits `2`.
 
-On Windows the command starts each test program of the shards once, listing no test, before CTest runs. A
-program that cannot load a library stops the run with exit code `2` and one line that names the program and
-the reason. CTest would let Windows show a window for every shard and wait for each to be closed.
+On Windows each program of the shards is started once, listing no test, before CTest runs. A missing library
+of one, or one of another version, ends the command with exit code `1` and one line that names the program and
+the reason. CTest would start the program once a shard, and Windows shows a window for each such start.
 
 `--sanitize` builds the tree of that sanitizer and tests it; the run is not judged by the time limits and prints no budget line, because a sanitizer slows every test several times and its oracle is its report. A CLI that builds a sanitizer tree of its own, such as `sr test --type asan`, passes `time_limits=False` to `run_tests` for the same reason. `--cli` runs the pytest suite of the CLI itself for the
 labels and nothing else: it starts no CTest, writes no JUnit file, prints no budget line and checks neither the

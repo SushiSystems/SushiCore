@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import ctypes
 import sys
+from pathlib import Path
 
 from .error_mode_api import ErrorModeApi
+from .errors import SushiCoreError
 
 #: Windows hands a critical error to the program in place of showing a window about it.
 K_FAIL_CRITICAL_ERRORS = 0x0001
@@ -19,6 +21,10 @@ K_LOADER_FAILURES = {
     0xC0000135: "a library it needs is in no folder on PATH",
     0xC0000139: "a library on PATH lacks a function it calls, so it is of another version",
 }
+
+
+class ProgramStartError(SushiCoreError):
+    """Reports a program that Windows could not start because of a library it loads."""
 
 
 def keep_loader_windows_closed(kernel32: ErrorModeApi | None = None,
@@ -39,7 +45,14 @@ def keep_loader_windows_closed(kernel32: ErrorModeApi | None = None,
     return True
 
 
-def loader_failure(code: int) -> str:
-    """Return why the program that ended with *code* never started, or '' for any other end."""
+def require_started(program: Path, code: int) -> int:
+    """Return *code*, the exit code of *program*, unless it says that the program never started.
+
+    Raises:
+        ProgramStartError: A library is missing or of another version; the message says which.
+    """
     reason = K_LOADER_FAILURES.get(code & 0xFFFFFFFF)
-    return "" if reason is None else f"{reason} (exit code {code & 0xFFFFFFFF:#010x})"
+    if reason is not None:
+        raise ProgramStartError(
+            f"{program.name} did not start: {reason} (exit code {code & 0xFFFFFFFF:#010x}).")
+    return code

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Callable, final
 
 from ..files import DiskFiles, Files
+from ..loader_errors import require_started
 from ..proc import CommandRunner
 from ..quiet_runner import quiet_runner
 from .shards import program_executable
@@ -59,6 +60,9 @@ class ProgramRunner:
             arguments: The command-line arguments.
             env: Variables added to the runner's environment for this run, such as a shard's.
             timeout: Seconds after which the program is stopped; it runs to its end when None.
+
+        Raises:
+            ProgramStartError: Windows could not load a library of the program.
         """
         executable = program_executable(self._tree, program, self._files)
         if executable is None:
@@ -68,8 +72,9 @@ class ProgramRunner:
             environment = {**(self._env if self._env is not None else os.environ), **env}
         command = [str(executable), *arguments]
         if timeout is None:
-            return self._run(command, self._tree, environment)
-        return self._run_timed(command, self._tree, environment, timeout)
+            return require_started(executable, self._run(command, self._tree, environment))
+        return require_started(executable,
+                               self._run_timed(command, self._tree, environment, timeout))
 
     def _run_with_timeout(self, command: list[str], cwd: Path, env: dict[str, str] | None,
                           timeout: float) -> int:

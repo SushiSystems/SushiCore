@@ -91,7 +91,7 @@ files a CLI hands it; the package re-exports it.
 | `diag`, `diag_memory`, `diag_commands` | `Diagnostics` and the `config` and `env` commands registered from it; `InMemoryConfigModule`, the config module it reads in a test |
 | `aliases` | `AliasTable`: old spellings that still run, hidden, and name their replacement |
 | `entry` | `run`, the entry point that turns a `SushiCoreError` into one line and exit code 1 |
-| `loader_errors`, `error_mode_api` | `keep_loader_windows_closed`, which `entry.run` calls so that a program Windows cannot load ends with an exit code and shows no window; `loader_failure`, what such a code means; `ErrorModeApi`, the two Windows calls behind the first |
+| `loader_errors`, `error_mode_api` | `keep_loader_windows_closed`, which `entry.run` calls so that Windows ends a program the CLI starts with an exit code, and shows no window, when a library of it is missing; `require_started`, which turns the two exit codes of a missing library and of one of another version into a `ProgramStartError`; `ErrorModeApi`, the two Windows calls behind the first |
 | [`provision`](../../source/sushicore/provision/README.md) | The dependency root, the registry, the doctor and the commands `setup`, `doctor`, `link`, `unlink` |
 | [`map`](../../source/sushicore/map/README.md) | The `map` command group, registered with `register_map_command`: who depends on whom in a CMake repository, as terminal answers and as a graph in a window |
 | [`docs_bundle`](../../source/sushicore/docs_bundle/README.md) | The `docs` command group and the documentation bundle `docs bundle` writes |
@@ -336,8 +336,8 @@ whose old flag had another name, such as `--select`, gives its names.
 
 Resolving a program and starting it is the same few lines in every CLI: resolve the target, the
 pick or the default through `ExecutableIndex`, name the program, then run it from the project
-root under the tree's environment. `run_program` is those lines, and one error line that says why when
-Windows could not load the program. A CLI keeps what is its own
+root under the tree's environment. `run_program` is those lines, and a
+`ProgramStartError` when a library of the program is missing or of another version. A CLI keeps what is its own
 around the call, such as a build before the run or a memory limit, and hands over the tree, the
 environment and the runner it already has.
 

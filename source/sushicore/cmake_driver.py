@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 import shutil
 from pathlib import Path
-from typing import Mapping, Sequence
+from typing import Callable, Mapping, Sequence
 
 from .cmake_modules import with_cmake_modules
 from .cmake_cache import (build_program_missing, cached_value, compiler_changed,
@@ -22,6 +22,7 @@ from .errors import SushiCoreError
 from .message_console import MessageConsole
 from .proc import CommandRunner
 from .testing.size_timeouts import timeout_of_labels
+from .testing.start_check import require_programs_start
 
 
 #: The endings of the steps a dry run lists for a tree with CONFIGURE_DEPENDS globs, built or not.
@@ -80,11 +81,20 @@ class CMakeDriver:
     @param runner  A :class:`sushicore.proc.CommandRunner`, such as :class:`sushicore.proc.Runner`.
     """
 
-    __slots__ = ("_console", "_runner")
+    __slots__ = ("_console", "_runner", "_start_check")
 
-    def __init__(self, console: MessageConsole, runner: CommandRunner) -> None:
+    def __init__(self, console: MessageConsole, runner: CommandRunner, *,
+                 start_check: Callable[[Path, Mapping[str, str] | None], None] = require_programs_start,
+                 ) -> None:
+        """Bind the driver to what it prints through and what runs its commands.
+
+        Args:
+            start_check: Raises when a test program of a tree cannot start under an environment;
+                CTest is not run then.
+        """
         self._console = console
         self._runner = runner
+        self._start_check = start_check
 
     def cmake(self, cfg: CMakeToolConfig) -> str:
         """The cmake executable: the configured path if set, else 'cmake'."""
@@ -235,7 +245,11 @@ class CMakeDriver:
 
         Every test without a TIMEOUT property of its own gets the timeout of the sizes
         *label_regex* selects (:func:`sushicore.testing.size_timeouts.timeout_of_labels`).
+
+        Raises:
+            ProgramStartError: On Windows, a test program of the tree cannot load a library.
         """
+        self._start_check(build_dir, env)
         cmd = [self.ctest(cfg), "--test-dir", str(build_dir), "--output-on-failure",
                "--timeout", str(timeout_of_labels(label_regex))]
         if label_regex:

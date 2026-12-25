@@ -72,6 +72,14 @@ def registers_shards(tree: Path, files: Files) -> bool:
     return any(_K_SHARD_REGISTRATION.search(text) for text in test_file_texts(tree, files))
 
 
+def shard_executables(tree: Path, files: Files) -> list[Path]:
+    """Return the executable of every shard of the build tree once, in the order its test files name them."""
+    found = {Path(registration.group("executable")): None
+             for text in test_file_texts(tree, files) for registration in _K_ADD_TEST.finditer(text)
+             if program_of(registration.group("name") or registration.group("qname")) is not None}
+    return list(found)
+
+
 def program_executable(tree: Path, program: str, files: Files) -> Path | None:
     """Return the executable the shards of *program* run, or None when the tree registers none."""
     for text in test_file_texts(tree, files):

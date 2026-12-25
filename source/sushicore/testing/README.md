@@ -17,19 +17,19 @@ that breaks a time limit. Its options are in
 | `resource_spec_text`, `resource_spec_file`, `write_resource_spec`, `K_ACCELERATORS` | `accelerator_slots.py` | Write the CTest resource file that gives each accelerator one slot, so shards declaring `RESOURCE_GROUPS gpus:1` never share one |
 | `ModuleTests`, `SanitizedTests`, `TestConsole` | `module_tests.py` | What one module CLI hands the command: its tree, its CTest call, its checkout and its console, and the sanitizer builds and the pytest suite it may add |
 | `choose_jobs`, `JobChoice`, `share_of` | `job_count.py` | Take the job count of a run given no `-j`, from the `build_jobs` key or the default as a ceiling, lowered so the jobs' memory shares fit the free memory, a `small` run at 256 MB per test and any other at 1024 MB, and the line that prints it |
-| `registers_shards`, `program_of`, `program_executable`, `gtest_results_folder`, `rerun_results_folder`, `slow_results_folder` | `shards.py` | Tell whether a build registers its cases as shards, name the program of a shard, find the executable its shards run and name the folders a run leaves their results in |
+| `registers_shards`, `program_of`, `shard_executables`, `program_executable`, `gtest_results_folder`, `rerun_results_folder`, `slow_results_folder` | `shards.py` | Tell whether a build registers its cases as shards, name the program of a shard, find the executables the shards run and name the folders a run leaves their results in |
 | `ProgramRunner`, `run_with_timeout` | `program_runner.py` | Run a test program of a tree by the name its shards carry, under the module's environment, with variables and a timeout when given; a CLI hands it to `ModuleTests` as `run_program` |
 | `intersect_filters` | `gtest_filter.py` | Join a shard's GoogleTest filter and the caller's into the filter that selects the cases both select |
 | `filter_argument` | `filter_argument.py` | Give a test program its GoogleTest filter: on the command line, or in a file the argument names when it is over 16000 characters |
 | `ShardRegistration`, `shard_registrations` | `shard_registrations.py` | Read each shard's program, size filter, variables, labels, timeout and whether it declares `RESOURCE_GROUPS` from the tree's CTest test files |
-| `start_fault` | `start_check.py` | On Windows, start each program of the shards once and say why one cannot load, before CTest shows a window for each shard of it |
+| `require_programs_start` | `start_check.py` | On Windows, start each program of the shards once, listing no test, and raise `ProgramStartError` when one misses a library or finds one of another version; `CMakeDriver.ctest_run` calls it before CTest |
 | `run_shard_cases` | `shard_case_run.py` | Run some cases of one shard through its program with the arguments, variables and timeout the shard registers, without its sharding variables |
 | `junit_text` | `junit_report.py` | Write the JUnit file of a run the command made itself |
 | `programs_file`, `suites_by_program`, `may_hold_a_case` | `program_cases.py` | Read the suites each program held in the last run from `programs.json`, and say whether a filter can reach one; a program the listing does not name is never skipped |
 | `run_filtered_shards`, `rerun_filtered_shards` | `filtered_run.py` | Run the selected shards under the caller's case filter through `run_program`, skipping a program whose listed suites the filter cannot reach, at most `--jobs` at once, the shards that need an accelerator one after another; run named shards again under the same filter, one at a time |
 | `failed_tests`, `failing_cases`, `case_names`, `ResultFileError` | `result_files.py` | Read the failed CTest tests from the JUnit file, and the failing and all `Suite.Case` names from a shard's GoogleTest XML |
 | `FailedTestRerun`, `RerunOutcome` | `rerun.py` | Rerun the failed tests once, alone: a failed shard's failing cases by `--gtest_filter` on its program, any other test by `ctest -R`, and in a filtered run a shard that wrote no result under the caller's filter; tell flaky from failing |
-| `run_tests` | `session.py` | Refuse a run that cannot start or whose programs cannot, build a sanitizer tree when asked, empty the shard results, run CTest with a JUnit file and the resource file, rerun what failed and judge the run by its time limits, or hand the labels to the CLI's own pytest suite |
+| `run_tests` | `session.py` | Refuse a run that cannot start, build a sanitizer tree when asked, empty the shard results, run CTest with a JUnit file and the resource file, rerun what failed and judge the run by its time limits, or hand the labels to the CLI's own pytest suite |
 | `register_test_command` | `commands.py` | Add `test` to a Typer application |
 | `label_option`, `filter_option`, `repeat_option`, `jobs_option`, `all_option`, `shuffle_option`, `seed_option` | `options.py` | Declare the options of `test`, once, for the command here and for a CLI that keeps a command of its own |
 
@@ -38,8 +38,10 @@ The package re-exports `register_test_command`, `ModuleTests`, `SanitizedTests`,
 
 ## What it depends on
 
-Inside sushicore, only `sushicore.profile`; Typer is imported when the command is registered. A module
-supplies its CTest call, so the package imports no build driver.
+Inside sushicore it imports the ports and small modules that start a command, read a file, resolve the job
+count, read the free memory and name a failure (`proc`, `quiet_runner`, `files`, `job_resolution`,
+`build_admission`, `memory_reading`, `loader_errors`, `errors`) and `profile`; Typer is imported when the
+command is registered. A module supplies its CTest call, so the package imports no build driver.
 
 The budget reader is `sushicore.tools.testing.test_budget`, which the command runs with `python -m` and the
 interpreter that runs the CLI; its budgets are the package's `K_BUDGET`, and a repository holds no copy of it. It reads no
