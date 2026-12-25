@@ -26,6 +26,7 @@ K_WORKSPACE = Path("ws") / "workspace.toml"
 @dataclass
 class _Settings:
     cxx: str = ""
+    stack_cxx: str = ""
     generator: str = "Ninja"
     vcpkg_root: str = ""
 
@@ -172,3 +173,9 @@ class TestInMemoryConfigModuleKeepsTheConfigModuleContract(ConfigModuleContract)
         module = InMemoryConfigModule(root, _Settings, {"cxx": "clang"},
                                       env_overrides={"vcpkg_root": "ST_VCPKG"})
         return ConfigWorld(module, root)
+
+
+def test_a_value_a_build_above_chose_names_its_variable(monkeypatch):
+    """The report called the consumer's compiler a default."""
+    monkeypatch.setenv("SUSHISTACK_CXX", "/stack/clang++")
+    assert _source_of({K_CONFIG: '[tool]\ncxx = "gcc"\n'}, "stack_cxx", monkeypatch) == "env:SUSHISTACK_CXX"

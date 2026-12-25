@@ -17,6 +17,7 @@ from typing import Callable, Mapping, Protocol, final
 
 from .files import Files
 from .layered_toml import merge_platform_table, read_toml
+from .nested_build import choice_variable
 from .profile import ModuleProfile
 from .report_console import ReportConsole
 
@@ -104,6 +105,8 @@ class Diagnostics:
 
     def _source_of(self, field_name: str, origins: dict[str, str]) -> str:
         """Where a resolved value came from, highest-precedence answer first."""
+        if os.environ.get(choice_variable(field_name)):
+            return f"env:{choice_variable(field_name)}"
         env_var = self._config._ENV_OVERRIDES.get(field_name)
         if env_var and env_var in os.environ:
             return f"env:{env_var}"

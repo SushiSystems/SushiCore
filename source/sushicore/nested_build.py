@@ -42,6 +42,11 @@ def handed_down(names: Mapping[str, str]) -> dict[str, str]:
     return {toolchain_variable(field): value for field, value in names.items()}
 
 
+def choice_variable(field: str) -> str:
+    """Return the variable :func:`take_choices` reads the setting *field* from."""
+    return K_COMPILER if field == K_COMPILER_FIELD else toolchain_variable(field)
+
+
 def is_handed_down(variable: str) -> bool:
     """Tell whether *variable* carries a choice of the build above."""
     return variable.upper().startswith(K_TOOLCHAIN_PREFIX) or variable.upper() == K_COMPILER
@@ -56,9 +61,7 @@ def take_choices(settings: _C, environment: Environment | None = None) -> _C:
     """
     env: Any = ProcessEnvironment() if environment is None else environment
     for item in fields(settings):  # type: ignore[arg-type]
-        variable = (K_COMPILER if item.name == K_COMPILER_FIELD
-                    else toolchain_variable(item.name))
-        value = env.get(variable)
+        value = env.get(choice_variable(item.name))
         if value:
             setattr(settings, item.name, value)
     return settings
