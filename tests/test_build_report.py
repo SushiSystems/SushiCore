@@ -10,6 +10,7 @@ import pytest
 
 from sushicore.build_report import (BuildReport, Edge, EdgeKind, KindTotals, classify,
                                     ninja_log_offset, read_edges, read_report, summarise)
+from sushicore.ninja_log import mark_ninja_log
 from sushicore.unit_peaks import UnitPeaks
 
 
@@ -22,16 +23,18 @@ def _peaks(*entries: tuple[str, str, int]) -> UnitPeaks:
 
 
 @pytest.mark.medium
-def test_edges_are_read_from_the_offset_once_per_command(tmp_path):
+def test_edges_are_read_from_the_mark_once_per_command(tmp_path):
     """Checks a multi-output command is one edge and an earlier run is not counted."""
     old = "# ninja log v7\n0\t1000\t0\told.obj\taaaa\n"
+    tmp_path.joinpath(".ninja_log").write_text(old)
+    mark = mark_ninja_log(tmp_path)
     tmp_path.joinpath(".ninja_log").write_text(
         old + "0\t5000\t0\ta.obj\tbbbb\n0\t5000\t0\ta.pdb\tbbbb\n100\t2100\t0\tt.exe\tcccc\n")
     tmp_path.joinpath("compile_commands.json").write_text(
         '[{"command": "clang++ -fsycl -fsycl-targets=spir64 -o a.obj -c a.cpp", "file": "a.cpp"}]')
     tmp_path.joinpath("build.ninja").write_text(
         "build t.exe: CXX_EXECUTABLE_LINKER a.obj\n  LINK_FLAGS = -fsycl\n")
-    edges = read_edges(tmp_path, len(old))
+    edges = read_edges(tmp_path, mark)
     assert sorted((e.output, e.kind, e.seconds) for e in edges) == [
         ("a.obj", EdgeKind.device_compile, 5.0), ("t.exe", EdgeKind.device_link, 2.0)]
 
@@ -70,9 +73,10 @@ def test_a_kinds_peak_is_the_largest_of_its_units():
 
 
 @pytest.mark.medium
-def test_ninja_log_offset_is_the_size_of_the_log(tmp_path):
-    tmp_path.joinpath(".ninja_log").write_bytes(b"# ninja log v7\n")
-    assert ninja_log_offset(tmp_path) == 15
+def test_ninja_log_offset_warns_and_returns_the_mark_of_the_log(tmp_path):
+    tmp_path.joinpath(".ninja_log").write_text("# ninja log v7\n0\t1000\t0\ta.obj\taaaa\n")
+    with pytest.warns(DeprecationWarning, match="mark_ninja_log"):
+        assert ninja_log_offset(tmp_path) == mark_ninja_log(tmp_path)
 
 
 @pytest.mark.small

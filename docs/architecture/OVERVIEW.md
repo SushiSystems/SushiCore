@@ -77,6 +77,7 @@ files a CLI hands it; the package re-exports it.
 | `memory_reading` | The physical memory free now, and the share kept back from every user of it; read by `build_gate` and by the test job count |
 | `unit_peaks` | `UnitPeaks`, the peak each build unit was last measured at and its kind, from which a kind's largest peak and unit count are read; written by `build_gate` and read by `build_report`, and it imports nothing from the package so `build_gate` loads it by path |
 | `build_report` | What each kind of edge of one build cost in time and peak memory |
+| `ninja_log` | The records of a tree's `.ninja_log`, and those one build added to it |
 | `build_trace` | What the clang time traces of a build say: the costliest headers and templates, and each unit's frontend and backend time |
 
 ### The surfaces every CLI registers

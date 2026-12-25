@@ -1,6 +1,6 @@
 # Build trees and the memory gate
 
-**Describes:** `source/sushicore/build_tree.py`, `source/sushicore/tree_reuse.py`, `source/sushicore/tree_guard.py`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/edge_memory.py`, `source/sushicore/memory_need.py`, `source/sushicore/memory_reading.py`, `source/sushicore/unit_peaks.py`, `source/sushicore/tree_variants.py`, `source/sushicore/peak_forecast.py`, `source/sushicore/build_report.py`, `source/sushicore/build_trace.py`
+**Describes:** `source/sushicore/build_tree.py`, `source/sushicore/tree_reuse.py`, `source/sushicore/tree_guard.py`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/edge_memory.py`, `source/sushicore/memory_need.py`, `source/sushicore/memory_reading.py`, `source/sushicore/unit_peaks.py`, `source/sushicore/tree_variants.py`, `source/sushicore/peak_forecast.py`, `source/sushicore/build_report.py`, `source/sushicore/ninja_log.py`, `source/sushicore/build_trace.py`
 
 Why the modules that decide which tree a build uses, and how many compiles it runs at once, are
 shaped as they are. The [overview](OVERVIEW.md) says what every module of the package owns.
@@ -96,10 +96,12 @@ symbol.
 
 ## `build_report`
 
-`of_build` reads the edges one build ran from the records `.ninja_log` gained during it, tells
-host and device compiles and links apart from `compile_commands.json` and `build.ninja`, and joins
-the gate's peaks. The report gives, per kind of edge, the count, the total and longest time and
-the peak memory, with the lowest free memory, the slowest edges and the heaviest units.
+`mark_ninja_log` of `ninja_log` keeps the records `.ninja_log` holds before a build. `of_build` reads
+the edges the build ran from the records the log has gained since, also when Ninja rewrote the log
+without its older records at the start of the run. It tells host and device compiles and links apart
+from `compile_commands.json` and `build.ninja`, and joins the gate's peaks. The report gives, per kind
+of edge, the count, the total and longest time and the peak memory, with the lowest free memory, the
+slowest edges and the heaviest units.
 
 ## `build_trace`
 

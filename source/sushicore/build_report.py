@@ -17,6 +17,8 @@ from enum import Enum
 from pathlib import Path
 from typing import final
 
+from .deprecated_name import warn_deprecated
+from .ninja_log import NinjaLogMark, mark_ninja_log, records_since
 from .unit_peaks import UnitPeaks
 
 #: The file a report is written to, inside the tree it measures.
@@ -113,10 +115,11 @@ def read_report(build_dir: Path) -> BuildReport | None:
                        heaviest=[tuple(item) for item in data.get("heaviest", [])])
 
 
-def ninja_log_offset(build_dir: Path) -> int:
-    """Returns the size of the tree's `.ninja_log`; the edges a build appends start there."""
-    log = build_dir / ".ninja_log"
-    return log.stat().st_size if log.is_file() else 0
+def ninja_log_offset(build_dir: Path) -> NinjaLogMark:
+    """Returns `mark_ninja_log(build_dir)`, with a warning that this name is deprecated."""
+    warn_deprecated("sushicore.build_report.ninja_log_offset",
+                    "sushicore.ninja_log.mark_ninja_log")
+    return mark_ninja_log(build_dir)
 
 
 def _device_objects(build_dir: Path) -> set[str]:
@@ -160,24 +163,18 @@ def classify(output: str, device_objects: set[str], device_links: set[str]) -> E
     return EdgeKind.other
 
 
-def read_edges(build_dir: Path, offset: int = 0) -> list[Edge]:
-    """Returns the edges `.ninja_log` records from byte *offset* on, one per command.
+def read_edges(build_dir: Path, mark: NinjaLogMark = NinjaLogMark()) -> list[Edge]:
+    """Returns the edges `.ninja_log` has gained since *mark*, one per command.
 
     A command with several outputs is written once per output with the same hash and times; it
     is one edge, named by its first output.
     """
-    log = build_dir / ".ninja_log"
-    if not log.is_file():
-        return []
-    with log.open("rb") as stream:
-        stream.seek(offset)
-        text = stream.read().decode("utf-8", errors="replace")
     device_objects = _device_objects(build_dir)
     device_links = _device_links(build_dir)
     seen: dict[tuple[str, str, str], str] = {}
-    for line in text.splitlines():
-        parts = line.split("\t")
-        if line.startswith("#") or len(parts) < 5:
+    for record in records_since(build_dir, mark):
+        parts = record.split("\t")
+        if len(parts) < 5:
             continue
         start, end, _, output, command_hash = parts[:5]
         seen.setdefault((start, end, command_hash), output.replace("\\", "/"))
@@ -206,11 +203,11 @@ def summarise(edges: list[Edge], peaks: UnitPeaks, lowest_free_mb: int | None = 
     return report
 
 
-def of_build(build_dir: Path, offset: int, gate_state: Path) -> BuildReport:
-    """Returns the report of the build that appended to *build_dir*'s log from *offset* on."""
+def of_build(build_dir: Path, mark: NinjaLogMark, gate_state: Path) -> BuildReport:
+    """Returns the report of the build that ran in *build_dir* after *mark* was made of its log."""
     peaks = UnitPeaks.from_json(_read_json(gate_state / "unit_peaks.json"))
     ledger = _read_json(gate_state / "ledger.json")
-    return summarise(read_edges(build_dir, offset), peaks, ledger.get("lowest_free"))
+    return summarise(read_edges(build_dir, mark), peaks, ledger.get("lowest_free"))
 
 
 def _read_json(path: Path) -> dict:
