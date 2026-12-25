@@ -14,7 +14,7 @@ from sushicore.backlog.git_runner import run_git
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
 
-pytestmark = pytest.mark.small
+pytestmark = pytest.mark.medium
 
 
 def test_run_git_returns_the_output_of_a_git_that_exits_zero(tmp_path: Path):

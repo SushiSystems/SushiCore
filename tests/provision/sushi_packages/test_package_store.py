@@ -165,7 +165,7 @@ def test_a_fresh_partial_of_another_process_is_left_and_a_stale_one_goes(store, 
     assert fresh.exists() and not stale.exists()
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_keep_below_one_raises(tmp_path):
     """Check that a store that keeps nothing is refused."""
     with pytest.raises(PackageError, match="at least one"):

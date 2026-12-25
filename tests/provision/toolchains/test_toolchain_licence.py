@@ -13,11 +13,10 @@ import pytest
 from sushicore.provision.toolchains.toolchain_licence import (
     LicenceTextError, bundled_licence, install_licence, licence_path, llvm_licence_url)
 
-pytestmark = pytest.mark.small
-
 _TEXT = "Apache License 2.0\n--- LLVM Exceptions to the Apache 2.0 License ----\n"
 
 
+@pytest.mark.medium
 def test_a_valid_text_is_installed_under_its_component(tmp_path: Path):
     """Check that the text lands at share/licenses/llvm-sycl/<component>/LICENSE.TXT unchanged."""
     source = tmp_path / "in.txt"
@@ -30,6 +29,7 @@ def test_a_valid_text_is_installed_under_its_component(tmp_path: Path):
     assert placed.read_text(encoding="utf-8") == _TEXT
 
 
+@pytest.mark.medium
 @pytest.mark.parametrize("text", ["", "  \n", "Apache License 2.0 only\n"])
 def test_an_empty_or_exception_free_text_is_refused_and_nothing_is_written(tmp_path: Path, text: str):
     """Check that a text without the LLVM exception clause raises and leaves no file."""
@@ -42,12 +42,14 @@ def test_an_empty_or_exception_free_text_is_refused_and_nothing_is_written(tmp_p
     assert not licence_path(tmp_path / "root", "llvm").exists()
 
 
+@pytest.mark.medium
 def test_a_missing_source_is_refused(tmp_path: Path):
     """Check that an unreadable source raises the licence error that names the component."""
     with pytest.raises(LicenceTextError, match="unified-runtime"):
         install_licence(tmp_path, "unified-runtime", tmp_path / "absent.txt")
 
 
+@pytest.mark.medium
 def test_the_bundle_licence_is_found_at_the_root_only(tmp_path: Path):
     """Check that a LICENSE.TXT at the bundle root is found and a nested one is not."""
     (tmp_path / "doc").mkdir()
@@ -57,6 +59,7 @@ def test_the_bundle_licence_is_found_at_the_root_only(tmp_path: Path):
     assert bundled_licence(tmp_path) == tmp_path / "LICENSE.TXT"
 
 
+@pytest.mark.small
 def test_the_llvm_url_is_built_from_the_pinned_ref():
     """Check that the raw GitHub URL names the ref and LLVM's licence path."""
     assert llvm_licence_url("nightly-2026-11-17") == (

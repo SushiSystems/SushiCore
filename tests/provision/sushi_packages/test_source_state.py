@@ -172,7 +172,7 @@ def test_git_raises_for_a_folder_that_is_not_a_repository(tmp_path):
         GitSourceInspector().files(tmp_path)
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_git_raises_when_the_runner_cannot_start_git(tmp_path):
     """Check that a git that cannot start is reported as such, not as a missing checkout."""
     runner = RecordingRunner(RecordingConsole()).script_missing()
@@ -180,7 +180,7 @@ def test_git_raises_when_the_runner_cannot_start_git(tmp_path):
         GitSourceInspector(runner).files(tmp_path)
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_git_raises_for_a_nonzero_exit_of_the_runner(tmp_path):
     """Check that a failing git ls-files is reported as a folder that is no checkout."""
     runner = RecordingRunner(RecordingConsole()).script(128, stderr="fatal: not a git repository")

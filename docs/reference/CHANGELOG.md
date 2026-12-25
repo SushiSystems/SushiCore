@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-25 — tests: Refused a `small` test that takes `tmp_path`; one of 60 outlived its second on a slow disk and stopped a release run (`tests/conftest.py`).
+
 ## v0.29.1 — 2026-12-25
 
 - 2026-12-25 — cmake_driver: Fixed `tree_is_current` answering yes for a stale tree with `CONFIGURE_DEPENDS` globs, and no for a finished one without them that copies DLLs in every build (`ninja_dry_run.py`).

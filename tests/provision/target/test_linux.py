@@ -31,13 +31,13 @@ def test_linux_adapter_binary_is_a_versioned_shared_object():
     assert LinuxTarget().adapter_binary_patterns("ur_adapter") == ["libur_adapter.so*"]
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_linux_adapter_build_adds_no_compiler_arguments(tmp_path):
     """Check that the adapter build keeps the default compiler."""
     assert LinuxTarget().adapter_compiler_args(tmp_path) == []
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_linux_accepts_any_work_root(tmp_path):
     """Check that no work root length is refused."""
     assert LinuxTarget().work_root_fits(tmp_path / ("x" * 200), lambda _line: None) is True
@@ -70,7 +70,7 @@ def test_linux_dependency_manager_skips_a_manager_that_is_not_available():
     assert LinuxTarget().dependency_manager([apt, dnf]) is dnf
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_linux_bootstrap_runs_the_script_and_returns_its_exit_code(tmp_path):
     """Check that a dry run runs the script as named and returns the drain's code."""
     seen: list[list[str]] = []

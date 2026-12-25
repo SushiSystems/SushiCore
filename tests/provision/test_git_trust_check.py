@@ -14,7 +14,7 @@ from sushicore.provision.check_state import State
 from sushicore.provision.git_client_memory import InMemoryGitClient
 from sushicore.provision.git_trust_check import git_trust_check, trust_fix
 
-pytestmark = pytest.mark.small
+pytestmark = pytest.mark.medium
 
 K_HEAD = "0123456789abcdef0123456789abcdef01234567"
 

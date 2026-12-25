@@ -13,8 +13,6 @@ from sushicore.provision.default_console import DEFAULT_CONSOLE
 from sushicore.provision.llvm_plans.windows import find_windows_llvm
 from sushicore.provision.toolchains import adaptivecpp_compat
 
-pytestmark = pytest.mark.small
-
 
 @pytest.fixture
 def console():
@@ -25,6 +23,7 @@ def console():
     DEFAULT_CONSOLE.bind(None)
 
 
+@pytest.mark.medium
 def test_the_old_lookup_answers_what_the_current_one_does_and_warns(tmp_path):
     """Check that the deprecated lookup forwards, for an LLVM present and for none."""
     present = tmp_path / "lib" / "cmake" / "llvm"
@@ -34,12 +33,14 @@ def test_the_old_lookup_answers_what_the_current_one_does_and_warns(tmp_path):
     assert found == find_windows_llvm([tmp_path]) == (str(present), str(tmp_path))
 
 
+@pytest.mark.medium
 def test_the_old_lookup_finds_nothing_in_an_empty_root(tmp_path):
     """Check that no LLVM under the given roots answers None."""
     with pytest.warns(DeprecationWarning):
         assert adaptivecpp_compat.find_windows_llvm([tmp_path]) is None
 
 
+@pytest.mark.medium
 def test_the_old_lookup_warns_at_its_caller(tmp_path):
     """Check that the warning points at this file."""
     with pytest.warns(DeprecationWarning) as caught:
@@ -47,6 +48,7 @@ def test_the_old_lookup_warns_at_its_caller(tmp_path):
     assert caught[0].filename == __file__
 
 
+@pytest.mark.small
 @pytest.mark.parametrize("answer, expected", [("y", True), ("EVET", True), ("n", False), ("", False)])
 def test_the_old_question_returns_whether_the_answer_means_yes(console, answer, expected):
     """Check that the yes words, in both languages, are the only yes."""
@@ -54,6 +56,7 @@ def test_the_old_question_returns_whether_the_answer_means_yes(console, answer, 
         assert adaptivecpp_compat.confirm_timeout("Install?", 5, reader=lambda: answer) is expected
 
 
+@pytest.mark.small
 def test_the_old_question_returns_its_default_when_nothing_answers(console):
     """Check that an end of input keeps the default."""
     def closed() -> str:
@@ -62,6 +65,7 @@ def test_the_old_question_returns_its_default_when_nothing_answers(console):
         assert adaptivecpp_compat.confirm_timeout("Install?", 5, True, reader=closed) is True
 
 
+@pytest.mark.small
 def test_the_old_question_in_machine_mode_asks_the_console_for_the_answer():
     """Check that a machine console is prompted with the markup removed."""
     machine = RecordingConsole(machine=True, answer="y")

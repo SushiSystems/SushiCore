@@ -499,7 +499,7 @@ def test_a_dry_run_asks_only_of_the_targets_given(tmp_path):
 K_CONFIGURE_ARGV = ["cmake", "-S", "source", "-B", "tree", "-G", "Ninja"]
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_configure_puts_the_sushicore_cmake_modules_on_the_module_path(tmp_path):
     driver, runner = _driver()
     driver.configure(K_CONFIGURE_ARGV, tmp_path)

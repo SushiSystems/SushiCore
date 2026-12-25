@@ -71,12 +71,19 @@ def _sizes_of(item: pytest.Item) -> list[str]:
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    """Fail collection when a test carries no size or more than one, and give each its timeout."""
+    """Fail collection on a wrong size, and give each test the timeout of its own.
+
+    A test carries exactly one size, and a small one takes no folder on the disk.
+    """
     wrong = [f"{item.nodeid}: {_sizes_of(item) or 'no size'}"
              for item in items if len(_sizes_of(item)) != 1]
     if wrong:
         listing = ", ".join(wrong)
         raise pytest.UsageError(f"every test carries exactly one size: {listing}")
+    writing = [item.nodeid for item in items
+               if "small" in _sizes_of(item) and "tmp_path" in getattr(item, "fixturenames", ())]
+    if writing:
+        raise pytest.UsageError(f"a test that takes tmp_path writes to the disk and is medium: {', '.join(writing)}")
     for item in items:
         if item.get_closest_marker("timeout") is None:
             item.add_marker(pytest.mark.timeout(K_SIZE_TIMEOUTS[_sizes_of(item)[0]]))

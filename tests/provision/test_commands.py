@@ -513,7 +513,7 @@ def test_doctor_reports_a_missing_module_and_keeps_running(
     assert "dependencies" in by_name
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_binary_install_registers_doctor_alone(tmp_path):
     """Check that a binary install registers doctor alone."""
     app = _app(tmp_path, RecordingConsole(), is_binary=lambda: True)
@@ -521,7 +521,7 @@ def test_a_binary_install_registers_doctor_alone(tmp_path):
     assert names == {"doctor"}
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_the_panel_is_set_on_every_command(tmp_path):
     """Check that the panel is set on every command."""
     app = _app(tmp_path, RecordingConsole(), panel="Environment")
@@ -545,7 +545,7 @@ def test_doctor_agrees_with_the_inventory_on_a_package_the_manager_holds(
     assert "widget" not in _check_rows(recording_console)["dependencies"][3]
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_every_command_help_carries_examples(tmp_path):
     """Check that each command's help ends with examples naming the module's program."""
     app = _app(tmp_path, RecordingConsole())
@@ -690,14 +690,14 @@ def test_doctor_ends_with_exactly_one_result_event_carrying_its_checks(
     assert results[0][1]["checks"]
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_the_doctor_help_lists_the_check_groups(tmp_path):
     """Check that the doctor option help lists the stock check groups."""
     option = _option(_app(tmp_path, RecordingConsole()), "doctor", "for_group")
     assert "build | test | infer | eval" in option.help
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_group_a_module_contributes_is_listed(tmp_path):
     """Check that a group the module contributes is listed in the doctor option help."""
     app = _app(tmp_path, RecordingConsole(), groups=("track",))
@@ -720,7 +720,7 @@ def test_a_group_nobody_contributes_is_refused(tmp_path, recording_console, prov
     assert CliRunner().invoke(app, ["doctor", "--for", "nonesuch"]).exit_code == 2
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_setup_accepts_the_short_form_of_yes(tmp_path):
     """Check that setup accepts -y for --yes."""
     assert "-y" in _option(_app(tmp_path, RecordingConsole()), "setup", "yes").opts

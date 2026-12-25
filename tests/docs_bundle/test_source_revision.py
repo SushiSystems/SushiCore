@@ -11,7 +11,7 @@ from sushicore.docs_bundle.errors import ReleaseError
 from sushicore.docs_bundle.source_revision import read_head_commit
 from sushicore.proc_memory import RecordingRunner
 
-pytestmark = pytest.mark.small
+pytestmark = pytest.mark.medium
 
 
 def _runner() -> RecordingRunner:

@@ -11,7 +11,7 @@ import pytest
 from sushicore import deps_fragment
 from sushicore.errors import ConfigError
 
-pytestmark = pytest.mark.small
+pytestmark = pytest.mark.medium
 
 
 def test_fragment_parses_c_abi_and_own_toolchain(tmp_path):

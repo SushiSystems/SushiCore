@@ -276,7 +276,7 @@ def test_oneapi_licences_name_the_eula_only_when_oneapi_will_install():
     assert oneapi.oneapi_licences(_ctx(oneapi_selected=False)) == []
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_locate_reports_the_configured_oneapi_root_when_it_is_a_folder(tmp_path):
     """Check that locate returns the configured root, and None when it is not a folder."""
     toolchain = oneapi.ONEAPI

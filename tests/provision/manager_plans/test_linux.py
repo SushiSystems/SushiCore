@@ -31,7 +31,7 @@ def test_linux_plan_is_built_when_the_run_hands_it_a_download_verifier():
     assert [manager.name for manager in managers][-1] == "vcpkg"
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_linux_plan_looks_for_vcpkg_under_its_home(tmp_path, monkeypatch):
     """Check that the vcpkg manager the plan builds finds the tree of the plan's home."""
     from sushicore.provision.dependency_home import DependencyHome

@@ -43,7 +43,7 @@ class _Fields:
         return ""
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_config_with_only_those_fields_leaves_the_environment_untouched(tmp_path):
     """Check that without a bundle and off Windows the injection adds nothing."""
     env = StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST", siblings=("core",)),

@@ -54,8 +54,9 @@ repository is clean, and a change adds no finding to them. A claim that a check 
 command and its output.
 
 Every test carries exactly one size: `small`, `medium` or `large`, set by a module-level
-`pytestmark`. `tests/conftest.py` fails collection for a test without one and stops a test that
-outlives its size's timeout of 1, 10 or 120 seconds. A stage runs a size with
+`pytestmark`, or by a mark on each test where a file holds two sizes. A test that takes `tmp_path`
+writes to the disk and is not `small`. `tests/conftest.py` fails collection for a test that breaks
+either rule and stops a test that outlives its size's timeout of 1, 10 or 120 seconds. A stage runs a size with
 `python -m pytest -m small`. A quarantined test also carries `quarantined`.
 
 The scripts of the dependency map's page are tested with Node's own test runner, without any npm

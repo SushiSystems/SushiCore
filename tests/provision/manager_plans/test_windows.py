@@ -22,7 +22,7 @@ def test_windows_provisions_through_winget_a_direct_download_and_vcpkg_in_that_o
     assert [manager.name for manager in managers] == ["winget", "direct-download", "vcpkg"]
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_windows_plan_looks_for_vcpkg_under_its_home(tmp_path, monkeypatch):
     """Check that the vcpkg manager the plan builds finds the tree of the plan's home."""
     from sushicore.provision.dependency_home import DependencyHome

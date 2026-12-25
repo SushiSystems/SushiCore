@@ -36,7 +36,7 @@ def sent_agents(monkeypatch):
     return agents
 
 
-@pytest.mark.small
+@pytest.mark.medium
 @pytest.mark.parametrize("call", [
     lambda tmp, console: github_release.gh_tagged_asset("o/r", "v1", "*"),
     lambda tmp, console: direct_download.download(

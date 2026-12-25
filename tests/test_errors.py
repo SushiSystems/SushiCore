@@ -23,15 +23,15 @@ from sushicore.errors import (
 )
 from sushicore.provision.links import NotADirectoryLinkError, remove_dir_link
 
-pytestmark = pytest.mark.small
 
-
+@pytest.mark.small
 def test_a_config_error_is_a_sushicore_error_and_a_value_error():
     error = ConfigError("bad value")
     assert isinstance(error, SushiCoreError)
     assert isinstance(error, ValueError)
 
 
+@pytest.mark.small
 def test_a_digest_mismatch_names_the_file_and_both_digests():
     error = DigestMismatchError(Path("tool.zip"), expected="aa", actual="bb")
     assert (error.path, error.expected, error.actual) == (Path("tool.zip"), "aa", "bb")
@@ -43,17 +43,20 @@ def test_a_digest_mismatch_names_the_file_and_both_digests():
 K_CONTROL_FLOW_SIGNALS = frozenset({"sushicore.testing.session._Stop"})
 
 
+@pytest.mark.small
 def test_a_missing_project_root_is_a_sushicore_error_and_not_a_system_exit():
     assert issubclass(ProjectRootNotFoundError, SushiCoreError)
     assert not issubclass(ProjectRootNotFoundError, SystemExit)
 
 
+@pytest.mark.small
 def test_an_unknown_event_kind_is_a_sushicore_error_and_still_a_value_error():
     with pytest.raises(UnknownEventKindError) as raised:
         event_line("nonsense")
     assert isinstance(raised.value, (SushiCoreError, ValueError))
 
 
+@pytest.mark.medium
 def test_a_malformed_fragment_raises_a_config_error(tmp_path):
     fragment = tmp_path / "sushistack.deps.toml"
     fragment.write_text("module = 3", encoding="utf-8")
@@ -61,6 +64,7 @@ def test_a_malformed_fragment_raises_a_config_error(tmp_path):
         read(fragment)
 
 
+@pytest.mark.medium
 def test_removing_a_plain_folder_as_a_link_raises_a_package_error(tmp_path):
     with pytest.raises(NotADirectoryLinkError):
         remove_dir_link(tmp_path)
@@ -76,6 +80,7 @@ def _package_modules() -> list[types.ModuleType]:
     return [importlib.import_module(name) for name in names]
 
 
+@pytest.mark.small
 def test_every_exception_the_package_defines_derives_from_sushicore_error():
     stray = [
         f"{module.__name__}.{name}"

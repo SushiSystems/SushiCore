@@ -37,7 +37,7 @@ def _configure(runner, console, tmp_path):
                                     source_list=tmp_path / "oneAPI.list")
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_dry_run_of_the_oneapi_repository_succeeds_without_an_error(recording_console, tmp_path):
     """Check that a dry run answers True, records no error and runs no command."""
     runner = RecordingRunner(RecordingConsole())
@@ -48,7 +48,7 @@ def test_a_dry_run_of_the_oneapi_repository_succeeds_without_an_error(recording_
     assert runner.commands == []
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_failed_download_is_one_error_and_stops_before_any_key_is_read(recording_console, tmp_path):
     """Check that a download that exits non-zero reports one error and answers False."""
     runner = RecordingRunner(RecordingConsole()).script(1)
@@ -58,7 +58,7 @@ def test_a_failed_download_is_one_error_and_stops_before_any_key_is_read(recordi
     assert len(runner.commands) == 1
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_key_with_the_pinned_fingerprint_is_installed_through_the_keyring_file(
         recording_console, tmp_path):
     """Check that the key is downloaded to a file, verified, and only then imported and installed."""
@@ -77,7 +77,7 @@ def test_a_key_with_the_pinned_fingerprint_is_installed_through_the_keyring_file
     assert recording_console.texts("error") == []
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_key_with_another_fingerprint_is_refused_and_nothing_is_installed(
         recording_console, tmp_path):
     """Check that a file holding no key with the pinned fingerprint ends with one error and no install."""
@@ -90,7 +90,7 @@ def test_a_key_with_another_fingerprint_is_refused_and_nothing_is_installed(
     assert K_FINGERPRINT in message and K_OTHER in message
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_pinned_fingerprint_on_a_subkey_does_not_count(recording_console, tmp_path):
     """Check that only a primary key can match the pin, so a subkey carrying it is refused."""
     runner = _runner(*_pub(K_OTHER), "sub:-:2048:1:AAAAAAAAAAAAAAAA:1475053901::::::e::::::23:",
@@ -100,7 +100,7 @@ def test_a_pinned_fingerprint_on_a_subkey_does_not_count(recording_console, tmp_
     assert len(runner.commands) == 2
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_missing_gpg_refuses_the_key(recording_console, tmp_path):
     """Check that no gpg to read the key with is a refusal, never an install."""
     runner = RecordingRunner(RecordingConsole()).script(0).script_missing()
@@ -109,7 +109,7 @@ def test_a_missing_gpg_refuses_the_key(recording_console, tmp_path):
     assert len(runner.commands) == 2
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_configured_repository_is_left_alone(recording_console, tmp_path):
     """Check that existing keyring and source list files end the setup with no command run."""
     keyring = tmp_path / "keyring.gpg"

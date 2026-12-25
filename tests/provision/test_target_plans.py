@@ -33,7 +33,7 @@ def test_a_second_plan_for_one_target_is_refused():
         plans.register(K_WINDOWS, "second")
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_target_without_a_plan_is_refused(tmp_path, monkeypatch):
     """Check that a lookup for a target no module registered raises."""
     (tmp_path / "empty_plans").mkdir()
@@ -46,7 +46,7 @@ def test_a_target_without_a_plan_is_refused(tmp_path, monkeypatch):
     sys.modules.pop("empty_plans", None)
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_new_plan_module_registers_itself_with_no_edit_to_the_registry(tmp_path, monkeypatch):
     """Check that a module dropped into the plan package is found by the first lookup."""
     package = tmp_path / "added_plans"
