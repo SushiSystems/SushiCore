@@ -1,6 +1,6 @@
 # Architecture overview
 
-**Describes:** `source/sushicore/build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/nested_build.py`, `source/sushicore/toolchain_chooser.py`, `source/sushicore/toolchain_tree.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
+**Describes:** `source/sushicore/build_env.py`, `source/sushicore/compiler_build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/nested_build.py`, `source/sushicore/toolchain_chooser.py`, `source/sushicore/toolchain_tree.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
 
 SushiCore is one Python package, `sushicore`, with thirteen sub-packages. Seven CLIs import it:
 `hub`, `sr`, `se`, `sa`, `sb`, `sd` and `st`. It registers commands on their Typer applications
@@ -57,7 +57,7 @@ files a CLI hands it; the package re-exports it.
 | Module | Owns |
 | --- | --- |
 | `proc`, `proc_memory`, `quiet_console`, `quiet_runner` | `CommandRunner`, the surface callers run commands through: `run` (with an optional `timeout` and `stdin`), `run_drained`, `run_quiet` (shows only the tail of a failure), `capture` (takes a list or a string command, an optional `timeout`, `input_text` for stdin and an `encoding`) and `capture_bytes` (undecoded output); in machine mode a child's output reaches the console as `line` events, never stdout. `Runner` spawns a child process for a CLI; `RecordingRunner` records the commands and answers scripted results. `QuietConsole` (`quiet_console`) is the console that drops all output but errors, and `quiet_runner` (`quiet_runner`) returns a `Runner` over it, for a caller that reads results and shows nothing; `build_gate` loads `quiet_console`, `proc`, `memory_reading`, `unit_peaks`, `edge_memory`, `peak_forecast` and `memory_need` by path, so none of them imports the package |
-| `build_env`, `stack_build_config`, `sycl_jit_cache` | The environment a build runs under, with the vcvars snapshot on Windows; `StackBuildConfig`, the config fields it reads; the persistent SYCL kernel cache in the build tree, so a kernel compiles once per tree |
+| `build_env`, `compiler_build_env`, `stack_build_config`, `sycl_jit_cache` | The environment a build runs under, with the vcvars snapshot on Windows; `StackBuildConfig`, the config fields it reads; the persistent SYCL kernel cache in the build tree, so a kernel compiles once per tree |
 | `message_console`, `report_console` | `MessageConsole`, the four message calls a unit that only reports needs; `ReportConsole`, the header, info, error and table calls of a diagnostic report |
 | `cmake_cache` | What a `CMakeCache.txt` says about how its tree was configured |
 | `cmake_modules` | `K_CMAKE_MODULES`, the folder of the [CMake modules](../../source/sushicore/cmake/README.md) the package ships, and `with_cmake_modules`, which puts it on a configure's `CMAKE_MODULE_PATH` |
@@ -150,6 +150,11 @@ skips the shell.
 folders and, on Linux, for the script a build sources first, so it names no toolchain. The name of the
 toolchain and the path of the script are parts of the cache's key; the folders are added after the
 snapshot is read, on every run.
+
+`CompilerBuildEnv` in `compiler_build_env.py` composes them for a module that needs a C++ compiler
+alone. It puts the folder of the compiler first on `PATH` when `PATH` does not find that compiler by
+itself, and its `lib` folder on `LD_LIBRARY_PATH` outside Windows. The folder of a system compiler,
+`/usr/bin`, stays where it is, since the cmake beside it can be older than the one `PATH` names.
 
 `RUNTIME_DEVICE_VARS` names the variables that pick which accelerator a program runs on. The
 snapshot dumps the whole environment of the shell that produced it, so a variable exported for

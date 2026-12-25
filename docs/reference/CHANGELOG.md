@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-25 — build_env: Added `CompilerBuildEnv`, the build environment of a module without a SYCL toolchain; it leaves the folder of a compiler that `PATH` finds in its place (`compiler_build_env.py`).
+
 ## v0.29.2 — 2026-12-25
 
 - 2026-12-25 — cmake: Fixed each build on Linux linking all programs again in a tree configured for `intel-llvm` or `oneapi`, for objects the driver had deleted after the last link (`Dpcpp.cmake`).

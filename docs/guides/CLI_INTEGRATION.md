@@ -251,7 +251,7 @@ with the tree's name (`VariantClaim`), a stopped memory gate and a tree CMake ca
 again. Its `source` argument is the folder that configure passes to `-S`.
 
 SushiCore supplies what the services call: `proc.Runner` to spawn a child,
-`cmake_driver.CMakeDriver` for the cmake and ctest command lines, `build_env` for the environment
+`cmake_driver.CMakeDriver` for the cmake and ctest command lines, `build_env` and `compiler_build_env` for the environment
 they run under and `discovery.ExecutableIndex` to list what a build produced. A run service starts
 its program through `run_program.run_program`, so every CLI offers the built examples, each
 described, and `--all` lists every program. A CLI's own `run` command declares `pick_option()` and
