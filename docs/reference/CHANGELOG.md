@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-- 2026-12-25 — cmake_driver: Fixed `tree_is_current` answering yes for a stale tree with `CONFIGURE_DEPENDS` globs, and never for one that copies DLLs in every build, so `test` judged no time limit there (`ninja_dry_run.py`).
+- 2026-12-25 — cmake_driver: Fixed `tree_is_current` answering yes for a stale tree with `CONFIGURE_DEPENDS` globs, and no for a finished one without them that copies DLLs in every build (`ninja_dry_run.py`).
+- 2026-12-25 — checking: Added a rule to `check_sushicore_pin` that refuses a `.github/constraints.txt` below the release the CLI requires, which CI cannot install (`check_sushicore_pin.py`).
+
 ## v0.29.0 — 2026-12-25
 
 - 2026-12-25 — testing: Removed `ceiling` from `run_tests`, a breaking change; it reads `ModuleTests.configured_jobs` itself, so a CLI gives that in place of `ceiling` (`session.py`).

@@ -4,8 +4,8 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Checks that sushicore is required with a lower bound only, and that the settings name that bound.
 
-An upper bound forces a release on every SushiCore release. `K_TOOLING_MINIMUM_VERSION` equals
-the bound in `cli/pyproject.toml`, or in the root `pyproject.toml` where there is no `cli/`.
+`K_TOOLING_MINIMUM_VERSION` equals the bound in `cli/pyproject.toml`, or in the root file where there
+is no `cli/`, and the release `.github/constraints.txt` fixes for CI is not below it.
 
 Usage: python -m sushicore.tools.checking.check_sushicore_pin [repository root] [--report] [--rule NAME]
 """
@@ -30,6 +30,8 @@ K_MINIMUM_NAME = "K_TOOLING_MINIMUM_VERSION"
 K_REQUIREMENT = re.compile(r"^\s*sushicore(?![A-Za-z0-9_.-])\s*(?:\[[^\]]*\])?\s*(?P<spec>[^;]*)")
 K_UPPER = re.compile(r"(<|<=|==|~=|===)\s*[0-9]")
 K_LOWER = re.compile(r">=\s*(?P<version>[0-9][0-9A-Za-z.]*)")
+K_CONSTRAINTS_FILE = Path(".github") / "constraints.txt"
+K_CONSTRAINT = re.compile(r"^\s*sushicore\s*==\s*(?P<version>[0-9][0-9A-Za-z.]*)", re.MULTILINE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,15 +40,17 @@ class ProjectFile:
 
     *pins* is true for the file whose sushicore bound the settings must name, and *minimum* is the
     value `K_TOOLING_MINIMUM_VERSION` has in the repository's settings, or None when they set none.
+    *installed* is the release CI installs by the constraints file, or None when it fixes none.
     """
 
     path: Path
     dependencies: tuple[str, ...]
     pins: bool = False
     minimum: str | None = None
+    installed: str | None = None
 
 
-def _read(path: Path, pins: bool, minimum: str | None) -> ProjectFile | None:
+def _read(path: Path, pins: bool, minimum: str | None, installed: str | None) -> ProjectFile | None:
     """Returns the project file at *path* with its dependencies, or None when it is not one."""
     if not path.is_file():
         return None
@@ -55,7 +59,8 @@ def _read(path: Path, pins: bool, minimum: str | None) -> ProjectFile | None:
     except tomllib.TOMLDecodeError:
         return None
     dependencies = project.get("dependencies", [])
-    return ProjectFile(path, tuple(item for item in dependencies if isinstance(item, str)), pins, minimum)
+    declared = tuple(item for item in dependencies if isinstance(item, str))
+    return ProjectFile(path, declared, pins, minimum, installed)
 
 
 def settings_minimum(text: str) -> str | None:
@@ -72,6 +77,13 @@ def settings_minimum(text: str) -> str | None:
     return None
 
 
+def ci_release(root: Path) -> str | None:
+    """Returns the sushicore release the constraints file of *root* fixes for CI, or None."""
+    constraints = root / K_CONSTRAINTS_FILE
+    match = K_CONSTRAINT.search(constraints.read_text(encoding="utf-8")) if constraints.is_file() else None
+    return match.group("version") if match is not None else None
+
+
 def pin_file(root: Path) -> Path:
     """Returns the project file whose sushicore bound the settings of *root* must name."""
     return root / K_PROJECT_FILES[0] if (root / K_CLI_FOLDER).is_dir() else root / K_PROJECT_FILES[1]
@@ -84,9 +96,9 @@ def collect(paths: list[Path]) -> Iterable[ProjectFile]:
     for root in roots:
         settings = root / K_SETTINGS_FILE
         minimum = settings_minimum(settings.read_text(encoding="utf-8")) if settings.is_file() else None
-        pinned = pin_file(root)
+        pinned, installed = pin_file(root), ci_release(root)
         found += [project for name in K_PROJECT_FILES
-                  if (project := _read(root / name, root / name == pinned, minimum)) is not None]
+                  if (project := _read(root / name, root / name == pinned, minimum, installed)) is not None]
     return found
 
 
@@ -98,6 +110,12 @@ def _version(text: str) -> tuple[int | str, ...]:
     return tuple(parts)
 
 
+def _release(text: str) -> tuple[int, ...]:
+    """Returns the numbers that open the parts of version *text*, to order two releases by."""
+    numbers = (re.match(r"[0-9]+", part) for part in text.split("."))
+    return tuple(int(number.group()) for number in numbers if number is not None)
+
+
 def rule_no_upper_bound(project: ProjectFile) -> Iterator[Issue]:
     """Yields an issue when the sushicore requirement caps or fixes the version."""
     for dependency in project.dependencies:
@@ -106,23 +124,42 @@ def rule_no_upper_bound(project: ProjectFile) -> Iterator[Issue]:
             yield Issue(project.path, 1, f"'{dependency}' bounds sushicore from above; keep the lower bound only")
 
 
+def _lower_bounds(project: ProjectFile) -> Iterator[tuple[str, str]]:
+    """Yields each sushicore requirement of *project* that has a lower bound, with that bound."""
+    for dependency in project.dependencies:
+        match = K_REQUIREMENT.match(dependency)
+        lower = K_LOWER.search(match.group("spec")) if match is not None else None
+        if lower is not None:
+            yield dependency, lower.group("version")
+
+
 def rule_minimum_is_the_pin(project: ProjectFile) -> Iterator[Issue]:
     """Yields an issue when `K_TOOLING_MINIMUM_VERSION` differs from the lower bound the pin file sets."""
     if not project.pins or project.minimum is None:
         return
-    for dependency in project.dependencies:
-        match = K_REQUIREMENT.match(dependency)
-        lower = K_LOWER.search(match.group("spec")) if match is not None else None
-        if lower is not None and _version(lower.group("version")) != _version(project.minimum):
+    for dependency, bound in _lower_bounds(project):
+        if _version(bound) != _version(project.minimum):
             yield Issue(project.path, 1,
                         f"{K_MINIMUM_NAME} is '{project.minimum}' but '{dependency}' requires "
-                        f"{lower.group('version')}; set one value in both")
+                        f"{bound}; set one value in both")
+
+
+def rule_ci_installs_the_bound(project: ProjectFile) -> Iterator[Issue]:
+    """Yields an issue when the release the constraints file fixes for CI is below the lower bound."""
+    if project.installed is None:
+        return
+    for dependency, bound in _lower_bounds(project):
+        if _release(project.installed) < _release(bound):
+            yield Issue(project.path, 1,
+                        f"'{dependency}' cannot be installed with sushicore=={project.installed} of "
+                        f"{K_CONSTRAINTS_FILE.as_posix()}; raise that one")
 
 
 K_CHECKER = Checker(
     description="Checks that sushicore is required with a lower bound only, and that the settings name it.",
     collect=collect,
-    rules={"rule_no_upper_bound": rule_no_upper_bound, "rule_minimum_is_the_pin": rule_minimum_is_the_pin},
+    rules={"rule_no_upper_bound": rule_no_upper_bound, "rule_minimum_is_the_pin": rule_minimum_is_the_pin,
+           "rule_ci_installs_the_bound": rule_ci_installs_the_bound},
 )
 
 if __name__ == "__main__":

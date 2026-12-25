@@ -59,6 +59,22 @@ class SushicorePinTest(unittest.TestCase):
         (self.root / "tools" / "settings.py").write_text(
             f"K_TOOLING_MINIMUM_VERSION = '{minimum}'\n", encoding="utf-8")
 
+    def _constraints(self, release: str) -> None:
+        """Writes .github/constraints.txt fixing sushicore at *release*."""
+        (self.root / ".github").mkdir()
+        (self.root / ".github" / "constraints.txt").write_text(
+            f"# The release of CI.\nsushicore=={release}\n", encoding="utf-8")
+
+    def test_a_ci_release_below_the_cli_bound_fails(self) -> None:
+        """Four repositories raised the bound alone, and pip refused the pair in every CI job."""
+        self._constraints("0.9.1")
+        code, output = self._check("sushicore>=0.10.0")
+        self.assertEqual((code, "rule_ci_installs_the_bound" in output), (1, True))
+
+    def test_a_ci_release_at_or_above_the_cli_bound_passes(self) -> None:
+        self._constraints("0.10.1")
+        self.assertEqual(self._check("sushicore>=0.10.0"), (0, ""))
+
     def test_a_minimum_that_differs_from_the_cli_pin_fails(self) -> None:
         self._settings("0.10.2")
         code, output = self._check("sushicore>=0.20.0")
