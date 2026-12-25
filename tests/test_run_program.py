@@ -43,11 +43,11 @@ def project(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def _run(project: Path, answer: str | None = None, **options):
+def _run(project: Path, answer: str | None = None, exit_code: int = K_EXIT, **options):
     """Runs through recorders and returns the exit code, the runner and the console."""
     console = RecordingConsole(answer=answer)
     runner = RecordingRunner(console)
-    runner.script(K_EXIT)
+    runner.script(exit_code)
     code = run_program(
         ExecutableIndex(), console, runner, build_dir=project / "build" / "default-debug",
         project_root=project, env={"K": "v"}, **options)
@@ -81,6 +81,13 @@ def test_the_default_runs_when_no_target_is_given(project):
     _, runner, _ = _run(project, default="demo")
 
     assert Path(runner.commands[0].argv[0]).stem == "demo"
+
+
+def test_a_program_windows_cannot_load_is_named_with_the_reason(project):
+    code, _, console = _run(project, exit_code=0xC0000135, target="alpha")
+
+    assert code == 0xC0000135
+    assert console.texts("error")[0].startswith("alpha_tests.exe did not start: a library it needs")
 
 
 def test_a_target_that_matches_nothing_returns_one_and_starts_nothing(project):

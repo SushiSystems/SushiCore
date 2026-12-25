@@ -14,6 +14,7 @@ import sys
 from typing import TYPE_CHECKING, Callable, NoReturn, Sequence
 
 from .errors import SushiCoreError
+from .loader_errors import keep_loader_windows_closed
 
 if TYPE_CHECKING:
     import typer
@@ -34,6 +35,7 @@ def run(
     report: Callable[[str], None],
     *,
     argv: Sequence[str] | None = None,
+    prepare: Callable[[], object] = keep_loader_windows_closed,
 ) -> NoReturn:
     """Runs a Typer application and exits; a sushicore failure becomes one line and exit 1.
 
@@ -43,7 +45,9 @@ def run(
             up when called, e.g. ``lambda message: console.error(message)``: a console built
             from the same broken file fails on attribute access, before this function runs.
         argv: The arguments to parse; the process's own when None.
+        prepare: Sets this process up before the application runs.
     """
+    prepare()
     try:
         app(args=None if argv is None else list(argv))
     except SushiCoreError as error:

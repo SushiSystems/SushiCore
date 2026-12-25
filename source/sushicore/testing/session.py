@@ -24,6 +24,7 @@ from .module_tests import ModuleTests
 from .rerun import K_NOTHING_RERUN, FailedTestRerun, RerunOutcome
 from .result_files import ResultFileError, failed_tests
 from .shards import gtest_results_folder, registers_shards
+from .start_check import start_fault
 
 #: The exit code of a request the command could not act on, as for every shared command.
 K_EXIT_UNUSABLE = 2
@@ -51,7 +52,8 @@ def run_tests(module: ModuleTests, selection: LabelSelection, *, name_filter: Op
               files: Files | None = None, seed_source: Callable[[int, int], int] | None = None,
               default_count: Callable[[], int] = default_jobs,
               free_memory: Callable[[], int] = free_memory_mb,
-              ceiling: Optional[int] = None, time_limits: bool = True) -> int:
+              ceiling: Optional[int] = None, time_limits: bool = True,
+              start_check: Callable[[ModuleTests, Path, Files], str] = start_fault) -> int:
     """Run the tests *selection* names over the module's tree, then judge the run by its time limits.
 
     A sanitized run is not judged by them: a sanitizer makes every test several times slower, and its
@@ -65,6 +67,7 @@ def run_tests(module: ModuleTests, selection: LabelSelection, *, name_filter: Op
             memory may lower it. None means *default_count*.
         time_limits: False for a tree the module built under a sanitizer itself; it is not judged by
             the time limits either.
+        start_check: Says why a program of the tree cannot start, or ''; no test runs when one cannot.
 
     Returns CTest's exit code when not 0, else the budget's: 1 or 2.
     """
@@ -80,6 +83,9 @@ def run_tests(module: ModuleTests, selection: LabelSelection, *, name_filter: Op
             raise _refuse(module, "The large tests need real hardware. Narrow the run with --filter, "
                                   "or pass --all to run every size.")
         tree = _tree_of(module, sanitizer, files)
+        fault = start_check(module, tree, files)
+        if fault:
+            raise _refuse(module, f"{fault} No test was run.")
     except _Stop as stop:
         return stop.code
 

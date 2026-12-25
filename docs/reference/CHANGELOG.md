@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-25 — testing: Fixed `test` opening one Windows error window per shard when a library is missing; it stops before CTest with one line (`start_check.py`, `loader_errors.py`).
+
 ## v0.28.1 — 2026-12-25
 
 - 2026-12-25 — cmake: Fixed `sushi_sycl_target(OPTIONS_OF)` leaving the chosen devices out on icx-cl, where the named target carries no option (`SushiSyclTarget.cmake`).

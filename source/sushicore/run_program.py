@@ -15,6 +15,7 @@ from typing import Protocol
 
 from .discovery import ConsoleLike, ExecutableIndex
 from .example_catalog import ExampleCatalog
+from .loader_errors import loader_failure
 from .proc import CommandRunner
 
 
@@ -48,4 +49,8 @@ def run_program(
     if program is None:
         return 1
     console.info(f"Executing: {program.name}")
-    return runner.run([str(program), *app_args], project_root, dict(env))
+    code = runner.run([str(program), *app_args], project_root, dict(env))
+    reason = loader_failure(code)
+    if reason:
+        console.error(f"{program.name} did not start: {reason}.")
+    return code

@@ -78,3 +78,15 @@ def test_run_does_not_disguise_a_bug_as_a_user_error():
     """An error that is not a sushicore failure stays a traceback."""
     with pytest.raises(KeyError):
         run(_app(), lambda message: None, argv=["bug"])
+
+
+@pytest.mark.small
+def test_run_prepares_the_process_before_the_command():
+    """The setup that keeps a loader window away has run when the command starts a program."""
+    order = []
+    app = typer.Typer(name="sx", no_args_is_help=True, add_completion=False)
+    app.command("build")(lambda: order.append("command"))
+    app.command("other")(_build)
+    with pytest.raises(SystemExit):
+        run(app, lambda message: None, argv=["build"], prepare=lambda: order.append("prepare"))
+    assert order == ["prepare", "command"]
