@@ -85,6 +85,14 @@ class ToolchainTrees:
     chosen: Callable[[CleanTarget], str]
 
 
+def _named_with(named: Mapping[str, Callable[[Path], Sequence[Path]]],
+                toolchain: str) -> dict[str, Callable[[Path], list[Path]]]:
+    """Returns the functions of *named*, each giving its folders as *toolchain* names them."""
+    return {name: lambda root, folders=folders: [
+        folder.with_name(toolchain_folder(folder.name, toolchain)) for folder in folders(root)]
+        for name, folders in named.items()}
+
+
 def select_trees(
     root: Path, names: Mapping[Optional[str], str], build_types: Sequence[str], *,
     types: Sequence[str] = (), sanitizers: Sequence[str] = (),
@@ -243,7 +251,8 @@ def register_clean_command(
         extra: Offers one more flag, which selects its own folders instead of the trees, such as
             the evaluation output a clean of the build must never take.
         named: The types that name a tree and not a build type, each with the folders it selects
-            from the checkout's root, for a CLI whose ``--type`` picks a tree.
+            from the checkout's root with the default toolchain, for a CLI whose ``--type`` picks a
+            tree.
         variants: The features a tree of the CLI can be built with; each is offered as the flag
             of its word, which selects the trees built with it.
         toolchains: The SYCL toolchains of the CLI, offered as ``--toolchain``. A filter without
@@ -347,7 +356,8 @@ def register_clean_command(
                     sanitizers=[choice.value for choice in sanitize or ()],
                     type_trees={key: toolchain_folder(folder, built_with)
                                 for key, folder in type_trees.items()},
-                    named=named, exists=present, variants=variants, features=chosen_words)
+                    named=_named_with(named, built_with), exists=present, variants=variants,
+                    features=chosen_words)
                     if tree not in trees]
             if with_all is not None and not narrowed and not toolchain:
                 trees += [folder for folder in with_all(target)

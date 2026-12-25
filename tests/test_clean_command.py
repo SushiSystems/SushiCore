@@ -458,3 +458,32 @@ def test_all_takes_no_toolchain(target):
     result = CliRunner().invoke(app, ["clean", "--all", "--toolchain", "sushisycl", "--yes"])
 
     assert (result.exit_code, target.driver.removed) == (2, [])
+
+
+def _named_trees(name: str):
+    """Returns the function that gives the two trees of the type *name* below a checkout's build/."""
+    return lambda root: [root / "build" / f"{name}-{build_type}" for build_type in K_TYPES]
+
+
+@pytest.mark.parametrize("chosen, arguments, removed", [
+    ("intel-llvm", ["--type", "build"], ["default-debug"]),
+    ("sushisycl", ["--type", "build"], ["sushisycl-debug"]),
+    ("sushisycl", ["--type", "native"], ["native-sushisycl-debug"]),
+    ("intel-llvm", ["--type", "build", "--toolchain", "sushisycl"], ["sushisycl-debug"]),
+    ("intel-llvm", [], ["default-debug", "native-debug", "native-sushisycl-debug", "sushisycl-debug"]),
+])
+def test_a_type_that_names_a_tree_selects_it_as_the_toolchain_names_it(
+        tmp_path, chosen, arguments, removed):
+    """Check that a CLI whose types name trees finds the ones of each toolchain."""
+    for folder in ("default-debug", "native-debug", "sushisycl-debug", "native-sushisycl-debug"):
+        (tmp_path / "build" / folder).mkdir(parents=True)
+    target = _Target(tmp_path)
+    app = _app_with(
+        target, names={}, build_types=(),
+        named={"build": _named_trees("default"), "native": _named_trees("native")},
+        toolchains=ToolchainTrees(("intel-llvm", "sushisycl"), lambda _target: chosen))
+
+    result = CliRunner().invoke(app, ["clean", *arguments, "--yes"])
+
+    assert result.exit_code == 0, result.output
+    assert _names(tmp_path, target.driver.removed) == removed
