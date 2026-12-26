@@ -26,7 +26,8 @@ CLI's test when a listed one that applies is missing.
 | `bench` | Run | Runs the built benchmark programs; a benchmark measures and never fails | `register_bench_command` |
 | `check` | Build | Runs the repository's checkers under `tools/` | `register_check_command` |
 | `clean` | Build | Lists the build trees a filter selects and removes them only with `--yes` | `register_clean_command` |
-| `package` | Build | Installs a built tree to a prefix and archives it | `register_package_command` |
+| `package` | Build | Installs a built library to a prefix, for a project that links it, and archives it | `register_package_command` |
+| `ship` | Build | Installs built programs to a prefix, for a person who runs them, and archives them; only a CLI whose repository makes such programs has it | `register_ship_command` |
 | `docs` | Build | Builds the API reference and bundles the published pages | `register_docs_commands` |
 | `toolchain` | Environment | Lists the SYCL toolchains, or chooses the one later builds use; only a CLI whose module compiles SYCL has it | `register_toolchain_command` |
 | `config`, `env` | Environment | Prints every resolved setting, or the environment build processes run under | `register_diagnostic_commands` |
@@ -44,7 +45,7 @@ panel of a canonical verb.
 
 | Panel | Holds |
 | --- | --- |
-| Build | `build`, `test`, `check`, `clean`, `package`, `docs` |
+| Build | `build`, `test`, `check`, `clean`, `package`, `ship`, `docs` |
 | Run | `run`, `bench` |
 | The domain panel | The CLI's own commands, such as `sa train` or `sd host`; one panel at most |
 | Environment | `setup`, `doctor`, `link`, `unlink`, `toolchain`, `config`, `env`, `where`, `status` |

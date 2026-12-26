@@ -92,7 +92,7 @@ them. The designs are [`docs/design/PROVISION/README.md`](../../../docs/design/P
 | `setup_command.py`, `doctor_command.py`, `link_command.py` | The bodies of `setup`, `doctor`, and `link` with `unlink`; each returns an `Outcome` |
 | `outcome.py` | `Outcome`, the way a command ended, and `finish`, which sends its one `result` event |
 | `sushi_packages/` | Builds each Sushi library once through its own CLI and keeps the result under `<home>/packages`: the key, the source hash, the store, the locks, the builder and the resolver. See "Sushi libraries as packages" below |
-| `package_install.py`, `package_command.py` | `PackageInstaller` and `register_package_command`: the shared `package` command, which installs a built tree to a prefix and runs CPack |
+| `package_install.py`, `packed_tree.py`, `packing_command.py`, `package_command.py`, `ship_command.py` | `PackageInstaller`, which installs a built tree to a prefix and runs CPack; `PackedTree`, which names the tree that is packed; the one command over both; and its two words, `package` for a library others link and `ship` for programs a person runs |
 | `captured_run.py` | The deprecated `CapturedRun`, `capture_command` and `run_command` that `package_install` still re-exports; use `proc.CommandRunner` |
 | `steps.py` | The deprecated module that re-exports `DetectStep`, `InstallDepsStep`, `ConfigureStep`, `UninstallStep`, `GpuStage`, `MachineActions` and `refresh_windows_path`; import each from the module named after it |
 | `packages/compat.py` | The deprecated `gh_latest_asset`, `gh_latest_asset_including_prerelease`, `gh_latest_release_asset`, `prime_sudo` and `run` that `packages` still exports; use `gh_tagged_asset` or a pinned fragment download, and `process_run.run` |
@@ -137,6 +137,8 @@ register_provision_commands(app, module)
 | `is_binary` | Reports a binary install, which gets `doctor` alone. |
 | `seams` | A `MachineSeams`: the `managers`, `base_checks`, `toolchains` and `sycl_compiler` callables that replace the real machine reads, passed once. |
 
+| `devices_command` | The command of the CLI that sets the level of a device, such as `sb devices`, which the table of `setup` names; empty where it has none. |
+| `purpose_switch` | The [`PurposeSwitch`](../build_purpose/README.md) of the project, which gives `setup`, `package` and `ship` the option `--runs-on`. The config then carries `runs_on`. |
 Each command takes the console from `ModuleProvision.console` and hands it to the steps and functions it runs. `bind_console` stays one release as a deprecated shim: it sets the console a `ModuleProvision` without one uses, and warns.
 
 ## The dependency root

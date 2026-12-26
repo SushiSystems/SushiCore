@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Installs a built tree to a prefix and optionally archives it: the shared ``package`` command."""
+"""Installs a built tree to a prefix and optionally archives it, for ``package`` and ``ship``."""
 
 from __future__ import annotations
 
@@ -66,17 +66,20 @@ def install_summary(output: str, prefix: Path,
 class PackageInstaller:
     """Runs ``cmake --install`` of a built tree into a prefix, then CPack when asked."""
 
-    def __init__(self, console: _Console, cmake: str, runner: CommandRunner) -> None:
+    def __init__(self, console: _Console, cmake: str, runner: CommandRunner,
+                 remedy: str = "build it first") -> None:
         """Bind the installer to its console and the runner of its commands.
 
         Args:
             console: Receives the error, command and summary lines.
             cmake: The cmake executable; CPack is looked for beside it.
             runner: Runs CPack with its output shown and the install with its output held back.
+            remedy: What to do about a tree that is not built, the end of the error line.
         """
         self._console = console
         self._cmake = cmake
         self._runner = runner
+        self._remedy = remedy
 
     def install(self, root: Path, build_dir: Path, prefix: Path, *, archive: bool,
                 force: bool) -> int:
@@ -92,7 +95,7 @@ class PackageInstaller:
         tree = build_dir if build_dir.is_absolute() else root / build_dir
         target = (prefix if prefix.is_absolute() else root / prefix).resolve()
         if cached_value(tree, "CMAKE_HOME_DIRECTORY") is None:
-            self._console.error(f"{tree} holds no configured build; build before packaging.")
+            self._console.error(f"{tree} holds no configured build; {self._remedy}.")
             return 1
         refusal = self._refusal(root, target, force)
         if refusal:

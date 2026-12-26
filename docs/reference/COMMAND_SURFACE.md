@@ -1,6 +1,6 @@
 # Command surface
 
-**Describes:** `source/sushicore/provision/commands.py`, `source/sushicore/provision/package_command.py`, `source/sushicore/diag_commands.py`, `source/sushicore/root_options.py`, `source/sushicore/command_groups.py`, `source/sushicore/testing/commands.py`, `source/sushicore/testing/session.py`, `source/sushicore/clean_command.py`, `source/sushicore/run_options.py`, `source/sushicore/command_surface/build_command.py`, `source/sushicore/command_surface/run_command.py`, `source/sushicore/command_surface/bench_command.py`, `source/sushicore/command_surface/check_command.py`
+**Describes:** `source/sushicore/provision/commands.py`, `source/sushicore/provision/package_command.py`, `source/sushicore/provision/packing_command.py`, `source/sushicore/provision/ship_command.py`, `source/sushicore/diag_commands.py`, `source/sushicore/root_options.py`, `source/sushicore/command_groups.py`, `source/sushicore/testing/commands.py`, `source/sushicore/testing/session.py`, `source/sushicore/clean_command.py`, `source/sushicore/run_options.py`, `source/sushicore/command_surface/build_command.py`, `source/sushicore/command_surface/devices_command.py`, `source/sushicore/device_chooser.py`, `source/sushicore/command_surface/run_command.py`, `source/sushicore/command_surface/bench_command.py`, `source/sushicore/command_surface/check_command.py`
 
 The commands below are the ones this package declares for a CLI. A module's own commands, such
 as `sa train`, are declared by the module and are not listed here. `--describe` prints the surface of a
@@ -13,11 +13,11 @@ CLI, its own commands included and its hidden ones left out, as one JSON documen
 | `0` | The command did what it was asked to do |
 | `1` | The command ran and failed: a step failed, a check found a fault, a file could not be written |
 | `2` | The command could not act on the request: an unknown group, an unknown toolchain, no workspace, a path that is not a workspace, a missing module |
-| `127` | `package` found no cmake or CPack |
+| `127` | `package` or `ship` found no cmake or CPack |
 
 `setup`, `link`, `unlink` and `doctor` end with one `result` event in machine mode, whatever their code, except
-`doctor` with a `--for` group it does not know, which exits `2` without one. `package` emits no `result` event; its
-exit code is the installer's.
+`doctor` with a `--for` group it does not know, which exits `2` without one. `package` and `ship`
+emit none; their exit code is the installer's.
 
 ## Before any command
 
@@ -28,8 +28,8 @@ exit code is the installer's.
 
 ## Provisioning
 
-`setup`, `doctor`, `link` and `unlink` are declared once by `register_provision_commands`, and `package` by
-`register_package_command`. A binary install carries `doctor` alone.
+`setup`, `doctor`, `link` and `unlink` are declared once by `register_provision_commands`, and `package` and
+`ship` by `register_package_command` and `register_ship_command`. A binary install carries `doctor` alone.
 
 | Command | Options | Does |
 | --- | --- | --- |
@@ -37,7 +37,13 @@ exit code is the installer's.
 | `doctor` | `--for GROUP` | Reports the checks of the module; `GROUP` is `build`, `test`, `infer`, `eval` or a group the module adds, and every check of the group is required. Exits `1` when a required check fails |
 | `link` | `--workspace PATH` | Records the module in a workspace, which must carry its marker, as one operation |
 | `unlink` | `--workspace PATH` | Removes the module's entry and its link |
-| `package` | `--build-dir`, `--prefix`, `--no-archive`, `--force` | Installs a built tree to a prefix and archives it with CPack |
+| `package` | `--build-dir`, `--prefix`, `--no-archive`, `--force` | Installs a built library to a prefix and archives it with CPack; the tree is `build/default-release` unless `--build-dir` names one |
+| `ship` | `--build-dir`, `--prefix`, `--no-archive`, `--force` | Does the same with the programs of a repository |
+
+Where a CLI builds something else [for any machine](../guides/CLI_INTEGRATION.md#what-a-build-is-made-for),
+both also take `--runs-on this-machine` or `--runs-on any-machine`, and their tree is
+`build/any-machine-release` unless told otherwise. `setup` of such a CLI takes the
+option too: with `any-machine` it also installs the toolkits of the makers no GPU here comes from.
 
 ## The SYCL toolchain
 

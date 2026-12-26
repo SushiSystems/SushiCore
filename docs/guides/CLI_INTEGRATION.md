@@ -63,7 +63,8 @@ Every Sushi CLI registers the same surfaces, each with one call.
 | `sushicore.root_options.register_root_options(app, distribution=...)` | `--version` and `--describe`, the command catalogue as JSON |
 | `sushicore.diag_commands.register_diagnostic_commands(app, diagnostics, program=..., panel=...)` | `config` and `env` |
 | `sushicore.provision.commands.register_provision_commands(app, module)` | `setup`, `doctor`, `link`, `unlink` |
-| `sushicore.provision.package_command.register_package_command(app, module)` | `package`, which installs a built tree to a prefix; every library CLI registers it |
+| `sushicore.provision.package_command.register_package_command(app, module)` | `package`, which installs a built library to a prefix for the projects that link it; every library CLI registers it |
+| `sushicore.provision.ship_command.register_ship_command(app, module)` | `ship`, which installs built programs to a prefix for the people who run them; a CLI whose repository makes such programs registers it |
 | `sushicore.testing.register_test_command(app, module)` | `test`, which runs the CTest tests by size label with the timeout of the sizes it selects (1 s, 10 s, 120 s), writes a JUnit file and, unless the run is a sanitizer's, prints the budget line; every CLI with CTest tests registers it |
 | `sushicore.command_surface.register_build_command(app, service, *, program, build_types, ...)` | `build` with `--type`, `--sanitize`, `--define`, `--jobs`, `--no-test` and `--report` |
 | `sushicore.command_surface.register_run_command(app, service, *, program, build_types, ...)` | `run` with `TARGET`, `--type`, `--pick`, `--all`, `--no-build` and the arguments after `--` |
@@ -97,8 +98,8 @@ own and is declared there.
 hidden option that ORs with the new one. `AliasTable` prints one notice per process, to a terminal only. Setting
 `<PROGRAM>_NO_DEPRECATION_NOTICE=1` silences it, for example `SR_NO_DEPRECATION_NOTICE=1`.
 
-`package` takes `--build-dir` (default `build/default-debug`), `--prefix` (default `build/dist`), `--no-archive`
-and `--force`. It runs `cmake --install` of the tree into the prefix and CPack unless
+`package` and `ship` are one command under two words (`packing_command.py`). Both take `--build-dir`
+(default `build/default-release`), `--prefix` (default `build/dist`), `--no-archive` and `--force`. The command runs `cmake --install` of the tree into the prefix and CPack unless
 `--no-archive` is given. The install prints its command and one line counting the files it
 copied and the ones already up to date; cmake's own lines appear only when the install fails.
 It stops when the tree is not configured, and clears a prefix it did not stage only with

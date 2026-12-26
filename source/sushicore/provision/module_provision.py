@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional, final
 
+from ..build_purpose import K_RUNS_ON_FIELD, Purpose, PurposeSwitch, choose_purpose
 from ..profile import ModuleProfile
 from .closure import Locate
 from .config import ProvisionConfig
@@ -41,6 +42,10 @@ class ModuleProvision:
         is_binary: Reports a binary install, which registers ``doctor`` alone.
         uses_base: Whether the shared base fragment joins the module's own.
         lock_timeout: Seconds ``setup`` waits for a lock; None waits ten minutes.
+        devices_command: The command that sets the level of a device, such as ``sb devices``;
+            empty where the CLI has none.
+        purpose_switch: How the project hears what it is built for, which gives ``setup``,
+            ``package`` and ``ship`` the option ``--runs-on``; None where every machine gets the same.
     """
 
     profile: ModuleProfile
@@ -61,6 +66,18 @@ class ModuleProvision:
     lock_timeout: Optional[float] = None
     home: DependencyHome = DEFAULT_HOME
     register: Optional[Callable[[Path, str, Path], None]] = None
+    devices_command: str = ""
+    purpose_switch: Optional[PurposeSwitch] = None
+
+    def purpose(self, command: str, cfg: ProvisionConfig, asked: Optional[Purpose]) -> Purpose:
+        """Return the machines *command* works for; a project without a switch has one answer.
+
+        Raises:
+            ConfigError: The settings name no purpose.
+        """
+        if self.purpose_switch is None:
+            return Purpose.THIS_MACHINE
+        return choose_purpose(command, getattr(cfg, K_RUNS_ON_FIELD), asked)
 
     def git_client(self) -> IGitClient:
         """Return the git client of this module: the one ``git`` builds, else the stock one."""
