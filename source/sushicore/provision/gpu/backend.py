@@ -45,7 +45,10 @@ class ToolkitLocator(ToolkitFinder, typing.Protocol):
 
     def provision(self, cfg: "ProvisionConfig", dry_run: bool, console: typing.Any,
                   architectures: typing.Sequence[str] = ()) -> bool:
-        """Install or report on the toolkit through *console*; True unless it failed fatally.
+        """Install or report on the toolkit through *console*.
+
+        Returns False when the machine is left without a toolkit that serves *architectures*. A
+        platform its maker provides none for is no failure.
 
         Args:
             architectures: What kernels are compiled for; empty means every card of the machine.

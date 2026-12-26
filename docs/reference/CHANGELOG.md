@@ -17,7 +17,7 @@
 - 2026-12-26 — setup: Fixed a CUDA being installed with no licence question where one that does not serve the cards was present (`gpu_stage.py`).
 - 2026-12-26 — provision: Added `ModuleProvision.devices_command`, the command `setup` names for changing the level of a device (`module_provision.py`).
 - 2026-12-26 — provision: Removed the parameter `gpu` of `resolve_local_config`, which nothing read (breaking) (`local_config.py`).
-- 2026-12-26 — clean: Moved `tree_size` out of `clean_command` (breaking); import it from `sushicore.tree_size` (`tree_size.py`).
+- 2026-12-26 — clean: Moved `tree_size` to a module of its own, `sushicore.tree_size`; `clean_command` still names it (`tree_size.py`).
 - 2026-12-26 — setup: Installed the toolkit of each maker with a device at `build` or above and none for a GPU at `off`; the table has a row for every GPU with the command that changes it (`gpu_stage.py`, `device_rows.py`).
 - 2026-12-26 — gpu: Chose the CUDA and ROCm releases for the architectures kernels are compiled for, also ones no card here has; the cards of the driver decided before (`chosen_toolkit_locator.py`).
 - 2026-12-26 — devices: Named the toolkit a device still needs and the folder of one no kernel needs any more in `<cli> devices` (`device_chooser.py`, `registered_toolkits.py`).
@@ -25,7 +25,7 @@
 - 2026-12-26 — provision: Removed the two GPU vendor calls of `MachineActions` (breaking); `read_devices` reads every device (`machine_actions.py`).
 - 2026-12-26 — provision: Removed `detect_gpu_vendor`, `discrete_vendors` and `other_discrete_vendors` (breaking); use `machine_selection()` (`gpu_vendor.py`).
 - 2026-12-26 — provision: Removed `classify_display_adapters` (breaking); `AdapterDevices` lists the GPUs the operating system names (`gpu_vendor.py`).
-- 2026-12-26 — provision: Removed `install_gpu_stack` (breaking); the GPU stage asks each backend itself (`gpu_stack.py`).
+- 2026-12-26 — provision: Removed `install_gpu_stack` (breaking); the GPU stage asks each backend itself (`gpu_stage.py`).
 - 2026-12-26 — provision: Removed the `gpu` key of `components()` (breaking); the levels of the devices decide which toolkits are installed (`selection.py`).
 - 2026-12-26 — map: Fixed a link only one branch of an `if()` lists being reported as undeclared; a variable holds what every branch sets (`source/sushicore/map/script_variables.py`).
 - 2026-12-26 — layering: Fixed a module named through a CMake variable being read as the variable's name, so an optional dependency was reported (`check_layering.py`).
@@ -47,8 +47,8 @@
 - 2026-12-26 — gpu: Fixed the adapter build on Linux, which looked for its libraries in `bin` and found none (`adapter_builder.py`).
 - 2026-12-26 — gpu: Fixed the driver packages of Intel cards on Linux, whose apt package `level-zero` does not exist, and installed them on Fedora, Arch and openSUSE too (`level_zero.py`, `apt_names.py`).
 - 2026-12-26 — gpu: Fixed a machine with AMD cards of two families getting no ROCm; it gets the release of the strongest card and a warning that names the others (`rocm_selection.py`).
-- 2026-12-26 — setup: Fixed CUDA being installed with no question when NVIDIA is the second maker of a machine; each backend states its own licence (`GpuBackendSpec.licence`).
-- 2026-12-26 — gpu: Fixed a refused CUDA licence also stopping the toolkits of the other makers (`gpu_stage.py`).
+- 2026-12-26 — setup: Fixed CUDA being installed with no question when NVIDIA is the second maker of a machine; each backend states its own licence (`backend.py`).
+- 2026-12-26 — gpu: Fixed `setup` ending without an error when a GPU toolkit could not be installed; it names the maker whose kernels are not compiled (`chosen_toolkit_locator.py`).
 - 2026-12-26 — packages: Removed the property `automates_gpu_sdk` of the Linux package managers (breaking); every distribution installs the GPU toolkits (`linux_manager.py`).
 - 2026-12-26 — cmake: Gave AMD kernels on Windows the wide characters of the device libraries, and staged the HIP adapter and `umf` beside a program (`Dpcpp.cmake`).
 - 2026-12-26 — hardware_report: Added the `report` command group: runs a project's benchmarks on every device of a machine, writes one file, and compares the files of many machines (`source/sushicore/hardware_report`).

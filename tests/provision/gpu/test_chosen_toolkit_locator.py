@@ -119,10 +119,10 @@ def test_the_override_is_not_recorded(parts):
 
 
 def test_an_unknown_override_installs_nothing_and_says_why(parts):
-    """Check that an override no release matches is reported with its reason, not raised."""
+    """Check that an override no release matches fails the provision with its reason."""
     parts.process[K_OVERRIDE] = "9.9"
 
-    assert parts.locator.provision(K_CFG, dry_run=False, console=parts.console) is True
+    assert parts.locator.provision(K_CFG, dry_run=False, console=parts.console) is False
 
     assert parts.vendor.installed == []
     assert parts.console.texts("warn") == [
@@ -136,7 +136,7 @@ def test_an_unreachable_index_keeps_the_toolkit_in_use(tmp_path, recording_conso
     parts.process[K_ROOT_VARIABLE] = str(existing)
     parts.vendor.offline = True
 
-    assert parts.locator.provision(K_CFG, dry_run=False, console=parts.console) is True
+    assert parts.locator.provision(K_CFG, dry_run=False, console=parts.console) is False
 
     assert parts.vendor.installed == []
     assert parts.console.texts("warn") == [
@@ -147,7 +147,7 @@ def test_no_driver_installs_nothing_and_says_so(tmp_path, recording_console):
     """Check that a machine without the vendor's driver is reported and left alone."""
     parts = _scene(tmp_path, recording_console, hardware=None)
 
-    assert parts.locator.provision(K_CFG, dry_run=False, console=parts.console) is True
+    assert parts.locator.provision(K_CFG, dry_run=False, console=parts.console) is False
 
     assert parts.vendor.installed == []
     assert parts.console.texts("warn") == [
@@ -173,7 +173,7 @@ def test_hardware_no_release_fits_falls_back_to_the_cpu(tmp_path, recording_cons
     """Check that a card no release fits gets no install and the CPU-path warning."""
     parts = _scene(tmp_path, recording_console, hardware="ancient")
 
-    parts.locator.provision(K_CFG, dry_run=False, console=parts.console)
+    assert parts.locator.provision(K_CFG, dry_run=False, console=parts.console) is False
 
     assert parts.vendor.installed == []
     assert parts.console.texts("warn") == [
@@ -240,6 +240,18 @@ def test_the_override_goes_before_a_toolkit_of_the_user(tmp_path, recording_cons
     scene.locator.provision(K_CFG, False, scene.console)
 
     assert scene.vendor.installed == ["1.0"]
+
+
+def test_a_failed_download_beside_a_toolkit_that_serves_is_no_failure(
+        tmp_path, recording_console):
+    """Check that kernels still have the user's toolkit when the release asked for is not there."""
+    scene = _own_scene(tmp_path, recording_console)
+    scene.process[K_OVERRIDE] = "9.9"
+
+    assert scene.locator.provision(K_CFG, False, scene.console) is True
+
+    assert scene.console.texts("warn") == [
+        f"Fake toolkit not installed: no release 9.9; the toolkit at {K_OWN} stays in use."]
 
 
 @pytest.mark.parametrize(("unfit", "found"), [((), True), ((K_OWN,), False)])

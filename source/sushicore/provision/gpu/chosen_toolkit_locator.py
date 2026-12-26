@@ -79,16 +79,16 @@ class ChosenToolkitLocator:
                   architectures: typing.Sequence[str] = ()) -> bool:
         """Install the release *architectures* need and point the root variable at it.
 
-        A toolkit the user installed stays in use when it serves them. Always returns True:
-        without a driver, a network or a fitting release the CPU path still builds, and the
-        reason is reported.
+        A toolkit the user installed stays in use when it serves them. Returns False when the
+        machine is left with none that serves them, for want of a driver, a network or a fitting
+        release; the reason is reported.
         """
         name = self._vendor.name
         hardware = self._vendor.hardware_for(architectures)
         if hardware is None:
             console.warn(f"The driver reported no card; the {name} toolkit is not installed "
                          "and the build uses the CPU path.")
-            return True
+            return False
         if self._keeps_own(cfg, hardware, console):
             return True
         console.info(f"{name} is chosen for {hardware.describe()}.")
@@ -100,10 +100,9 @@ class ChosenToolkitLocator:
             root = self._provide(hardware, console)
         except ToolkitSourceError as error:
             self._vendor.discard_downloads()
-            self._report_failure(cfg, str(error), console)
-            return True
+            return self._falls_back(cfg, hardware, str(error), console)
         if root is None:
-            return True
+            return False
         variable = self._vendor.root_variable
         self._process[variable] = str(root)
         write_user_variable(variable, str(root), self._environment)
@@ -177,9 +176,12 @@ class ChosenToolkitLocator:
         console.info(f"Installing {vendor.name} {label} under {vendor.root_of(label)}.")
         return vendor.install(label, console)
 
-    def _report_failure(self, cfg: "ProvisionConfig", reason: str, console: typing.Any) -> None:
-        """Say why no release was installed and what the build uses instead."""
+    def _falls_back(self, cfg: "ProvisionConfig", hardware: GpuHardware, reason: str,
+                    console: typing.Any) -> bool:
+        """Say why no release was installed and what the build uses instead; return whether that
+        serves *hardware*."""
         existing = self.locate(cfg)
         fallback = (f"the toolkit at {existing.root} stays in use" if existing is not None
                     else "the build uses the CPU path")
         console.warn(f"{self._vendor.name} toolkit not installed: {reason}; {fallback}.")
+        return existing is not None and self._vendor.serves(existing.root, hardware)

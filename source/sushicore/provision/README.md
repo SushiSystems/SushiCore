@@ -126,7 +126,7 @@ module = ModuleProvision(
 register_provision_commands(app, module)
 ```
 
-`ModuleProvision` takes ten optional fields beside the three required ones:
+`ModuleProvision` takes eleven optional fields beside the three required ones:
 
 | Field | Meaning |
 | --- | --- |
