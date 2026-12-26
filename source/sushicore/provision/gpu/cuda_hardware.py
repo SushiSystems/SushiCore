@@ -18,7 +18,7 @@ from ...quiet_runner import quiet_runner
 _log = logging.getLogger(__name__)
 
 #: The banner line ``nvidia-smi`` prints with the newest CUDA release the driver runs.
-K_DRIVER_CUDA = re.compile(r"CUDA Version:\s*(\d+)\.(\d+)")
+K_DRIVER_CUDA = re.compile(r"CUDA (?:UMD )?Version:\s*(\d+)\.(\d+)")
 
 #: One ``compute_cap`` row, such as ``8.9``.
 K_COMPUTE_CAP = re.compile(r"^(\d+)\.(\d+)$")
@@ -35,22 +35,32 @@ class NvidiaHardware:
     Args:
         architectures: Each distinct compute capability as nvcc spells it without the
             prefix, sorted: ``("61", "89")``.
-        driver_cuda: The newest CUDA ``(major, minor)`` the installed driver runs.
+        driver_cuda: The newest CUDA ``(major, minor)`` the installed driver runs; None without a
+            driver, when any release will do.
     """
 
     architectures: tuple[str, ...]
-    driver_cuda: tuple[int, int]
+    driver_cuda: tuple[int, int] | None
+
+    def architectures_named(self) -> tuple[str, ...]:
+        """Return each compute capability as a compiler spells it, such as ``sm_89``."""
+        return tuple(f"sm_{arch}" for arch in self.architectures)
 
     def describe(self) -> str:
         """Return the cards and the ceiling for a console line."""
+        cards = ", ".join(self.architectures_named())
+        if self.driver_cuda is None:
+            return f"{cards} (no driver limits the release)"
         major, minor = self.driver_cuda
-        return (f"{', '.join(f'sm_{arch}' for arch in self.architectures)} "
-                f"(the driver runs CUDA up to {major}.{minor})")
+        return f"{cards} (the driver runs CUDA up to {major}.{minor})"
 
     def fingerprint(self) -> str:
         """Return a stable text that changes when a card or the driver's CUDA ceiling does."""
+        cards = f"sm={','.join(self.architectures)}"
+        if self.driver_cuda is None:
+            return cards
         major, minor = self.driver_cuda
-        return f"sm={','.join(self.architectures)};driver={major}.{minor}"
+        return f"{cards};driver={major}.{minor}"
 
 
 def parse_hardware(compute_caps: str, banner: str) -> NvidiaHardware | None:
@@ -68,6 +78,21 @@ def parse_hardware(compute_caps: str, banner: str) -> NvidiaHardware | None:
     if not architectures or driver is None:
         return None
     return NvidiaHardware(tuple(architectures), (int(driver.group(1)), int(driver.group(2))))
+
+
+def served_hardware(architectures: typing.Iterable[str],
+                    driver: NvidiaHardware | None) -> NvidiaHardware | None:
+    """Return what a toolkit is chosen for, or None when nothing names an architecture.
+
+    Args:
+        architectures: As a compiler spells them, such as ``sm_89``; empty means every card.
+        driver: The cards and the ceiling the driver reports; None without a driver.
+    """
+    wanted = {name.removeprefix("sm_") for name in architectures}
+    if not wanted:
+        return driver
+    ordered = sorted(wanted, key=lambda name: (int(re.match(r"\d+", name).group()), name))
+    return NvidiaHardware(tuple(ordered), driver.driver_cuda if driver else None)
 
 
 def query_hardware(runner: CommandRunner | None = None) -> NvidiaHardware | None:

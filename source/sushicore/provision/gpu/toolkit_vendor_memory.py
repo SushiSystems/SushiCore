@@ -7,7 +7,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any, Iterable, Mapping, final
+from typing import Any, Iterable, Mapping, Sequence, final
 
 from .gpu_hardware import GpuHardware
 from .toolkit_vendor import ToolkitSourceError
@@ -29,6 +29,10 @@ class FixedHardware:
         """Return the cards."""
         return self.cards
 
+    def architectures_named(self) -> tuple[str, ...]:
+        """Return the cards as one architecture."""
+        return (self.cards,)
+
     def describe(self) -> str:
         """Return the cards."""
         return self.cards
@@ -42,11 +46,13 @@ class InMemoryToolkitVendor:
         labels: The release each hardware fingerprint needs; a fingerprint left out fits none.
         published: The releases an override may name.
         toolkit_roots: Folders that already hold a usable toolkit.
+        unfit_roots: Those of them whose toolkit serves no hardware that is asked about.
         hardware: What ``query_hardware`` returns; ``None`` stands for a machine without a driver.
     """
 
     def __init__(self, base: Path, *, labels: Mapping[str, str] | None = None,
                  published: Iterable[str] = (), toolkit_roots: Iterable[Path] = (),
+                 unfit_roots: Iterable[Path] = (),
                  system_toolkit: Path | None = None, hardware: GpuHardware | None = None,
                  name: str = "Fake", root_variable: str = "FAKE_TOOLKIT_PATH",
                  override_variable: str = "FAKE_TOOLKIT_RELEASE",
@@ -65,6 +71,7 @@ class InMemoryToolkitVendor:
         self._labels = dict(labels or {})
         self._published = tuple(published)
         self._roots = set(toolkit_roots)
+        self._unfit = frozenset(unfit_roots)
         self._system = system_toolkit
 
     @property
@@ -76,13 +83,17 @@ class InMemoryToolkitVendor:
         """Return the fixed hardware."""
         return self.hardware
 
+    def hardware_for(self, architectures: Sequence[str]) -> GpuHardware | None:
+        """Return hardware named after *architectures*, or the fixed one when there are none."""
+        return FixedHardware(",".join(architectures)) if architectures else self.hardware
+
     def choose(self, hardware: GpuHardware, console: Any) -> str | None:
         """Return the release the hardware's fingerprint maps to, or raise when offline."""
         self._reach_index()
         self.chosen.append(hardware.fingerprint())
         return self._labels.get(hardware.fingerprint())
 
-    def resolve_override(self, text: str) -> str:
+    def resolve_override(self, text: str, hardware: GpuHardware) -> str:
         """Return *text* when it is a published release, else raise."""
         self._reach_index()
         if text not in self._published:
@@ -111,6 +122,10 @@ class InMemoryToolkitVendor:
     def is_toolkit_root(self, root: Path) -> bool:
         """Report whether *root* holds an installed or preset toolkit."""
         return root in self._roots
+
+    def serves(self, root: Path, hardware: GpuHardware) -> bool:
+        """Report whether *root* is none of the unfit ones."""
+        return root not in self._unfit
 
     def find_system_toolkit(self) -> Path | None:
         """Return the fixed system toolkit."""

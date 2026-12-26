@@ -1,0 +1,18 @@
+== about
+Nobody chose. The GPU in the processor computes where it is the only GPU.
+== machine
+device
+kind cpu
+name AMD Ryzen 5 7600X
+end
+device
+kind integrated
+maker amd
+name AMD Radeon Graphics
+architecture gfx1036
+memory_bytes 12884901888
+pci 0000:11:00.0
+end
+== expected
+share AMD Ryzen 5 7600X
+share main AMD Radeon Graphics

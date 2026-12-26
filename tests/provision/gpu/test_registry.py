@@ -18,7 +18,7 @@ from sushicore.provision.gpu.backend import (
     ToolkitInstall,
 )
 from sushicore.provision.gpu.backend_memory import InMemoryToolkitLocator
-from sushicore.provision.gpu.registry import Registry
+from sushicore.provision.gpu.registry import DEFAULT_REGISTRY, Registry
 
 
 pytestmark = pytest.mark.small
@@ -99,3 +99,34 @@ def test_not_provided_always_locates_nothing_and_reports_success(recording_conso
     assert locator.locate(cfg) is None
     assert locator.provision(cfg, dry_run=True, console=recording_console) is True
     assert recording_console.texts("info") == ["fake is not provided on windows."]
+
+
+def test_the_backends_of_some_makers_keep_their_order():
+    """Check that a maker nobody serves is no error and the others stay as they were."""
+    first, second, third = (_fake_spec(f"v{n}", f"m{n}") for n in range(3))
+
+    chosen = Registry((first, second, third)).for_makers(("m2", "nobody", "m0"))
+
+    assert chosen.all() == (first, third)
+
+
+def test_platform_locator_hands_the_architectures_on(recording_console):
+    """Check that the locator of the platform learns what kernels are compiled for."""
+    locator = _locator("/opt/fake")
+
+    PlatformLocator("Fake", {"linux": locator}).provision(
+        SimpleNamespace(platform="linux"), True, recording_console, ("gfx1200",))
+
+    assert locator.architectures == [("gfx1200",)]
+
+
+@pytest.mark.parametrize("platform", ["linux", "windows"])
+def test_a_build_for_any_machine_needs_a_toolkit_of_each_maker_that_has_one(platform):
+    """Intel's GPUs run SPIR-V, which no toolkit has to compile."""
+    targets = DEFAULT_REGISTRY.any_machine_targets(platform)
+    assert [target.maker for target in targets] == ["nvidia", "amd"]
+
+
+def test_a_backend_that_names_no_architecture_adds_none():
+    """A new backend changes no setup until it says what its toolkit has to serve."""
+    assert Registry((_fake_spec(),)).any_machine_targets("linux") == ()

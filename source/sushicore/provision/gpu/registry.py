@@ -6,8 +6,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import final
 
+from ...devices import TargetArchitecture
 from ...errors import SushiCoreError
 from .backend import GpuBackendSpec
 from .cuda import CUDA
@@ -48,6 +50,19 @@ class Registry:
     def all(self) -> tuple[GpuBackendSpec, ...]:
         """Return every registered backend, in report order."""
         return self._specs
+
+    def for_makers(self, makers: Collection[str]) -> Registry:
+        """Return the backends that serve the GPUs of *makers*, in report order."""
+        return Registry(tuple(spec for spec in self._specs if spec.probe_vendor in makers))
+
+    def any_machine_targets(self, platform: str) -> tuple[TargetArchitecture, ...]:
+        """Return an architecture of each maker whose kernels need a toolkit on *platform*.
+
+        A toolkit that serves them compiles for every GPU a build for any machine reaches.
+        """
+        return tuple(TargetArchitecture(spec.probe_vendor, spec.any_machine)
+                     for spec in self._specs if spec.any_machine
+                     and spec.toolkit is not None and platform in spec.toolkit.platforms)
 
     def for_probe_vendor(self, key: str) -> GpuBackendSpec | None:
         """Return the backend whose probe key is *key*, or None."""

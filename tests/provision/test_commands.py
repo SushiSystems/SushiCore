@@ -13,7 +13,9 @@ import typer
 import typer.main
 from typer.testing import CliRunner
 
+from sushicore.build_purpose import PurposeSwitch
 from sushicore.console_memory import RecordingConsole
+from sushicore.devices import AutomaticRule
 from sushicore.profile import ModuleProfile
 from sushicore.provision import gpu_stage
 from sushicore.provision.commands import ModuleProvision, register_provision_commands
@@ -28,6 +30,8 @@ from sushicore.provision.packages.base_memory import InMemoryLinuxPackageManager
 from sushicore.provision.machine_actions import MachineActions
 from sushicore.link_pointer import read_link
 from sushicore.workspace import registered_modules, write_module
+
+from tests.devices.sample_devices import GEFORCE, PROCESSOR_GPU, shared
 
 
 #: A commit every fixture fragment pins its Sushi libraries to.
@@ -56,8 +60,8 @@ def _machine() -> MachineActions:
     """Return machine calls that touch nothing and probe the single path the tests expect."""
     return MachineActions(
         refresh_path=lambda: None,
-        resolve_config=lambda cfg, gpu=False, home=None: {"cmake_exe": "/x/cmake"},
-        detect_vendor=lambda: "none")
+        resolve_config=lambda cfg, home=None: {"cmake_exe": "/x/cmake"},
+        read_devices=lambda platform, warn: shared())
 
 
 def _write_fragment(root):
@@ -114,7 +118,7 @@ def _app(tmp_path, console, *, name="sushidsp", **overrides):
     overrides.setdefault("actions", _machine())
     register_provision_commands(app, ModuleProvision(
         profile=_profile(name), project_root=lambda: tmp_path / "dsp",
-        load_config=lambda: ProvisionSettings(platform="linux"),
+        load_config=overrides.pop("load_config", lambda: ProvisionSettings(platform="linux")),
         console=lambda: console, **overrides))
     return app
 
@@ -517,7 +521,7 @@ def test_doctor_reports_a_missing_module_and_keeps_running(
 def test_a_binary_install_registers_doctor_alone(tmp_path):
     """Check that a binary install registers doctor alone."""
     app = _app(tmp_path, RecordingConsole(), is_binary=lambda: True)
-    names = {command.callback.__name__ for command in app.registered_commands}
+    names = {command.name for command in app.registered_commands}
     assert names == {"doctor"}
 
 
@@ -549,7 +553,7 @@ def test_doctor_agrees_with_the_inventory_on_a_package_the_manager_holds(
 def test_every_command_help_carries_examples(tmp_path):
     """Check that each command's help ends with examples naming the module's program."""
     app = _app(tmp_path, RecordingConsole())
-    assert all(f"sd {command.callback.__name__}" in command.epilog
+    assert all(f"sd {command.name}" in command.epilog
                for command in app.registered_commands)
 
 
@@ -733,8 +737,8 @@ def _nvidia_app(tmp_path, console, manager):
                         + '[cuda_kernels]\ndescription = "gpu part"\ngpu_only = true\n',
                         encoding="utf-8")
     actions = MachineActions(refresh_path=lambda: None,
-                             resolve_config=lambda cfg, gpu=False, home=None: {"cmake_exe": "/x/cmake"},
-                             detect_vendor=lambda: "nvidia")
+                             resolve_config=lambda cfg, home=None: {"cmake_exe": "/x/cmake"},
+                             read_devices=lambda platform, warn: shared(GEFORCE))
     return _app(tmp_path, console, managers=lambda cfg: [manager], actions=actions)
 
 
@@ -742,7 +746,7 @@ def _nvidia_app(tmp_path, console, manager):
 def test_setup_in_machine_mode_without_accept_licences_exits_2_and_lists_them(
         tmp_path, provision_home, monkeypatch):
     """Check that a machine run needing the CUDA licence stops with code 2 before installing."""
-    monkeypatch.setattr(gpu_stage, "_nvidia_toolkit_present", lambda ctx, registry: False)
+    monkeypatch.setattr(gpu_stage, "_toolkit_present", lambda ctx, spec: False)
     console = RecordingConsole(machine=True)
     manager = InMemoryLinuxPackageManager()
 
@@ -752,3 +756,35 @@ def test_setup_in_machine_mode_without_accept_licences_exits_2_and_lists_them(
     assert any("docs.nvidia.com/cuda/eula" in text for text in _errors(console))
     assert console.calls[-1].args[1]["licences"][0]["link"] == (
         "https://docs.nvidia.com/cuda/eula/index.html")
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(("command", "hinted"), [("sd devices", True), ("", False)])
+def test_setup_points_to_the_devices_command_only_where_there_is_one(
+        tmp_path, provision_home, command, hinted):
+    """Check that the inventory names a command the person can run."""
+    console = RecordingConsole()
+    fragment = _write_fragment(tmp_path / "dsp")
+    fragment.write_text('[kernels]\ndescription = "k"\ngpu_only = true\n', encoding="utf-8")
+    app = _app(tmp_path, console, devices_command=command, actions=MachineActions(
+        refresh_path=lambda: None, resolve_config=lambda cfg, home=None: {},
+        read_devices=lambda platform, warn: AutomaticRule().select((GEFORCE, PROCESSOR_GPU))))
+    CliRunner().invoke(app, ["setup", "--dry-run"])
+
+    header = ["Component", "Status", "Owner", "Detail"]
+    rows = {row[0]: row[3] for row in _table_rows(console, header)}
+    assert ("`sd devices integrated share`" in rows[PROCESSOR_GPU.name]) is hinted
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("switched", [True, False])
+def test_setup_takes_runs_on_only_where_the_project_has_a_switch(
+        tmp_path, recording_console, provision_home, switched):
+    """Check that a CLI whose project is the same everywhere refuses the option."""
+    _write_fragment(tmp_path / "dsp")
+    settings = ProvisionSettings(platform="linux")
+    settings.runs_on = ""
+    app = _app(tmp_path, recording_console, load_config=lambda: settings,
+               purpose_switch=PurposeSwitch("SX_ANY_MACHINE") if switched else None)
+    result = CliRunner().invoke(app, ["setup", "--dry-run", "--runs-on", "any-machine"])
+    assert (result.exit_code == 2) is not switched

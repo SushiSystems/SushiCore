@@ -10,6 +10,7 @@ root rights. The tarball's top level is the ROCm root itself; releases sit side 
 from __future__ import annotations
 
 import os
+import posixpath
 import shutil
 import tarfile
 import typing
@@ -18,6 +19,7 @@ from pathlib import Path
 
 from .. import home as home_paths
 from ..dependency_home import DEFAULT_HOME, DependencyHome
+from ..host import current_host
 from ..system import USER_AGENT
 from .rocm_package import RocmPackage
 from .toolkit_vendor import ToolkitSourceError
@@ -86,7 +88,7 @@ class RocmTarballInstaller:
         staging = self.base_dir / f".{package.label}"
         _remove_tree(staging)
         try:
-            _extract(archive, staging)
+            _extract(archive, _long_path(staging))
         except (OSError, tarfile.TarError) as error:
             _remove_tree(staging)
             raise RocmInstallError(f"{archive.name} could not be unpacked: {error}") from error
@@ -94,7 +96,7 @@ class RocmTarballInstaller:
             _remove_tree(staging)
             raise RocmInstallError(f"{archive.name} holds no {K_HIP_RUNTIME_HEADER}")
         _remove_tree(root)
-        os.replace(staging, root)
+        os.replace(_long_path(staging), _long_path(root))
         self.discard_downloads()
         return root
 
@@ -124,20 +126,33 @@ def _extract(archive: Path, dest: Path) -> None:
     """Unpack a ``.tar.gz`` into *dest*, refusing members that leave it."""
     dest.mkdir(parents=True)
     with tarfile.open(archive) as bundle:
-        data_filter = getattr(tarfile, "data_filter", None)
-        if data_filter is not None:
-            bundle.extractall(dest, filter=data_filter)
+        if hasattr(tarfile, "data_filter"):
+            bundle.extractall(dest, filter=_plain_member)
             return
-        for member in bundle.getmembers():
+        members = bundle.getmembers()
+        for member in members:
+            member.name = posixpath.normpath(member.name)
             if not (dest / member.name).resolve().is_relative_to(dest.resolve()):
                 raise RocmInstallError(f"{archive.name} holds an unsafe path {member.name}")
-        bundle.extractall(dest)
+        bundle.extractall(dest, [member for member in members if member.name != "."])
+
+
+def _plain_member(member: tarfile.TarInfo, dest: str) -> tarfile.TarInfo | None:
+    """Return *member* checked by ``data_filter`` and without the ``./`` a long path refuses."""
+    name = posixpath.normpath(member.name)
+    return None if name == "." else tarfile.data_filter(member.replace(name=name, deep=False), dest)
 
 
 def _remove_tree(path: Path) -> None:
     """Delete the folder at *path* when it exists."""
-    if path.exists():
-        shutil.rmtree(path)
+    long_path = _long_path(path)
+    if long_path.exists():
+        shutil.rmtree(long_path)
+
+
+def _long_path(path: Path) -> Path:
+    """Return *path* in the host's long-path form, which lifts the path-length limit of Windows."""
+    return current_host().long_path(path)
 
 
 def _download(url: str, dest: Path) -> None:

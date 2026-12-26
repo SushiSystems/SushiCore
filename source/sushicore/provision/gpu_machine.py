@@ -15,12 +15,9 @@ from .dependency_home import DependencyHome
 class ConfigResolver(Protocol):
     """Probes the machine-specific tool paths of a configuration."""
 
-    def __call__(self, cfg: ProvisionConfig, gpu: bool = False,
+    def __call__(self, cfg: ProvisionConfig,
                  home: DependencyHome | None = None) -> dict[str, str]:
-        """Return the fields found for *cfg*; the GPU toolkits too when *gpu* is true.
-
-        The roots of *home* are searched; the default home's when ``None``.
-        """
+        """Return the fields found for *cfg* below the roots of *home*, or of the default one."""
         ...
 
 
@@ -35,9 +32,4 @@ class GpuMachine(Protocol):
     @property
     def resolve_config(self) -> ConfigResolver:
         """Probes the machine-specific tool paths of a configuration."""
-        ...
-
-    @property
-    def detect_vendor(self) -> Callable[[], str]:
-        """Reads the discrete-GPU vendor off the machine."""
         ...

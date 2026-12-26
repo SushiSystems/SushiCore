@@ -19,7 +19,11 @@ from sushicore.config_base import ToolConfig
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
 from sushicore.profile import ModuleProfile
-from sushicore.provision.toolchains.sycl_toolchain import EnvironmentScript
+from sushicore.provision.gpu.backend import GpuBackendSpec
+from sushicore.provision.gpu.registry import Registry
+from sushicore.provision.gpu.toolkit_environment import ToolkitEnvironment
+from sushicore.provision.install_location import ToolkitInstall
+from sushicore.provision.toolchains.sycl_toolchain import EnvironmentScript, SearchFolders
 from sushicore.stack_config import StackConfig
 
 
@@ -149,6 +153,26 @@ def test_snapshot_windows_keeps_its_own_command_and_messages(tmp_path):
     assert console.texts("info") == ["Loading Visual Studio environment (vcvars64)..."]
 
 
+@pytest.mark.small
+def test_a_snapshot_holds_what_the_script_changed_alone(monkeypatch):
+    """A tree must not keep the caller's variables of its first build."""
+    monkeypatch.setenv("SR_AMD_ARCH", "gfx1036")
+    monkeypatch.setenv("LIB", "C:/old")
+    console = RecordingConsole()
+    runner = _runner(0, "SR_AMD_ARCH=gfx1036\nLIB=C:/msvc/lib")
+
+    assert snapshot_vcvars(Path("C:/VS/vcvars64.bat"), console, runner) == {"LIB": "C:/msvc/lib"}
+
+
+@pytest.mark.medium
+def test_a_cache_that_holds_the_callers_variables_too_is_taken_again(tmp_path):
+    """The format before this one held every variable of the first build."""
+    cache_file = tmp_path / ".sushi_env.json"
+    cache_file.write_text('{"key": "k", "env": {"SR_AMD_ARCH": "gfx1036"}}', encoding="utf-8")
+
+    assert read_cache(cache_file, "k") is None
+
+
 @pytest.mark.medium
 def test_a_cache_that_cannot_be_written_is_recorded(tmp_path, caplog):
     """Check that write_cache logs one warning naming the file it could not write."""
@@ -261,3 +285,62 @@ def test_a_tree_brings_the_folder_of_the_toolchain_it_was_configured_with(tmp_pa
     StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST"), console=None,
                   find_root=lambda: tmp_path).inject_toolchain(cfg, environment, tree)
     assert environment["PATH"].split(os.pathsep) == [str(tmp_path / "dist" / "bin"), "first"]
+
+
+class _Toolkit:
+    """A located toolkit, or none, as the environment asks a backend for it."""
+
+    def __init__(self, root: Path | None) -> None:
+        """Keep the root the locator answers."""
+        self.root = root
+
+    def locate(self, cfg) -> ToolkitInstall | None:
+        """Return the install at the root."""
+        return None if self.root is None else ToolkitInstall(self.root, None)
+
+
+def _with_toolkit(root: Path | None, folders: Path) -> Registry:
+    """Return a registry of one backend located at *root* and one that states no environment."""
+    def spec(vendor: str, environment) -> GpuBackendSpec:
+        return GpuBackendSpec(vendor, vendor, _Toolkit(root), "", lambda install: {}, "", (),
+                              environment=environment)
+
+    return Registry((spec("silent", None), spec("amd", lambda install: ToolkitEnvironment(
+        {"ROCM_PATH": str(install.root)},
+        SearchFolders((str(folders / "bin"), str(folders / "absent")), (str(folders / "lib"),))))))
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize("platform, library_path", [("linux", ["/old", "lib"]), ("windows", ["/old"])])
+def test_the_folders_of_a_gpu_toolkit_end_the_search_paths(tmp_path, platform, library_path):
+    """Check that a program finds the toolkit's libraries behind everything it had before."""
+    for name in ("bin", "lib"):
+        (tmp_path / name).mkdir()
+    environment = {"PATH": "/usr/bin", "LD_LIBRARY_PATH": "/old"}
+
+    _environment_of(_with_toolkit(tmp_path, tmp_path)).inject_gpu_toolkits(
+        replace(K_CONFIG, platform=platform), environment)
+
+    assert environment["PATH"].split(os.pathsep) == ["/usr/bin", str(tmp_path / "bin")]
+    assert environment["LD_LIBRARY_PATH"].split(os.pathsep) == [
+        str(tmp_path / name) if name == "lib" else name for name in library_path]
+    assert environment["ROCM_PATH"] == str(tmp_path)
+
+
+@pytest.mark.small
+@pytest.mark.parametrize("root, environment", [
+    (Path("toolkit"), {"ROCM_PATH": "/mine"}), (None, {}),
+], ids=["the caller's own", "no toolkit"])
+def test_a_gpu_toolkit_changes_no_variable_the_caller_set(root, environment):
+    """Check that a stated root stays, and a machine without the toolkit gets nothing."""
+    given = dict(environment)
+
+    _environment_of(_with_toolkit(root, Path("absent"))).inject_gpu_toolkits(K_CONFIG, given)
+
+    assert given == environment
+
+
+def _environment_of(backends: Registry) -> StackBuildEnv:
+    """Return the build environment over *backends*."""
+    return StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST"), console=None,
+                         find_root=lambda: Path("root"), gpu_backends=backends)

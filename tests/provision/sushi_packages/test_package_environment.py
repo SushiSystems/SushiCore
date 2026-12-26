@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from sushicore.build_purpose import K_RUNS_ON_VARIABLE
 from sushicore.provision.sushi_packages.toolchain_choice import ToolchainChoice
 from sushicore.provision.sushi_packages.package_environment import (
     K_COMPILER,
@@ -101,6 +102,15 @@ def test_the_toolchain_and_its_paths_go_down_whatever_compiles_the_library(pass_
     assert env["SUSHISTACK_SYCL_SUSHISYCL_ROOT"] == "/opt/sycl"
 
 
+@pytest.mark.parametrize("gpus, handed", [("nvidia:sm_86", "nvidia:sm_86"), ("none", "none"),
+                                          ("", None)])
+def test_the_gpus_go_down_and_those_of_the_parent_do_not(gpus, handed):
+    """Check that a package without a list of its own does not take the one of the shell."""
+    parent = {"SUSHISTACK_GPUS": "amd:gfx1036"}
+    env = PackageEnvironment(parent).assemble("c", {}, K_SOURCE, gpus=gpus)
+    assert env.get("SUSHISTACK_GPUS") == handed
+
+
 def test_the_toolchain_of_the_parent_is_replaced():
     """Check that a path the chosen toolchain does not name is not inherited."""
     parent = {"SUSHISTACK_SYCL_TOOLCHAIN": "oneapi", "SUSHISTACK_SYCL_ICX_COMPILER": "/icx"}
@@ -108,3 +118,8 @@ def test_the_toolchain_of_the_parent_is_replaced():
                                               toolchain=ToolchainChoice("intel-llvm", "clang++"))
     assert env["SUSHISTACK_SYCL_TOOLCHAIN"] == "intel-llvm"
     assert "SUSHISTACK_SYCL_ICX_COMPILER" not in env
+
+
+def test_a_nested_build_ignores_the_purpose_of_the_shell():
+    env = PackageEnvironment({K_RUNS_ON_VARIABLE: "any-machine"}).assemble("c", {}, K_SOURCE)
+    assert env[K_RUNS_ON_VARIABLE] == "this-machine"

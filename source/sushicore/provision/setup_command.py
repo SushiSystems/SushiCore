@@ -9,16 +9,20 @@ from __future__ import annotations
 from functools import partial
 from typing import Sequence
 
+from ..build_purpose import Purpose
 from ..deps_fragment import pins_at
+from ..devices import DeviceSelection
 from . import home, module_plan, selection, sushi_setup
 from .configure_step import ConfigureStep
 from .detect_step import DetectStep
 from .doctor_command import run_doctor
 from .download_verifier import DownloadVerifier
+from .gpu.registry import DEFAULT_REGISTRY
 from .install_deps_step import InstallDepsStep
 from .licence_consent import LicenceConsent
 from .licence_consent_step import LicenceConsentStep
 from .lock import LockTimeout, ProvisionLock
+from .machine_actions import MachineActions
 from .module_provision import ModuleProvision
 from .outcome import K_EXIT_USAGE, Outcome, failed
 from .install_context import InstallContext
@@ -42,22 +46,28 @@ def _detect_options(module: ModuleProvision) -> dict:
                      or partial(toolchain_status, home=module.home)}
     if module.seams.sycl_compiler:
         options["sycl_compiler"] = module.seams.sycl_compiler
-    if module.actions is not None:
-        options["gpu_vendor"] = module.actions.detect_vendor
     return options
 
 
 def run_setup(module: ModuleProvision, *, dry_run: bool, yes: bool,
-              toolchains: Sequence[str], gpu: bool, accept_licences: bool = False) -> Outcome:
+              toolchains: Sequence[str], accept_licences: bool = False,
+              runs_on: Purpose | None = None) -> Outcome:
     """Provisions *module*'s closure, then reports readiness, and returns how the run ended.
 
     Args:
         accept_licences: Whether the user accepted the run's third-party licences on the
             command line; a machine run without it installs none of them.
+        runs_on: The machines the builds are for, as the command line says it; the variable and
+            the config decide when None.
     """
     console = module.console()
     root = module.project_root()
     cfg = module.load_config()
+    try:
+        purpose = module.purpose("setup", cfg, runs_on)
+    except ValueError as exc:
+        console.error(str(exc))
+        return failed(K_EXIT_USAGE)
     timeout = K_LOCK_TIMEOUT if module.lock_timeout is None else module.lock_timeout
     try:
         pins = pins_at(root / module_plan.fragment_of(module, root))
@@ -80,21 +90,27 @@ def run_setup(module: ModuleProvision, *, dry_run: bool, yes: bool,
     source = module_plan.source_for(module, root, found)
     try:
         chosen = selection.derive(source, module_plan.presence_of(module, cfg),
-                                  requested=toolchains, gpu=gpu, chosen=cfg.toolchain)
+                                  requested=toolchains, chosen=cfg.toolchain)
     except ValueError as exc:
         console.error(str(exc))
         return failed(K_EXIT_USAGE)
+    actions = module.actions or MachineActions()
+    devices = (actions.read_devices(cfg.platform, console.warn) if chosen.gpu
+               else DeviceSelection(()))
+    for_any_machine = chosen.gpu and purpose is Purpose.ANY_MACHINE
+    if for_any_machine:
+        devices = devices.also_for(DEFAULT_REGISTRY.any_machine_targets(cfg.platform))
     consent = LicenceConsent(console, accept_flag=accept_licences)
     verifier = DownloadVerifier(source.digests(cfg.platform), source.downloads(cfg.platform))
     managers = module_plan.managers_of(module, cfg, consent, verifier=verifier)
-    install = InstallDepsStep(source, managers, console=console, actions=module.actions,
+    install = InstallDepsStep(source, managers, console=console, actions=actions,
                               verifier=verifier)
     pipeline = InstallPipeline([
         DetectStep(source, managers, console=console, **_detect_options(module)),
         LicenceConsentStep(consent, [install.licences]),
         install,
         ConfigureStep(ModuleSink(root / module.config_dir, K_SINK_HEADER), console=console,
-                      actions=module.actions),
+                      actions=actions),
     ], console)
     ctx = InstallContext(
         cfg=cfg,
@@ -106,6 +122,8 @@ def run_setup(module: ModuleProvision, *, dry_run: bool, yes: bool,
         assume_acpp_llvm=yes,
         home=module.home,
         verifier=verifier,
+        devices=devices,
+        devices_command="" if for_any_machine else module.devices_command,
     )
     try:
         with ProvisionLock(home.root(home=module.home) / ".lock", timeout=timeout):

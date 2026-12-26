@@ -26,12 +26,13 @@ def test_rocm_names_the_install_directory_to_the_adapter_build():
     assert rocm_spec().adapter_definitions(install) == {"UR_HIP_ROCM_DIR": str(root)}
 
 
-def test_rocm_locates_through_the_vendor_on_linux():
-    """Check that Linux finds the toolkit the vendor's root variable names."""
+@pytest.mark.parametrize("platform", ["linux", "windows"])
+def test_rocm_locates_through_the_vendor(platform):
+    """Check that either system finds the toolkit the vendor's root variable names."""
     root = pathlib.Path("rocm-root")
     vendor = InMemoryToolkitVendor(pathlib.Path("toolkits"), toolkit_roots=[root])
     spec = rocm_spec(vendor, process_environment={vendor.root_variable: str(root)})
 
-    install = spec.locator.locate(SimpleNamespace(platform="linux"))
+    install = spec.locator.locate(SimpleNamespace(platform=platform))
 
     assert install == ToolkitInstall(root=root, version=None)

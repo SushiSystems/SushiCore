@@ -36,7 +36,7 @@ where = ["source"]
 include = ["sushicore*"]
 
 [tool.setuptools.package-data]
-sushicore = ["py.typed", "provision/manifests/*.deps.toml", "provision/gpu/patches/*.patch", "tools/testing/support/*.hpp", "cmake/*.cmake", "cmake/sycl_toolchains/*.cmake", "cmake/sycl_toolchains/package/*.cmake", "cmake/*.hpp.in", "map/assets/*"]
+sushicore = ["py.typed", "provision/manifests/*.deps.toml", "provision/gpu/patches/*.patch", "tools/testing/support/*.hpp", "cmake/*.cmake", "cmake/sycl_toolchains/*.cmake", "cmake/sycl_toolchains/package/*.cmake", "cmake/*.hpp.in", "map/assets/*", "hardware_report/analyse/assets/*", "devices/samples/*.txt"]
 
 [tool.pytest.ini_options]
 addopts = "--strict-markers"

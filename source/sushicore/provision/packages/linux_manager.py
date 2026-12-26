@@ -34,11 +34,6 @@ class LinuxPackageManager(IPackageManager):
         return self._runner.run_drained(command, None, dry_run=dry_run, check=check)
 
     @property
-    def automates_gpu_sdk(self) -> bool:
-        """Whether the GPU compute SDK is installed through this manager; False by default."""
-        return False
-
-    @property
     def automates_oneapi(self) -> bool:
         """Whether :meth:`install_oneapi` installs the oneAPI compiler; False by default."""
         return False

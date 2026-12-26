@@ -22,11 +22,6 @@ class AptManager(LinuxPackageManager):
     name = "apt"
 
     @property
-    def automates_gpu_sdk(self) -> bool:
-        """True; the GPU SDK installs through apt."""
-        return True
-
-    @property
     def automates_oneapi(self) -> bool:
         """True; the Intel apt repository is configured by :meth:`install_oneapi`."""
         return True

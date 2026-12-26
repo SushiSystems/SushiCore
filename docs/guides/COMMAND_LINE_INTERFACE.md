@@ -30,6 +30,7 @@ CLI's test when a listed one that applies is missing.
 | `ship` | Build | Installs built programs to a prefix, for a person who runs them, and archives them; only a CLI whose repository makes such programs has it | `register_ship_command` |
 | `docs` | Build | Builds the API reference and bundles the published pages | `register_docs_commands` |
 | `toolchain` | Environment | Lists the SYCL toolchains, or chooses the one later builds use; only a CLI whose module compiles SYCL has it | `register_toolchain_command` |
+| `devices` | Environment | Lists the GPUs and the processor of the machine, or sets the level of one; only a CLI that builds, runs or installs for them has it | `register_devices_command` |
 | `config`, `env` | Environment | Prints every resolved setting, or the environment build processes run under | `register_diagnostic_commands` |
 | `where` | Environment | Names where a file the CLI reads lives | the CLI |
 | `status` | Environment | Prints the state of the checkout and its build trees | the CLI |
@@ -48,7 +49,7 @@ panel of a canonical verb.
 | Build | `build`, `test`, `check`, `clean`, `package`, `ship`, `docs` |
 | Run | `run`, `bench` |
 | The domain panel | The CLI's own commands, such as `sa train` or `sd host`; one panel at most |
-| Environment | `setup`, `doctor`, `link`, `unlink`, `toolchain`, `config`, `env`, `where`, `status` |
+| Environment | `setup`, `doctor`, `link`, `unlink`, `toolchain`, `devices`, `config`, `env`, `where`, `status` |
 | Records | `backlog`, `design`, `map` |
 
 ## build

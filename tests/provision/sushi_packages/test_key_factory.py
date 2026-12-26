@@ -120,3 +120,22 @@ def test_the_key_holds_the_set_variables_the_build_of_the_library_reads(node, tm
 
     assert factory.make(reader, _request(tmp_path), ()).environment == (("SR_AMD_ARCH", "gfx1036"),)
     assert factory.make(node, _request(tmp_path), ()).environment == ()
+
+
+def test_a_second_card_gives_a_sycl_library_another_key(node, tmp_path):
+    """Check that a package without kernels for the new card is not taken for it."""
+    sycl = dataclasses.replace(node, compiles_sycl=True)
+    factory = _factory_for(node)
+
+    def digest(library, cards):
+        return factory.make(library, _request(tmp_path, gpus=lambda: cards), ()).digest()
+
+    assert digest(sycl, "cuda:sm_86") != digest(sycl, "cuda:sm_86;rocm:gfx1200")
+    assert digest(node, "cuda:sm_86") == digest(node, "cuda:sm_86;rocm:gfx1200")
+
+
+def test_the_cards_are_not_read_for_a_library_without_sycl(node, tmp_path):
+    """Check that such a library starts no driver tool."""
+    asked = []
+    _factory_for(node).make(node, _request(tmp_path, gpus=lambda: asked.append(1) or ""), ())
+    assert asked == []

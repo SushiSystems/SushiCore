@@ -11,19 +11,22 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass, fields
-from functools import partial
+from functools import cache, partial
 from pathlib import Path
 from typing import Callable, ClassVar, Collection, Mapping
 
 from . import deps_fragment
+from .devices import DeviceSelection, KernelTargets, read_targets, targets_of
 from .provision import home as provision_home
 from .provision import sushi_sources
 from .provision.sushi_packages import (
     PackageRequest, PackageResolver, PackageSet, ToolchainChoice, default_resolver,
 )
 from .provision.dependency_home import DEFAULT_HOME, DependencyHome
+from .provision.machine_devices import machine_selection
 from .provision.module_manifest import fragment_path
 from .provision.config import ProvisionSettings
+from .provision.registered_toolkits import RegisteredToolkits
 from .provision.toolchains.building.llvm_bundle import bundle_root
 from .provision.toolchains.registry import DEFAULT_REGISTRY, ToolchainRegistry
 from .provision.toolchains.sycl_toolchain import SyclToolchain
@@ -49,6 +52,9 @@ class StackConfig(ProvisionSettings):
 
     #: The compiler the build above hands down; empty outside a nested build. It outranks ``cxx``.
     stack_cxx: str = ""
+
+    #: The GPU architectures the build above hands down; empty outside a nested build.
+    stack_gpus: str = ""
 
     def sibling_dir(self, root: Path, name: str, configured: str = "") -> Path:
         """Resolve a sibling module checkout.
@@ -120,7 +126,8 @@ class StackConfig(ProvisionSettings):
                        warn: Callable[[str], None] = print,
                        compiler: str = "",
                        libraries: Collection[str] | None = None,
-                       assemble: Callable[..., PackageResolver] | None = None) -> PackageSet:
+                       assemble: Callable[..., PackageResolver] | None = None,
+                       gpus: Callable[[], str] | None = None) -> PackageSet:
         """Return a built package of every Sushi library this module's chain links, or of *libraries*.
 
         A package that the store lacks is built through the library's own CLI.
@@ -129,6 +136,8 @@ class StackConfig(ProvisionSettings):
             build_type: The build type of this configure, such as ``release``.
             report: Receives one line per library.
             libraries: The libraries to resolve, with what each depends on; None resolves all.
+            gpus: Names the GPU architectures the packages hold kernels for; the text of
+                :meth:`kernel_targets` when None.
         """
         vcpkg = self.resolved_vcpkg(root)
         configured = {item.name[:-len("_dir")]: self.expand(getattr(self, item.name))
@@ -139,10 +148,35 @@ class StackConfig(ProvisionSettings):
             build_type=build_type, options=dict(options or {}), configured=configured,
             fragment=self.fragment or fragment_path(root), vcpkg_root=Path(vcpkg) if vcpkg else None,
             triplet=self.vcpkg_triplet, libraries=libraries,
-            toolchain=self.toolchain_choice(root))
+            toolchain=self.toolchain_choice(root),
+            gpus=cache(gpus or (lambda: self.kernel_targets(warn).text())))
         cmake = self.expand(self.cmake_exe) if self.cmake_exe else "cmake"
         build = assemble or partial(default_resolver, home=self.home)
         return build(self.package_keep, report, warn, cmake=cmake).resolve(request)
+
+    def chosen_devices(self, warn: Callable[[str], None] = print) -> DeviceSelection:
+        """Return the devices of this machine with their levels.
+
+        Args:
+            warn: Takes one line for the person when the stored choice cannot be read.
+        """
+        return machine_selection(self.platform, warn).read()
+
+    def kernel_targets(self, warn: Callable[[str], None] = print) -> KernelTargets:
+        """Return the GPU architectures a build compiles for.
+
+        The build above states them for a nested build. Otherwise they are those of the devices at
+        ``build`` or above that a toolkit here serves.
+
+        Args:
+            warn: Takes one line for each maker whose GPUs are left out.
+        """
+        if self.stack_gpus:
+            return read_targets(self.stack_gpus)
+        targets = targets_of(self.chosen_devices(warn), RegisteredToolkits(self))
+        for line in targets.warnings():
+            warn(line)
+        return targets
 
     def standalone_deps_dir(self, root: Path) -> Path:
         """Return the machine's dependency root.

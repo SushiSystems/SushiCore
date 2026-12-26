@@ -17,6 +17,10 @@ class GpuHardware(typing.Protocol):
         """Return a stable text that changes when the cards or the driver do."""
         ...
 
+    def architectures_named(self) -> tuple[str, ...]:
+        """Return what a kernel is compiled for on the cards, such as ``("sm_61", "sm_89")``."""
+        ...
+
     def describe(self) -> str:
         """Return the cards for a console line, such as ``sm_61, sm_89``."""
         ...

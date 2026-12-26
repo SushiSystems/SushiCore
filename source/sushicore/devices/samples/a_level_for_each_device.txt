@@ -1,0 +1,74 @@
+== about
+Every device has a chosen level, one is the main one, and one architecture has no device.
+== machine
+device
+kind card
+maker nvidia
+name NVIDIA GeForce RTX 3080
+architecture sm_86
+memory_bytes 10737418240
+uuid 11111111222233334444555555555555
+pci 0000:01:00.0
+end
+device
+kind card
+maker amd
+name AMD Radeon RX 9060 XT
+architecture gfx1200
+memory_bytes 17179869184
+pci 0000:03:00.0
+end
+device
+kind integrated
+maker amd
+name AMD Radeon Graphics
+architecture gfx1036
+memory_bytes 12884901888
+pci 0000:11:00.0
+end
+device
+kind cpu
+name AMD Ryzen 7 9800X3D
+end
+== choice
+format_version 1
+device
+kind card
+maker nvidia
+name NVIDIA GeForce RTX 3080
+architecture sm_86
+memory_bytes 10737418240
+uuid 11111111222233334444555555555555
+pci 0000:01:00.0
+main
+end
+device
+kind card
+maker amd
+name AMD Radeon RX 9060 XT
+architecture gfx1200
+memory_bytes 17179869184
+pci 0000:03:00.0
+level use
+end
+device
+kind integrated
+maker amd
+name AMD Radeon Graphics
+architecture gfx1036
+memory_bytes 12884901888
+pci 0000:11:00.0
+level share
+end
+device
+kind cpu
+name AMD Ryzen 7 9800X3D
+level off
+end
+architecture_only amd gfx1103
+== expected
+share main NVIDIA GeForce RTX 3080
+use AMD Radeon RX 9060 XT
+share AMD Radeon Graphics
+off AMD Ryzen 7 9800X3D
+target amd gfx1103

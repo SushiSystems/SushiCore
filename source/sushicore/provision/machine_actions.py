@@ -12,11 +12,13 @@ from pathlib import Path
 from typing import Callable, final
 
 from .default_console import console_or_default
+from ..devices import DeviceSelection
 from ..proc import CommandRunner
-from . import gpu_vendor, local_config, vs_locator
+from . import local_config, vs_locator
 from .gpu_machine import ConfigResolver
 from .packages import refresh_windows_path
 from .install_context import InstallContext
+from .machine_devices import machine_selection
 from .process_run import provision_runner
 from .provision_console import ProvisionConsole
 from .toolchains import oneapi
@@ -46,6 +48,8 @@ class MachineActions:
         refresh_path: Reloads ``PATH`` from the registry (Windows only).
         which: Finds an executable on ``PATH``; ``None`` when absent.
         run_command: Runs a command line on the console it is given; returns its exit code.
+        read_devices: Reads the devices with their levels on the platform it is given; a choice
+            that cannot be read is said through the callable beside it.
     """
 
     refresh_path: Callable[[], None] = lambda: refresh_windows_path()
@@ -54,7 +58,8 @@ class MachineActions:
     run_command: Callable[[list[str], ProvisionConsole], int] = (
         lambda cmd, console: run_machine_command(cmd, console=console))
     resolve_config: ConfigResolver = (
-        lambda cfg, gpu=False, home=None: local_config.resolve_local_config(cfg, gpu=gpu, home=home))
+        lambda cfg, home=None: local_config.resolve_local_config(cfg, home=home))
     install_oneapi: Callable[[InstallContext, ProvisionConsole], bool] = (
         lambda ctx, console: oneapi.install_oneapi(ctx, console=console))
-    detect_vendor: Callable[[], str] = lambda: gpu_vendor.detect_gpu_vendor()
+    read_devices: Callable[[str, Callable[[str], None]], DeviceSelection] = (
+        lambda platform, warn: machine_selection(platform, warn).read())

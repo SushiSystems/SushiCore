@@ -41,7 +41,7 @@ def test_setup_selects_and_offers_it():
     registry = _registry()
     chosen = derive(K_SOURCE, present={}, registry=registry)
     assert enabled_keys(chosen, registry) == ["invented"]
-    assert [component.key for component in components(registry)] == ["first", "invented", "gpu"]
+    assert [component.key for component in components(registry)] == ["first", "invented"]
 
 
 def test_setup_installs_it():

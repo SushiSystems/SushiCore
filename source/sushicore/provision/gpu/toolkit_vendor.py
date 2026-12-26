@@ -56,6 +56,15 @@ class ToolkitVendor(typing.Protocol):
         """Return the cards, or None when there is no driver to ask."""
         ...
 
+    def hardware_for(self, architectures: typing.Sequence[str]) -> GpuHardware | None:
+        """Return what a release has to serve, or None when nothing says what that is.
+
+        Args:
+            architectures: What kernels are compiled for, such as ``sm_89``, whether the card is
+                in the machine or not; empty means every card the driver reports.
+        """
+        ...
+
     def choose(self, hardware: GpuHardware, console: typing.Any) -> str | None:
         """Return the label of the release the hardware needs, or None when none fits.
 
@@ -67,8 +76,11 @@ class ToolkitVendor(typing.Protocol):
         """
         ...
 
-    def resolve_override(self, text: str) -> str:
+    def resolve_override(self, text: str, hardware: GpuHardware) -> str:
         """Return the label of the newest release *text* names or prefixes.
+
+        Args:
+            hardware: What the release has to serve, where a vendor publishes one for each family.
 
         Raises:
             ToolkitSourceError: No published release matches *text*.
@@ -100,6 +112,14 @@ class ToolkitVendor(typing.Protocol):
 
     def is_toolkit_root(self, root: Path) -> bool:
         """Report whether *root* holds a usable toolkit of this vendor."""
+        ...
+
+    def serves(self, root: Path, hardware: GpuHardware) -> bool:
+        """Report whether the toolkit at *root* builds for all of *hardware* and runs on its driver.
+
+        Args:
+            root: A folder :meth:`is_toolkit_root` accepts, whoever installed the toolkit.
+        """
         ...
 
     def find_system_toolkit(self) -> Path | None:

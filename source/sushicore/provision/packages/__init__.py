@@ -25,7 +25,6 @@ from .direct_download import (
 from .github_release import (
     gh_tagged_asset,
 )
-from .gpu_stack import install_gpu_stack
 from .apt_manager import AptManager
 from .dnf_manager import DnfManager
 from .linux_manager import LinuxPackageManager
@@ -49,7 +48,6 @@ __all__ = [
     "VcpkgManager",
     "WINGET_ID_TO_CMD",
     "ensure_intel_oneapi_repo",
-    "install_gpu_stack",
     "refresh_windows_path",
     "download",
     "downloader",

@@ -15,6 +15,9 @@ class _Cards:
     def fingerprint(self) -> str:
         return "sm_89/580.1"
 
+    def architectures_named(self) -> tuple[str, ...]:
+        return ("sm_89",)
+
     def describe(self) -> str:
         return "sm_89"
 
@@ -24,7 +27,7 @@ class _Half:
         return ""
 
 
-def test_an_object_with_both_methods_is_gpu_hardware():
+def test_an_object_with_every_method_is_gpu_hardware():
     assert isinstance(_Cards(), GpuHardware)
 
 

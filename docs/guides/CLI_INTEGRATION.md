@@ -121,7 +121,6 @@ library takes `--build-dir <path>` and `--lean` on `build`, which sushicore pass
 builds the library's package. `ModuleConfig.load` puts the compiler and the toolchain of the build
 above into its settings.
 
-## The SYCL toolchain
 ## What a build is made for
 
 A CLI whose project builds something else for a machine nobody has seen than for the one it runs on
@@ -143,6 +142,7 @@ same for everyone declares none and gets no option.
   last two pack the tree of their purpose. Where a CLI builds with several toolchains, `tree_name=` of
   `register_package_command` and `register_ship_command` returns the tree's name from the settings.
 
+## The SYCL toolchain
 
 A CLI whose module compiles SYCL derives its settings from `StackConfig` and takes five things from
 sushicore, so it names no toolchain itself:
@@ -301,6 +301,7 @@ so a CLI test imports it instead of writing a stand-in:
 | `provision.gpu.toolkit_vendor.ToolkitVendor` and the GPU hardware probe | `provision.gpu.toolkit_vendor_memory.InMemoryToolkitVendor` and `FixedHardware` |
 | The CUDA architecture probe of `provision.gpu.cuda_selection` | `provision.gpu.cuda_selection_memory.TableArchitectureProbe` |
 | The CUDA redist index and installer | `provision.gpu.cuda_vendor_memory.InMemoryRedistIndex` and `InMemoryRedistInstaller` |
+| `provision.gpu.toolchain_part.ToolchainPart` | `provision.gpu.toolchain_part_memory.InMemoryToolchainPart` |
 | The ROCm tarball index and installer | `provision.gpu.rocm_vendor_memory.InMemoryTarballIndex` and `InMemoryTarballInstaller` |
 | `provision.sushi_packages.wall_clock.IWallClock` | `provision.sushi_packages.wall_clock_memory.ManualWallClock` |
 | `provision.sushi_packages.monotonic_clock.IMonotonicClock` | `provision.sushi_packages.monotonic_clock_memory.ManualMonotonicClock` |

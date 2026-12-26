@@ -15,14 +15,13 @@ from sushicore.provision.install_context import InstallContext
 
 
 class _FixedMachine:
-    """A machine that is not MachineActions: it holds the three calls the stage reads."""
+    """A machine that is not MachineActions: it holds the two calls the stage reads."""
 
     def __init__(self) -> None:
-        """Hold the three calls, the path refresh recording that it ran."""
+        """Hold the two calls, the path refresh recording that it ran."""
         self.refreshed = False
         self.refresh_path = self._refresh
-        self.resolve_config = lambda cfg, gpu=False, home=None: {"llvm_root": "/opt/llvm"}
-        self.detect_vendor = lambda: "none"
+        self.resolve_config = lambda cfg, home=None: {"llvm_root": "/opt/llvm"}
 
     def _refresh(self) -> None:
         """Record that PATH was reloaded."""
@@ -31,7 +30,7 @@ class _FixedMachine:
 
 @pytest.mark.small
 def test_the_adapter_build_runs_against_a_machine_that_is_not_machine_actions():
-    """Check that the stage reads the llvm root off any object holding the three calls."""
+    """Check that the stage reads the llvm root off any object holding the two calls."""
     machine = _FixedMachine()
     roots = []
     provision_adapters_for_run(

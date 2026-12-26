@@ -138,9 +138,9 @@ def _linux_cfg(**overrides) -> ProvisionSettings:
     return ProvisionSettings(platform="linux", cmake_exe="cmake", **overrides)
 
 
-def _produce(work_root: Path, names: list[str]) -> None:
-    """Write the files a successful cmake build leaves in the build directory of :data:`_COMMIT`."""
-    output_dir = work_root / f"fake-{_COMMIT[:8]}" / "bin"
+def _produce(work_root: Path, names: list[str], folder: str = "bin") -> None:
+    """Write the files a successful cmake build leaves in *folder* of the build of :data:`_COMMIT`."""
+    output_dir = work_root / f"fake-{_COMMIT[:8]}" / folder
     output_dir.mkdir(parents=True, exist_ok=True)
     for name in names:
         (output_dir / name).write_bytes(b"fake")
@@ -421,8 +421,8 @@ def test_a_failing_install_restores_a_pre_existing_binary(
 ], ids=["windows-dll", "linux-versioned-so"])
 def test_a_base_name_maps_to_the_platforms_file_and_folder(
         tmp_path, short_work_root, recording_console, cfg, built, folder, other):
-    """Check that the platform picks the binary's file name and the toolchain folder it lands in."""
-    _produce(short_work_root, [built])
+    """Check that the platform picks the file name and the folder it is built in and lands in."""
+    _produce(short_work_root, [built], folder)
 
     scene = _run(_builder(tmp_path, short_work_root, console=recording_console, cfg=cfg))
 
@@ -435,7 +435,7 @@ def test_a_base_name_maps_to_the_platforms_file_and_folder(
 def test_linux_configure_does_not_force_the_msvc_compiler(
         tmp_path, short_work_root, recording_console):
     """Check that a Linux configure names no cl compiler."""
-    _produce(short_work_root, ["libur_adapter_fake.so.0"])
+    _produce(short_work_root, ["libur_adapter_fake.so.0"], "lib")
 
     scene = _run(_builder(tmp_path, short_work_root, console=recording_console, cfg=_linux_cfg()))
 

@@ -10,7 +10,7 @@ import pytest
 
 from sushicore.provision.fragments import Dependency
 from sushicore.provision.fragments_memory import InMemoryDependencySource
-from sushicore.provision.selection import derive, enabled_keys, selection_of
+from sushicore.provision.selection import components, derive, enabled_keys, selection_of
 from sushicore.provision.toolchains.registry import DEFAULT_REGISTRY
 
 
@@ -105,11 +105,6 @@ def test_gpu_turns_on_when_a_gpu_only_dependency_is_declared():
     assert derive(_with_gpu_dependency(), present={}).gpu is True
 
 
-def test_gpu_stays_off_when_the_caller_refuses_it():
-    """Check that gpu stays off when the caller refuses it."""
-    assert derive(_with_gpu_dependency(), present={}, gpu=False).gpu is False
-
-
 def test_gpu_stays_off_when_nothing_declared_needs_one():
     """Check that gpu stays off when nothing declared needs one."""
     assert derive(_RUNTIME, present={}).gpu is False
@@ -122,6 +117,11 @@ def test_a_shared_fragment_cannot_select_a_toolchain():
 
 
 def test_the_keys_of_a_selection_follow_the_table_order():
-    """Check that a selection made from keys gives them back in table order, the GPU last."""
-    assert enabled_keys(selection_of(["gpu", "oneapi", "intel-llvm"])) == [
-        "intel-llvm", "oneapi", "gpu"]
+    """Check that a selection made from keys gives them back in table order."""
+    assert enabled_keys(selection_of(["oneapi", "intel-llvm"])) == ["intel-llvm", "oneapi"]
+
+
+def test_no_component_stands_for_the_gpus():
+    """Check that the devices, and not a box to tick, decide which toolkits are installed."""
+    assert [component.key for component in components()] == list(DEFAULT_REGISTRY.names())
+    assert (selection_of([]).gpu, selection_of([], gpu=False).gpu) == (True, False)

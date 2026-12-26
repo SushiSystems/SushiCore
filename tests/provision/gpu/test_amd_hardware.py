@@ -9,10 +9,7 @@ from __future__ import annotations
 import pytest
 
 from sushicore.provision.gpu.amd_hardware import (
-    AmdHardware,
-    parse_targets,
-    query_hardware,
-    target_name,
+    AmdHardware, parse_targets, query_hardware, served_hardware, target_name,
 )
 
 
@@ -29,13 +26,13 @@ def test_target_name_spells_minor_and_stepping_in_hex(version, name):
 
 @pytest.mark.small
 def test_parse_targets_skips_the_cpu_and_collapses_twins():
-    """Check that the CPU's 0 is dropped and two equal cards count once."""
+    """Check that the CPU's 0 is dropped, equal cards count once and the strongest is first."""
     nodes = ["cpu_cores_count 12\ngfx_target_version 0\n",
-             "gfx_target_version 110003\nsimd_count 4\n",
-             "gfx_target_version 110003\n",
-             "gfx_target_version 100300\n"]
+             "simd_count 4\ngfx_target_version 100306\n",
+             "simd_count 192\ngfx_target_version 110000\n",
+             "simd_count 192\ngfx_target_version 110000\n"]
 
-    assert parse_targets(nodes) == AmdHardware(("gfx1030", "gfx1103"))
+    assert parse_targets(nodes) == AmdHardware(("gfx1100", "gfx1036"))
 
 
 @pytest.mark.small
@@ -66,3 +63,23 @@ def test_fingerprint_changes_with_the_cards():
     """Check that adding a card changes the fingerprint."""
     assert (AmdHardware(("gfx1103",)).fingerprint()
             != AmdHardware(("gfx1030", "gfx1103")).fingerprint())
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(("architectures", "driver", "expected"), [
+    (("gfx1200",), AmdHardware(("gfx1200", "gfx1036")), ("gfx1200",)),
+    (("gfx1036", "gfx900", "gfx1200"), AmdHardware(("gfx1200", "gfx1036")),
+     ("gfx1200", "gfx1036", "gfx900")),
+    (("gfx1200",), None, ("gfx1200",)),
+    ((), AmdHardware(("gfx1200", "gfx1036")), ("gfx1200", "gfx1036")),
+], ids=["one card off", "one that is not here", "no driver", "every card"])
+def test_a_toolkit_serves_the_chosen_architectures_the_strongest_card_first(
+        architectures, driver, expected):
+    """Check that a GPU at off no longer decides which release is installed."""
+    assert served_hardware(architectures, driver).targets == expected
+
+
+@pytest.mark.small
+def test_no_architecture_and_no_driver_leave_nothing_to_serve():
+    """Check that nothing is installed on a guess."""
+    assert served_hardware((), None) is None

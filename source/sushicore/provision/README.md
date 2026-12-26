@@ -43,22 +43,25 @@ them. The designs are [`docs/design/PROVISION/README.md`](../../../docs/design/P
 | `download_verifier.py` | Checks each download of a run against the digest its fragment entry pins, and names the downloads no entry pins; `bind_verifier` is the deprecated binder |
 | `download_checking.py` | The `DownloadChecking` protocol: the `verify` and `pinned` calls a download site makes |
 | `verifier_slot.py` | `VerifierSlot`, the object that holds the verifier of the current run |
-| `packages/` | One file per package manager: `linux_manager.py` holds the Linux contract, and `apt_manager.py`, `dnf_manager.py`, `yum_manager.py`, `pacman_manager.py` and `zypper_manager.py` each hold one manager, with `apt_names.py` translating apt names for the others; then winget, direct download, vcpkg, GitHub releases, `windows_path.py` and the GPU stack; `linux.py` is the deprecated module that re-exports the Linux managers; `base_memory.py` holds `InMemoryPackageManager` and its Linux form `InMemoryLinuxPackageManager`, which hold their packages in memory and run no command |
+| `packages/` | One file per package manager: `linux_manager.py` holds the Linux contract, and `apt_manager.py`, `dnf_manager.py`, `yum_manager.py`, `pacman_manager.py` and `zypper_manager.py` each hold one manager, with `apt_names.py` translating apt names for the others; then winget, direct download, vcpkg, GitHub releases and `windows_path.py`; `linux.py` is the deprecated module that re-exports the Linux managers; `base_memory.py` holds `InMemoryPackageManager` and its Linux form `InMemoryLinuxPackageManager`, which hold their packages in memory and run no command |
 | `process_run.py` | `provision_runner(console)` and `run`: run a command, stream its output through the console they are given and return its exit code; the package managers and `git_client.py` call them |
-| `probe.py` | Checks that a binary runs and re-exports the GPU vendor and Visual Studio finders; it answers the names that moved, with a deprecation warning |
+| `probe.py` | Checks that a binary runs and re-exports the Visual Studio finder and the reading of an adapter's name; it answers the names that moved, with a deprecation warning |
 | `toolchain_status.py` | Which SYCL toolchains and which CUDA toolkit this machine holds, and the compiler that starts, the chosen toolchain's first |
 | `local_config.py` | The tool paths a probe found, as the settings `setup` writes |
-| `glob_search.py`, `vs_locator.py`, `gpu_vendor.py` | The tool glob tables and lookups, the Visual Studio script finder, and the GPU vendor named from tools and display adapters |
+| `machine_devices.py`, `processor_devices.py` | `machine_selection`, the reader of this machine's devices with their [levels](../devices/README.md), put together from the GPUs of each maker, the processor and the user's file |
+| `glob_search.py`, `vs_locator.py`, `gpu_vendor.py` | The tool glob tables and lookups, the Visual Studio script finder, and what an adapter's name says: its maker, and whether it is inside the processor |
 | `system.py`, `intel_oneapi_repo.py` | The operating-system facts and the bash call, which also answers the deprecated `ensure_intel_oneapi_repo` from `intel_oneapi_repo.py`; the Intel oneAPI apt repository setup |
 | `toolchains/` | The `Toolchain` contract and `ToolchainEnv` in `toolchain.py`, one file per toolchain (intel/llvm, AdaptiveCpp, oneAPI, SushiSYCL) each declaring its `Toolchain`, `sycl_toolchain.py` with the `SyclToolchain` contract a build asks, `building/` with one class of it per toolchain, `toolchain_search.py`, the reads of the disk and `PATH` those classes make, `registry.py`, the one table that pairs the two for each name in install order, the `.sushi_toolchain.json` stamp, and `toolchain_licence.py`, which installs a component's licence text under `share/licenses/llvm-sycl/`. Every intel/llvm install that returns a root outside a dry run leaves LLVM's text there, fetched at the stamped tag or the commit the compiler names, or warns once why it could not. A new toolchain adds its two classes, one row in `registry.py`, its CMake files with their line in `SushiSyclToolchains.cmake` (`cmake/README.md`) and, when a path of it can be set, a field in `config.py`; the selection, the checks and the download pins read the table |
-| `gpu/` | The GPU backend registry, the CUDA, ROCm and Level Zero locators, the CUDA and ROCm release selection, the adapter builder; `backend_memory.py` holds the in-memory `ToolkitLocator` |
+| `gpu/` | The GPU backend registry, the CUDA, ROCm and Level Zero locators, the CUDA and ROCm release selection, `cuda_toolkit.py` and `rocm_toolkit.py`, which read what a toolkit on the disk builds for, the adapter builder, and `ToolchainPart`, what a card needs inside the compiler's folders, such as AMD's device libraries; `toolkit_offer.py` says on which systems a maker needs a toolkit and what it costs; `backend_memory.py` holds the in-memory `ToolkitLocator`. `nvidia_devices.py`, `opencl_devices.py` and `amd_topology_devices.py` list a maker's GPUs through its driver and `adapter_devices.py` through the operating system, over one `MachineReadings` |
 | `pipeline.py` | `InstallPipeline`; it re-exports `Step`, `StepResult`, `InstallContext` and `ToolchainSelection` for the module CLIs that import them from here |
 | `step.py`, `step_result.py`, `install_context.py`, `toolchain_selection.py` | `Step`, `StepResult`, `InstallContext` and `ToolchainSelection`, one file each |
 | `pipeline_memory.py` | `ScriptedStep`, a `Step` that answers a scripted result and logs that it ran |
 | `machine_actions.py` | `MachineActions`: the calls the install steps make that reach the machine, each replaceable by a test |
-| `gpu_stage.py`, `gpu_machine.py`, `adapter_provisioner.py` | `GpuStage` and `provision_adapters_for_run`: the compute SDK install, then the adapter builds; `GpuMachine`, the three machine calls they read, which `MachineActions` satisfies; `AdapterProvisioner`, the call that builds one toolchain's adapters |
+| `gpu_stage.py`, `gpu_machine.py`, `adapter_provisioner.py` | `GpuStage` and `provision_adapters_for_run`: the toolkit of each maker with a device at `build` or above, then the adapter builds; `GpuMachine`, the two machine calls they read, which `MachineActions` satisfies; `AdapterProvisioner`, the call that builds one toolchain's adapters |
 | `provision_console.py`, `result_console.py`, `doctor_console.py` | The console the install run prints through (`ProvisionConsole`), the one call that ends a command (`ResultConsole`) and the two calls of a doctor report (`DoctorConsole`) |
-| `detect_step.py` | `DetectStep`: inventories the tools and dependencies of the machine and prints the table |
+| `detect_step.py` | `DetectStep`: inventories the tools, the GPUs and the dependencies of the machine and prints the table |
+| `inventory_row.py`, `device_rows.py` | The statuses a row of that table carries, and the rows of the GPUs: the level, the toolkit that is here or missing, and the command that changes the level |
+| `registered_toolkits.py` | `RegisteredToolkits`, the `DeviceToolkits` of this machine: asks each backend for a toolkit that serves the architectures and tells one a setup installed from one the system owns |
 | `install_deps_step.py` | `InstallDepsStep`: installs the missing manifest dependencies, the toolchains and the GPU stage |
 | `configure_step.py` | `ConfigureStep`: writes the probed tool paths and the active toolchain to a `ConfigSink` |
 | `uninstall_step.py` | `UninstallStep`: removes the packages, tools and config an install run placed |
@@ -123,7 +126,7 @@ module = ModuleProvision(
 register_provision_commands(app, module)
 ```
 
-`ModuleProvision` takes nine optional fields beside the three required ones:
+`ModuleProvision` takes ten optional fields beside the three required ones:
 
 | Field | Meaning |
 | --- | --- |
@@ -134,11 +137,11 @@ register_provision_commands(app, module)
 | `git` | Builds the git client that fetches pinned Sushi libraries; a `GitClient` on the module's console by default. |
 | `uses_base` | Adds the shared base fragment (gtest, opencl, pkgconf) before the module's own. |
 | `panel` | The help panel the commands are listed under. |
+| `devices_command` | The command of the CLI that sets the level of a device, such as `sb devices`, which the table of `setup` names; empty where it has none. |
+| `purpose_switch` | The [`PurposeSwitch`](../build_purpose/README.md) of the project, which gives `setup`, `package` and `ship` the option `--runs-on`. The config then carries `runs_on`. |
 | `is_binary` | Reports a binary install, which gets `doctor` alone. |
 | `seams` | A `MachineSeams`: the `managers`, `base_checks`, `toolchains` and `sycl_compiler` callables that replace the real machine reads, passed once. |
 
-| `devices_command` | The command of the CLI that sets the level of a device, such as `sb devices`, which the table of `setup` names; empty where it has none. |
-| `purpose_switch` | The [`PurposeSwitch`](../build_purpose/README.md) of the project, which gives `setup`, `package` and `ship` the option `--runs-on`. The config then carries `runs_on`. |
 Each command takes the console from `ModuleProvision.console` and hands it to the steps and functions it runs. `bind_console` stays one release as a deprecated shim: it sets the console a `ModuleProvision` without one uses, and warns.
 
 ## The dependency root
@@ -339,8 +342,14 @@ never fetches an unpinned module. The pins are described in
 
 A bare `setup` installs one member of each toolchain capability a fragment marks `required`.
 When something on the machine already provides `sycl-toolchain`, nothing downloads; otherwise
-the first toolchain the fragment declares for it installs. The GPU toolkit installs when a
-declared dependency is `gpu_only` and a card is detected.
+the first toolchain the fragment declares for it installs. When a declared
+dependency is `gpu_only`, setup reads the [levels](../devices/README.md) of the machine's devices and
+installs the toolkit of each maker with a device at `build` or above, unless one that serves them is
+here already. A GPU at `off` gets none, and the table names the command that adds it where the CLI has one.
+A run that is to install no toolkit, such as a CI job, sets `SUSHI_DEVICES=cpu`. With
+`--runs-on any-machine` the table and the install also cover the makers without a GPU here, and the
+toolkit of each has to serve the architecture its backend names as `any_machine`. A toolkit that fails to install is an error
+line, and the others go on.
 
 Setup never accepts a third-party licence for the user. Before anything installs, it names each
 licence the run needs (winget's agreements, the Visual Studio Build Tools, Intel oneAPI, NVIDIA
@@ -352,8 +361,8 @@ CUDA) with its link and waits for a yes. A machine-mode run is never asked: with
 | `--dry-run` | Shows the run and changes nothing |
 | `--yes` | Answers the LLVM download prompt |
 | `--toolchain NAME` | Also installs that toolchain; may be repeated |
-| `--no-gpu` | Skips the GPU toolkit |
 | `--accept-licences` | Accepts the third-party licences setup names; a machine-mode run needs it |
+| `--runs-on PURPOSE` | `any-machine` installs what a build for every GPU needs, `this-machine` what this one needs; only a module with a `purpose_switch` has it |
 
 | Exit code | When |
 | --- | --- |

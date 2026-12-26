@@ -1,0 +1,49 @@
+== about
+The main device was turned off to `build`. It is compiled for, and the next device takes its role.
+== machine
+device
+kind card
+maker nvidia
+name NVIDIA GeForce RTX 3080
+architecture sm_86
+memory_bytes 10737418240
+uuid 11111111222233334444555555555555
+pci 0000:01:00.0
+end
+device
+kind card
+maker amd
+name AMD Radeon RX 9060 XT
+architecture gfx1200
+memory_bytes 17179869184
+pci 0000:03:00.0
+end
+device
+kind integrated
+maker amd
+name AMD Radeon Graphics
+architecture gfx1036
+memory_bytes 12884901888
+pci 0000:11:00.0
+end
+device
+kind cpu
+name AMD Ryzen 7 9800X3D
+end
+== choice
+format_version 1
+device
+kind card
+maker amd
+name AMD Radeon RX 9060 XT
+architecture gfx1200
+memory_bytes 17179869184
+pci 0000:03:00.0
+level build
+main
+end
+== expected
+share main NVIDIA GeForce RTX 3080
+build AMD Radeon RX 9060 XT
+off AMD Radeon Graphics
+share AMD Ryzen 7 9800X3D

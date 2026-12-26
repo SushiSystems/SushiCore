@@ -1,6 +1,6 @@
 # Architecture overview
 
-**Describes:** `source/sushicore/build_env.py`, `source/sushicore/compiler_build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/nested_build.py`, `source/sushicore/toolchain_chooser.py`, `source/sushicore/toolchain_tree.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
+**Describes:** `source/sushicore/build_env.py`, `source/sushicore/compiler_build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/nested_build.py`, `source/sushicore/toolchain_chooser.py`, `source/sushicore/device_chooser.py`, `source/sushicore/device_picker.py`, `source/sushicore/key_reader.py`, `source/sushicore/toolchain_tree.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
 
 SushiCore is one Python package, `sushicore`, with thirteen sub-packages. Seven CLIs import it:
 `hub`, `sr`, `se`, `sa`, `sb`, `sd` and `st`. It registers commands on their Typer applications
@@ -20,8 +20,11 @@ and has no application of its own.
 | `config_base` | `ToolConfig`, the tool-path fields every CLI shares, and the layered load and `[tool]` write around them |
 | `module_config` | `ModuleConfig`: a module's project root and its layered config, the linked workspace's `[tool]` table included; `load` takes `root=`, `environment=` and `files=`, so a CLI test runs it with no disk and no process environment |
 | `stack_config` | `StackConfig`: the SYCL toolchain a module chose, the compiler and vcpkg it resolves to, and `locate_sibling` |
-| `nested_build` | What the CLI a build starts from hands down to the library CLIs it runs: the compiler and the chosen toolchain, as environment variables and back as settings |
+| `nested_build` | What the CLI a build starts from hands down to the library CLIs it runs: the compiler, the chosen toolchain and the GPU architectures, as environment variables and back as settings |
 | `toolchain_chooser`, `toolchain_tree` | `ToolchainChooser`, the service behind `<cli> toolchain`; the name of a toolchain's build tree, the configure argument that names the toolchain, and the refusal of a tree built with another |
+| `device_chooser`, `machine_device_chooser` | `DeviceChooser`, the service behind `<cli> devices`, and the one of this machine |
+| `device_picker`, `device_picker_memory` | `DevicePicker`, the port that asks a person for every device at once, its terminal form and the one a test passes |
+| `key_reader`, `key_reader_windows`, `key_reader_posix`, `key_reader_memory` | `KeyReader`, the port that reads one key, a form for each platform and the one a test passes |
 | `profile` | `ModuleProfile`: what one CLI says about itself, such as its name, command, environment prefix and root marker |
 | `deps_fragment` | The one reader of a `sushistack.deps.toml` fragment |
 | `errors` | `SushiCoreError`, the one base every exception class the package defines derives from, so a caller catches one type; `ConfigError`, `DigestMismatchError`, `ProjectRootNotFoundError`, `CommitMismatchError` and `KeyFingerprintMismatchError`, the failures an entry point prints as one line. Where a class also derived from a built-in, it keeps that built-in as a second base |
@@ -98,6 +101,8 @@ files a CLI hands it; the package re-exports it.
 | [`provision`](../../source/sushicore/provision/README.md) | The dependency root, the registry, the doctor and the commands `setup`, `doctor`, `link`, `unlink` |
 | [`map`](../../source/sushicore/map/README.md) | The `map` command group, registered with `register_map_command`: who depends on whom in a CMake repository, as terminal answers and as a graph in a window |
 | [`docs_bundle`](../../source/sushicore/docs_bundle/README.md) | The `docs` command group and the documentation bundle `docs bundle` writes |
+| [`build_purpose`](../../source/sushicore/build_purpose/README.md) | Whether a build is made for this machine or for any machine: the order that decides, the option `--runs-on` and the switch a project reads |
+| [`devices`](../../source/sushicore/devices/README.md) | The choice of a machine's devices: the levels, the names, the automatic rule and the file `devices.txt` |
 | [`testing`](../../source/sushicore/testing/README.md) | `register_test_command`, the `test` command of every CLI with CTest tests, and the pieces it is built from |
 | `command_surface` | The canonical verbs and panels, `register_build_command`, `register_run_command`, `register_bench_command` and `register_check_command`, the service each calls, `register_records_commands` for the `backlog`, `design` and `map` groups, the shared `--sanitize` option and `assert_registers_verbs` |
 | [`backlog`](../../source/sushicore/backlog/README.md), [`design`](../../source/sushicore/design/README.md) | The `backlog` and `design` command groups, and the stores of `docs/backlog/` and `docs/design/` they read and write |
@@ -154,14 +159,22 @@ snapshot is read, on every run.
 `CompilerBuildEnv` in `compiler_build_env.py` composes them for a module that needs a C++ compiler
 alone. It puts the folder of the compiler first on `PATH` when `PATH` does not find that compiler by
 itself, and its `lib` folder on `LD_LIBRARY_PATH` outside Windows. A compiler in `/usr/bin` or
+It also adds the GPU toolkits of the machine, from the `environment` of each backend spec in
+`provision/gpu/`: the variable that names the toolkit, unless the caller set it, and the toolkit's folders
+behind the caller's own on `PATH` and, on Linux, on `LD_LIBRARY_PATH`. A configure finds ROCm that way and a
+program the HIP runtime its adapter opens. A machine without the toolkit gets nothing.
+
 `/bin` adds neither: the loader finds its libraries, and the cmake beside it can be older than the one
 `PATH` names.
 
-`RUNTIME_DEVICE_VARS` names the variables that pick which accelerator a program runs on. The
-snapshot dumps the whole environment of the shell that produced it, so a variable exported for
-one debugging session would be frozen into the cache and replayed into every later build and
-run. A fresh terminal would not escape it, because the snapshot is merged over the current
-environment. These variables name a run-time choice and never a toolchain fact, so they are
+The snapshot holds only what the script changed. The shell dumps its whole environment, and the
+variables that are the caller's would otherwise be frozen into the cache and replayed over a later value
+in every build and run, from any terminal, because the snapshot is merged over the current environment. A
+tree would keep the `SR_AMD_ARCH` or the `ROCM_PATH` of its first build. A cache of the format before, which
+held them all, counts as absent.
+
+`RUNTIME_DEVICE_VARS` names the variables that pick which accelerator a program runs on, and a script may
+set one. These variables name a run-time choice and never a toolchain fact, so they are
 dropped when the cache is written and again when it is read. `CALLER_TEMP_VARS`, `TMP` and `TEMP`,
 are dropped the same way: they name the folder a compiler writes its temporaries to, so a caller
 that points them at another drive is obeyed and the snapshot does not pin them to the drive it
@@ -473,6 +486,10 @@ choice travels, and why it is one choice of the whole build, is in
 vcpkg is resolved here too, from the same dependency roots.
 
 ### `provision/sushi_packages`
+`kernel_targets()` says which GPU architectures a build compiles for: those of the devices at `build`
+or above that a toolkit here serves, or in a nested build those of the build above. The design is in
+[DEVICE_SELECTION](../design/DEVICE_SELECTION/README.md#build).
+
 
 A Sushi library compiled inside every consumer's build tree costs each consumer the SYCL
 runtime. The sub-package gives every consumer a built package. One

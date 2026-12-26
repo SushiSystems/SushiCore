@@ -14,7 +14,7 @@ from typer.testing import CliRunner
 
 from sushicore.build_tree import tree_dir
 from sushicore.clean_command import (
-    CleanExtra, ToolchainTrees, clean_trees, register_clean_command, select_trees, tree_size)
+    CleanExtra, ToolchainTrees, clean_trees, register_clean_command, select_trees)
 from sushicore.console_memory import RecordingConsole
 from sushicore.tree_variants import TreeFeature, TreeVariants
 
@@ -202,14 +202,6 @@ def test_the_listing_of_a_removal_says_so(target):
     clean_trees(target, [tree_dir(target.root, "default", "debug")], yes=True)
 
     assert target.console.texts("info")[0] == "Removing these build trees:"
-
-
-def test_the_size_counts_the_files_of_every_folder_below_the_tree(tmp_path):
-    (tmp_path / "x" / "y").mkdir(parents=True)
-    (tmp_path / "x" / "y" / "a.bin").write_bytes(b"1" * 10)
-    (tmp_path / "b.bin").write_bytes(b"2" * 5)
-
-    assert tree_size(tmp_path) == 15
 
 
 def test_all_selects_the_whole_build_folder_when_the_cli_offers_it(target):

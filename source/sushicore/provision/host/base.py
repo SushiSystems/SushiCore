@@ -48,8 +48,16 @@ class IHost(ABC):
         """
 
     @abstractmethod
+    def display_adapter_names(self, runner: CommandRunner) -> str:
+        """Return the display adapters the OS reports, one to a line, or ''; *runner* runs the query."""
+
     def display_adapters(self, runner: CommandRunner) -> str:
-        """Return the lower-case display adapters the OS reports, or ''; *runner* runs the query."""
+        """Return :meth:`display_adapter_names` in lower case, for a comparison."""
+        return self.display_adapter_names(runner).lower()
+
+    @abstractmethod
+    def processor_name(self) -> str:
+        """Return the name the processor states, or its architecture when the OS gives none."""
 
     @abstractmethod
     def long_path(self, path: Path) -> Path:

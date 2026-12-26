@@ -14,6 +14,9 @@ K_APT_TO_DNF: dict[str, list[str]] = {
     "ocl-icd-opencl-dev":  ["ocl-icd"],
     "ocl-icd-libopencl1":  [],
     "pkg-config":          ["pkgconf"],
+    "libze1":              ["oneapi-level-zero"],
+    "libze-intel-gpu1":    ["intel-level-zero"],
+    "intel-opencl-icd":    ["intel-opencl"],
 }
 
 K_APT_TO_PACMAN: dict[str, list[str]] = {
@@ -24,6 +27,9 @@ K_APT_TO_PACMAN: dict[str, list[str]] = {
     "ocl-icd-opencl-dev":  ["ocl-icd"],
     "ocl-icd-libopencl1":  [],
     "pkg-config":          ["pkgconf"],
+    "libze1":              ["level-zero-loader"],
+    "libze-intel-gpu1":    ["intel-compute-runtime"],
+    "intel-opencl-icd":    ["intel-compute-runtime"],
 }
 
 K_APT_TO_ZYPPER: dict[str, list[str]] = {
@@ -34,6 +40,9 @@ K_APT_TO_ZYPPER: dict[str, list[str]] = {
     "ocl-icd-opencl-dev":  ["ocl-icd"],
     "ocl-icd-libopencl1":  [],
     "pkg-config":          ["pkgconf"],
+    "libze1":              ["level-zero"],
+    "libze-intel-gpu1":    ["libze_intel_gpu1"],
+    "intel-opencl-icd":    ["intel-opencl"],
 }
 
 

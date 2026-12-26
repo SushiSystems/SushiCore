@@ -49,7 +49,7 @@ class LinuxInstallPlan(IInstallPlan):
         # Translate the generic apt toolchain list to native package names.
         pkgs: list[str] = list(mgr.translate_apt(K_LINUX_TOOLCHAIN_APT))
         vcpkg_ports: list[str] = []
-        for dep in services.source.selected("linux", ctx.gpu):
+        for dep in services.source.selected("linux", ctx.serves_gpus):
             if dep_installed(dep, mgr, "linux", vcpkg):
                 console.info(f"{dep.name}: already installed, skipping.")
                 continue

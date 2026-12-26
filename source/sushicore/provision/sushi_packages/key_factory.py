@@ -89,4 +89,5 @@ class KeyFactory:
             below=below,
             sycl=self.sycl_for(node, request.toolchain),
             environment=self.environment_for(node),
+            gpus=request.gpus() if node.compiles_sycl else "",
         )

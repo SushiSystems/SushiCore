@@ -119,7 +119,7 @@ the SYCL modules need and `sd` and `st` do not. A module therefore asks for it:
 | `is_binary` | `Callable[[], bool]` | Reports a binary install. Default: `False`. When true, only `doctor` is registered. |
 | `uses_base` | `bool` | Whether the base fragment joins the closure. Default: `False`. |
 
-`setup` gains `--toolchain NAME` (repeatable) and `--no-gpu`. It resolves the closure, stops
+`setup` gains `--toolchain NAME` (repeatable). It resolves the closure, stops
 with exit code 2 and one line per missing module when `missing` is not empty, derives the
 selection, and runs the pipeline it runs today. `doctor` builds its fragment check over the same
 closure.

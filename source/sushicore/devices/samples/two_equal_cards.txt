@@ -1,0 +1,36 @@
+== about
+Two cards differ in nothing but their ids. One is off.
+== machine
+device
+kind card
+maker nvidia
+name NVIDIA GeForce RTX 3090
+architecture sm_86
+memory_bytes 25769803776
+uuid 11111111222233334444555555555555
+pci 0000:01:00.0
+end
+device
+kind card
+maker nvidia
+name NVIDIA GeForce RTX 3090
+architecture sm_86
+memory_bytes 25769803776
+uuid 11111111222233334444666666666666
+pci 0000:02:00.0
+end
+== choice
+format_version 1
+device
+kind card
+maker nvidia
+name NVIDIA GeForce RTX 3090
+architecture sm_86
+memory_bytes 25769803776
+uuid 11111111222233334444555555555555
+pci 0000:01:00.0
+level off
+end
+== expected
+off NVIDIA GeForce RTX 3090
+share main NVIDIA GeForce RTX 3090

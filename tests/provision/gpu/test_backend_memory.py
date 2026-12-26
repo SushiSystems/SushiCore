@@ -47,3 +47,12 @@ def test_a_locator_told_to_fail_raises_on_locate_and_records_the_call():
         locator.locate(_CFG)
 
     assert locator.located == [_CFG]
+
+
+@pytest.mark.parametrize("is_fitting", [True, False])
+def test_a_locator_finds_its_install_for_architectures_when_it_fits(is_fitting):
+    """Check that an install that does not fit is still found by ``locate``."""
+    install = ToolkitInstall(pathlib.Path("/t"), None)
+    locator = InMemoryToolkitLocator(install, is_fitting=is_fitting)
+    assert locator.locate_for(_CFG, ("a",)) == (install if is_fitting else None)
+    assert locator.locate(_CFG) == install

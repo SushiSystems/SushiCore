@@ -92,7 +92,7 @@ class ITarget(ABC):
     @property
     @abstractmethod
     def adapter_install_subdir(self) -> str:
-        """Return the toolchain subdirectory a Unified Runtime adapter binary installs into."""
+        """Return the subdirectory of the toolchain, and of its own build, that holds an adapter."""
 
     @abstractmethod
     def adapter_binary_patterns(self, base_name: str) -> list[str]:

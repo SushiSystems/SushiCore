@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import os
+import platform
 from pathlib import Path
 
 import pytest
@@ -65,6 +66,26 @@ def test_a_missing_lspci_is_recorded(caplog):
     warnings = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
     assert len(warnings) == 1
     assert "lspci" in warnings[0]
+
+
+@pytest.mark.small
+def test_the_names_of_lspci_stay_as_they_are_written():
+    """Check that a name for a person keeps its capitals."""
+    runner = _runner().script(0, ("00:02.0 VGA compatible controller: Intel", "00:1f.0 ISA bridge"))
+    assert PosixHost().display_adapter_names(runner) == "00:02.0 VGA compatible controller: Intel"
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(("text", "name"), [
+    ("processor\t: 0\nmodel name\t: AMD Ryzen 5 7600X\nmodel name\t: other\n", "AMD Ryzen 5 7600X"),
+    ("processor\t: 0\nCPU part\t: 0xd0c\n", platform.machine()), (None, platform.machine()),
+], ids=["x86", "arm", "no file"])
+def test_the_processor_is_named_by_the_kernel_or_its_architecture(tmp_path, text, name):
+    """Check the model name, and the architecture where the kernel states no name."""
+    cpuinfo = tmp_path / "cpuinfo"
+    if text is not None:
+        cpuinfo.write_text(text, encoding="utf-8")
+    assert PosixHost().processor_name(cpuinfo) == name
 
 
 @pytest.mark.small

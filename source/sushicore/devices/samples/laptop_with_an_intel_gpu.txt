@@ -1,0 +1,27 @@
+== about
+Nobody chose. The card is the main device whatever memory the GPU in the processor states.
+== machine
+device
+kind integrated
+maker intel
+name Intel Iris Xe Graphics
+memory_bytes 34359738368
+pci 0000:00:02.0
+end
+device
+kind card
+maker nvidia
+name NVIDIA GeForce RTX 4060 Laptop GPU
+architecture sm_89
+memory_bytes 8589934592
+uuid 11111111222233334444555555555555
+pci 0000:01:00.0
+end
+device
+kind cpu
+name Intel Core i7-13700H
+end
+== expected
+off Intel Iris Xe Graphics
+share main NVIDIA GeForce RTX 4060 Laptop GPU
+share Intel Core i7-13700H

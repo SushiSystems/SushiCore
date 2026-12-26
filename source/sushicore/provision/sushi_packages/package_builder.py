@@ -174,7 +174,7 @@ class CliPackageBuilder:
         cli = self._finder.find(request.checkout, request.cli)
         env = self._environment.assemble(request.compiler, request.below, cli.source,
                                          pass_compiler=not request.own_toolchain,
-                                         toolchain=request.toolchain)
+                                         toolchain=request.toolchain, gpus=key.gpus)
         self._check.verify(folder, key.toolchain)
         self._step(cli, ["build", "--type", key.build_type, "--build-dir", relative, "--lean",
                          *key.options], request, env)

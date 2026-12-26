@@ -18,6 +18,9 @@ from .base import IHost
 
 _log = logging.getLogger(__name__)
 
+#: How ``lspci`` names the kinds of display controllers, in lower case.
+_DISPLAY_CONTROLLERS = ("vga compatible controller", "3d controller", "display controller")
+
 
 @final
 class PosixHost(IHost):
@@ -61,17 +64,26 @@ class PosixHost(IHost):
         """None; there is no registry."""
         return None
 
-    def display_adapters(self, runner: CommandRunner) -> str:
-        """Return the lower-case display-controller lines ``lspci`` reports, or ''."""
+    def display_adapter_names(self, runner: CommandRunner) -> str:
+        """Return the display-controller lines ``lspci`` reports, or ''."""
         code, out, err = runner.capture(["lspci"], timeout=10)
         if did_not_run("lspci", code, err):
             _log.warning("lspci did not run (%s); no display adapter is reported", err)
             return ""
         return "\n".join(
-            ln for ln in out.lower().splitlines()
-            if "vga compatible controller" in ln or "3d controller" in ln
-            or "display controller" in ln
+            line for line in out.splitlines()
+            if any(kind in line.lower() for kind in _DISPLAY_CONTROLLERS)
         )
+
+    def processor_name(self, cpuinfo: Path = Path("/proc/cpuinfo")) -> str:
+        """Return the model name in *cpuinfo*, which an ARM kernel leaves out."""
+        try:
+            lines = cpuinfo.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError as error:
+            _log.info("%s does not name the processor (%s)", cpuinfo, error)
+            lines = []
+        named = (line.partition(":")[2].strip() for line in lines if line.startswith("model name"))
+        return next(filter(None, named), platform.machine())
 
     def long_path(self, path: Path) -> Path:
         """Return *path* unchanged; there is no path-length limit to lift."""

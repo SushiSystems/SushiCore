@@ -14,7 +14,7 @@ import json
 import logging
 import os
 from pathlib import Path
-from typing import Callable, Mapping, Sequence, final
+from typing import TYPE_CHECKING, Callable, Mapping, Sequence, final
 
 from .errors import ProjectRootNotFoundError
 from .message_console import MessageConsole
@@ -23,6 +23,9 @@ from .profile import ModuleProfile
 from .provision.toolchains.sycl_toolchain import EnvironmentScript
 from .quiet_runner import quiet_runner
 from .stack_build_config import StackBuildConfig
+
+if TYPE_CHECKING:
+    from .provision.gpu.registry import Registry
 
 _log = logging.getLogger(__name__)
 
@@ -58,6 +61,15 @@ def prepend_path(env: dict[str, str], var: str, dirs: Sequence[str]) -> None:
     env[key] = os.pathsep.join(list(dirs) + ([existing] if existing else []))
 
 
+def append_path(env: dict[str, str], var: str, dirs: Sequence[str]) -> None:
+    """Append *dirs* to the (case-insensitive) *var* path entry of *env*, behind what it holds."""
+    if not dirs:
+        return
+    key = next((k for k in env if k.upper() == var.upper()), var)
+    existing = env.get(key, "")
+    env[key] = os.pathsep.join(([existing] if existing else []) + list(dirs))
+
+
 #: Run-time accelerator choices no snapshot may carry; see docs/architecture/OVERVIEW.md.
 RUNTIME_DEVICE_VARS = frozenset({
     "ONEAPI_DEVICE_SELECTOR",
@@ -87,6 +99,15 @@ def without_caller_choices(env: Mapping[str, str]) -> dict[str, str]:
     """Copy *env* without the device selection and the scratch folder, both the caller's choice."""
     return {k: v for k, v in without_device_selection(env).items()
             if k.upper() not in CALLER_TEMP_VARS}
+
+
+def set_by_script(produced: Mapping[str, str], caller: Mapping[str, str]) -> dict[str, str]:
+    """Return what a script changed: the entries of *produced* that *caller* holds otherwise.
+
+    A variable the script left alone stays the caller's, so a later run sees its new value.
+    """
+    return without_caller_choices({name: value for name, value in produced.items()
+                                   if caller.get(name) != value})
 
 
 def parse_windows_set(output: str) -> dict[str, str]:
@@ -133,7 +154,7 @@ def _snapshot(vcvars: str, console: MessageConsole, runner: CommandRunner | None
     if code != 0:
         console.warn(failed)
         return None
-    return without_caller_choices(parse_windows_set(stdout))
+    return set_by_script(parse_windows_set(stdout), os.environ)
 
 
 def snapshot_script(script: EnvironmentScript | None, console: MessageConsole,
@@ -154,18 +175,23 @@ def snapshot_script(script: EnvironmentScript | None, console: MessageConsole,
         console.warn(f"{script.path.name} returned non-zero; using current env.")
         return None
     pairs = (chunk.partition("=") for chunk in stdout.split("\0") if "=" in chunk)
-    return without_caller_choices({key: value for key, _, value in pairs})
+    return set_by_script({key: value for key, _, value in pairs}, os.environ)
+
+
+#: The format of a cached snapshot: 2 holds what a script changed, the one before it everything.
+K_CACHE_FORMAT = 2
 
 
 def read_cache(cache_file: Path, key: str) -> dict[str, str] | None:
-    """The cached snapshot when it was produced by *key*, else None."""
+    """The cached snapshot when it was produced by *key* in today's format, else None."""
     if not cache_file.is_file():
         return None
     try:
         cached = json.loads(cache_file.read_text())
     except (json.JSONDecodeError, OSError):
         return None
-    if not isinstance(cached, dict) or cached.get("key") != key:
+    if (not isinstance(cached, dict) or cached.get("format_version") != K_CACHE_FORMAT
+            or cached.get("key") != key):
         return None
     env = cached.get("env")
     return without_caller_choices(env) if isinstance(env, dict) else None
@@ -174,7 +200,8 @@ def read_cache(cache_file: Path, key: str) -> dict[str, str] | None:
 def write_cache(cache_file: Path, key: str, env: Mapping[str, str]) -> None:
     """Store *env* under *key*. Failing to write is not failing to build."""
     try:
-        cache_file.write_text(json.dumps({"key": key, "env": dict(env)}))
+        cache_file.write_text(json.dumps(
+            {"format_version": K_CACHE_FORMAT, "key": key, "env": dict(env)}))
     except OSError as error:
         _log.warning(
             "the environment snapshot was not cached at %s (%s: %s); the next build takes it again",
@@ -193,16 +220,20 @@ class StackBuildEnv:
         console: The CLI's console module.
         find_root: The CLI's project-root resolver.
         cache_name: Filename of the on-disk snapshot, inside the build dir.
+        gpu_backends: The GPU backends whose toolkits a build and a program find; sushicore's
+            own when ``None``.
     """
 
-    __slots__ = ("_profile", "_console", "_find_root", "_cache_name")
+    __slots__ = ("_profile", "_console", "_find_root", "_cache_name", "_gpu_backends")
 
     def __init__(self, *, profile: ModuleProfile, console: MessageConsole,
-                 find_root: Callable[[], Path], cache_name: str = ".sushi_env.json") -> None:
+                 find_root: Callable[[], Path], cache_name: str = ".sushi_env.json",
+                 gpu_backends: Registry | None = None) -> None:
         self._profile = profile
         self._console = console
         self._find_root = find_root
         self._cache_name = cache_name
+        self._gpu_backends = gpu_backends
 
     def cache_key(self, cfg: StackBuildConfig) -> str:
         """Hash of everything that would change the snapshot.
@@ -252,6 +283,39 @@ class StackBuildEnv:
                 if vcpkg_bin.is_dir():
                     prepend_path(env, "PATH", [str(vcpkg_bin)])
 
+    def inject_gpu_toolkits(self, cfg: StackBuildConfig, env: dict[str, str]) -> None:
+        """Add what each GPU toolkit of this machine states, behind what *env* already holds.
+
+        A program then finds the runtime its GPU adapter loads, and a configure the toolkit's
+        root, without a flag. A machine without the toolkit gets nothing.
+        """
+        for spec in self._backends().all():
+            install = spec.locator.locate(cfg) if spec.environment is not None else None
+            if install is None:
+                continue
+            stated = spec.environment(install)
+            for name, value in stated.variables.items():
+                env.setdefault(name, value)
+            folders = {"PATH": stated.folders.programs}
+            if not cfg.is_windows:
+                folders["LD_LIBRARY_PATH"] = stated.folders.libraries
+            for name, held in folders.items():
+                append_path(env, name, [folder for folder in held if Path(folder).is_dir()])
+
+    def _backends(self) -> Registry:
+        """Return the GPU backends, sushicore's own when the caller gave none."""
+        if self._gpu_backends is None:
+            from .provision.gpu.registry import DEFAULT_REGISTRY
+            self._gpu_backends = DEFAULT_REGISTRY
+        return self._gpu_backends
+
+    def _complete(self, cfg: StackBuildConfig, env: dict[str, str],
+                  build_dir: Path) -> dict[str, str]:
+        """Return *env* with the toolchain's folders and the GPU toolkits added."""
+        self.inject_toolchain(cfg, env, build_dir)
+        self.inject_gpu_toolkits(cfg, env)
+        return env
+
     def _toolchain_script(self, cfg: StackBuildConfig) -> EnvironmentScript | None:
         """Return the script a Linux build sources for the chosen toolchain, or None."""
         try:
@@ -273,18 +337,12 @@ class StackBuildEnv:
 
         cached = read_cache(cache_file, key)
         if cached is not None:
-            env = merge_env(os.environ, cached)
-            self.inject_toolchain(cfg, env, build_dir)
-            return env
+            return self._complete(cfg, merge_env(os.environ, cached), build_dir)
 
         snapshot = (snapshot_windows(cfg, self._console) if cfg.is_windows
                     else snapshot_script(self._toolchain_script(cfg), self._console))
         if not snapshot:
-            env = dict(os.environ)
-            self.inject_toolchain(cfg, env, build_dir)
-            return env
+            return self._complete(cfg, dict(os.environ), build_dir)
 
         write_cache(cache_file, key, snapshot)
-        env = merge_env(os.environ, snapshot)
-        self.inject_toolchain(cfg, env, build_dir)
-        return env
+        return self._complete(cfg, merge_env(os.environ, snapshot), build_dir)

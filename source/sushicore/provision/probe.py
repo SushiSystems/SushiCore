@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Checks that a binary of this machine runs.
 
-The GPU vendor and Visual Studio finders are re-exported for the module CLIs that import them here.
+The Visual Studio finder and the reading of an adapter's name are re-exported for the module CLIs that import them here.
 """
 
 from __future__ import annotations
@@ -12,7 +12,6 @@ from __future__ import annotations
 import logging
 
 from sushicore.proc import CommandRunner, did_not_run
-from sushicore.provision.gpu_vendor import classify_display_adapters, detect_gpu_vendor  # noqa: F401
 from sushicore.moved_name import moved_attribute
 from sushicore.provision.vs_locator import find_vcvars  # noqa: F401
 from sushicore.quiet_runner import quiet_runner

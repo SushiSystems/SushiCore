@@ -17,13 +17,12 @@ from sushicore.provision.install_context import InstallContext
 
 
 class _Machine:
-    """The machine calls the stage reads, answering a fixed llvm root."""
+    """The two machine calls the stage reads, answering a fixed llvm root."""
 
     def __init__(self) -> None:
-        """Hold the three calls."""
+        """Hold the two calls."""
         self.refresh_path = lambda: None
-        self.resolve_config = lambda cfg, gpu=False, home=None: {"llvm_root": "/opt/llvm"}
-        self.detect_vendor = lambda: "none"
+        self.resolve_config = lambda cfg, home=None: {"llvm_root": "/opt/llvm"}
 
 
 class _Provisioner:

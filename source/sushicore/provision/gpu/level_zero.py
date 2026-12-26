@@ -7,13 +7,15 @@
 from __future__ import annotations
 
 import ctypes.util
-import functools
 import pathlib
 import typing
 
-from ..intel_oneapi_repo import ensure_intel_oneapi_repo
-from ..system import is_root, sudo_bash
+from ...devices import FirstSource
+from .adapter_devices import AdapterDevices
 from .backend import GpuBackendSpec, PlatformLocator, ToolkitInstall
+from .machine_readings import MachineReadings
+from .opencl_devices import OpenClDevices
+from .toolkit_offer import ToolkitOffer
 
 if typing.TYPE_CHECKING:
     from ..config import ProvisionConfig
@@ -47,27 +49,18 @@ def _find_ze_loader(find_library: typing.Callable[[str], str | None],
 
 @typing.final
 class LinuxLevelZeroLocator:
-    """Finds and installs the Intel GPU compute stack (Level Zero + OpenCL).
+    """Finds the Level Zero loader, which the distribution's packages bring.
 
     Args:
         find_library: The path of a library by name; :func:`ctypes.util.find_library` when None.
         lib_dirs: The directories searched when the lookup finds nothing; the well-known ones when None.
-        ensure_repo: Sets up Intel's package repository and returns whether it is ready.
-        is_superuser: Whether the process is root; :func:`is_root` when None.
-        run_steps: Runs one shell line, with sudo where it says so; :func:`sudo_bash` when None.
     """
 
     def __init__(self, *, find_library: typing.Callable[[str], str | None] | None = None,
-                 lib_dirs: typing.Iterable[str] | None = None,
-                 ensure_repo: typing.Callable[[bool], bool] | None = None,
-                 is_superuser: typing.Callable[[], bool] | None = None,
-                 run_steps: typing.Callable[[str, bool], bool] | None = None) -> None:
+                 lib_dirs: typing.Iterable[str] | None = None) -> None:
         """Store the collaborators, defaulting to the real ones."""
         self._find_library = find_library or ctypes.util.find_library
         self._lib_dirs = tuple(_ZE_LOADER_LIB_DIRS if lib_dirs is None else lib_dirs)
-        self._ensure_repo = ensure_repo
-        self._is_superuser = is_superuser or is_root
-        self._run_steps = run_steps
 
     def locate(self, cfg: "ProvisionConfig") -> ToolkitInstall | None:
         """Return the directory holding the Level Zero loader, or None."""
@@ -76,24 +69,24 @@ class LinuxLevelZeroLocator:
             return None
         return ToolkitInstall(root=directory, version=None)
 
-    def provision(self, cfg: "ProvisionConfig", dry_run: bool, console: typing.Any) -> bool:
-        """Install the Intel GPU compute stack (Level Zero + OpenCL) for Intel GPUs."""
-        ensure_repo = self._ensure_repo or functools.partial(
-            ensure_intel_oneapi_repo, console=console)
-        run_steps = self._run_steps or functools.partial(sudo_bash, console=console)
-        if not ensure_repo(dry_run):
-            return False
-        sudo = "" if self._is_superuser() else "sudo "
-        steps = (
-            f"{sudo}apt-get update && "
-            f"{sudo}apt-get install -y level-zero intel-oneapi-runtime-opencl "
-            f"intel-oneapi-runtime-libs"
-        )
-        if not run_steps(steps, dry_run):
-            console.warn("Intel GPU runtime install failed; the build will fall back "
-                         "to the CPU/OpenCL path.")
-            return False
-        return True
+    def locate_for(self, cfg: "ProvisionConfig",
+                   architectures: typing.Sequence[str]) -> ToolkitInstall | None:
+        """Return what :meth:`locate` does; the loader serves every Intel GPU."""
+        return self.locate(cfg)
+
+    def provision(self, cfg: "ProvisionConfig", dry_run: bool, console: typing.Any,
+                  architectures: typing.Sequence[str] = ()) -> bool:
+        """Report whether the loader is there; the spec's Linux packages install it."""
+        if dry_run or self.locate(cfg) is not None:
+            return True
+        console.warn("The Level Zero loader is not installed; the build uses the CPU path.")
+        return False
+
+
+def _devices(machine: MachineReadings) -> FirstSource:
+    """Ask the OpenCL driver for the GPUs, and the display adapters where it is missing."""
+    return FirstSource((OpenClDevices("intel", machine.opencl_gpus),
+                        AdapterDevices("intel", machine.adapters)))
 
 
 LEVEL_ZERO = GpuBackendSpec(
@@ -106,4 +99,7 @@ LEVEL_ZERO = GpuBackendSpec(
     adapter_definitions=lambda install: {},
     adapter_target="ur_adapter_level_zero",
     adapter_binaries=("ur_adapter_level_zero", "umf"),
+    linux_packages=("libze1", "libze-intel-gpu1", "intel-opencl-icd"),
+    devices=_devices,
+    toolkit=ToolkitOffer("Level Zero and Intel's OpenCL driver", ("linux",)),
 )

@@ -14,10 +14,11 @@ from pathlib import Path
 from ..dependency_home import DEFAULT_HOME, DependencyHome
 from ..host import current_host
 from ..glob_search import K_NVCC_GLOBS_LINUX, first_glob_match
-from .cuda_hardware import NvidiaHardware, query_hardware
+from .cuda_hardware import NvidiaHardware, query_hardware, served_hardware
 from .cuda_redist import RedistError, RedistIndex
 from .cuda_release import Version, format_version, parse_version
-from .cuda_selection import select_release
+from .cuda_selection import is_fitting, select_release
+from .cuda_toolkit import CudaToolkit, read_toolkit
 from .cuda_toolkit_installer import (
     RedistToolkitInstaller,
     ToolkitInstallError,
@@ -34,14 +35,17 @@ class CudaVendor:
         installer: Downloads and unpacks releases.
         home: The home whose root holds the releases when *installer* is omitted; the deprecated
             default home when omitted.
+        read: Returns what the toolkit at a root is, or None when its compiler does not answer.
     """
 
     def __init__(self,
                  hardware: typing.Callable[[], NvidiaHardware | None] = query_hardware,
                  index: RedistIndex | None = None,
                  installer: RedistToolkitInstaller | None = None, *,
-                 home: DependencyHome = DEFAULT_HOME) -> None:
+                 home: DependencyHome = DEFAULT_HOME,
+                 read: typing.Callable[[Path], CudaToolkit | None] = read_toolkit) -> None:
         """Store the collaborators, defaulting to the real ones."""
+        self._read = read
         self._hardware = hardware
         self._index = index or RedistIndex()
         self._installer = installer or RedistToolkitInstaller(home=home)
@@ -75,13 +79,17 @@ class CudaVendor:
         """Return the cards and the driver's ceiling."""
         return self._hardware()
 
+    def hardware_for(self, architectures: typing.Sequence[str]) -> NvidiaHardware | None:
+        """Return what a release has to serve: *architectures*, or every card when it is empty."""
+        return served_hardware(architectures, self._hardware())
+
     def choose(self, hardware: NvidiaHardware, console: typing.Any) -> str | None:
         """Return the newest release the driver runs whose nvcc builds every card."""
         chosen = select_release(hardware, self._index.versions(),
                                 lambda version: self._architectures(version, console))
         return format_version(chosen) if chosen is not None else None
 
-    def resolve_override(self, text: str) -> str:
+    def resolve_override(self, text: str, hardware: NvidiaHardware) -> str:
         """Return the newest published release that *text* names or prefixes."""
         try:
             wanted = parse_version(text)
@@ -112,6 +120,11 @@ class CudaVendor:
     def is_toolkit_root(self, root: Path) -> bool:
         """Report whether *root* holds nvcc."""
         return nvcc_in(root).is_file()
+
+    def serves(self, root: Path, hardware: NvidiaHardware) -> bool:
+        """Report whether the driver runs the toolkit's release and nvcc builds every card."""
+        toolkit = self._read(root)
+        return toolkit is not None and is_fitting(hardware, toolkit.version, toolkit.architectures)
 
     def find_system_toolkit(self) -> Path | None:
         """Return the root of an nvcc on PATH, or under a well-known Linux prefix."""

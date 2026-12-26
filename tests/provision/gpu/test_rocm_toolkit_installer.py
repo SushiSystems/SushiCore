@@ -29,6 +29,9 @@ def _tarball(files: dict[str, bytes]) -> bytes:
     """Return a ``.tar.gz`` whose top level holds *files*, as AMD's tarballs do."""
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w:gz") as bundle:
+        top = tarfile.TarInfo("./")
+        top.type = tarfile.DIRTYPE
+        bundle.addfile(top)
         for name, data in files.items():
             info = tarfile.TarInfo(f"./{name}")
             info.size = len(data)

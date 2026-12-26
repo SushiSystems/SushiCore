@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import final
 
+from ..devices import DeviceSelection
 from .config import ProvisionConfig
 from .dependency_home import DEFAULT_HOME, DependencyHome
 from .download_checking import DownloadChecking
@@ -49,8 +50,10 @@ class InstallContext:
     refresh_toolchains: bool = False
     #: Whether the user has consented to the heavy Windows LLVM download.
     assume_acpp_llvm: bool = False
-    #: The discrete-GPU vendor: nvidia, amd, intel, or none.
-    gpu_vendor: str = ""
+    #: The devices of the machine with their levels; the GPU toolkits follow them.
+    devices: DeviceSelection = DeviceSelection(())
+    #: The command that sets the level of a device; empty leaves it out of the messages.
+    devices_command: str = ""
     #: Non-fatal problems surfaced by any step.
     warnings: list[str] = field(default_factory=list)
     #: Populated by DetectStep: tool/dependency name -> present?
@@ -64,3 +67,8 @@ class InstallContext:
     def gpu(self) -> bool:
         """Report whether this run provisions the GPU toolkit."""
         return self.selection.gpu
+
+    @property
+    def serves_gpus(self) -> bool:
+        """Report whether the run compiles for a GPU, which a ``gpu_only`` package waits for."""
+        return self.gpu and bool(self.devices.makers())

@@ -59,19 +59,39 @@ class ChosenToolkitLocator:
         found = self._vendor.find_system_toolkit()
         return ToolkitInstall(root=found, version=None) if found is not None else None
 
-    def provision(self, cfg: "ProvisionConfig", dry_run: bool, console: typing.Any) -> bool:
-        """Install the release this machine needs and point the root variable at it.
+    def locate_for(self, cfg: "ProvisionConfig",
+                   architectures: typing.Sequence[str]) -> ToolkitInstall | None:
+        """Return the toolkit :meth:`locate` finds when it serves *architectures*, else None.
 
-        Always returns True: without a driver, a network or a fitting release the CPU path
-        still builds, and the reason is reported.
+        The release a setup chose for them counts even where no release serves all of them. A
+        toolkit of the user's own does not count while the override asks for a release.
+        """
+        found = self.locate(cfg)
+        if found is None or (self._override() and not self._is_ours(found)):
+            return None
+        hardware = self._vendor.hardware_for(architectures)
+        if hardware is None or self._vendor.serves(found.root, hardware):
+            return found
+        chosen = self._recorded_release(hardware)
+        return found if chosen and self._vendor.root_of(chosen) == found.root else None
+
+    def provision(self, cfg: "ProvisionConfig", dry_run: bool, console: typing.Any,
+                  architectures: typing.Sequence[str] = ()) -> bool:
+        """Install the release *architectures* need and point the root variable at it.
+
+        A toolkit the user installed stays in use when it serves them. Always returns True:
+        without a driver, a network or a fitting release the CPU path still builds, and the
+        reason is reported.
         """
         name = self._vendor.name
-        hardware = self._vendor.query_hardware()
+        hardware = self._vendor.hardware_for(architectures)
         if hardware is None:
             console.warn(f"The driver reported no card; the {name} toolkit is not installed "
                          "and the build uses the CPU path.")
             return True
-        console.info(f"{name} cards: {hardware.describe()}.")
+        if self._keeps_own(cfg, hardware, console):
+            return True
+        console.info(f"{name} is chosen for {hardware.describe()}.")
         if dry_run:
             console.info(f"(dry-run) would choose the {name} release for this hardware and "
                          f"install it under {self._vendor.toolkits_dir}.")
@@ -90,22 +110,40 @@ class ChosenToolkitLocator:
         console.success(f"{name} toolkit at {root}; {variable} points to it.")
         return True
 
+    def _keeps_own(self, cfg: "ProvisionConfig", hardware: GpuHardware,
+                   console: typing.Any) -> bool:
+        """Report whether a toolkit the user installed stays in use, and say why or why not."""
+        found = self.locate(cfg)
+        if found is None or self._override() or self._is_ours(found):
+            return False
+        name = self._vendor.name
+        if self._vendor.serves(found.root, hardware):
+            console.info(f"The {name} toolkit at {found.root} serves {hardware.describe()} and "
+                         "stays in use.")
+            return True
+        console.info(f"The {name} toolkit at {found.root} does not serve {hardware.describe()}.")
+        return False
+
+    def _is_ours(self, install: ToolkitInstall) -> bool:
+        """Report whether a setup installed the toolkit, below the vendor's own folder."""
+        return install.root.absolute().is_relative_to(self._vendor.toolkits_dir.absolute())
+
+    def _override(self) -> str:
+        """Return the release the override variable asks for; empty when it asks for none."""
+        return self._process.get(self._vendor.override_variable, "").strip()
+
     def _provide(self, hardware: GpuHardware, console: typing.Any) -> pathlib.Path | None:
         """Return the root of the release to use, installing it when needed."""
         vendor = self._vendor
-        override = self._process.get(vendor.override_variable, "").strip()
+        override = self._override()
         if override:
-            label = vendor.resolve_override(override)
+            label = vendor.resolve_override(override, hardware)
             console.info(f"{vendor.override_variable} asks for {vendor.name} {label}.")
             return self._install(label, console)
-        choices = self._choices or ToolkitChoiceFile(vendor.toolkits_dir / "choice.json")
-        recorded = choices.read()
-        if (recorded is not None and recorded.fingerprint == hardware.fingerprint()
-                and recorded.platform == vendor.platform_key
-                and vendor.is_installed(recorded.release)):
-            console.info(f"{vendor.name} {recorded.release} was chosen for this hardware "
-                         "before.")
-            return vendor.root_of(recorded.release)
+        recorded = self._recorded_release(hardware)
+        if recorded is not None:
+            console.info(f"{vendor.name} {recorded} was chosen for this hardware before.")
+            return vendor.root_of(recorded)
         label = vendor.choose(hardware, console)
         if label is None:
             vendor.discard_downloads()
@@ -115,8 +153,21 @@ class ChosenToolkitLocator:
             return None
         console.info(f"{vendor.name} {label} is the newest release that fits every card here.")
         root = self._install(label, console)
-        choices.write(ToolkitChoice(hardware.fingerprint(), vendor.platform_key, label))
+        self._choice_file().write(ToolkitChoice(hardware.fingerprint(), vendor.platform_key, label))
         return root
+
+    def _recorded_release(self, hardware: GpuHardware) -> str | None:
+        """Return the release chosen for *hardware* before when it is still in place."""
+        recorded = self._choice_file().read()
+        if (recorded is not None and recorded.fingerprint == hardware.fingerprint()
+                and recorded.platform == self._vendor.platform_key
+                and self._vendor.is_installed(recorded.release)):
+            return recorded.release
+        return None
+
+    def _choice_file(self) -> ToolkitChoiceFile:
+        """Return the record of the last choice."""
+        return self._choices or ToolkitChoiceFile(self._vendor.toolkits_dir / "choice.json")
 
     def _install(self, label: str, console: typing.Any) -> pathlib.Path:
         """Install the release labelled *label* unless it is in place, and return its root."""

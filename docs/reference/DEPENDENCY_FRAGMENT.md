@@ -14,7 +14,7 @@ base fragment is `sushicore/provision/manifests/base.deps.toml`.
 [cmake]
 description   = ""        # shown by `doctor` and in the inventory
 required      = true      # false: a missing one warns and does not stop the build
-gpu_only      = false     # true: skipped when the GPU component is off
+gpu_only      = false     # true: skipped when no GPU of the machine is at `build` or above
 linux_apt     = []        # apt package names; empty means nothing to install on Linux
 windows_vcpkg = []        # vcpkg port names; empty means nothing to install on Windows
 check_cmd     = []        # a command; exit code 0 means the dependency is installed

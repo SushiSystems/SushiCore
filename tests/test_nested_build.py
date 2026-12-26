@@ -23,6 +23,7 @@ class _Settings:
     toolchain: str = "intel-llvm"
     sushisycl_root: str = "/own"
     stack_cxx: str = ""
+    stack_gpus: str = ""
     cmake_exe: str = "cmake"
 
 
@@ -34,11 +35,11 @@ class _Plain:
 
 
 def test_what_is_handed_down_arrives_in_the_same_fields():
-    """Check the round trip of the toolchain's name and its paths, and the compiler beside them."""
+    """Check the toolchain's name and its paths, with the compiler and the GPUs beside them."""
     variables = {**handed_down({"toolchain": "sushisycl", "sushisycl_root": "/above"}),
-                 "SUSHISTACK_CXX": "/above/c++"}
+                 "SUSHISTACK_CXX": "/above/c++", "SUSHISTACK_GPUS": "nvidia:sm_86"}
     taken = take_choices(_Settings(), MemoryEnvironment(variables))
-    assert taken == _Settings("sushisycl", "/above", "/above/c++")
+    assert taken == _Settings("sushisycl", "/above", "/above/c++", "nvidia:sm_86")
 
 
 def test_nothing_handed_down_leaves_the_settings():
@@ -55,7 +56,8 @@ def test_a_module_without_the_fields_takes_nothing():
 
 @pytest.mark.parametrize("variable, expected", [
     ("SUSHISTACK_SYCL_TOOLCHAIN", True), ("sushistack_sycl_llvm_root", True),
-    ("SUSHISTACK_CXX", True), ("SUSHISTACK_HOME", False), ("PATH", False)])
+    ("SUSHISTACK_CXX", True), ("Sushistack_Gpus", True), ("SUSHISTACK_HOME", False),
+    ("PATH", False)])
 def test_the_variables_of_a_choice_are_told_from_the_others(variable, expected):
     """Check the names a nested build does not inherit, whatever their case."""
     assert is_handed_down(variable) is expected

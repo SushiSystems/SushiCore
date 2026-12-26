@@ -402,7 +402,7 @@ class AdapterBuilder:
         staging = self.work_root / f"{spec.vendor}-stage"
         shutil.rmtree(staging, ignore_errors=True)
         staging.mkdir(parents=True)
-        output_dir = build_dir / "bin"
+        output_dir = build_dir / target_of(self.cfg).adapter_install_subdir
         staged: list[Path] = []
         for base_name in spec.adapter_binaries:
             for pattern in target_of(self.cfg).adapter_binary_patterns(base_name):

@@ -80,7 +80,7 @@ def _package_modules() -> list[types.ModuleType]:
     return [importlib.import_module(name) for name in names]
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_every_exception_the_package_defines_derives_from_sushicore_error():
     stray = [
         f"{module.__name__}.{name}"

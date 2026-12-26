@@ -10,7 +10,10 @@ import os
 from pathlib import Path
 from typing import Mapping, final
 
-from ...nested_build import K_COMPILER, K_MARKER, K_TOOLCHAIN_FIELD, handed_down, is_handed_down
+from ...build_purpose import K_RUNS_ON_VARIABLE, Purpose
+from ...nested_build import (
+    K_COMPILER, K_GPUS, K_MARKER, K_TOOLCHAIN_FIELD, handed_down, is_handed_down,
+)
 from .toolchain_choice import ToolchainChoice
 
 #: Names the folders Python imports from before its own.
@@ -39,7 +42,7 @@ class PackageEnvironment:
 
     def assemble(self, compiler: str, below: Mapping[str, Path], cli_source: Path, *,
                  pass_compiler: bool = True,
-                 toolchain: ToolchainChoice | None = None) -> dict[str, str]:
+                 toolchain: ToolchainChoice | None = None, gpus: str = "") -> dict[str, str]:
         """Return the environment for a build against the packages *below*.
 
         When *pass_compiler* is True (the default for C++ ABI libraries), ``SUSHISTACK_CXX``
@@ -47,8 +50,10 @@ class PackageEnvironment:
         *pass_compiler* is False (for ``own_toolchain = true`` C-ABI libraries), ``SUSHISTACK_CXX``
         is removed so the library's own CLI selects its required compiler. The name of
         *toolchain* and its paths go down in both cases, so every library is built with the one
-        the consumer chose. Python imports the library's CLI from *cli_source*, before the
-        folders the parent names.
+        the consumer chose. *gpus* names the GPU architectures the library compiles for; with an
+        empty one it decides for itself. Python imports the library's CLI from *cli_source*, before the
+        folders the parent names. The library builds for this machine unless its arguments say
+        otherwise, whatever the shell above or the library's settings name.
         """
         env = {key: value for key, value in self._base.items()
                if not key.upper().endswith(K_SUFFIX) and not is_handed_down(key)}
@@ -56,7 +61,10 @@ class PackageEnvironment:
             env[K_COMPILER] = compiler
         if toolchain is not None:
             env.update(handed_down({**toolchain.settings, K_TOOLCHAIN_FIELD: toolchain.name}))
+        if gpus:
+            env[K_GPUS] = gpus
         env[K_MARKER] = "1"
+        env[K_RUNS_ON_VARIABLE] = Purpose.THIS_MACHINE.value
         env[K_IMPORT_PATH] = os.pathsep.join(
             folder for folder in (str(cli_source), env.get(K_IMPORT_PATH, "")) if folder)
         for name, prefix in below.items():

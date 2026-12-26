@@ -16,6 +16,8 @@ from sushicore.provision.gpu.backend import GpuBackendSpec, ToolkitInstall
 from sushicore.provision.gpu.backend_memory import InMemoryToolkitLocator
 from sushicore.provision.gpu.provisioning import provision_gpu_adapters
 from sushicore.provision.gpu.registry import Registry
+from sushicore.provision.gpu.toolchain_part_memory import InMemoryToolchainPart
+from sushicore.provision.gpu.toolkit_vendor import ToolkitSourceError
 
 pytestmark = pytest.mark.small
 
@@ -24,8 +26,9 @@ _TOOLCHAIN = Path("toolchain")
 _INSTALL = ToolkitInstall(root=Path("toolkit"), version=None)
 
 
-def _spec(vendor: str, locator: InMemoryToolkitLocator) -> GpuBackendSpec:
-    """Build one GpuBackendSpec whose locator is *locator*."""
+def _spec(vendor: str, locator: InMemoryToolkitLocator,
+          *parts: InMemoryToolchainPart) -> GpuBackendSpec:
+    """Build one GpuBackendSpec whose locator is *locator* and whose kernels need *parts*."""
     return GpuBackendSpec(
         vendor=vendor,
         probe_vendor=f"{vendor}vendor",
@@ -34,6 +37,7 @@ def _spec(vendor: str, locator: InMemoryToolkitLocator) -> GpuBackendSpec:
         adapter_definitions=lambda install: {},
         adapter_target=f"ur_adapter_{vendor}",
         adapter_binaries=(f"ur_adapter_{vendor}",),
+        toolchain_parts=parts,
     )
 
 
@@ -106,3 +110,41 @@ def test_a_locator_that_raises_is_swallowed_and_warned(recording_console):
     assert builder.built == []
     assert recording_console.texts("warn") == [
         "GPU adapter provisioning failed (OSError): disk unreadable"]
+
+
+def _provide(console, part: InMemoryToolchainPart, *, dry_run: bool = False) -> None:
+    """Provision a toolchain for one located backend whose kernels need *part*."""
+    registry = Registry((_spec("rocm", InMemoryToolkitLocator(_INSTALL), part),))
+    provision_gpu_adapters(_cfg(), registry, _TOOLCHAIN, InMemoryAdapterBuilder(), dry_run=dry_run,
+                           commit_reader=lambda path: _COMMIT, console=console)
+
+
+def test_a_part_the_kernels_need_is_installed_once(recording_console):
+    """Check that a second run finds the part in the toolchain and installs nothing."""
+    part = InMemoryToolchainPart()
+
+    _provide(recording_console, part)
+    _provide(recording_console, part)
+
+    assert part.installed == [_TOOLCHAIN]
+
+
+def test_a_dry_run_installs_no_part(recording_console):
+    """Check that a dry run says which part it would install."""
+    part = InMemoryToolchainPart("device libraries")
+
+    _provide(recording_console, part, dry_run=True)
+
+    assert part.installed == []
+    assert recording_console.texts("info")[-1] == (
+        "(dry-run) would install the device libraries into the compiler's folder.")
+
+
+def test_a_part_that_cannot_be_installed_is_a_warning(recording_console):
+    """Check that the run goes on and names the part and the reason."""
+    _provide(recording_console,
+             InMemoryToolchainPart("device libraries", fail_with=ToolkitSourceError("offline")))
+
+    assert recording_console.texts("warn") == [
+        "device libraries not installed: offline. No kernel compiles for these cards until setup "
+        "installs them."]

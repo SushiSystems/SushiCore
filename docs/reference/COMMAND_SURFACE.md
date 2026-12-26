@@ -33,7 +33,7 @@ emit none; their exit code is the installer's.
 
 | Command | Options | Does |
 | --- | --- | --- |
-| `setup` | `--dry-run`, `--yes` or `-y`, `--toolchain` (repeatable), `--no-gpu`, `--accept-licences` | Provisions what the module needs to build, then runs `doctor` |
+| `setup` | `--dry-run`, `--yes` or `-y`, `--toolchain` (repeatable), `--accept-licences` | Provisions what the module needs to build, with the toolkit of each maker that has a [device](#the-devices) at `build` or above, then runs `doctor` |
 | `doctor` | `--for GROUP` | Reports the checks of the module; `GROUP` is `build`, `test`, `infer`, `eval` or a group the module adds, and every check of the group is required. Exits `1` when a required check fails |
 | `link` | `--workspace PATH` | Records the module in a workspace, which must carry its marker, as one operation |
 | `unlink` | `--workspace PATH` | Removes the module's entry and its link |
@@ -56,6 +56,34 @@ option too: with `any-machine` it also installs the toolkits of the makers no GP
 
 An environment variable such as `SB_SYCL_TOOLCHAIN` and the setting `cxx` outrank the file. The command says so when one of
 them does.
+
+## The devices
+
+`devices` is declared once by `register_devices_command`, for a CLI that builds, runs or installs for the
+devices of a machine. `machine_device_chooser` gives the service behind it.
+
+| Command | Does |
+| --- | --- |
+| `devices` | Lists the GPUs and the processor with their kind, architecture, memory and level, and who set the level |
+| `devices NAME` | Lists the devices the name fits |
+| `devices NAME LEVEL` | Sets `off`, `build`, `use` or `share` for every device the name fits |
+| `devices NAME main` | Makes the one device the name fits the main one, and turns it on when it is off |
+| `devices NAME auto`, `devices auto` | Forgets the choice for the devices the name fits, or every choice |
+| `devices --choose` | Sets every device in one view: arrows for the device and the level, `m` for the main one, `a` for automatic, enter to save, escape to leave. It exits `1` where the input or the output is no terminal |
+
+A name is a maker (`nvidia`, `amd`, `intel`), `integrated`, `cpu`, an architecture such as `gfx1200`, an
+address on the bus, the start of an id, or a part of the device's name. An architecture no device here
+has takes the level `build` alone. An unknown name or level exits `1` and lists the known ones.
+
+The choice is the file `devices.txt` in `~/.sushisystems`, one for every Sushi program of the user;
+[the package](../../source/sushicore/devices/README.md) holds its format, the levels and the automatic
+rule. `SUSHI_DEVICES` outranks it, and the command says so.
+
+A list or a change names each toolkit that kernels need and this machine lacks, also where one is here
+that does not serve the GPUs, with the command that installs it: `setup`, or the word
+`machine_device_chooser` was given as `setup=`. A program that installs none gives an empty word, and the
+line then names no command. A change that leaves a maker without a device at `build` names the folder of
+its toolkit, and its size where a setup installed it. The command installs and deletes nothing.
 
 ## Tests
 

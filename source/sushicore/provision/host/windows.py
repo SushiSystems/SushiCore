@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+import platform
 import stat
 from pathlib import Path
 from typing import final
@@ -20,6 +21,9 @@ _log = logging.getLogger(__name__)
 
 #: Byte offset `msvcrt.locking` locks, separate from the PID text at offset 0.
 _LOCK_BYTE = 1 << 20
+
+#: The registry key that describes the first processor.
+_PROCESSOR_KEY = r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
 
 #: The prefix that puts a Windows path in its extended-length form.
 _EXTENDED_PREFIX = "\\\\?\\"
@@ -92,8 +96,8 @@ class WindowsHost(IHost):
                 _log.debug("registry key %s has no Path value; skipped", sub)
         return parts
 
-    def display_adapters(self, runner: CommandRunner) -> str:
-        """Return the lower-case names of the video controllers Windows reports, or ''."""
+    def display_adapter_names(self, runner: CommandRunner) -> str:
+        """Return the names of the video controllers Windows reports, or ''."""
         cmd = ["powershell", "-NoProfile", "-NonInteractive", "-Command",
                "Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name }"]
         code, out, err = runner.capture(cmd, timeout=30)
@@ -102,7 +106,17 @@ class WindowsHost(IHost):
                 "the Win32_VideoController query did not run (%s); no display adapter is reported",
                 err)
             return ""
-        return out.lower()
+        return out
+
+    def processor_name(self) -> str:
+        """Return the name in the registry, which Windows writes there at every start."""
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, _PROCESSOR_KEY) as key:
+                return str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()
+        except OSError as error:
+            _log.info("the registry does not name the processor (%s)", error)
+            return platform.machine()
 
     def long_path(self, path: Path) -> Path:
         """Return *path* in the extended-length form, which lifts the 260-character limit."""

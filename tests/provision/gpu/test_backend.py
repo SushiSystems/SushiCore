@@ -62,6 +62,10 @@ class ToolkitLocatorContract:
     def test_locate_returns_the_install_found_on_the_machine(self, world):
         assert world.locator.locate(SimpleNamespace(platform="linux")) == world.expected
 
+    def test_locate_for_never_returns_another_install_than_locate(self, world):
+        found = world.locator.locate_for(SimpleNamespace(platform="linux"), ())
+        assert found in (None, world.expected)
+
     def test_locating_twice_gives_the_same_answer(self, world):
         cfg = SimpleNamespace(platform="linux")
         assert world.locator.locate(cfg) == world.locator.locate(cfg)

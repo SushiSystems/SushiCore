@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from sushicore.provision.gpu.cuda_hardware import NvidiaHardware
-from sushicore.provision.gpu.cuda_selection import select_release
+from sushicore.provision.gpu.cuda_selection import is_fitting, select_release
 from sushicore.provision.gpu.cuda_selection_memory import TableArchitectureProbe
 
 
@@ -39,3 +39,19 @@ def test_a_pascal_card_walks_back_one_major():
 def test_no_fitting_release_is_none():
     """Check that a card no compiler builds for yields no release."""
     assert select_release(NvidiaHardware(("35",), (13, 4)), K_VERSIONS, _PROBE) is None
+
+
+def test_without_a_driver_the_newest_release_that_builds_for_the_card_is_taken():
+    """Check that a card compiled for and not here is not held back by a driver nobody has."""
+    assert select_release(NvidiaHardware(("61",), None), K_VERSIONS, _PROBE) == (12, 9, 1)
+
+
+@pytest.mark.parametrize(("cards", "ceiling", "fits"), [
+    (("89",), (12, 6), True),
+    (("89",), None, True),
+    (("89",), (12, 5), False),
+    (("89", "120"), (13, 4), False),
+], ids=["the-driver-runs-it", "no-driver", "an-older-driver", "a-card-it-does-not-know"])
+def test_a_release_fits_the_driver_and_every_card(cards, ceiling, fits):
+    """Check a 12.6 whose compiler builds for sm_61, sm_75 and sm_89."""
+    assert is_fitting(NvidiaHardware(cards, ceiling), (12, 6, 20), K_ARCHS[12]) is fits

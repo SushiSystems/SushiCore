@@ -22,6 +22,8 @@ from .toolchains.toolchain_search import ToolchainSearch
 #: The row of the NVIDIA toolkit, which the GPU stage installs.
 K_CUDA_ROW = "cuda"
 K_CUDA_LABEL = "NVIDIA CUDA toolkit (nvcc)"
+#: The maker whose GPUs that toolkit serves.
+K_CUDA_MAKER = "nvidia"
 
 
 def _detail(label: str, path: str) -> str:

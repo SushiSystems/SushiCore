@@ -26,27 +26,27 @@ class Component:
     label: str
 
 
-#: Key of the component that follows the machine, not a fragment.
-GPU_KEY = "gpu"
-K_GPU_LABEL = "Toolkit for this machine's GPU, detected automatically"
-
-
 def components(registry: ToolchainRegistry = DEFAULT_REGISTRY) -> tuple[Component, ...]:
-    """Return every component a run can install: the toolchains in order, then the GPU toolkit."""
-    return (*(Component(row.name, row.building.description) for row in registry.rows()),
-            Component(GPU_KEY, K_GPU_LABEL))
+    """Return every component a run can install, in the order of the table of toolchains.
+
+    The GPU toolkits are not among them, since they follow the levels of the devices.
+    """
+    return tuple(Component(row.name, row.building.description) for row in registry.rows())
 
 
-def selection_of(keys: Collection[str]) -> ToolchainSelection:
-    """Return the selection that installs the components *keys*."""
-    return ToolchainSelection(frozenset(key for key in keys if key != GPU_KEY), GPU_KEY in keys)
+def selection_of(keys: Collection[str], *, gpu: bool = True) -> ToolchainSelection:
+    """Return the selection that installs the components *keys*.
+
+    Args:
+        gpu: Whether the run serves GPUs, those whose level says so.
+    """
+    return ToolchainSelection(frozenset(keys), gpu)
 
 
 def enabled_keys(chosen: ToolchainSelection,
                  registry: ToolchainRegistry = DEFAULT_REGISTRY) -> list[str]:
     """Return the key of every component *chosen* turns on, in table order."""
-    named = [name for name in registry.names() if chosen.includes(name)]
-    return [*named, GPU_KEY] if chosen.gpu else named
+    return [name for name in registry.names() if chosen.includes(name)]
 
 
 def groups(source: IDependencySource,
@@ -81,14 +81,13 @@ def _member_to_install(members: Sequence[str], present: Mapping[str, bool],
 
 
 def derive(source: IDependencySource, present: Mapping[str, bool], *,
-           requested: Sequence[str] = (), gpu: bool = True, chosen: str = "",
+           requested: Sequence[str] = (), chosen: str = "",
            registry: ToolchainRegistry = DEFAULT_REGISTRY) -> ToolchainSelection:
     """Return the components to install for *source* on a machine holding *present*.
 
     Args:
         present: Toolchain name to whether the machine already has it.
         requested: Toolchains to install whatever the machine has.
-        gpu: Whether the run may provision the detected GPU's toolkit.
         chosen: The toolchain the module's settings select.
 
     Raises UnknownToolchainError when *requested* holds a name the table does not carry.
@@ -98,4 +97,4 @@ def derive(source: IDependencySource, present: Mapping[str, bool], *,
     wanted = {_member_to_install(members, present, chosen)
               for members in required_groups(source, registry).values()}
     return ToolchainSelection(frozenset({name for name in wanted if name} | set(requested)),
-                              gpu and any(dep.gpu_only for dep in source.all()))
+                              any(dep.gpu_only for dep in source.all()))

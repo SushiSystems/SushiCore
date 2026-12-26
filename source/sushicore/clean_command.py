@@ -9,7 +9,6 @@ The reasoning is in docs/architecture/OVERVIEW.md, section `clean_command`. This
 """
 
 import inspect
-import os
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +17,7 @@ from typing import TYPE_CHECKING, Optional, Protocol
 from .build_tree import tree_dir
 from .provision.config import K_DEFAULT_TOOLCHAIN
 from .toolchain_tree import toolchain_base, toolchain_folder
+from .tree_size import size_text, tree_size
 from .tree_variants import TreeVariants
 
 if TYPE_CHECKING:
@@ -188,40 +188,13 @@ def clean_trees(target: CleanTarget, trees: Sequence[Path], *, yes: bool) -> int
         return 0
     console.info("Removing these build trees:" if yes else "These build trees would be removed:")
     for tree in trees:
-        console.info(f"  {tree}  ({_size_text(tree_size(tree))})")
+        console.info(f"  {tree}  ({size_text(tree_size(tree))})")
     if not yes:
         console.error(f"Nothing was removed. Add {K_YES_FLAG} to remove them.")
         return K_REFUSED_EXIT_CODE
     for tree in trees:
         target.driver.clean_tree(tree)
     return 0
-
-
-def tree_size(tree: Path) -> int:
-    """Returns the bytes of the files under *tree*; a file that cannot be read counts as none."""
-    total = 0
-    pending = [tree]
-    while pending:
-        try:
-            with os.scandir(pending.pop()) as entries:
-                for entry in entries:
-                    if entry.is_dir(follow_symlinks=False):
-                        pending.append(Path(entry.path))
-                    else:
-                        total += entry.stat(follow_symlinks=False).st_size
-        except OSError:
-            continue
-    return total
-
-
-def _size_text(size: int) -> str:
-    """Returns *size* in the largest binary unit that keeps it above one, such as ``2.3 GiB``."""
-    value = float(size)
-    for unit in ("B", "KiB", "MiB", "GiB"):
-        if value < 1024:
-            return f"{value:.0f} {unit}" if unit == "B" else f"{value:.1f} {unit}"
-        value /= 1024
-    return f"{value:.1f} TiB"
 
 
 def register_clean_command(
@@ -276,8 +249,8 @@ def register_clean_command(
     by_type = (f"\n{program} clean --type {sample} {K_YES_FLAG}  # Remove the {sample} tree only"
                if sample else "")
 
-    flag_words = {f"feature_{index}": feature.word
-                  for index, feature in enumerate(variants.features)}
+    by_parameter = {f"feature_{index}": feature
+                    for index, feature in enumerate(variants.features)}
 
     def with_feature_flags(command: Callable[..., None]) -> Callable[..., None]:
         """Declares one flag per feature on *command*, which takes them as keywords."""
@@ -286,13 +259,13 @@ def register_clean_command(
                  if parameter.kind is not inspect.Parameter.VAR_KEYWORD]
         flags = [inspect.Parameter(
             name, inspect.Parameter.KEYWORD_ONLY, annotation=bool,
-            default=typer.Option(False, f"--{word}",
-                                 help=f"Select the trees built with --{word}."))
-            for name, word in flag_words.items()]
+            default=typer.Option(False, f"--{feature.word}",
+                                 help=f"Select the trees built with {feature.spelled}."))
+            for name, feature in by_parameter.items()]
         command.__signature__ = signature.replace(parameters=[*fixed, *flags])
         command.__annotations__ = {
             **{key: value for key, value in command.__annotations__.items() if key != "features"},
-            **{name: bool for name in flag_words}}
+            **{name: bool for name in by_parameter}}
         return command
 
     @app.command(
@@ -328,7 +301,8 @@ def register_clean_command(
         **features: bool,
     ) -> None:
         """List the build trees a filter selects, and remove them only with --yes."""
-        chosen_words = [word for name, word in flag_words.items() if features.get(name)]
+        chosen_words = [feature.word for name, feature in by_parameter.items()
+                        if features.get(name)]
         narrowed = bool(type or sanitize or chosen_words)
         if everything and (not whole_build or narrowed or toolchain):
             raise typer.BadParameter(

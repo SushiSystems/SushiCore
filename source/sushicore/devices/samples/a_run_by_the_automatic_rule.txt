@@ -1,0 +1,33 @@
+== about
+The run asks for the automatic rule over a stored choice.
+== machine
+device
+kind card
+maker nvidia
+name NVIDIA GeForce RTX 3080
+architecture sm_86
+memory_bytes 10737418240
+uuid 11111111222233334444555555555555
+pci 0000:01:00.0
+end
+device
+kind cpu
+name AMD Ryzen 7 9800X3D
+end
+== choice
+format_version 1
+device
+kind card
+maker nvidia
+name NVIDIA GeForce RTX 3080
+architecture sm_86
+memory_bytes 10737418240
+uuid 11111111222233334444555555555555
+pci 0000:01:00.0
+level off
+end
+== run
+auto
+== expected
+share main NVIDIA GeForce RTX 3080
+share AMD Ryzen 7 9800X3D

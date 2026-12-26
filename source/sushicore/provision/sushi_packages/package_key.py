@@ -29,6 +29,7 @@ class PackageKey:
         sycl: The chosen SYCL toolchain and what tells it apart, empty for a library that
             compiles no SYCL.
         environment: The ``(variable, value)`` of each set variable the library's build reads.
+        gpus: The GPU architectures its kernels are compiled for, empty when there are none.
     """
 
     name: str
@@ -41,12 +42,13 @@ class PackageKey:
     below: tuple[tuple[str, str], ...] = ()
     sycl: str = ""
     environment: tuple[tuple[str, str], ...] = ()
+    gpus: str = ""
 
     def parts(self) -> dict[str, Any]:
         """Return the parts as plain JSON values, ``below`` sorted by name.
 
-        ``sycl`` and ``environment`` are parts only when they are set, so a library that compiles
-        no SYCL has one key whatever the toolchain is.
+        ``sycl``, ``environment`` and ``gpus`` are parts only when they are set, so a library that
+        compiles no SYCL has one key whatever the toolchain and the cards are.
         """
         parts: dict[str, Any] = {
             "name": self.name,
@@ -62,6 +64,8 @@ class PackageKey:
             parts["sycl"] = self.sycl
         if self.environment:
             parts["environment"] = [list(pair) for pair in sorted(self.environment)]
+        if self.gpus:
+            parts["gpus"] = self.gpus
         return parts
 
     def digest(self) -> str:

@@ -16,61 +16,22 @@ from sushicore.provision.gpu.level_zero import LinuxLevelZeroLocator
 
 _CFG = SimpleNamespace(platform="linux")
 
-_APT_SUFFIX = ("apt-get install -y level-zero intel-oneapi-runtime-opencl "
-               "intel-oneapi-runtime-libs")
 
+@pytest.mark.medium
+@pytest.mark.parametrize(("installed", "dry_run", "succeeds", "warnings"), [
+    (True, False, True, []), (False, True, True, []),
+    (False, False, False,
+     ["The Level Zero loader is not installed; the build uses the CPU path."]),
+], ids=["installed", "dry run", "missing"])
+def test_level_zero_reports_whether_the_packages_brought_the_loader(
+        tmp_path, recording_console, installed, dry_run, succeeds, warnings):
+    """Check that a run whose packages left no loader fails and says what the build uses."""
+    if installed:
+        (tmp_path / "libze_loader.so.1").write_text("")
+    locator = LinuxLevelZeroLocator(find_library=lambda name: None, lib_dirs=[str(tmp_path)])
 
-class _Steps:
-    """Records each shell line it is asked to run and answers a fixed outcome."""
-
-    def __init__(self, succeeds: bool = True) -> None:
-        """Start with no recorded lines."""
-        self.lines: list[tuple[str, bool]] = []
-        self._succeeds = succeeds
-
-    def __call__(self, line: str, dry_run: bool) -> bool:
-        """Record *line* and return the fixed outcome."""
-        self.lines.append((line, dry_run))
-        return self._succeeds
-
-
-@pytest.mark.small
-@pytest.mark.parametrize(("superuser", "sudo"), [(False, "sudo "), (True, "")],
-                         ids=["user", "root"])
-def test_level_zero_linux_provision_installs_with_sudo_unless_root(
-        superuser, sudo, recording_console):
-    """Check that the apt line carries sudo for a user and none for root."""
-    steps = _Steps()
-    locator = LinuxLevelZeroLocator(ensure_repo=lambda dry_run: True,
-                                    is_superuser=lambda: superuser, run_steps=steps)
-
-    assert locator.provision(_CFG, dry_run=True, console=recording_console) is True
-
-    assert steps.lines == [(f"{sudo}apt-get update && {sudo}{_APT_SUFFIX}", True)]
-
-
-@pytest.mark.small
-def test_level_zero_linux_provision_stops_when_the_repository_is_not_ready(recording_console):
-    """Check that a failed repository setup returns False and runs no apt line."""
-    steps = _Steps()
-    locator = LinuxLevelZeroLocator(ensure_repo=lambda dry_run: False,
-                                    is_superuser=lambda: False, run_steps=steps)
-
-    assert locator.provision(_CFG, dry_run=False, console=recording_console) is False
-
-    assert steps.lines == []
-
-
-@pytest.mark.small
-def test_level_zero_linux_provision_warns_when_the_install_fails(recording_console):
-    """Check that a failed apt line returns False and says the build falls back."""
-    locator = LinuxLevelZeroLocator(ensure_repo=lambda dry_run: True,
-                                    is_superuser=lambda: False, run_steps=_Steps(False))
-
-    assert locator.provision(_CFG, dry_run=False, console=recording_console) is False
-
-    assert recording_console.texts("warn") == [
-        "Intel GPU runtime install failed; the build will fall back to the CPU/OpenCL path."]
+    assert locator.provision(_CFG, dry_run=dry_run, console=recording_console) is succeeds
+    assert recording_console.texts("warn") == warnings
 
 
 @pytest.mark.small
@@ -90,6 +51,7 @@ def test_level_zero_locator_falls_back_to_the_known_lib_dirs(tmp_path):
     locator = LinuxLevelZeroLocator(find_library=lambda name: None, lib_dirs=[str(tmp_path)])
 
     assert locator.locate(_CFG) == ToolkitInstall(root=tmp_path, version=None)
+    assert locator.locate_for(_CFG, ("any",)) == locator.locate(_CFG)
 
 
 @pytest.mark.medium

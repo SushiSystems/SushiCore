@@ -6,10 +6,13 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from sushicore.provision.gpu.cuda_hardware import NvidiaHardware
 from sushicore.provision.gpu.cuda_redist import RedistError
+from sushicore.provision.gpu.cuda_toolkit import CudaToolkit
 from sushicore.provision.gpu.cuda_vendor import CudaVendor
 from sushicore.provision.gpu.cuda_vendor_memory import (
     InMemoryRedistIndex,
@@ -20,6 +23,8 @@ K_VERSIONS = [(13, 4, 3), (13, 1, 2), (12, 9, 2), (12, 6, 3)]
 
 #: 13.x builds sm_75 and newer, 12.x builds sm_61 too.
 K_ARCHITECTURES = {13: frozenset({"75", "89"}), 12: frozenset({"61", "89"})}
+
+K_CARD = NvidiaHardware(("89",), (13, 4))
 
 
 def _vendor(**installer_options) -> tuple[CudaVendor, InMemoryRedistInstaller]:
@@ -64,7 +69,7 @@ def test_an_override_prefix_names_the_newest_match():
     """Check that ``12`` resolves to 12.9.2."""
     vendor, _installer = _vendor()
 
-    assert vendor.resolve_override("12") == "12.9.2"
+    assert vendor.resolve_override("12", K_CARD) == "12.9.2"
 
 
 @pytest.mark.small
@@ -73,7 +78,7 @@ def test_an_override_that_is_not_a_version_raises():
     vendor, _installer = _vendor()
 
     with pytest.raises(RedistError):
-        vendor.resolve_override("latest")
+        vendor.resolve_override("latest", K_CARD)
 
 
 @pytest.mark.small
@@ -92,3 +97,26 @@ def test_a_root_without_nvcc_is_not_a_toolkit(tmp_path):
     vendor, _installer = _vendor()
 
     assert not vendor.is_toolkit_root(tmp_path)
+
+
+@pytest.mark.small
+def test_the_vendor_serves_an_architecture_without_a_driver():
+    """Check that a machine without NVIDIA's driver can still be set up to compile for a card."""
+    vendor, _installer = _vendor()
+
+    assert vendor.hardware_for(["sm_61"]) == NvidiaHardware(("61",), None)
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(("toolkit", "serves"), [
+    (CudaToolkit((12, 6, 20), frozenset({"61", "89"})), True),
+    (CudaToolkit((13, 5, 0), frozenset({"89"})), False),
+    (CudaToolkit((12, 6, 20), frozenset({"61"})), False),
+    (None, False),
+], ids=["fits", "too-new-for-the-driver", "does-not-know-the-card", "does-not-answer"])
+def test_a_toolkit_on_the_disk_serves_by_the_rule_of_the_choice(toolkit, serves):
+    """Check an RTX 40 card whose driver runs CUDA 13.4."""
+    vendor = CudaVendor(lambda: None, InMemoryRedistIndex(K_VERSIONS),
+                        InMemoryRedistInstaller(K_ARCHITECTURES), read=lambda root: toolkit)
+
+    assert vendor.serves(Path("cuda"), K_CARD) is serves

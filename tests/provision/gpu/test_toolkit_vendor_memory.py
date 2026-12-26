@@ -46,13 +46,13 @@ def test_choose_returns_none_for_a_fingerprint_no_release_fits(recording_console
 
 def test_resolve_override_returns_a_published_release():
     """Check that a published release resolves to itself."""
-    assert _vendor().resolve_override("1.0") == "1.0"
+    assert _vendor().resolve_override("1.0", FixedHardware("new")) == "1.0"
 
 
 def test_resolve_override_refuses_a_release_that_is_not_published():
     """Check that an unpublished release raises ToolkitSourceError."""
     with pytest.raises(ToolkitSourceError):
-        _vendor().resolve_override("9.9")
+        _vendor().resolve_override("9.9", FixedHardware("new"))
 
 
 def test_install_marks_the_release_installed_and_returns_its_root(recording_console):
@@ -79,7 +79,7 @@ def test_a_preset_toolkit_root_is_a_toolkit_root():
 
 @pytest.mark.parametrize("call", [
     lambda vendor, console: vendor.choose(FixedHardware("new"), console),
-    lambda vendor, console: vendor.resolve_override("1.0"),
+    lambda vendor, console: vendor.resolve_override("1.0", FixedHardware("new")),
     lambda vendor, console: vendor.install("1.0", console),
 ], ids=["choose", "resolve-override", "install"])
 def test_an_offline_vendor_raises_on_every_call_that_reads_the_index(call, recording_console):
@@ -108,3 +108,18 @@ def test_the_vendor_answers_the_hardware_it_was_given():
 def test_the_vendor_answers_the_system_toolkit_it_was_given():
     """Check that find_system_toolkit returns the fixed path."""
     assert _vendor(system_toolkit=Path("system")).find_system_toolkit() == Path("system")
+
+
+@pytest.mark.parametrize(("architectures", "named"), [((), "new"), (("a", "b"), "a,b")])
+def test_the_vendor_serves_the_architectures_or_else_its_hardware(architectures, named):
+    """Check that chosen architectures stand in place of the cards."""
+    served = _vendor(hardware=FixedHardware("new")).hardware_for(architectures)
+    assert served.describe() == named
+
+
+def test_the_vendor_serves_from_every_root_but_the_unfit_ones():
+    """Check that an unfit root is still a toolkit root."""
+    vendor = _vendor(toolkit_roots=[Path("good"), Path("old")], unfit_roots=[Path("old")])
+    card = FixedHardware("new")
+    assert [vendor.serves(root, card) for root in (Path("good"), Path("old"))] == [True, False]
+    assert vendor.is_toolkit_root(Path("old"))

@@ -19,7 +19,7 @@ from .errors import ProjectRootNotFoundError
 _ATTRS = frozenset({
     "console",
     "info", "success", "warn", "error",
-    "command", "header", "fail_panel", "accent",
+    "command", "header", "fail_panel", "accent", "theme",
     "table", "progress", "result", "prompt",
     "is_machine",
 })

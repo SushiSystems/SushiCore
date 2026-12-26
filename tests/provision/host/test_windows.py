@@ -57,3 +57,18 @@ def test_the_video_controller_names_come_back_in_lower_case():
     """Check that the PowerShell output is lower-cased."""
     assert WindowsHost().display_adapters(_runner().script(0, ("NVIDIA GeForce",))) == (
         "nvidia geforce\n")
+
+
+@pytest.mark.small
+def test_the_names_of_the_controllers_stay_as_they_are_written():
+    """Check that a name for a person keeps its capitals."""
+    assert WindowsHost().display_adapter_names(_runner().script(0, ("NVIDIA GeForce",))) == (
+        "NVIDIA GeForce\n")
+
+
+@pytest.mark.medium
+@pytest.mark.skipif(os.name != "nt", reason="the name is in the Windows registry")
+def test_the_registry_names_the_processor():
+    """Check that this machine's processor has a name without spaces around it."""
+    name = WindowsHost().processor_name()
+    assert name and name == name.strip()

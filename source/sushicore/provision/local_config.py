@@ -15,7 +15,7 @@ from .toolchains.registry import DEFAULT_REGISTRY, ToolchainRegistry
 from .toolchains.toolchain_search import ToolchainSearch
 
 
-def resolve_local_config(cfg: ProvisionConfig, gpu: bool = False, *,
+def resolve_local_config(cfg: ProvisionConfig, *,
                          home: DependencyHome | None = None,
                          registry: ToolchainRegistry = DEFAULT_REGISTRY) -> dict[str, str]:
     """Probe machine-specific tool paths to write into ``[tool.<platform>]``.

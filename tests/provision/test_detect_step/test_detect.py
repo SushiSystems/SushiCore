@@ -8,11 +8,16 @@ from __future__ import annotations
 
 import pytest
 
+from sushicore.devices import MakerToolkit
+from sushicore.devices.device_toolkits_memory import InMemoryDeviceToolkits
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.fragments import SHARED_OWNER, Dependency
 from sushicore.provision.fragments_memory import InMemoryDependencySource
 from sushicore.provision.install_context import InstallContext
 from sushicore.provision.detect_step import DetectStep
+from sushicore.provision.toolchain_selection import ToolchainSelection
+
+from tests.devices.sample_devices import GEFORCE, PROCESSOR, RADEON, shared
 
 
 pytestmark = pytest.mark.small
@@ -46,12 +51,11 @@ def _no_sycl_compiler(cfg, home):
     return (None, "")
 
 
-def _step(src, console):
-    """Build a DetectStep with fixed toolchain and GPU-vendor probes."""
-    return DetectStep(src, managers=[],
-                      toolchain_status=lambda cfg, gpu: _TOOLCHAIN_ROWS,
-                      sycl_compiler=_no_sycl_compiler,
-                      gpu_vendor=lambda: "none", console=console)
+def _step(src, console, **options):
+    """Build a DetectStep with fixed toolchain and compiler probes."""
+    return DetectStep(src, managers=[], console=console, **{
+        "toolchain_status": lambda cfg, gpu: _TOOLCHAIN_ROWS,
+        "sycl_compiler": _no_sycl_compiler, **options})
 
 
 def _ctx():
@@ -88,7 +92,7 @@ def test_a_toolchain_whose_capability_another_provides_is_not_needed(recording_c
     """Check that a toolchain whose capability another provides is not needed."""
     src = InMemoryDependencySource([dep("intel-llvm", "sushiruntime", provides="sycl-toolchain"),
                         dep("adaptivecpp", "sushiruntime", provides="sycl-toolchain")])
-    step = DetectStep(src, managers=[], gpu_vendor=lambda: "none",
+    step = DetectStep(src, managers=[],
                       sycl_compiler=_no_sycl_compiler,
                       toolchain_status=lambda cfg, gpu: [
                           ("intel-llvm", True, "intel/llvm"), ("adaptivecpp", False,
@@ -103,10 +107,61 @@ def test_every_member_of_an_unsatisfied_capability_is_missing(recording_console)
     """Check that every member of an unsatisfied capability is missing."""
     src = InMemoryDependencySource([dep("intel-llvm", "sushiruntime", provides="sycl-toolchain"),
                         dep("adaptivecpp", "sushiruntime", provides="sycl-toolchain")])
-    step = DetectStep(src, managers=[], gpu_vendor=lambda: "none",
+    step = DetectStep(src, managers=[],
                       sycl_compiler=_no_sycl_compiler,
                       toolchain_status=lambda cfg, gpu: [
                           ("intel-llvm", False, ""), ("adaptivecpp", False,
                                                       "")], console=recording_console)
     states = {name: state for name, state, _o, _d in step.inventory_rows(_ctx(), src.all())}
     assert (states["intel-llvm"], states["adaptivecpp"]) == ("MISSING", "MISSING")
+
+
+def _gpu_context(*devices):
+    """Build the context of a run that serves the GPUs among *devices*."""
+    return InstallContext(cfg=ProvisionSettings(platform="linux"), devices=shared(*devices),
+                          selection=ToolchainSelection(gpu=True), devices_command="sx devices")
+
+
+def test_a_run_that_serves_gpus_has_a_row_for_each(recording_console):
+    """Check that the row says what the toolkits of the run know, and names the command."""
+    toolkits = InMemoryDeviceToolkits(amd=MakerToolkit("ROCm"))
+    step = _step(InMemoryDependencySource([]), recording_console, toolkits=lambda ctx: toolkits)
+
+    rows = {row[0]: row[1:] for row in step.inventory_rows(_gpu_context(GEFORCE, RADEON), [])}
+
+    assert rows[GEFORCE.name][0] == "OK"
+    assert rows[RADEON.name] == (
+        "MISSING", SHARED_OWNER, "share; needs ROCm; `sx devices 9060 off` leaves it out")
+
+
+def test_a_dependency_for_gpus_is_not_needed_where_none_is_compiled_for(recording_console):
+    """Check that the row of a ``gpu_only`` dependency gives the reason it is left out."""
+    source = InMemoryDependencySource([
+        Dependency(name="kernels", description="kernels", gpu_only=True, linux_apt=["kernels"])])
+
+    rows = _step(source, recording_console).inventory_rows(_gpu_context(PROCESSOR), source.all())
+
+    assert ("kernels", "NOT NEEDED", "kernels (no GPU to compile for)") in [
+        (name, state, detail) for name, state, _owner, detail in rows]
+
+
+def test_a_run_that_serves_no_gpu_has_no_row_for_one(recording_console):
+    """Check that a module without a kernel says nothing of cards it never uses."""
+    ctx = _ctx()
+    ctx.devices = shared(GEFORCE)
+
+    rows = _step(InMemoryDependencySource([]), recording_console).inventory_rows(ctx, [])
+
+    assert GEFORCE.name not in [row[0] for row in rows]
+
+
+@pytest.mark.parametrize(("device", "asked"), [(GEFORCE, True), (RADEON, False)])
+def test_cuda_is_looked_for_where_a_kernel_needs_it(recording_console, device, asked):
+    """Check that a machine compiling for AMD alone does not miss NVIDIA's toolkit."""
+    seen = []
+    step = _step(InMemoryDependencySource([]), recording_console,
+                 toolchain_status=lambda cfg, cuda: seen.append(cuda) or [])
+
+    step.inventory_rows(_gpu_context(device), [])
+
+    assert seen == [asked]

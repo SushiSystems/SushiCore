@@ -25,6 +25,15 @@ K_COMPILER = "SUSHISTACK_CXX"
 #: The field :data:`K_COMPILER` is read into.
 K_COMPILER_FIELD = "stack_cxx"
 
+#: Carries the GPU architectures the consumer compiles for, which outrank the choice of devices.
+K_GPUS = "SUSHISTACK_GPUS"
+
+#: The field :data:`K_GPUS` is read into.
+K_GPUS_FIELD = "stack_gpus"
+
+#: The variable of each field that is no setting of the toolchain.
+K_FIELD_VARIABLES = {K_COMPILER_FIELD: K_COMPILER, K_GPUS_FIELD: K_GPUS}
+
 #: Starts the variable of each setting of the consumer's toolchain, the setting's name after it.
 K_TOOLCHAIN_PREFIX = "SUSHISTACK_SYCL_"
 
@@ -44,12 +53,13 @@ def handed_down(names: Mapping[str, str]) -> dict[str, str]:
 
 def choice_variable(field: str) -> str:
     """Return the variable :func:`take_choices` reads the setting *field* from."""
-    return K_COMPILER if field == K_COMPILER_FIELD else toolchain_variable(field)
+    return K_FIELD_VARIABLES.get(field) or toolchain_variable(field)
 
 
 def is_handed_down(variable: str) -> bool:
     """Tell whether *variable* carries a choice of the build above."""
-    return variable.upper().startswith(K_TOOLCHAIN_PREFIX) or variable.upper() == K_COMPILER
+    name = variable.upper()
+    return name.startswith(K_TOOLCHAIN_PREFIX) or name in K_FIELD_VARIABLES.values()
 
 
 def take_choices(settings: _C, environment: Environment | None = None) -> _C:

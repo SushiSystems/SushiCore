@@ -130,9 +130,9 @@ def test_an_unknown_override_installs_nothing_and_says_why(parts):
 
 
 def test_an_unreachable_index_keeps_the_toolkit_in_use(tmp_path, recording_console):
-    """Check that an offline run installs nothing and names the toolkit that stays in use."""
+    """Check that an offline run that needs another toolkit names the one that stays in use."""
     existing = Path("system-toolkit")
-    parts = _scene(tmp_path, recording_console, toolkit_roots=[existing])
+    parts = _scene(tmp_path, recording_console, toolkit_roots=[existing], unfit_roots=[existing])
     parts.process[K_ROOT_VARIABLE] = str(existing)
     parts.vendor.offline = True
 
@@ -179,3 +179,87 @@ def test_hardware_no_release_fits_falls_back_to_the_cpu(tmp_path, recording_cons
     assert parts.console.texts("warn") == [
         "No published Fake release fits ancient; update the driver, or set "
         f"{K_OVERRIDE}. The build uses the CPU path."]
+
+
+def test_the_release_fits_the_architectures_that_were_chosen(parts):
+    """Check that the choice, and not the cards of the machine, picks the release."""
+    parts.locator.provision(K_CFG, False, parts.console, ("old",))
+
+    assert parts.vendor.installed == ["1.0"]
+
+
+def test_an_architecture_without_a_card_gets_its_toolkit(tmp_path, recording_console):
+    """Check that a machine whose driver reports no card can compile for one."""
+    scene = _scene(tmp_path, recording_console, hardware=None)
+
+    scene.locator.provision(K_CFG, False, scene.console, ("new",))
+
+    assert scene.vendor.installed == ["2.0"]
+
+
+K_OWN = Path("own-toolkit")
+
+
+def _own_scene(tmp_path: Path, recording_console, **options):
+    """Return a scene whose user installed a toolkit and named it in the root variable."""
+    scene = _scene(tmp_path, recording_console, toolkit_roots=[K_OWN], **options)
+    scene.process[K_ROOT_VARIABLE] = str(K_OWN)
+    return scene
+
+
+@pytest.mark.parametrize("dry_run", [False, True])
+def test_a_toolkit_of_the_user_that_serves_the_cards_stays(tmp_path, recording_console, dry_run):
+    """Check that nothing is chosen, installed, recorded or named, and that the run says so."""
+    scene = _own_scene(tmp_path, recording_console)
+
+    assert scene.locator.provision(K_CFG, dry_run, scene.console) is True
+
+    assert (scene.vendor.chosen, scene.vendor.installed, scene.choices.read()) == ([], [], None)
+    assert (scene.process[K_ROOT_VARIABLE], scene.user.read(K_ROOT_VARIABLE)) == (str(K_OWN), None)
+    assert scene.console.texts("info") == [
+        f"The Fake toolkit at {K_OWN} serves new and stays in use."]
+
+
+def test_a_toolkit_of_the_user_that_does_not_serve_the_cards_is_passed_over(
+        tmp_path, recording_console):
+    """Check that the run names it and installs the release the cards need."""
+    scene = _own_scene(tmp_path, recording_console, unfit_roots=[K_OWN])
+
+    scene.locator.provision(K_CFG, False, scene.console)
+
+    assert scene.vendor.installed == ["2.0"]
+    assert f"The Fake toolkit at {K_OWN} does not serve new." in scene.console.texts("info")
+
+
+def test_the_override_goes_before_a_toolkit_of_the_user(tmp_path, recording_console):
+    """Check that a release somebody asked for is installed beside a fitting one."""
+    scene = _own_scene(tmp_path, recording_console)
+    scene.process[K_OVERRIDE] = "1.0"
+
+    assert scene.locator.locate_for(K_CFG, ()) is None
+    scene.locator.provision(K_CFG, False, scene.console)
+
+    assert scene.vendor.installed == ["1.0"]
+
+
+@pytest.mark.parametrize(("unfit", "found"), [((), True), ((K_OWN,), False)])
+def test_locate_for_returns_only_a_toolkit_that_serves(tmp_path, recording_console, unfit, found):
+    """Check that a toolkit that is here and does not fit counts as one to install."""
+    scene = _own_scene(tmp_path, recording_console, unfit_roots=unfit)
+
+    assert (scene.locator.locate_for(K_CFG, ("new",)) is not None) is found
+
+
+def test_locate_for_finds_nothing_on_a_machine_without_a_toolkit(parts):
+    """Check that no question about fitting is asked."""
+    assert parts.locator.locate_for(K_CFG, ()) is None
+
+
+def test_the_release_a_setup_chose_counts_where_none_serves_every_card(tmp_path, recording_console):
+    """Check two cards no single release covers: the one that was chosen is not missing."""
+    chosen = tmp_path / "toolkits" / "2.0"
+    scene = _scene(tmp_path, recording_console, unfit_roots=[chosen])
+    scene.locator.provision(K_CFG, False, scene.console)
+
+    assert scene.locator.locate_for(K_CFG, ()).root == chosen
+    assert scene.locator.locate_for(K_CFG, ("old",)) is None

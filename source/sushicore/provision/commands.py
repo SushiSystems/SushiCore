@@ -10,9 +10,14 @@ with one ``result`` event.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from functools import partial
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
+from ..build_purpose import Purpose, runs_on_option
+from ..command_surface.command_function import command_function
+from ..command_surface.command_parameter import CommandParameter
 from .doctor import GROUPS
 from .doctor_command import run_doctor
 from .link_command import run_link, run_unlink
@@ -23,6 +28,39 @@ from .toolchains.registry import DEFAULT_REGISTRY
 
 __all__ = ["ModuleProvision", "register_provision_commands"]
 
+#: The help text of ``setup``.
+K_SETUP_SUMMARY = "Provision what this module needs to build, then report readiness."
+
+
+def _setup_parameters(module: ModuleProvision) -> tuple[CommandParameter, ...]:
+    """Return the options of ``setup``; ``--runs-on`` is one only where *module* has that build."""
+    import typer
+
+    shared = (
+        CommandParameter("dry_run", bool, typer.Option(False, "--dry-run", help="Show, don't change.")),
+        CommandParameter("yes", bool, typer.Option(
+            False, "--yes", "-y",
+            help="Assume yes on the LLVM-download prompt, for unattended runs.")),
+        CommandParameter("toolchain", Optional[list[str]], typer.Option(
+            None, "--toolchain", help="Also install this toolchain: "
+                                      + " | ".join(DEFAULT_REGISTRY.names()) + ". Repeatable.")),
+        CommandParameter("accept_licences", bool, typer.Option(
+            False, "--accept-licences",
+            help="Accept the third-party licences setup names, for unattended runs.")),
+    )
+    if module.purpose_switch is None:
+        return shared
+    return (*shared, CommandParameter("runs_on", Optional[Purpose], runs_on_option("setup")))
+
+
+def _setup(module: ModuleProvision, ctx: Any, values: Mapping[str, Any],
+           extra: Mapping[str, object]) -> int:
+    """Provision *module* as the options say, and return the exit code."""
+    del ctx, extra
+    return finish(module.console(), run_setup(
+        module, dry_run=values["dry_run"], yes=values["yes"], toolchains=values["toolchain"] or (),
+        accept_licences=values["accept_licences"], runs_on=values.get("runs_on")))
+
 
 def register_provision_commands(app: "typer.Typer", module: ModuleProvision) -> None:
     """Add the four provision commands to *app*, or ``doctor`` alone to a binary install."""
@@ -30,34 +68,17 @@ def register_provision_commands(app: "typer.Typer", module: ModuleProvision) -> 
 
     program = module.profile.program
 
-    def command(*examples: str) -> Callable[[Callable[..., None]], Callable[..., None]]:
-        """Return the decorator registering a command under the module's panel with *examples*."""
-        epilog = "\n".join(f"{program} {example}" for example in examples)
-        return app.command(rich_help_panel=module.panel, epilog=epilog)
+    def command(name: str, *examples: str) -> Callable[[Callable[..., None]], Callable[..., None]]:
+        """Return the decorator registering *name* under the module's panel with *examples*."""
+        epilog = "\n".join(f"{program} {example}" for example in (name, *examples))
+        return app.command(name, rich_help_panel=module.panel, epilog=epilog)
 
     binary = module.is_binary()
 
     if not binary:
-        @command("setup", "setup --dry-run  # Show what would be installed",
-                 "setup --toolchain adaptivecpp  # Also install a second SYCL toolchain")
-        def setup(
-            dry_run: bool = typer.Option(False, "--dry-run", help="Show, don't change."),
-            yes: bool = typer.Option(
-                False, "--yes", "-y", help="Assume yes on the LLVM-download prompt, for unattended runs."),
-            toolchain: Optional[list[str]] = typer.Option(
-                None, "--toolchain",
-                help="Also install this toolchain: "
-                     + " | ".join(DEFAULT_REGISTRY.names()) + ". Repeatable."),
-            no_gpu: bool = typer.Option(
-                False, "--no-gpu", help="Skip the toolkit for this machine's GPU."),
-            accept_licences: bool = typer.Option(
-                False, "--accept-licences",
-                help="Accept the third-party licences setup names, for unattended runs."),
-        ) -> None:
-            """Provision what this module needs to build, then report readiness."""
-            raise typer.Exit(finish(module.console(), run_setup(
-                module, dry_run=dry_run, yes=yes, toolchains=toolchain or (), gpu=not no_gpu,
-                accept_licences=accept_licences)))
+        command("setup", "setup --dry-run  # Show what would be installed",
+                "setup --toolchain adaptivecpp  # Also install a second SYCL toolchain")(
+            command_function(_setup_parameters(module), (), partial(_setup, module), K_SETUP_SUMMARY))
 
     known_groups = (*GROUPS, *(name for name in module.groups if name not in GROUPS))
 

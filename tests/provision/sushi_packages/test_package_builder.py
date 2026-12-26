@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import sys
 from pathlib import Path
@@ -97,6 +98,14 @@ def test_both_commands_run_with_the_compiler_and_the_packages_below(tmp_path):
     _builder(run).build(_request(tmp_path))
     assert [(call[2][K_COMPILER], call[2]["SUSHILOG_PACKAGE"]) for call in run.calls] == [
         ("clang++", str(Path("/p/log")))] * 2
+
+
+def test_both_commands_compile_for_the_gpus_of_the_key(tmp_path):
+    """Check that the package holds the kernels its key says."""
+    run = MemoryRun()
+    request = dataclasses.replace(_request(tmp_path), key=make_key(gpus="nvidia:sm_86"))
+    _builder(run).build(request)
+    assert [call[2]["SUSHISTACK_GPUS"] for call in run.calls] == ["nvidia:sm_86"] * 2
 
 
 def test_both_commands_import_the_cli_of_the_checkout(tmp_path):

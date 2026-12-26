@@ -66,12 +66,25 @@ def test_translation_leaves_the_names_it_was_given_untouched(manager):
 
 
 @pytest.mark.small
-@pytest.mark.parametrize(("manager_class", "gpu", "oneapi"), [
-    (AptManager, True, True), (DnfManager, False, False),
-    (YumManager, False, False), (PacmanManager, False, False),
-    (ZypperManager, False, False),
+@pytest.mark.parametrize(("manager_class", "oneapi"), [
+    (AptManager, True), (DnfManager, False), (YumManager, False), (PacmanManager, False),
+    (ZypperManager, False),
 ])
-def test_only_apt_automates_the_gpu_sdk_and_oneapi(manager_class, gpu, oneapi, recording_console):
-    """Check that the manager says whether it installs the GPU SDK and oneAPI."""
+def test_only_apt_automates_oneapi(manager_class, oneapi, recording_console):
+    """Check that the manager says whether it installs oneAPI."""
+    assert manager_class(console=recording_console).automates_oneapi == oneapi
+
+
+@pytest.mark.small
+@pytest.mark.parametrize(("manager_class", "packages"), [
+    (AptManager, ["libze1", "libze-intel-gpu1", "intel-opencl-icd"]),
+    (DnfManager, ["oneapi-level-zero", "intel-level-zero", "intel-opencl"]),
+    (PacmanManager, ["level-zero-loader", "intel-compute-runtime", "intel-compute-runtime"]),
+    (ZypperManager, ["level-zero", "libze_intel_gpu1", "intel-opencl"]),
+])
+def test_the_driver_of_intel_gpus_has_the_names_of_each_distribution(
+        manager_class, packages, recording_console):
+    """Check the names against the package indexes of Ubuntu 26.04, Fedora, Arch and Tumbleweed."""
     built = manager_class(console=recording_console)
-    assert (built.automates_gpu_sdk, built.automates_oneapi) == (gpu, oneapi)
+
+    assert built.translate_apt(["libze1", "libze-intel-gpu1", "intel-opencl-icd"]) == packages

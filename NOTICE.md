@@ -77,8 +77,9 @@ The tests need these on `PATH`; pip does not install them and none is copied int
 | NVIDIA CUDA Toolkit | 12.6.3, apt `cuda-toolkit-12-6` | https://developer.download.nvidia.com/compute/cuda/ | NVIDIA's licence agreement, unverified | `sushicore/provision/gpu/cuda.py` |
 | Intel oneAPI toolkit | 2026.0.0.193 | https://registrationcenter-download.intel.com/ | Intel's licence agreement, unverified | `sushicore/provision/toolchains/oneapi.py` |
 | Intel oneAPI DPC++ compiler | apt `intel-oneapi-compiler-dpcpp-cpp` | https://apt.repos.intel.com/oneapi | Intel's licence terms, unverified | `sushicore/provision/steps.py` |
-| Level Zero, the Intel OpenCL runtime and the oneAPI runtime libraries | apt `level-zero`, `intel-oneapi-runtime-opencl`, `intel-oneapi-runtime-libs` | https://apt.repos.intel.com/oneapi | unverified | `sushicore/provision/gpu/level_zero.py` |
-| AMD ROCm | apt `rocm-hip-runtime-dev`, latest | https://repo.radeon.com/rocm/apt/latest | unverified | `sushicore/provision/gpu/rocm.py` |
+| Level Zero loader and Intel's compute runtime | packages `libze1`, `libze-intel-gpu1`, `intel-opencl-icd` or their names on another distribution | the distribution's repository | MIT (https://github.com/oneapi-src/level-zero, https://github.com/intel/compute-runtime) | `sushicore/provision/gpu/level_zero.py` |
+| AMD ROCm | the release the machine's cards need, a tarball | https://repo.amd.com/rocm/tarball/ | per component, in the toolkit's `share/doc/` | `sushicore/provision/gpu/rocm_toolkit_installer.py` |
+| ROCm Device Libraries | the newest `rocm-device-libs` the compiler reads | https://repo.radeon.com/rocm/apt/ | University of Illinois/NCSA, Copyright (c) Advanced Micro Devices, Inc.; the text goes to the toolchain's `share/licenses/llvm-sycl/rocm-device-libs/` | `sushicore/provision/gpu/rocm_device_libraries.py` |
 
 The CUDA installer runs silently, the oneAPI installer runs with `--eula accept`, and winget
 runs with `--accept-package-agreements`. Running `setup` therefore accepts those vendors' terms

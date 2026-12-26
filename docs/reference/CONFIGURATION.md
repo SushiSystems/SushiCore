@@ -91,6 +91,7 @@ Low to high:
 | `SUSHI_CLI_THEME`, `SUSHI_CLI_ICONS`, `SUSHI_CLI_COLOR`, `SUSHI_CLI_BACKGROUND` | `config.py` | Override the `[cli]` key of the same name |
 | `NO_COLOR` | `config.py` | Turns colour off |
 | `COLORFGBG` | `terminal_background.py` | Tells a dark terminal from a light one when `background` is `auto` |
+| `SUSHI_DEVICES` | `devices/selection_reader.py` | Names the devices of one command, such as `3080,cpu`, or a rule, `auto` or `all`; outranks the file `devices.txt` |
 | `SUSHISTACK_HOME` | `module_config.py`, `stack_config.py`, `provision/` | Names the workspace; wins over a module's `[link]` pointer |
 | `SUSHISYSTEMS_HOME` | `provision/home.py` | Names the dependency root; the default is `~/.sushisystems` |
 | `SUSHISTACK_DEPS_DIR` | `provision/home.py`, `stack_config.py` | Names a legacy dependency tree to read; for a build it is the only dependency root while set |
@@ -99,6 +100,7 @@ Low to high:
 | `SUSHISTACK_PACKAGE_NESTED` | `provision/sushi_packages/package_environment.py` | Set to `1` by sushicore in the environment of a library build it runs; a `<NAME>_PACKAGE` variable is honoured only beside it |
 | `<NAME>_PACKAGE` | `provision/sushi_packages/forced_packages.py` | The install prefix of the built package of the Sushi library `<name>`, handed to a nested library build; ignored with a warning without `SUSHISTACK_PACKAGE_NESTED` |
 | `SUSHISTACK_CXX` | `provision/sushi_packages/package_environment.py` | The consumer's compiler, handed to a library CLI that builds a package; the CLI uses it in place of its configured compiler |
+| `SUSHISTACK_GPUS` | `nested_build.py` | The GPU architectures the consumer compiles for, such as `amd:gfx1200;nvidia:sm_86` or `none`, handed to a library CLI that builds a package; it wins over the choice of devices. sushicore sets it and removes one it finds |
 | `<PREFIX>_SYCL_TOOLCHAIN` | `profile.py` | Chooses the SYCL toolchain of one CLI, such as `SB_SYCL_TOOLCHAIN=sushisycl`, over its files |
 | `SUSHISTACK_SYCL_<FIELD>` | `nested_build.py` | The chosen toolchain and the settings that name its files, such as `SUSHISTACK_SYCL_TOOLCHAIN`, handed to a library CLI that builds a package; it wins over every other layer of that CLI. sushicore sets them and removes those it finds, so nobody else does |
 | `PYTHONPATH` | `provision/sushi_packages/package_environment.py` | In the environment of a library build, the `cli/` folder of that library comes first, so Python imports the library's CLI from its checkout |
@@ -107,6 +109,6 @@ Low to high:
 | `VSINSTALLDIR` | `provision/target/windows.py` | Set in a Visual Studio developer shell; the Windows target takes MSVC from it |
 | `ProgramFiles`, `ProgramFiles(x86)` | `provision/vs_locator.py` | Where the Visual Studio locator looks for an installation |
 | `<PROGRAM>_NO_DEPRECATION_NOTICE` | `aliases.py` | Set to `1`, silences the notice an old command spelling prints |
-| `CUDA_PATH`, `ROCM_PATH` | `provision/gpu/` | Where the CUDA and ROCm locators look first; each install writes its variable to the user's variables |
+| `CUDA_PATH`, `ROCM_PATH` | `provision/gpu/`, `build_env.py` | Where the CUDA and ROCm locators look first; each install writes its variable to the user's variables. A build and a run get `ROCM_PATH` and the folders of that toolkit without it, and keep the caller's value |
 | `SUSHISYSTEMS_ROCM_RELEASE` | `provision/gpu/rocm_vendor.py` | Installs this ROCm release, a prefix such as `7.12`, or a full label such as `7.12.0-gfx110X-all`, in place of the one chosen from the hardware |
 | `SUSHISYSTEMS_CUDA_RELEASE` | `provision/gpu/cuda_vendor.py` | Installs this CUDA release, or the newest one it prefixes such as `12.6`, in place of the one chosen from the hardware |

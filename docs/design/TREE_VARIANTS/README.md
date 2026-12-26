@@ -72,6 +72,5 @@ raises its `sushicore` floor once a release carries `tree_variants`.
 
 ## Open questions
 
-- Whether `sa build --sycl-targets` and `sr build --rocm` become features. Both change an existing
-  tree the same way; `--sycl-targets` takes a list, so its name would need a hash. The owner wants
-  to discuss them separately.
+- Whether `sa build --sycl-targets` becomes a feature. It changes an existing tree the same way, and
+  takes a list, so its name would need a hash. The owner wants to discuss it separately.

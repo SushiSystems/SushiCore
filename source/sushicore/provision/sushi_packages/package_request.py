@@ -8,10 +8,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Collection, Mapping, final
+from typing import Callable, Collection, Mapping, final
 
 from ..closure import DEFAULT_FRAGMENT
 from .toolchain_choice import ToolchainChoice
+
+
+def no_gpus() -> str:
+    """Return the empty text of a build that compiles for no GPU of the machine."""
+    return ""
 
 
 @final
@@ -26,6 +31,7 @@ class PackageRequest:
         build_type: The consumer's build type; lower-cased into the key.
         libraries: The libraries to resolve, with what each depends on; None resolves all.
         toolchain: The SYCL toolchain of the whole build; None when the consumer chooses none.
+        gpus: Names the GPU architectures the build compiles for; asked for a SYCL library alone.
     """
 
     owner: str
@@ -39,3 +45,4 @@ class PackageRequest:
     triplet: str = ""
     libraries: Collection[str] | None = None
     toolchain: ToolchainChoice | None = None
+    gpus: Callable[[], str] = no_gpus

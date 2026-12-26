@@ -12,7 +12,7 @@ from typing import Callable, final
 
 from .default_console import console_or_default
 from .gpu.adapter_builder import AdapterBuilder, SubprocessBuildStepExecutor
-from .gpu.cuda_toolkit_installer import K_CUDA_LICENCE
+from .gpu.backend import GpuBackendSpec
 from .gpu.provisioning import provision_gpu_adapters
 from .gpu.registry import DEFAULT_REGISTRY, Registry
 from .adapter_provisioner import AdapterProvisioner
@@ -20,7 +20,8 @@ from .config import ProvisionConfig
 from .dependency_home import DEFAULT_HOME, DependencyHome
 from .gpu_machine import GpuMachine
 from .licence_consent import Licence, is_accepted
-from .packages import LinuxPackageManager, install_gpu_stack
+from .package_lists import dedup
+from .packages import LinuxPackageManager
 from .install_context import InstallContext
 from .provision_console import ProvisionConsole
 
@@ -59,7 +60,7 @@ def provision_adapters_for_run(
     make_builder = make_builder or (
         lambda cfg, out: _subprocess_builder(cfg, out, home=ctx.home))
     actions.refresh_path()
-    probed = actions.resolve_config(ctx.cfg, gpu=ctx.gpu, home=ctx.home)
+    probed = actions.resolve_config(ctx.cfg, home=ctx.home)
     llvm_root = ctx.resolved_paths.get("llvm_root") or probed.get("llvm_root")
     if not llvm_root:
         console.info("No intel/llvm toolchain installed; GPU adapter build skipped.")
@@ -70,95 +71,101 @@ def provision_adapters_for_run(
                    console=console)
 
 
-def _nvidia_toolkit_present(ctx: InstallContext, registry: Registry) -> bool:
-    """Return whether a CUDA toolkit of *registry* is already found on this machine for the run's platform."""
-    spec = registry.for_probe_vendor("nvidia")
-    return spec is not None and spec.locator.locate(ctx.cfg) is not None
-
-
-def _resolve_gpu_vendor(ctx: InstallContext, detect: Callable[[], str]) -> str:
-    """Return the GPU vendor the detect step recorded, probing the machine when it did not."""
-    ctx.gpu_vendor = ctx.gpu_vendor or detect() or "none"
-    return ctx.gpu_vendor
+def _toolkit_present(ctx: InstallContext, spec: GpuBackendSpec) -> bool:
+    """Return whether this machine holds a toolkit of *spec* that serves the run's GPUs."""
+    wanted = ctx.devices.architectures(spec.probe_vendor)
+    return spec.locator.locate_for(ctx.cfg, wanted) is not None
 
 
 @final
 class GpuStage:
-    """The GPU part of an install run: the compute SDK, then the adapter builds.
+    """The GPU part of an install run: the toolkit of each maker kernels are compiled for, then
+    the adapter builds.
 
     Args:
         console: The console the warnings are printed through.
         actions: The machine calls the stage reads.
-        install_stack: Installs the compute SDK of a vendor; the packages' default when omitted.
-        provision_adapters: Builds the adapters for a run; :func:`provision_adapters_for_run`.
-        toolkit_present: Whether the run's NVIDIA toolkit is already on the machine.
+        install_toolkit: Installs the toolkit of a backend; the backend's own locator when omitted.
+        provision_adapters: Builds the adapters of the backends it is given for a run;
+            :func:`provision_adapters_for_run` when omitted.
+        toolkit_present: Whether the machine holds a toolkit of a backend that serves the run.
         registry: The GPU backends the stage installs and builds for; the deprecated default
             registry when omitted.
     """
 
     def __init__(self, *, console: ProvisionConsole | None = None, actions: GpuMachine,
-                 install_stack: Callable[[ProvisionConfig, str, bool], bool] | None = None,
-                 provision_adapters: Callable[[InstallContext], None] | None = None,
-                 toolkit_present: Callable[[InstallContext], bool] | None = None,
+                 install_toolkit: Callable[[InstallContext, GpuBackendSpec], bool] | None = None,
+                 provision_adapters: Callable[[InstallContext, Registry], None] | None = None,
+                 toolkit_present: Callable[[InstallContext, GpuBackendSpec], bool] | None = None,
                  registry: Registry = DEFAULT_REGISTRY) -> None:
         """Wire the console, the machine calls and the GPU actions."""
-        console = console_or_default(console, "GpuStage")
-        self._console = console
-        self._toolkit_present = toolkit_present or (
-            lambda ctx: _nvidia_toolkit_present(ctx, registry))
-        self._actions = actions
-        self._install_stack = install_stack or (
-            lambda cfg, vendor, dry_run: install_gpu_stack(
-                cfg, vendor, dry_run, console=self._console))
+        self._console = console_or_default(console, "GpuStage")
+        self._registry = registry
+        self._toolkit_present = toolkit_present or _toolkit_present
+        self._install_toolkit = install_toolkit or (
+            lambda ctx, spec: spec.locator.provision(
+                ctx.cfg, ctx.dry_run, self._console,
+                ctx.devices.architectures(spec.probe_vendor)))
         self._provision_adapters = provision_adapters or (
-            lambda ctx: provision_adapters_for_run(
-                ctx, console=self._console, actions=self._actions, registry=registry))
+            lambda ctx, chosen: provision_adapters_for_run(
+                ctx, console=self._console, actions=actions, registry=chosen))
 
     def toolkit_licences(self, ctx: InstallContext) -> list[Licence]:
-        """Returns the licences the toolkit this stage installs for *ctx* needs; empty when none."""
-        return [K_CUDA_LICENCE] if self._installs_toolkit(ctx) else []
+        """Returns the licences the toolkits this stage installs for *ctx* need; empty when none."""
+        needed = (self._missing_licence(ctx, spec) for spec in self._chosen(ctx).all())
+        return [licence for licence in needed if licence is not None]
 
     def provision_linux(self, ctx: InstallContext, manager: LinuxPackageManager) -> None:
-        """Install the GPU SDK through *manager*, then build the adapters.
-
-        Nothing is installed when the run did not select the GPU; the SDK is automated
-        for the managers that say so.
-        """
-        vendor = _resolve_gpu_vendor(ctx, self._actions.detect_vendor) if ctx.gpu else "none"
-        if ctx.gpu and manager.automates_gpu_sdk:
-            if not self._install(ctx, vendor) and vendor != "none":
-                message = (f"GPU compute SDK for '{vendor}' was not installed — "
-                           f"the build will fall back to the CPU (SPIR/OpenCL) path. "
-                           f"See the log above for the failing command.")
-                self._console.error(message)
-                ctx.warnings.append(message)
-        elif ctx.gpu and vendor == "none":
-            self._install(ctx, vendor)
-        elif ctx.gpu:
-            self._console.warn(f"GPU SDK auto-install for '{vendor}' is only "
-                               f"automated on apt; install it manually on {manager.name}.")
-        if vendor != "none":
-            self._provision_adapters(ctx)
+        """Install each maker's driver packages and toolkit, then build the adapters."""
+        self._provision(ctx, lambda spec: self._install_packages(ctx, spec, manager)
+                        and self._install(ctx, spec))
 
     def provision_windows(self, ctx: InstallContext) -> None:
-        """Install the GPU SDK, then build the adapters, when the run selected the GPU."""
+        """Install the toolkit of each maker, then build the adapters."""
+        self._provision(ctx, lambda spec: self._install(ctx, spec))
+
+    def _chosen(self, ctx: InstallContext) -> Registry:
+        """Return the backends of the makers whose GPUs this run sets the machine up for."""
+        return self._registry.for_makers(ctx.devices.makers() if ctx.gpu else ())
+
+    def _provision(self, ctx: InstallContext, install: Callable[[GpuBackendSpec], bool]) -> None:
+        """Hand each chosen backend to *install*, and build the adapters when there is one."""
         if not ctx.gpu:
             return
-        vendor = _resolve_gpu_vendor(ctx, self._actions.detect_vendor)
-        self._install(ctx, vendor)
-        if vendor != "none":
-            self._provision_adapters(ctx)
+        chosen = self._chosen(ctx)
+        if not chosen.all():
+            self._console.info("No GPU to compile kernels for; the processor runs them.")
+            return
+        for spec in chosen.all():
+            if not install(spec):
+                message = (f"The toolkit for the GPUs of '{spec.probe_vendor}' was not installed, "
+                           "so no kernel is compiled for them. The lines above say why.")
+                self._console.error(message)
+                ctx.warnings.append(message)
+        self._provision_adapters(ctx, chosen)
 
-    def _installs_toolkit(self, ctx: InstallContext) -> bool:
-        """Report whether this run installs a CUDA toolkit: an NVIDIA GPU, none found yet."""
-        vendor = ctx.gpu_vendor or self._actions.detect_vendor()
-        return ctx.gpu and vendor == "nvidia" and not self._toolkit_present(ctx)
+    def _install_packages(self, ctx: InstallContext, spec: GpuBackendSpec,
+                          manager: LinuxPackageManager) -> bool:
+        """Install the packages the driver of *spec* needs from the distribution."""
+        packages = dedup(manager.translate_apt(list(spec.linux_packages)))
+        if not packages or manager.install(packages, ctx.dry_run):
+            return True
+        self._console.warn(f"{manager.name} did not install {', '.join(packages)}, the driver "
+                           f"packages for '{spec.probe_vendor}'; this distribution may not carry "
+                           "them.")
+        return False
 
-    def _install(self, ctx: InstallContext, vendor: str) -> bool:
-        """Install the SDK of *vendor*, leaving a toolkit the user did not consent to alone."""
-        if (self._installs_toolkit(ctx) and not ctx.dry_run
-                and not is_accepted(ctx.consent, K_CUDA_LICENCE)):
-            self._console.error(f"CUDA needs consent to {K_CUDA_LICENCE.name}: "
-                                f"{K_CUDA_LICENCE.link}")
+    def _missing_licence(self, ctx: InstallContext, spec: GpuBackendSpec) -> Licence | None:
+        """Return the licence the toolkit of *spec* needs; None when it is there or needs none."""
+        if spec.licence is None or self._toolkit_present(ctx, spec):
+            return None
+        return spec.licence
+
+    def _install(self, ctx: InstallContext, spec: GpuBackendSpec) -> bool:
+        """Install the toolkit of *spec*, unless the user did not consent to its licence."""
+        licence = None if ctx.dry_run else self._missing_licence(ctx, spec)
+        if licence is not None and not is_accepted(ctx.consent, licence):
+            self._console.error(f"The GPU toolkit for '{spec.probe_vendor}' needs consent to "
+                                f"{licence.name}: {licence.link}")
             return False
-        return self._install_stack(ctx.cfg, vendor, ctx.dry_run)
+        return self._install_toolkit(ctx, spec)

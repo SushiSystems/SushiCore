@@ -46,6 +46,8 @@ The list is generated in `docs/design/README.md`.
 **COMMIT_GATE**: A hook that judged the whole tree refused every commit for any old finding; the topic leaves only the commit-msg hook at commit and runs every checker through `check` and CI. See [the design](../design/COMMIT_GATE/README.md).
 
 **GPU_TOOLKIT_SELECTION**: The estate pinned CUDA 12.6.3 on every machine, for one reason: CUDA 13 dropped Pascal (sm_6x), and the owner develops on a Pascal card, so a newer toolkit broke that build at the ptxas... See [the design](../design/GPU_TOOLKIT_SELECTION/README.md).
+**DEVICE_SELECTION**: A person gives each device of a machine one level, `off`, `build`, `use` or `share`, and setup, the build, a program and work sharing all follow it. The list, the levels and the command are in sushicore; no CLI has the command yet, and setup, the build and the runtime do not ask it. See [the design](../design/DEVICE_SELECTION/README.md).
+
 
 **MAP**: A person asks who depends on whom in a CMake repository; the topic draws the dependencies as one graph and answers in the terminal. See [the design](../design/MAP/README.md).
 
@@ -59,6 +61,6 @@ The list is generated in `docs/design/README.md`.
 
 **BUILD_THROUGHPUT**: The topic gives every Sushi C++ repository the same CMake policy modules, admits compiles by free memory, caches them with ccache and keeps the timestamps of unchanged package headers. See [the design](../design/BUILD_THROUGHPUT/README.md).
 
-**SYCL_TOOLCHAINS**: A module's CLI chooses one of the four SYCL toolchains; the choice names the build tree, enters the key of each package that compiles SYCL and reaches the libraries the build makes. See [the design](../design/SYCL_TOOLCHAINS/README.md).
 **BUILD_PURPOSE**: What a build makes stays on this machine or is given away; the command knows which, `--runs-on` overrides it, and `package` makes a library while `ship` makes a program. See [the design](../design/BUILD_PURPOSE/README.md).
 
+**SYCL_TOOLCHAINS**: A module's CLI chooses one of the four SYCL toolchains; the choice names the build tree, enters the key of each package that compiles SYCL and reaches the libraries the build makes. See [the design](../design/SYCL_TOOLCHAINS/README.md).

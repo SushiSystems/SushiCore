@@ -21,18 +21,21 @@ class InMemoryToolkitLocator:
 
     Args:
         install: What ``locate`` returns; ``None`` stands for a toolkit that is not installed.
+        is_fitting: Whether ``locate_for`` returns it too.
         provisioned: What ``provision`` returns.
         fail_with: Raised by ``locate`` after it records the call; ``None`` raises nothing.
     """
 
-    def __init__(self, install: ToolkitInstall | None = None, *,
+    def __init__(self, install: ToolkitInstall | None = None, *, is_fitting: bool = True,
                  provisioned: bool = True, fail_with: Exception | None = None) -> None:
         """Start with no recorded calls."""
         self._install = install
+        self._is_fitting = is_fitting
         self._provisioned = provisioned
         self._fail_with = fail_with
         self.located: list["ProvisionConfig"] = []
         self.provisioned_with: list[tuple["ProvisionConfig", bool]] = []
+        self.architectures: list[tuple[str, ...]] = []
 
     def locate(self, cfg: "ProvisionConfig") -> ToolkitInstall | None:
         """Record *cfg*, then raise the configured error or return the fixed install."""
@@ -41,7 +44,14 @@ class InMemoryToolkitLocator:
             raise self._fail_with
         return self._install
 
-    def provision(self, cfg: "ProvisionConfig", dry_run: bool, console: Any) -> bool:
-        """Record *cfg* and *dry_run*, change nothing and return the fixed outcome."""
+    def locate_for(self, cfg: "ProvisionConfig",
+                   architectures: typing.Sequence[str]) -> ToolkitInstall | None:
+        """Return the fixed install when it was said to fit."""
+        return self.locate(cfg) if self._is_fitting else None
+
+    def provision(self, cfg: "ProvisionConfig", dry_run: bool, console: Any,
+                  architectures: typing.Sequence[str] = ()) -> bool:
+        """Record the arguments, change nothing and return the fixed outcome."""
         self.provisioned_with.append((cfg, dry_run))
+        self.architectures.append(tuple(architectures))
         return self._provisioned

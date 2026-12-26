@@ -40,9 +40,16 @@ def test_an_exact_family_beats_a_wildcard_one():
     assert select_package(AmdHardware(("gfx1151",)), K_PACKAGES).family == "gfx1151"
 
 
-def test_cards_no_single_family_covers_get_nothing():
-    """Check that an RDNA2 and an RDNA3 card together find no one tarball."""
-    assert select_package(AmdHardware(("gfx1030", "gfx1100")), K_PACKAGES) is None
+def test_cards_no_single_family_covers_get_the_one_of_the_strongest():
+    """Check that an RDNA3 card beside an RDNA2 processor graphics gets the RDNA3 tarball."""
+    chosen = select_package(AmdHardware(("gfx1100", "gfx1036")), K_PACKAGES)
+
+    assert chosen.label == "7.13.0-gfx110X-all"
+
+
+def test_cards_no_family_covers_get_nothing():
+    """Check that an ISA AMD publishes no family for finds no tarball."""
+    assert select_package(AmdHardware(("gfx906",)), K_PACKAGES) is None
 
 
 def test_two_cards_of_one_family_share_its_tarball():

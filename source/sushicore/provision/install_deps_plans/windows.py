@@ -106,7 +106,7 @@ class WindowsInstallPlan(IInstallPlan):
             were needed but vcpkg itself is missing.
         """
         ports: list[str] = []
-        for dep in services.source.selected("windows", ctx.gpu):
+        for dep in services.source.selected("windows", ctx.serves_gpus):
             if vcpkg and dep_installed(dep, vcpkg, "windows"):
                 services.console.info(f"{dep.name}: already installed, skipping.")
                 continue

@@ -24,6 +24,8 @@ from sushicore.provision.step_result import StepResult
 from sushicore.provision.toolchain_selection import ToolchainSelection
 from sushicore.provision.machine_actions import MachineActions
 
+from tests.devices.sample_devices import GEFORCE, shared
+
 from ..test_gpu_stage.recorded_gpu_stage import RecordedGpuStage
 
 
@@ -32,17 +34,17 @@ def _actions(**overrides) -> MachineActions:
     return MachineActions(**{"refresh_path": lambda: None, **overrides})
 
 
-def _windows_context(*, gpu: bool, vendor: str) -> InstallContext:
-    """Build an install context for a Windows run that selects the GPU or not."""
+def _windows_context(*, gpu: bool) -> InstallContext:
+    """Build an install context for a Windows run on a GeForce that serves it or not."""
     return InstallContext(cfg=ProvisionSettings(platform="windows"),
-                          selection=ToolchainSelection(gpu=gpu), gpu_vendor=vendor)
+                          selection=ToolchainSelection(gpu=gpu), devices=shared(GEFORCE))
 
 
 @pytest.mark.medium
 def test_a_windows_run_hands_the_gpu_stage_the_context_when_gpu_is_selected():
     """Check that a Windows install run reaches its GPU stage with the run's context."""
     recorded = RecordedGpuStage()
-    ctx = _windows_context(gpu=True, vendor="nvidia")
+    ctx = _windows_context(gpu=True)
     step = InstallDepsStep(
         InMemoryDependencySource([]), managers=[], console=RecordingConsole(),
         actions=_actions(which=lambda name: "/bin/" + name, find_vcvars=lambda: Path("vcvars64.bat"),
@@ -64,9 +66,9 @@ def test_a_windows_run_without_gpu_leaves_the_gpu_stage_with_nothing_to_install(
                          install_oneapi=lambda run, console: True),
         gpu=recorded.stage())
 
-    step.run(_windows_context(gpu=False, vendor="nvidia"))
+    step.run(_windows_context(gpu=False))
 
-    assert (recorded.stacks, recorded.adapters) == ([], [])
+    assert (recorded.toolkits, recorded.adapters) == ([], [])
 
 
 @pytest.mark.medium
@@ -82,7 +84,7 @@ def test_vs_build_tools_are_not_installed_when_a_visual_studio_has_the_cpp_tools
                          install_oneapi=lambda run, console: True),
         gpu=RecordedGpuStage().stage())
 
-    result = step.run(_windows_context(gpu=False, vendor="none"))
+    result = step.run(_windows_context(gpu=False))
 
     assert (result, ran) == (StepResult.OK, [])
 
@@ -121,7 +123,7 @@ def _vs_missing_step(ran: list, gpu: GpuStage | None = None) -> InstallDepsStep:
 def test_vs_build_tools_get_the_agreement_flags_after_consent():
     """Check that a consented Build Tools install hands winget both agreement flags."""
     ran = []
-    ctx = _windows_context(gpu=False, vendor="none")
+    ctx = _windows_context(gpu=False)
     ctx.consent = granted_consent(K_VS_LICENCE)
 
     _vs_missing_step(ran).run(ctx)
@@ -134,7 +136,7 @@ def test_vs_build_tools_are_not_installed_without_consent():
     """Check that a Build Tools install no consent covers runs nothing and fails the step."""
     ran = []
 
-    result = _vs_missing_step(ran).run(_windows_context(gpu=False, vendor="none"))
+    result = _vs_missing_step(ran).run(_windows_context(gpu=False))
 
     assert (result, ran) == (StepResult.FAILED, [])
 
@@ -144,7 +146,7 @@ def test_the_step_declares_every_licence_its_windows_run_needs():
     """Check that a missing Build Tools and an NVIDIA GPU declare the Build Tools and CUDA licences."""
     step = _vs_missing_step([])
 
-    needed = step.licences(_windows_context(gpu=True, vendor="nvidia"))
+    needed = step.licences(_windows_context(gpu=True))
 
     assert set(needed) == {K_CUDA_LICENCE, K_VS_LICENCE}
 
@@ -154,6 +156,6 @@ def test_the_step_declares_no_cuda_licence_when_the_release_is_already_installed
     """Check that an NVIDIA run whose toolkit is on the machine declares no CUDA licence."""
     step = _vs_missing_step([], gpu=RecordedGpuStage(toolkit_present=True).stage())
 
-    needed = step.licences(_windows_context(gpu=True, vendor="nvidia"))
+    needed = step.licences(_windows_context(gpu=True))
 
     assert K_CUDA_LICENCE not in needed

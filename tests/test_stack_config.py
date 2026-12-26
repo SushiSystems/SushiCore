@@ -12,6 +12,7 @@ import pytest
 
 from pathlib import Path
 
+from sushicore.devices import DeviceSelection, KernelTargets, TargetArchitecture
 from sushicore.provision.sushi_packages.package import Package
 from sushicore.provision.sushi_packages.package_set import PackageSet, ResolvedPackage
 from sushicore.provision.toolchains.registry import UnknownToolchainError
@@ -228,6 +229,56 @@ def test_sushi_packages_hands_the_resolver_the_consumer_request(tmp_path, provis
     assert request.configured == {"sushiruntime": "/r"}
     assert request.options == {"sushiruntime": ("--distributed",)}
     assert (seen["keep"], seen["cmake"]) == (5, "/c/cmake")
+
+
+@pytest.mark.parametrize("asked, named", [(None, "none"), (lambda: "", "")])
+def test_sushi_packages_names_the_gpus_of_the_machine_or_those_asked_for(tmp_path, provision_home,
+                                                                        asked, named):
+    """Check that a build for any machine is not keyed by the cards of this one."""
+    seen = []
+
+    class _Resolver:
+        """Records what the request says about GPUs."""
+
+        def resolve(self, request):
+            """Ask *request* for its GPUs."""
+            seen.append(request.gpus())
+
+    root = tmp_path / "sushiai"
+    root.mkdir()
+    _NoDevice(platform="linux", cxx="c++").sushi_packages(
+        root, "release", assemble=lambda *_, **__: _Resolver(), gpus=asked)
+    assert seen == [named]
+
+
+class _NoDevice(_Config):
+    """A module on a machine whose devices are all off."""
+
+    def chosen_devices(self, warn=print):
+        """Return no device."""
+        return DeviceSelection(())
+
+
+@pytest.mark.parametrize("handed, targets", [
+    ("", KernelTargets()), ("nvidia:sm_86", KernelTargets({"nvidia": ("sm_86",)}))])
+def test_the_build_above_outranks_the_devices_of_the_machine(handed, targets):
+    """Check what a build compiles for on its own and below another."""
+    assert _NoDevice(platform="linux", stack_gpus=handed).kernel_targets() == targets
+
+
+def test_a_gpu_that_no_toolkit_serves_is_named():
+    """Check that a card without kernels is not passed over in silence."""
+
+    class _Unserved(_Config):
+        """A module on a machine that compiles for a card CUDA has never known."""
+
+        def chosen_devices(self, warn=print):
+            """Return the architecture alone."""
+            return DeviceSelection((), (TargetArchitecture("amd", "gfxffff"),))
+
+    lines = []
+    assert _Unserved(platform="linux").kernel_targets(lines.append).architectures == {}
+    assert ["gfxffff" in line for line in lines] == [True]
 
 
 def test_a_config_that_turns_vcpkg_off_resolves_none_whatever_is_present(provision_home, tmp_path):

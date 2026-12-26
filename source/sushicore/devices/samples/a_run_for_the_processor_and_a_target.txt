@@ -1,0 +1,12 @@
+== about
+A CI job computes on the processor and compiles for a card it does not have.
+== machine
+device
+kind cpu
+name AMD Ryzen 7 9800X3D
+end
+== run
+cpu,gfx1200
+== expected
+share main AMD Ryzen 7 9800X3D
+target amd gfx1200
