@@ -7,8 +7,10 @@ it runs. The collector puts the streams of every program on every device into on
 a person sends. A *suite file* tells the collector of a kit which programs to run. The code is
 [`sushicore.hardware_report`](../../source/sushicore/hardware_report/README.md).
 
-A reader refuses a member it does not know and, but for `matrix_unit`, one that is missing, so a file made by another
-version fails with a sentence and not with wrong numbers.
+A reader refuses a member it does not know and one that is missing, so a file made by another version
+fails with a sentence and not with wrong numbers. Seven members may be null or left out, which means
+that nothing is known: `cost` of a row, `dtype` and `size` of a property, `exit_code` and `unfinished`
+of a program, `on_battery` of the machine, and `matrix_unit` of a row, which then used none.
 
 ## The result stream
 
@@ -108,4 +110,4 @@ on Linux marks the programs as executable, which not every tool that unpacks a z
 
 `report export` writes four CSV files with a header line, one record per line:
 `measurements.csv` holds a row of a benchmark with its judgement, `characteristics.csv` a property,
-`devices.csv` one fact of a device or its machine, and `findings.csv` what the rules found.
+`devices.csv` one fact of a device, and `findings.csv` what the rules found.

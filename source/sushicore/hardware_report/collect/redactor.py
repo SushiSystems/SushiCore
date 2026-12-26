@@ -16,9 +16,6 @@ from typing import final
 
 _log = logging.getLogger(__name__)
 
-#: A shorter name is left alone: replacing it would tear ordinary words apart.
-K_SHORTEST_NAME = 3
-
 
 @final
 class Redactor:
@@ -26,8 +23,7 @@ class Redactor:
 
     def __init__(self, private: Mapping[str, str]) -> None:
         """Keeps *private*, what is written in place of each text; the longest is replaced first."""
-        ordered = sorted((text for text in private if len(text) >= K_SHORTEST_NAME),
-                         key=len, reverse=True)
+        ordered = sorted(filter(None, private), key=len, reverse=True)
         self._rules = [(_pattern(text), private[text]) for text in ordered]
 
     def clean(self, text: str) -> str:
@@ -39,8 +35,10 @@ class Redactor:
 
 def machine_redactor(suite_root: Path) -> Redactor:
     """Returns what hides the user's name, their home folder, the computer's name and *suite_root*."""
-    private = {str(suite_root): "<suite>", str(Path.home()): "<home>",
-               platform.node(): "<computer>"}
+    folders = {suite_root: "<suite>", Path.home(): "<home>"}
+    # The root of a drive names nobody, and it is in every path.
+    private = {str(folder): written for folder, written in folders.items() if folder.name}
+    private[platform.node()] = "<computer>"
     try:
         private[getpass.getuser()] = "<user>"
     except (OSError, KeyError, ImportError) as error:

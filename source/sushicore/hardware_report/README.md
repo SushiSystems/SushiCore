@@ -76,7 +76,7 @@ operations of one name. The share is of the device's own ceiling, so a laptop an
 | unmeasured adapter | A graphics card of the machine that the benchmarks saw no device for |
 | below ceiling | A kernel under 40 % of its ceiling, at its worst size |
 | behind peers | A kernel at less than half the share it reaches on another device |
-| size cliff | A rate that falls below 60 % at the next size |
+| size cliff | A rate under 60 % of the best one at a smaller size |
 | many launches | An operation whose kernel starts take half its time |
 | host overhead | An operation whose device waits for the host half the time at its largest size |
 | unstable timing | A program whose quartiles are more than 15 % apart |
@@ -86,8 +86,8 @@ operations of one name. The share is of the device's own ceiling, so a laptop an
 | lost measurement | What the collection could not measure, and a second entry of one device |
 | fault at exit | Programs that wrote every row and failed while they closed; their rows count |
 
-A rule is a class with `name` and `find(fleet)` in `analyse/rules/`, listed in
-`analyse/diagnosis.py`. A new one adds a file and a line there.
+A rule is a class with `find(fleet)` in `analyse/rules/`, listed in `analyse/diagnosis.py`; each
+`Finding` it yields holds the rule's name. A new one adds a file and a line there.
 
 ## Limits
 
