@@ -131,6 +131,8 @@ them and compares no name:
 | Does a binary link the device code of its objects? | Yes | Yes | No | No |
 | Does the compiler take the options of DPC++'s driver? | Yes | Yes, except `icx-cl` | No | No |
 | How is a device spelled, and which are refused? | `nvidia_gpu_sm_86`, `spir64` | The same | `cuda:sm_86` and the other forms of `ACPP_TARGETS` | `nvidia_gpu_sm_86`, `spir64`, `host` |
+| How many images does a list of NVIDIA cards get? | One, for the oldest | The same | One each | One each |
+| Does the compiler know a device? | Its driver is asked with `-###`, which compiles nothing | The same | Not known before a compile, so yes | `sm_70` and newer, `gfx10` and newer, the CPU |
 | Compile these sources for the devices | `-fsycl` on each source | The whole target | The whole target | `add_sycl_to_target(SOURCES)`, behind the memory gate |
 | Link the device code of one module | `-fsycl-link` into one object | With the binary | Nothing | Nothing |
 | Which libraries does a program need beside it, and where are they? | `sycl<N>.dll` and the `ur_*` libraries | The same | No Windows package exists, so none is named | `sushisycl.dll` and its backends |
@@ -138,6 +140,18 @@ them and compares no name:
 `tests/test_cmake_modules/test_sushi_sycl_toolchains.py` checks the cells against a target of each kind,
 configured for every toolchain. The tests a repository sets aside for a toolchain are that
 repository's.
+
+**A list of NVIDIA cards becomes one image on DPC++.** Its CUDA adapter loads the first NVPTX image it
+is handed and compares no architecture, and the order of a kernel's images is not defined. A program
+with an image for `sm_61` and one for `sm_86` can therefore hand a GTX 1080 the code of an RTX 3080.
+One image for the oldest card runs on all of them, because the image holds PTX too and the driver
+compiles that for a newer card. The newer card then runs no kernel tuned for its own architecture.
+An architecture the compiler has no name for, such as `sm_120` of the RTX 50 cards, takes the newest
+name below it for the same reason. SushiSYCL writes the architecture on every image and matches it
+with the card, so there each card has its own.
+
+An AMD code object runs on its own ISA alone and has no such fallback. A repository asks
+`sushi_sycl_takes_device()` first and leaves a card out when the compiler does not know its ISA.
 
 Intel's compiler can take one source at a time as `intel-llvm`'s does: same driver, headers beside it.
 `oneapi` answers no because the CMake package of Intel's compiler puts `-fsycl` on the target every

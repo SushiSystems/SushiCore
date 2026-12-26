@@ -27,7 +27,8 @@ pytestmark = pytest.mark.medium
 K_CONTRACT = """
 sushi_sycl_require_toolchain()
 foreach(name IN ITEMS find_compiler prepare_project per_source precompiles_kernels takes_driver_options
-        names_cuda_arch links_modules options compile host link_module spell_devices publish_devices runtime)
+        names_cuda_arch links_modules options compile host link_module takes_device portable_devices
+        spell_devices publish_devices runtime)
     if(NOT COMMAND sushi_sycl_toolchain_${name})
         list(APPEND missing ${name})
     endif()
@@ -78,12 +79,19 @@ foreach(target IN ITEMS kernels linker host whole archive)
 endforeach()
 """
 
-K_TRIPLES = "-fsycl-targets=spir64,nvidia_gpu_sm_61,nvidia_gpu_sm_86,amd_gpu_gfx1036"
+K_TRIPLES = "-fsycl-targets=spir64,nvidia_gpu_sm_61,amd_gpu_gfx1036"
 K_PUBLISHED = (f"{K_TRIPLES};-Xneeded;-foffload-fp32-prec-div;-foffload-fp32-prec-sqrt;"
                "$<BUILD_INTERFACE:--path=/toolkit>")
 
+#: What makes AMD's device code of Windows agree with the device libraries.
+K_WIDE_CHARACTERS = "SHELL:-Xsycl-target-frontend=amdgcn-amd-amdhsa -fno-short-wchar"
+
 #: What a link without -fsycl names before the SYCL library, whose DllMain lld-link would take.
 K_BEFORE_SYCL = "msvcrt;" if os.name == "nt" else ""
+
+#: What a unit with kernels compiles with for those devices.
+K_KERNEL_OPTIONS = ";".join(("-fsycl", K_PUBLISHED, "SHELL:-Xarch_device -O3",
+                             *((K_WIDE_CHARACTERS,) if os.name == "nt" else ())))
 
 
 @pytest.fixture
@@ -184,12 +192,26 @@ def test_intel_llvm_gives_the_device_pass_to_the_kernel_unit_alone(tree):
     """A host unit with -fsycl compiles once more for every device."""
     values = tree.report(K_DEVICES + K_TARGETS, "intel-llvm")
 
-    assert values["spelled"] == "spir64;nvidia_gpu_sm_61;nvidia_gpu_sm_86;amd_gpu_gfx1036"
+    assert values["spelled"] == "spir64;nvidia_gpu_sm_61;amd_gpu_gfx1036"
     assert values["kernel.options"].startswith(f"-fsycl;{K_PUBLISHED};-Xarch_device;-O3")
     assert values["kernels.COMPILE_OPTIONS"] == ""
     assert values["kernels.LINK_OPTIONS"].startswith(f"-fsycl;{K_PUBLISHED};-O3")
     assert values["linker.LINK_OPTIONS"] == values["kernels.LINK_OPTIONS"]
-    assert values["whole.COMPILE_OPTIONS"] == f"-fsycl;{K_PUBLISHED};SHELL:-Xarch_device -O3"
+    assert values["whole.COMPILE_OPTIONS"] == K_KERNEL_OPTIONS
+
+
+@pytest.mark.parametrize("device, stated", [("amd_gpu_gfx1036", os.name == "nt"),
+                                            ("nvidia_gpu_sm_86", False)])
+def test_amd_kernels_of_windows_take_the_wide_characters_of_the_device_libraries(
+        tree, device, stated):
+    """The device link of AMD refuses bitcode that disagrees about the size of wchar_t."""
+    values = tree.report("sushi_sycl_load_package()\nadd_executable(whole main.cpp)\n"
+                         "sushi_sycl_target(whole)\nreport_target(whole COMPILE_OPTIONS)\n"
+                         "report_target(whole LINK_OPTIONS)\n", "intel-llvm",
+                         SUSHI_SYCL_TARGETS=device)
+
+    found = [K_WIDE_CHARACTERS in values[f"whole.{kind}_OPTIONS"] for kind in ("COMPILE", "LINK")]
+    assert found == [stated, stated]
 
 
 def test_intel_llvm_links_a_host_program_with_the_runtime_and_no_device_code(tree):
@@ -208,7 +230,7 @@ def test_intel_llvm_without_its_headers_gives_every_unit_the_device_pass(tree):
                          "sushi_sycl_target(linker DEVICE_LINK)\n"
                          "report_target(linker COMPILE_OPTIONS)\n", "intel-llvm")
 
-    assert values["linker.COMPILE_OPTIONS"] == f"-fsycl;{K_PUBLISHED};SHELL:-Xarch_device -O3"
+    assert values["linker.COMPILE_OPTIONS"] == K_KERNEL_OPTIONS
 
 
 def test_oneapi_registers_a_target_and_gives_every_unit_the_devices(tree):
@@ -218,8 +240,7 @@ def test_oneapi_registers_a_target_and_gives_every_unit_the_devices(tree):
     assert values["calls"] == ("[TARGET kernels SOURCES kernel.cpp][TARGET linker][TARGET whole]"
                                "[TARGET archive SOURCES kernel.cpp]")
     for target in ("kernels", "linker", "whole"):
-        assert values[f"{target}.COMPILE_OPTIONS"] == (
-            f"-fsycl;{K_PUBLISHED};SHELL:-Xarch_device -O3")
+        assert values[f"{target}.COMPILE_OPTIONS"] == K_KERNEL_OPTIONS
         assert values[f"{target}.LINK_OPTIONS"].startswith(f"-fsycl;{K_PUBLISHED};-O3")
     assert values["host.COMPILE_OPTIONS"] + values["host.LINK_OPTIONS"] == ""
 

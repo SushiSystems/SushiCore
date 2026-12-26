@@ -104,6 +104,16 @@ function(sushi_sycl_toolchain_link_module library module units)
     target_link_libraries(${library} PRIVATE "${object}")
 endfunction()
 
+function(sushi_sycl_toolchain_takes_device out device)
+    _sushi_dpcpp_takes_device(answer "${device}")
+    set(${out} "${answer}" PARENT_SCOPE)
+endfunction()
+
+function(sushi_sycl_toolchain_portable_devices out)
+    _sushi_dpcpp_portable_devices(devices)
+    set(${out} "${devices}" PARENT_SCOPE)
+endfunction()
+
 function(sushi_sycl_toolchain_spell_devices out)
     _sushi_dpcpp_spell_devices(devices ${ARGN})
     set(${out} "${devices}" PARENT_SCOPE)

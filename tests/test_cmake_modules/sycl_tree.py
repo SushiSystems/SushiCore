@@ -10,6 +10,7 @@ stand-ins that record each call, and the folder of the compiler holds the files 
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -48,6 +49,10 @@ add_library(SushiSYCL::SushiSYCL SHARED IMPORTED)
 set_target_properties(SushiSYCL::SushiSYCL PROPERTIES
     IMPORTED_LOCATION /sushisycl/bin/sushisycl.dll)
 add_executable(SushiSYCL::Compiler IMPORTED)
+function(sushisycl_expand_targets out word)
+    set(${out} host nvidia_gpu_sm_75-generic amd_gpu_gfx10-1-generic amd_gpu_gfx11-generic spir64
+        PARENT_SCOPE)
+endfunction()
 """,
 }
 
@@ -79,6 +84,25 @@ class SyclTree:
         for path in (self.header, self.host_library, folder / "main.cpp", folder / "kernel.cpp"):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("", encoding="utf-8")
+
+    def add_compiler(self, name: str, refused: tuple[str, ...]) -> str:
+        """Writes a driver that refuses each device whose name ends in one of *refused*.
+
+        Returns its file name, which configure() takes as the compiler.
+        """
+        path = self.compiler_root / "bin" / (f"{name}.bat" if os.name == "nt" else name)
+        path.parent.mkdir(exist_ok=True)
+        words = "|".join(refused)
+        script = (f"import re, sys\n"
+                  f"targets = [a for a in sys.argv[1:] if a.startswith('-fsycl-targets=')]\n"
+                  f"if re.search(r'({words})$', targets[0]):\n"
+                  f"    sys.exit('error: SYCL target is invalid: ' + targets[0])\n")
+        (path.parent / "driver.py").write_text(script, encoding="utf-8")
+        run = f'"{Path(sys.executable).as_posix()}" -I "{(path.parent / "driver.py").as_posix()}"'
+        path.write_text(f"@{run} %*\r\n" if os.name == "nt" else f'#!/bin/sh\nexec {run} "$@"\n',
+                        encoding="utf-8", newline="")
+        path.chmod(0o755)
+        return path.name
 
     def configure(self, body: str, compiler: str, before: str = "",
                   **cache: str) -> subprocess.CompletedProcess:

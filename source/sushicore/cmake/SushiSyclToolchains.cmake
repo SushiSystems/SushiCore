@@ -31,6 +31,11 @@
 #                                                    without a kernel
 #   sushi_sycl_toolchain_link_module(<library> <module> <units>)
 #                                                    links the device code of <module> into <library>
+#   sushi_sycl_toolchain_takes_device(<out> <device>)
+#                                                    can kernels be compiled for the device
+#   sushi_sycl_toolchain_portable_devices(<out> <tuned device>...)
+#                                                    the devices that reach, beside the tuned ones,
+#                                                    every GPU it supports
 #   sushi_sycl_toolchain_spell_devices(<out> <device>...)
 #                                                    the devices as this toolchain writes them
 #   sushi_sycl_toolchain_publish_devices(<out> <target> <devices> <options> <build options> <precise>)

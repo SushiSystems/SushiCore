@@ -72,6 +72,36 @@ function(sushi_sycl_names_cuda_arch out)
     set(${out} "${answer}" PARENT_SCOPE)
 endfunction()
 
+# sushi_sycl_takes_device(<out> <device>)
+#   Sets <out> to TRUE when the toolchain can compile for <device>, as sushi_sycl_publish_devices()
+#   names it. A card newer than the compiler is refused where no older code runs on it.
+function(sushi_sycl_takes_device out device)
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_takes_device(answer "${device}")
+    set(${out} "${answer}" PARENT_SCOPE)
+endfunction()
+
+# sushi_sycl_portable_devices(<out> [<tuned device>...])
+#   Sets <out> to the devices that reach the GPUs of machines nobody has seen: every GPU the toolchain
+#   supports is served by one of them or by one of the tuned devices, which a project compiles for
+#   beside them. A device a tuned one already serves is left out.
+function(sushi_sycl_portable_devices out)
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_portable_devices(devices ${ARGN})
+    if(ARGN)
+        list(REMOVE_ITEM devices ${ARGN})
+    endif()
+    set(${out} "${devices}" PARENT_SCOPE)
+endfunction()
+
+# sushi_sycl_spell_devices(<out> <device>...)
+#   Sets <out> to the devices as the toolchain compiles for them, which can be fewer than were named.
+function(sushi_sycl_spell_devices out)
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_spell_devices(devices ${ARGN})
+    set(${out} "${devices}" PARENT_SCOPE)
+endfunction()
+
 # sushi_sycl_publish_devices(<out> <interface target> DEVICES <device>... [OPTIONS <option>...]
 #                            [BUILD_OPTIONS <option>...] [PRECISE_FP32])
 #   Has kernels compile for the devices from here on, and sets <out> to them as the toolchain writes

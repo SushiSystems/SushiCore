@@ -63,12 +63,45 @@ endfunction()
 
 # The CPU is `host` and always there, since a program needs one device on every machine. An option
 # of another driver has no meaning here and is refused.
+# Its NVIDIA images need the memory orders of sm_70, and its AMD ones waves of 32 work-items. Every
+# image names its architecture and the runtime matches it with the card, so several are kept.
+function(sushi_sycl_toolchain_takes_device out device)
+    if(device MATCHES "^(cpu|host|spir64|nvidia_gpu_sm_([789]|1[0-9])[0-9](-generic)?|amd_gpu_gfx1([0-9][0-9][0-9]|[0-9](-[0-9])?-generic))$")
+        set(${out} TRUE PARENT_SCOPE)
+    else()
+        set(${out} FALSE PARENT_SCOPE)
+    endif()
+endfunction()
+
+# SushiSYCL's own word names one entry per family of Radeon cards, SPIR-V and the PTX of an NVIDIA
+# architecture. The images of a tuned NVIDIA card hold its PTX too, so from that architecture down
+# the entry would hold the same code again.
+function(sushi_sycl_toolchain_portable_devices out)
+    sushi_sycl_load_package()
+    sushisycl_expand_targets(devices any-machine)
+    list(FILTER devices EXCLUDE REGEX "^host$")
+    set(tuned ${ARGN})
+    list(FILTER tuned INCLUDE REGEX "^nvidia_gpu_sm_[0-9]+$")
+    list(TRANSFORM tuned REPLACE "^nvidia_gpu_sm_" "")
+    foreach(device IN LISTS devices)
+        if(device MATCHES "^nvidia_gpu_sm_([0-9]+)-generic$")
+            set(capability "${CMAKE_MATCH_1}")
+            foreach(card IN LISTS tuned)
+                if(card LESS_EQUAL capability)
+                    list(REMOVE_ITEM devices "${device}")
+                endif()
+            endforeach()
+        endif()
+    endforeach()
+    set(${out} "${devices}" PARENT_SCOPE)
+endfunction()
+
 function(sushi_sycl_toolchain_spell_devices out)
     set(devices ${ARGN})
     list(FILTER devices EXCLUDE REGEX "^(cpu|host)$")
     list(REMOVE_DUPLICATES devices)
     foreach(device IN LISTS devices)
-        if(NOT device MATCHES "^(nvidia_gpu_sm_[0-9]+|amd_gpu_gfx[0-9a-f]+|spir64)$")
+        if(NOT device MATCHES "^(nvidia_gpu_sm_[0-9]+(-generic)?|amd_gpu_gfx([0-9a-f]+|[0-9]+(-[0-9]+)?-generic)|spir64)$")
             message(FATAL_ERROR
                 "SushiSYCL compiles for no '${device}'. It takes nvidia_gpu_sm_<n>, "
                 "amd_gpu_gfx<n>, spir64 for an Intel GPU, and cpu.")

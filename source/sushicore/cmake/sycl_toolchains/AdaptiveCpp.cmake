@@ -91,6 +91,16 @@ endfunction()
 function(sushi_sycl_toolchain_link_module library module units)
 endfunction()
 
+# acpp answers for no device before it compiles for it.
+function(sushi_sycl_toolchain_takes_device out device)
+    set(${out} TRUE PARENT_SCOPE)
+endfunction()
+
+# `generic` serves the CPU and every GPU, and `cpu` is spelled so.
+function(sushi_sycl_toolchain_portable_devices out)
+    set(${out} cpu PARENT_SCOPE)
+endfunction()
+
 # acpp takes the architectures of one vendor in one target, hip:gfx1030,gfx1100, and refuses a
 # vendor named twice. `generic` is compiled at run time for the CPU and every GPU.
 function(sushi_sycl_toolchain_spell_devices out)
