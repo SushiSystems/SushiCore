@@ -25,7 +25,7 @@ selection.architectures("amd")              # what kernels are compiled for, suc
 | `machine_device.py`, `device_kind.py` | `MachineDevice`, one device as its driver describes it, and whether two descriptions are one device |
 | `device_level.py`, `device_setting.py` | The levels `off`, `build`, `use` and `share`, each including the one before it, and the words a person sets a device to: a level, `main` or `auto` |
 | `device_source.py` | `DeviceSource`, the port that lists devices, and the two ways to join sources. The adapter of each maker is in `provision/gpu/` |
-| `device_name.py`, `target_architecture.py` | What a typed word fits: a maker, a kind, an architecture, an address, the start of an id, or a part of a name. `word_for` goes the other way and gives the shortest word that fits one device alone |
+| `device_name.py`, `target_architecture.py` | What a typed word fits: a maker, a kind, an architecture, an address, the start of an id, or a part of a name. `word_for` goes the other way and gives the first of its kind, its model, its architecture, its address and its id that fits the device alone, or else its name |
 | `selection_rule.py` | `SelectionRule`, the port that gives levels, and `pick_main`, the order of the main device |
 | `automatic_rule.py`, `chosen_rule.py`, `named_rule.py`, `every_device_rule.py` | The rules: nobody chose, a stored choice, a run that names its devices, and every device |
 | `device_choice.py`, `choice_text.py`, `choice_store.py` | What a person chose, its text form, and the store in a file |
@@ -91,7 +91,8 @@ architecture_only amd gfx1200
 | 1 | Reads it |
 | newer | Refuses it with both versions; `SelectionReader` says so in one line and uses the automatic rule |
 
-A line that is not in the form is refused with its number, and treated as a newer version is.
+A line that is not in the form is refused with its number, and a device without its kind or its name
+with the number of its `end`. Either is treated as a newer version is.
 
 ## The samples
 

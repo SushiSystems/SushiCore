@@ -99,7 +99,7 @@ def unknown_device(word: str, devices: Iterable[MachineDevice]) -> UnknownDevice
 
 
 def word_for(device: MachineDevice, devices: Iterable[MachineDevice]) -> str:
-    """Return the shortest usual word that fits *device* alone among *devices*.
+    """Return the first usual word that fits *device* alone among *devices*.
 
     A kind comes first, then the model, the architecture, the address and the id; the whole name
     is what is left when none of them fits the device alone.

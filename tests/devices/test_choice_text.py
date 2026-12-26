@@ -39,8 +39,10 @@ def test_an_empty_choice_is_its_version_alone():
     ("format_version 0", "no format version 0"), ("format_version 1\nlevel off", "line 2"),
     ("format_version 1\narchitecture_only gfx1200", "line 2"),
     (K_DEVICE, "no 'end'"), (K_DEVICE + "name B\nend", "line 5: 'name' stands twice"),
-    (K_DEVICE + "colour red\nend", "no 'colour'"), (K_DEVICE + "level half\nend", "line 6.*half"),
-    (K_DEVICE + "memory_bytes much\nend", "line 6"), ("format_version 1\ndevice\nname A\nend", "kind"),
+    (K_DEVICE + "colour red\npci 1\nend", "line 5: a device has no 'colour'"),
+    (K_DEVICE + "level half\npci 1\nend", "line 5: .*half"),
+    (K_DEVICE + "memory_bytes much\npci 1\nend", "line 5: .*much"),
+    ("format_version 1\ndevice\nname A\nend", "line 4: .*kind"),
     ("format_version 1\n" + "device\nkind card\nname A\nmain\nend\n" * 2, "two devices"),
 ], ids=lambda value: None)
 def test_a_broken_text_is_refused_with_its_place(text, says):

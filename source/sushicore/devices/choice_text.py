@@ -25,6 +25,11 @@ K_DEVICE_FIELDS: Mapping[str, Callable[[str], Any]] = {
     "uuid": str, "pci": str,
 }
 
+#: Every line a block may hold, with what reads its value.
+K_BLOCK_LINES: Mapping[str, Callable[[str], Any]] = {
+    **K_DEVICE_FIELDS, "level": DeviceLevel, "main": lambda _: True,
+}
+
 
 def read_choice(text: str) -> DeviceChoice:
     """Return the choice *text* holds.
@@ -38,7 +43,7 @@ def read_choice(text: str) -> DeviceChoice:
     _check_version(lines[0] if lines else (1, ""))
     devices: list[ChosenDevice] = []
     targets: list[TargetArchitecture] = []
-    block: dict[str, str] | None = None
+    block: dict[str, Any] | None = None
     for number, line in lines[1:]:
         word, _, value = line.partition(" ")
         if block is not None:
@@ -48,7 +53,7 @@ def read_choice(text: str) -> DeviceChoice:
             elif word in block:
                 raise ChoiceFormatError(f"line {number}: '{word}' stands twice in one device")
             else:
-                block[word] = value.strip()
+                block[word] = _block_value(number, word, value.strip())
         elif line == "device":
             block = {}
         elif word == "architecture_only" and len(value.split()) == 2:
@@ -90,20 +95,23 @@ def _check_version(first: tuple[int, str]) -> None:
         raise ChoiceFormatError(f"line {number}: there is no format version {value}")
 
 
-def _device(number: int, block: Mapping[str, str]) -> ChosenDevice:
-    """Return the device of *block*, which ends in line *number*."""
-    unknown = sorted(set(block) - set(K_DEVICE_FIELDS) - {"level", "main"})
-    if unknown:
-        raise ChoiceFormatError(f"line {number}: a device has no '{unknown[0]}'")
-    if not block.get("kind") or not block.get("name"):
-        raise ChoiceFormatError(f"line {number}: a device needs its kind and its name")
+def _block_value(number: int, word: str, value: str) -> Any:
+    """Return what line *number* of a block, *word* followed by *value*, says."""
+    read = K_BLOCK_LINES.get(word)
+    if read is None:
+        raise ChoiceFormatError(f"line {number}: a device has no '{word}'")
     try:
-        fields = {name: read(block[name]) for name, read in K_DEVICE_FIELDS.items()
-                  if name in block}
-        level = DeviceLevel(block["level"]) if "level" in block else None
+        return read(value)
     except ValueError as error:
         raise ChoiceFormatError(f"line {number}: {error}") from error
-    return ChosenDevice(MachineDevice(**fields), level, "main" in block)
+
+
+def _device(number: int, block: Mapping[str, Any]) -> ChosenDevice:
+    """Return the device of *block*, which ends in line *number*."""
+    if not block.get("kind") or not block.get("name"):
+        raise ChoiceFormatError(f"line {number}: a device needs its kind and its name")
+    fields = {name: block[name] for name in K_DEVICE_FIELDS if name in block}
+    return ChosenDevice(MachineDevice(**fields), block.get("level"), "main" in block)
 
 
 def _word(value: object) -> str:
