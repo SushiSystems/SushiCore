@@ -10,6 +10,7 @@ what that toolchain's compiler takes.
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -80,6 +81,9 @@ endforeach()
 K_TRIPLES = "-fsycl-targets=spir64,nvidia_gpu_sm_61,nvidia_gpu_sm_86,amd_gpu_gfx1036"
 K_PUBLISHED = (f"{K_TRIPLES};-Xneeded;-foffload-fp32-prec-div;-foffload-fp32-prec-sqrt;"
                "$<BUILD_INTERFACE:--path=/toolkit>")
+
+#: What a link without -fsycl names before the SYCL library, whose DllMain lld-link would take.
+K_BEFORE_SYCL = "msvcrt;" if os.name == "nt" else ""
 
 
 @pytest.fixture
@@ -193,7 +197,7 @@ def test_intel_llvm_links_a_host_program_with_the_runtime_and_no_device_code(tre
     values = tree.report(K_DEVICES + K_TARGETS, "intel-llvm")
 
     assert values["host.LINK_OPTIONS"] == ""
-    assert values["host.LINK_LIBRARIES"] == tree.host_library.as_posix()
+    assert values["host.LINK_LIBRARIES"] == K_BEFORE_SYCL + tree.host_library.as_posix()
 
 
 def test_intel_llvm_without_its_headers_gives_every_unit_the_device_pass(tree):
@@ -502,7 +506,8 @@ def test_a_consumer_of_intel_llvm_finds_the_files_of_its_own_compiler(tree):
     assert values == {
         "IntelSYCL::SYCL_CXX.INTERFACE_INCLUDE_DIRECTORIES":
             (tree.compiler_root / "include").resolve().as_posix(),
-        "IntelSYCL::SYCL_CXX.INTERFACE_LINK_LIBRARIES": tree.host_library.resolve().as_posix()}
+        "IntelSYCL::SYCL_CXX.INTERFACE_LINK_LIBRARIES":
+            K_BEFORE_SYCL + tree.host_library.resolve().as_posix()}
 
 
 @pytest.mark.parametrize("stated, compiled", [

@@ -48,6 +48,18 @@ function(sushi_sycl_host_runtime_lib out)
     set(${out} "${result}" PARENT_SCOPE)
 endfunction()
 
+# _sushi_sycl_host_link_items(<out>)
+#   Sets <out> to the items a link without -fsycl names for the SYCL runtime, or to an empty string
+#   where sushi_sycl_host_runtime_lib() finds none. On Windows the import library of the C runtime
+#   comes first, so a shared library takes its DllMain from there and not from sycl.lib.
+function(_sushi_sycl_host_link_items out)
+    sushi_sycl_host_runtime_lib(items)
+    if(items AND WIN32)
+        list(PREPEND items msvcrt)
+    endif()
+    set(${out} "${items}" PARENT_SCOPE)
+endfunction()
+
 # sushi_compiler_is_sycl(<out>)
 #   Sets <out> to TRUE when the compiler is a SYCL compiler: icpx or icx, or a clang that ships the
 #   SYCL headers beside it, as the intel/llvm build does. Sets it to FALSE otherwise.

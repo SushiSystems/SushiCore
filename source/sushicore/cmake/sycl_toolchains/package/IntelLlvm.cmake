@@ -20,17 +20,21 @@ if(NOT TARGET IntelSYCL::SYCL_CXX)
         set_property(TARGET IntelSYCL::SYCL_CXX PROPERTY
             INTERFACE_COMPILE_DEFINITIONS SYCL_DISABLE_FSYCL_SYCLHPP_WARNING)
     endif()
+    # The C runtime comes first, so a shared library takes its DllMain from there, not from sycl.lib.
     if(WIN32)
+        set(_sushi_sycl_before msvcrt)
         set(_sushi_sycl_library "${_sushi_sycl_root}/lib/sycl.lib")
     else()
+        set(_sushi_sycl_before "")
         set(_sushi_sycl_library "${_sushi_sycl_root}/lib/libsycl.so")
     endif()
     if(EXISTS "${_sushi_sycl_library}")
         set_property(TARGET IntelSYCL::SYCL_CXX PROPERTY
-            INTERFACE_LINK_LIBRARIES "${_sushi_sycl_library}")
+            INTERFACE_LINK_LIBRARIES ${_sushi_sycl_before} "${_sushi_sycl_library}")
     endif()
     unset(_sushi_sycl_bin)
     unset(_sushi_sycl_root)
+    unset(_sushi_sycl_before)
     unset(_sushi_sycl_library)
 endif()
 

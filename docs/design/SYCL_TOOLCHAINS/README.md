@@ -158,6 +158,11 @@ function of sushicore. The target carries the headers and the SYCL library, so a
 kernel compiles and links for the host. SushiRuntime builds with the file and installs a copy, and a
 consumer without sushicore gets what the library was built with.
 
+On Windows `intel-llvm` names the import library of the C runtime before `sycl.lib`, in this target and
+in `HOST_HEADERS`. `sycl.lib` exports a `DllMain`, and `lld-link` takes a symbol from the first library
+on the line that has it. A shared library that starts with SYCL's `DllMain` shuts SYCL down for the
+whole program when it is unloaded.
+
 On SushiSYCL `DEVICE_LINK` and the link of a module's device code do nothing, because every object is
 finished, and `HOST_HEADERS` gives a unit SushiSYCL's headers and library. AdaptiveCpp's package reads
 its devices once, when it is found, so the library that publishes the devices does so first. There
