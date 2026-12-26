@@ -285,7 +285,7 @@ SushiDSP, SushiLog and SushiProfiler compile no kernel and get no command. Their
 | 1 | sushicore.devices: the list, the names, the automatic rule and devices.txt. Done when the sample files give the expected levels, among them a GeForce beside a Radeon and a Ryzen's GPU, a laptop with an Intel GPU, and a machine with a GPU inside the processor alone | verified |
 | 2 | The devices command in every CLI that compiles SYCL and in hub, with the picker. Done when a level set in one repository is listed by the others | building |
 | 3 | Setup installs by level, and --no-gpu is gone. Done when no CI job names it and setup on a machine with two makers installs one toolkit after the other is set to off | building |
-| 4 | The build compiles by level, and the choice goes down a nested build and into the package key. Done when a SushiBLAS build and the SushiRuntime package below it hold the same targets | planned |
+| 4 | The build compiles by level, and the choice goes down a nested build and into the package key. Done when a SushiBLAS build and the SushiRuntime package below it hold the same targets | building |
 | 5 | SushiRuntime reads the choice, orders the devices and lists them before a runtime exists. Done when a card at off is in no program and the main card is device 0, on the machine with a GeForce and a Radeon | planned |
 | 6 | Only devices at share take parts. Done when a device at use runs the work placed on it and gets no part of a divided operation | planned |
 | 7 | SushiAI's training file, SushiEngine's settings, and names for --device in run, test, bench and the report. Done when a trainer and the editor run on a card chosen by name | planned |

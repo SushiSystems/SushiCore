@@ -46,7 +46,7 @@ The list is generated in `docs/design/README.md`.
 
 **COMMIT_GATE**: A hook that judged the whole tree refused every commit for any old finding; the topic leaves only the commit-msg hook at commit and runs every checker through `check` and CI. See [the design](../design/COMMIT_GATE/README.md).
 
-**DEVICE_SELECTION**: A person gives each device of a machine one level, `off`, `build`, `use` or `share`, and setup, the build, a program and work sharing all follow it. The list, the levels and the command are in sushicore; no CLI has the command yet, and setup, the build and the runtime do not ask it. See [the design](../design/DEVICE_SELECTION/README.md).
+**DEVICE_SELECTION**: A person gives each device of a machine one level, `off`, `build`, `use` or `share`, and setup, the build, a program and work sharing all follow it. Setup, `kernel_targets()` of a build and the key of a package read the levels; SushiRuntime does not read them yet. See [the design](../design/DEVICE_SELECTION/README.md).
 
 **GPU_TOOLKIT_SELECTION**: The estate pinned CUDA 12.6.3 on every machine, for one reason: CUDA 13 dropped Pascal (sm_6x), and the owner develops on a Pascal card, so a newer toolkit broke that build at the ptxas... See [the design](../design/GPU_TOOLKIT_SELECTION/README.md).
 

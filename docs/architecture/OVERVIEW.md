@@ -2,7 +2,7 @@
 
 **Describes:** `source/sushicore/build_env.py`, `source/sushicore/compiler_build_env.py`, `source/sushicore/sycl_jit_cache.py`, `source/sushicore/cli_console.py`, `source/sushicore/cmake_driver.py`, `source/sushicore/config.py`, `source/sushicore/config_base.py`, `source/sushicore/deps_fragment.py`, `source/sushicore/diag.py`, `source/sushicore/discovery.py`, `source/sushicore/example_catalog.py`, `source/sushicore/run_options.py`, `source/sushicore/run_program.py`, `source/sushicore/clean_command.py`, `source/sushicore/command_surface`, `source/sushicore/module_config.py`, `source/sushicore/profile.py`, `source/sushicore/proc.py`, `source/sushicore/renderer.py`, `source/sushicore/stack_config.py`, `source/sushicore/nested_build.py`, `source/sushicore/toolchain_chooser.py`, `source/sushicore/device_chooser.py`, `source/sushicore/device_picker.py`, `source/sushicore/key_reader.py`, `source/sushicore/toolchain_tree.py`, `source/sushicore/provision/sushi_packages`, `source/sushicore/theme.py`, `source/sushicore/toolchain_args.py`, `source/sushicore/typer_theme.py`, `source/sushicore/workspace.py`
 
-SushiCore is one Python package, `sushicore`, with thirteen sub-packages. Seven CLIs import it:
+SushiCore is one Python package, `sushicore`, with sixteen sub-packages. Seven CLIs import it:
 `hub`, `sr`, `se`, `sa`, `sb`, `sd` and `st`. It registers commands on their Typer applications
 and has no application of its own.
 
