@@ -14,6 +14,7 @@ from typing import final
 
 from .cmake_script import Argument, CMakeScript, Command
 from .model import Location, ModuleKind
+from .script_variables import ScriptVariables
 
 
 K_DEPENDENCY_KEYWORD = re.compile(
@@ -26,6 +27,13 @@ K_BUILD_INTERFACE = re.compile(r"^\$<BUILD_INTERFACE:(.+)>$")
 K_ROOT_VARIABLES = ("${CMAKE_SOURCE_DIR}", "${PROJECT_SOURCE_DIR}")
 K_FOLDER_VARIABLES = ("${CMAKE_CURRENT_SOURCE_DIR}", "${CMAKE_CURRENT_LIST_DIR}")
 K_INTERNALS = re.compile(r"^(\w+)_add_module_internals$")
+#: What each command of a condition does to the variables read so far.
+K_BRANCHES = {
+    "if": ScriptVariables.open_condition,
+    "elseif": ScriptVariables.next_branch,
+    "else": ScriptVariables.next_branch,
+    "endif": ScriptVariables.close_condition,
+}
 K_KEYWORD = re.compile(r"^[A-Z][A-Z0-9_]*$")
 K_WRAPPER = re.compile(r"^\w+_add_\w+$")
 K_LINK_COMMAND = re.compile(r"^(target_link_libraries|\w+_link)$")
@@ -89,18 +97,21 @@ class CMakeTargetReader:
         aliases: dict[str, str] = {}
         roots: list[DeclaredIncludeRoot] = []
         internals: dict[str, str] = {}
-        variables: dict[str, list[str]] = {}
+        script = ScriptVariables()
         loops: list[tuple[str, list[str]]] = []
         in_tests = not K_TEST_FOLDERS.isdisjoint(posixpath.dirname(path).split("/"))
         for command in CMakeScript(text).commands():
             if command.name == "foreach":
-                loops.append(self._loop(command, variables))
+                loops.append(self._loop(command, script.values))
                 continue
             if command.name == "endforeach":
                 if loops:
                     loops.pop()
                 continue
-            arguments = list(self._expand(command.arguments, variables))
+            if command.name in K_BRANCHES:
+                K_BRANCHES[command.name](script)
+                continue
+            arguments = list(self._expand(command.arguments, script.values))
             if not arguments:
                 continue
             words = [argument.text for argument in arguments]
@@ -109,9 +120,9 @@ class CMakeTargetReader:
                 for stop in ("CACHE", "PARENT_SCOPE"):
                     if stop in values:
                         values = values[: values.index(stop)]
-                variables[words[0]] = values
+                script.assign(words[0], values)
             elif command.name == "list" and words[0] == "APPEND" and len(words) > 1:
-                variables.setdefault(words[1], []).extend(words[2:])
+                script.append(words[1], words[2:])
             elif command.name in ("add_library", "add_executable"):
                 name = words[0]
                 if "ALIAS" in words:

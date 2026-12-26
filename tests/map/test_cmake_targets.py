@@ -76,6 +76,26 @@ def test_reader_substitutes_a_variable_the_file_has_set():
     assert _links(text) == [("a", "core", False), ("a", "log", False)]
 
 
+@pytest.mark.parametrize(
+    "script",
+    [
+        "if(TARGET opus)\nset(D opus)\nelse()\nset(D)\nendif()\n",
+        "if(A)\nset(D)\nelseif(B)\nset(D opus)\nelse()\nset(D)\nendif()\n",
+        "if(A)\nif(B)\nset(D opus)\nendif()\nelse()\nset(D)\nendif()\n",
+    ],
+)
+def test_reader_keeps_what_every_branch_of_a_condition_sets(script):
+    """Reads a link that only one branch of an `if` declares, whichever branch comes last."""
+    text = script + "acme_add_module(NAME a PRIVATE_DEPENDS ${D} log)\n"
+    assert _links(text) == [("a", "opus", False), ("a", "log", False)]
+
+
+def test_reader_lets_a_later_set_replace_what_a_closed_condition_set():
+    """Reads the last value once the condition that gave the first one is closed."""
+    text = "if(A)\nset(D opus)\nendif()\nset(D core)\nacme_add_module(NAME a DEPENDS ${D})\n"
+    assert _links(text) == [("a", "core", True)]
+
+
 def test_reader_gives_a_link_to_every_target_of_a_foreach():
     """Reads a link made in a loop over a list once for each target in the list."""
     text = (

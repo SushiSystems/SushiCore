@@ -47,6 +47,8 @@ K_INCLUDE = re.compile(r'^\s*#\s*include\s*(?:<([^>]+)>|"([^"]+)")')
 K_CMAKE_SOURCE_REACH = re.compile(r"(?:^|[/\s\"'])([A-Za-z0-9_]+)/source\b")
 K_CMAKE_COMMENT = re.compile(r"#.*")
 K_CMAKE_KEYWORD = re.compile(r"[A-Z][A-Z_]*")
+K_CMAKE_SET = re.compile(r"(?<![\w])set\s*\(\s*(\w+)([^)]*)\)", re.IGNORECASE)
+K_CMAKE_VARIABLE = re.compile(r"\$\{(\w+)\}")
 # A plain add_library that compiles sources; an IMPORTED or INTERFACE target compiles nothing.
 K_PLAIN_ADD_LIBRARY = re.compile(r"(?<![\w])add_library\s*\(\s*[\w${}]+(?![^)]*\b(?:IMPORTED|INTERFACE)\b)",
                                  re.IGNORECASE)
@@ -135,6 +137,19 @@ class Include:
     line: int
     target: str
     is_quoted: bool
+
+
+def _expand_variables(tokens: Iterable[str], text: str) -> Iterator[str]:
+    """Yields each token, a variable replaced by every value the text's set() calls give it.
+
+    Both branches of a condition count, and a variable the text never sets stays as written.
+    """
+    values: dict[str, list[str]] = {}
+    for name, given in K_CMAKE_SET.findall(text):
+        values.setdefault(name, []).extend(given.split())
+    for token in tokens:
+        variable = K_CMAKE_VARIABLE.fullmatch(token)
+        yield from values.get(variable.group(1), [token]) if variable else [token]
 
 
 def _includes(sources: Iterable[SourceFile]) -> Iterator[Include]:
@@ -232,13 +247,13 @@ class ModuleTree:
             yield module, self.files_of(module).tests, True
 
     def call_tokens(self, module: Module) -> list[str]:
-        """Returns the arguments of the module's declaring call in its build file."""
+        """Returns the arguments of the module's declaring call in its build file, its variables expanded."""
         text = self.files_of(module).build_text
         if not self.layout.module_function or text is None:
             return []
         text = K_CMAKE_COMMENT.sub("", text)
         call = re.search(rf"\b{re.escape(self.layout.module_function)}\s*\(([^)]*)\)", text)
-        return call.group(1).split() if call else []
+        return list(_expand_variables(call.group(1).split(), text)) if call else []
 
     def key_of(self, module: Module, token: str) -> str:
         """Returns the module key a build file token names.

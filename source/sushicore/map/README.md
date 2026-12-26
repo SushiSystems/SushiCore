@@ -76,7 +76,7 @@ An include folder a target adds for itself by path declares nothing.
 ## Limits
 
 The reading is static. No condition is evaluated, so a target or a link inside an `if()` counts as
-present. No other generator expression is read, and neither is what a function body declares. An
+present, and a variable holds what every branch of it sets. No other generator expression is read, and neither is what a function body declares. An
 `#include` inside a raw string literal is text. An include that two files could answer at the same
 distance is left out. A dependency on a target that owns no header, a dependency of a folder that
 owns no code, and a dependency a target only brings along are never listed as unused.

@@ -297,6 +297,21 @@ class BuildDeclarationTest(unittest.TestCase):
         self.assertEqual(_messages(rule_unused_dependencies(tree)),
                          ["log lists clock in PRIVATE_DEPENDS and no file includes it"])
 
+    def test_a_variable_lists_every_module_its_set_calls_give_it(self) -> None:
+        files = {**K_CORE, "modules/foundation/log/include/Project/log/log.hpp": "", "modules/foundation/log/CMakeLists.txt":
+                 "if(TARGET project_core)\n    set(_optional core clock)\nelse()\n    set(_optional)\nendif()\n"
+                 "project_add_module(NAME log PRIVATE_DEPENDS ${_optional})"}
+        tree = _tree(files, K_BUILD)
+        self.assertEqual(_messages(rule_declared_dependencies(tree)), [])
+        self.assertEqual(_messages(rule_unused_dependencies(tree)),
+                         ["log lists clock in PRIVATE_DEPENDS and no file includes it"])
+
+    def test_a_variable_the_build_file_never_sets_stays_as_written(self) -> None:
+        files = {**K_CORE, "modules/foundation/log/CMakeLists.txt":
+                 "project_add_module(NAME log DEPENDS core PRIVATE_DEPENDS ${_unknown})"}
+        self.assertEqual(_messages(rule_unused_dependencies(_tree(files, K_BUILD))),
+                         ["log lists ${_unknown} in PRIVATE_DEPENDS and no file includes it"])
+
     def test_an_include_of_a_generated_header_uses_a_module_with_no_include_tree(self) -> None:
         files = {
             **K_CORE,
