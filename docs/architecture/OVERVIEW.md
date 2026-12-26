@@ -71,6 +71,8 @@ files a CLI hands it; the package re-exports it.
 | `example_catalog` | `ExampleCatalog`, the examples a repository registers under `applications/examples/`, each with the `@brief` of its source |
 | `run_options` | `pick_option`, `list_all_option` and `old_pick_option`: the `--pick`, `--all` and old `--sort` options of a `run` command, declared once |
 | `run_program` | `run_program`: resolves a program under a build tree through an `ExecutableIndex` and runs it from the project root |
+| `app_window` | `Window` and `AppWindow`: an HTML file shown in a window of its own, for `map` and `hardware_report` |
+| `tree_size` | `tree_size` and `size_text`: the bytes below a folder, and a size as a person reads it |
 | `clean_command` | `register_clean_command`, `select_trees` and `clean_trees`: the `clean` command, which lists the build trees a `--type`, `--sanitize` or tree feature filter selects and removes them only with `--yes` |
 | `build_tree`, `tree_variants` | The tree a build type and its features build in, such as `build/distributed-release`, and the refusal of any other type or feature set in it |
 | `tree_guard`, `tree_reuse` | `refuse_unfit_tree`, the one call that judges a tree before a configure, and the refusal of a tree CMake cannot configure again |
@@ -99,10 +101,11 @@ files a CLI hands it; the package re-exports it.
 | `entry` | `run`, the entry point that turns a `SushiCoreError` into one line and exit code 1 |
 | `loader_errors`, `error_mode_api` | `keep_loader_windows_closed`, which `entry.run` calls so that Windows ends a program the CLI starts with an exit code, and shows no window, when a library of it is missing; `require_started`, which turns the two exit codes of a missing library and of one of another version into a `ProgramStartError`; `ErrorModeApi`, the two Windows calls behind the first |
 | [`provision`](../../source/sushicore/provision/README.md) | The dependency root, the registry, the doctor and the commands `setup`, `doctor`, `link`, `unlink` |
-| [`map`](../../source/sushicore/map/README.md) | The `map` command group, registered with `register_map_command`: who depends on whom in a CMake repository, as terminal answers and as a graph in a window |
-| [`docs_bundle`](../../source/sushicore/docs_bundle/README.md) | The `docs` command group and the documentation bundle `docs bundle` writes |
 | [`build_purpose`](../../source/sushicore/build_purpose/README.md) | Whether a build is made for this machine or for any machine: the order that decides, the option `--runs-on` and the switch a project reads |
 | [`devices`](../../source/sushicore/devices/README.md) | The choice of a machine's devices: the levels, the names, the automatic rule and the file `devices.txt` |
+| [`map`](../../source/sushicore/map/README.md) | The `map` command group, registered with `register_map_command`: who depends on whom in a CMake repository, as terminal answers and as a graph in a window |
+| [`hardware_report`](../../source/sushicore/hardware_report/README.md) | The `report` command group, registered with `register_report_command`: runs a project's benchmarks on every device of a machine, writes one report file, and compares the files of many machines |
+| [`docs_bundle`](../../source/sushicore/docs_bundle/README.md) | The `docs` command group and the documentation bundle `docs bundle` writes |
 | [`testing`](../../source/sushicore/testing/README.md) | `register_test_command`, the `test` command of every CLI with CTest tests, and the pieces it is built from |
 | `command_surface` | The canonical verbs and panels, `register_build_command`, `register_run_command`, `register_bench_command` and `register_check_command`, the service each calls, `register_records_commands` for the `backlog`, `design` and `map` groups, the shared `--sanitize` option and `assert_registers_verbs` |
 | [`backlog`](../../source/sushicore/backlog/README.md), [`design`](../../source/sushicore/design/README.md) | The `backlog` and `design` command groups, and the stores of `docs/backlog/` and `docs/design/` they read and write |
@@ -156,14 +159,14 @@ folders and, on Linux, for the script a build sources first, so it names no tool
 toolchain and the path of the script are parts of the cache's key; the folders are added after the
 snapshot is read, on every run.
 
-`CompilerBuildEnv` in `compiler_build_env.py` composes them for a module that needs a C++ compiler
-alone. It puts the folder of the compiler first on `PATH` when `PATH` does not find that compiler by
-itself, and its `lib` folder on `LD_LIBRARY_PATH` outside Windows. A compiler in `/usr/bin` or
 It also adds the GPU toolkits of the machine, from the `environment` of each backend spec in
 `provision/gpu/`: the variable that names the toolkit, unless the caller set it, and the toolkit's folders
 behind the caller's own on `PATH` and, on Linux, on `LD_LIBRARY_PATH`. A configure finds ROCm that way and a
 program the HIP runtime its adapter opens. A machine without the toolkit gets nothing.
 
+`CompilerBuildEnv` in `compiler_build_env.py` composes them for a module that needs a C++ compiler
+alone. It puts the folder of the compiler first on `PATH` when `PATH` does not find that compiler by
+itself, and its `lib` folder on `LD_LIBRARY_PATH` outside Windows. A compiler in `/usr/bin` or
 `/bin` adds neither: the loader finds its libraries, and the cmake beside it can be older than the one
 `PATH` names.
 
@@ -483,13 +486,13 @@ takes that module's choice, so all libraries of one program are built with one S
 choice travels, and why it is one choice of the whole build, is in
 [SYCL_TOOLCHAINS](../design/SYCL_TOOLCHAINS/README.md).
 
-vcpkg is resolved here too, from the same dependency roots.
-
-### `provision/sushi_packages`
 `kernel_targets()` says which GPU architectures a build compiles for: those of the devices at `build`
 or above that a toolkit here serves, or in a nested build those of the build above. The design is in
 [DEVICE_SELECTION](../design/DEVICE_SELECTION/README.md#build).
 
+vcpkg is resolved here too, from the same dependency roots.
+
+### `provision/sushi_packages`
 
 A Sushi library compiled inside every consumer's build tree costs each consumer the SYCL
 runtime. The sub-package gives every consumer a built package. One

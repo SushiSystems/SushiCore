@@ -10,8 +10,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..app_window import AppWindow, Window
 from ..command_groups import K_MAP
-from .app_window import AppWindow, Window
 from .dependency_analysis import DependencyAnalysis, Relation
 from .errors import MapError
 from .map_builder import MapBuilder

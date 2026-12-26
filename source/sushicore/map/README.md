@@ -84,6 +84,6 @@ owns no code, and a dependency a target only brings along are never listed as un
 ## Extending
 
 Another source of files implements `RepositoryFiles` in `repository_files.py`; another way of showing
-the page implements `Window` in `app_window.py`. Both are arguments of `create_map_app`, so neither
+the page implements `Window` in `sushicore/app_window.py`. Both are arguments of `create_map_app`, so neither
 needs a change to the commands. A new script of the page goes in `assets/` and is named in
 `K_SCRIPTS` of `map_page.py`, after the ones it uses; its rules are tested in `tests/map/test_map_page/`.

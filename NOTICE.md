@@ -46,7 +46,7 @@ The tests need these on `PATH`; pip does not install them and none is copied int
 
 | Tool | Role | Version | Source | Licence | Read from |
 | --- | --- | --- | --- | --- | --- |
-| Node.js | runs the tests of the dependency map page's scripts, `tests/map/test_map_page.py` | 24.16.0 | https://github.com/nodejs/node | MIT, with the licences of the parts it bundles | `LICENSE` at tag `v24.16.0` |
+| Node.js | runs the tests of the scripts of the two HTML pages, `tests/map/test_map_page.py` and `tests/hardware_report/analyse/test_report_page.py` | 24.16.0 | https://github.com/nodejs/node | MIT, with the licences of the parts it bundles | `LICENSE` at tag `v24.16.0` |
 
 ## Software the provisioner installs
 

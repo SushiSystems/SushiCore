@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.map.app_window import AppWindow
+from sushicore.app_window import AppWindow
 
 
 pytestmark = pytest.mark.medium

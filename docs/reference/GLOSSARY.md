@@ -17,6 +17,7 @@
 | Event | One JSON object on one line of stdout in machine mode |
 | Fragment | A `sushistack.deps.toml` file: one table per dependency a repository needs, plus the reserved `[module]` and `[sushisystems]` tables |
 | Group | The job a check guards: `build`, `test`, `infer` or `eval` |
+| Hardware report | One `.hwreport.json` file that holds a machine, what its devices were measured to do and every benchmark row on them; the topic `HARDWARE_REPORT` designs it |
 | Help model | `HelpModel`, a help screen as data, read from a Click or Typer command by `build_model` |
 | Icon set | The prefixes printed before a line, as data; a preset or a registered one |
 | Legacy tree | A hub dependency tree from before the dependency root: `<workspace>/dependencies` or the folder `SUSHISTACK_DEPS_DIR` names; read, never written |
@@ -45,9 +46,9 @@ The list is generated in `docs/design/README.md`.
 
 **COMMIT_GATE**: A hook that judged the whole tree refused every commit for any old finding; the topic leaves only the commit-msg hook at commit and runs every checker through `check` and CI. See [the design](../design/COMMIT_GATE/README.md).
 
-**GPU_TOOLKIT_SELECTION**: The estate pinned CUDA 12.6.3 on every machine, for one reason: CUDA 13 dropped Pascal (sm_6x), and the owner develops on a Pascal card, so a newer toolkit broke that build at the ptxas... See [the design](../design/GPU_TOOLKIT_SELECTION/README.md).
 **DEVICE_SELECTION**: A person gives each device of a machine one level, `off`, `build`, `use` or `share`, and setup, the build, a program and work sharing all follow it. The list, the levels and the command are in sushicore; no CLI has the command yet, and setup, the build and the runtime do not ask it. See [the design](../design/DEVICE_SELECTION/README.md).
 
+**GPU_TOOLKIT_SELECTION**: The estate pinned CUDA 12.6.3 on every machine, for one reason: CUDA 13 dropped Pascal (sm_6x), and the owner develops on a Pascal card, so a newer toolkit broke that build at the ptxas... See [the design](../design/GPU_TOOLKIT_SELECTION/README.md).
 
 **MAP**: A person asks who depends on whom in a CMake repository; the topic draws the dependencies as one graph and answers in the terminal. See [the design](../design/MAP/README.md).
 

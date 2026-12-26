@@ -33,7 +33,7 @@ pip install -e ".[test]"
 python -m pytest
 ```
 
-The tests of the dependency map's page also need Node.js 24 on `PATH`.
+The tests of the dependency map's page and the hardware report's page also need Node.js 24 on `PATH`.
 
 ## Status
 

@@ -35,6 +35,7 @@ from this page. The front door is [`README.md`](../README.md).
 | [JSON events](reference/JSON_EVENTS.md) | The event stream a console writes in machine mode |
 | [Backlog](reference/BACKLOG.md) | The store of remaining work and known issues in `docs/backlog/`, the order of `next` and the `backlog` commands |
 | [Shared tools](../source/sushicore/tools/README.md) | `python -m sushicore.tools`: the checkers every repository runs, and its git hooks |
+| [Hardware report](reference/HARDWARE_REPORT.md) | The files a benchmark program and a machine's report are written in, the suite file of a kit, and the names of the measured properties |
 | [Design topics](reference/DESIGN.md) | One topic per subject and one owner per module, and the `design` commands |
 | [Documentation bundle](reference/DOCS_BUNDLE.md) | The archive a repository publishes to the documentation site, its `bundle.json` and `docs/publish.toml` |
 | [Changelog](reference/CHANGELOG.md) | What changed, by release |
@@ -47,9 +48,10 @@ from this page. The front door is [`README.md`](../README.md).
 | --- | --- |
 | [`sushicore/provision`](../source/sushicore/provision/README.md) | The dependency root, `setup`, `doctor`, `link` and `unlink` |
 | [`sushicore/build_purpose`](../source/sushicore/build_purpose/README.md) | What a build is made for, `--runs-on` and the switch a project reads |
-| [`sushicore/help`](../source/sushicore/help/README.md) | The help screen |
 | [`sushicore/devices`](../source/sushicore/devices/README.md) | The choice of a machine's devices, the format of `devices.txt` and its samples |
 | [`sushicore/ui`](../source/sushicore/ui/README.md) | The terminal components and the table |
+| [`sushicore/help`](../source/sushicore/help/README.md) | The help screen |
+| [`sushicore/hardware_report`](../source/sushicore/hardware_report/README.md) | The `report` command group: measuring a machine's devices, the kit, the judging rules and the page |
 | [`sushicore/map`](../source/sushicore/map/README.md) | The dependency map of a CMake repository: its commands, its window and its limits |
 
 ## Design

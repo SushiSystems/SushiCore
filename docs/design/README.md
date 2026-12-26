@@ -12,7 +12,9 @@ it.
 | [BUILD_PURPOSE](BUILD_PURPOSE/README.md) | Open | Whether what a build makes stays on this machine or is given away, and the commands that give it away |
 | [BUILD_THROUGHPUT](BUILD_THROUGHPUT/README.md) | Open | Shared CMake policy modules, memory-gated admission, compiler caching and header-preserving package installs for every Sushi C++ repository |
 | [COMMIT_GATE](COMMIT_GATE/README.md) | Open | What the commit-msg hook judges in a commit, and what is left to the check command and CI |
-| [GPU_TOOLKIT_SELECTION](GPU_TOOLKIT_SELECTION/README.md) | Shipped | Setup installs the CUDA or ROCm release that this machine's own graphics card supports, instead of one release pinned for every machine. |
+| [DEVICE_SELECTION](DEVICE_SELECTION/README.md) | Open | One choice of the devices of a machine: what is installed, compiled for, computed on and shared, for every repository that compiles SYCL |
+| [GPU_TOOLKIT_SELECTION](GPU_TOOLKIT_SELECTION/README.md) | Open | Setup installs what each graphics card of this machine needs to run SYCL kernels, on Windows and on Linux, with the CUDA or ROCm release chosen from the card. |
+| [HARDWARE_REPORT](HARDWARE_REPORT/README.md) | Open | One file per machine that says what its devices can do and how every kernel ran on them, and the views that compare many of them |
 | [MAP](MAP/README.md) | Shipped | The dependency map of a repository and the page that draws it |
 | [PROVISION](PROVISION/README.md) | Shipped | A Sushi module installs its build tools into one dependency root with setup and checks them with doctor, on any machine. |
 | [RELEASE_TRAIN](RELEASE_TRAIN/README.md) | Shipped | How a SushiCore change reaches every Sushi library without a release of each one |

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!--
+page.html
+SushiCore - https://github.com/SushiSystems/SushiCore
+Copyright (c) 2026-present Mustafa Garip & Sushi Systems
+Licensed under the Apache License 2.0. See LICENSE.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<header>
+  <h1>__TITLE__</h1>
+  <nav id="filters">
+    <div id="devices" role="group" aria-label="Devices"></div>
+    <input id="search" type="search" placeholder="Kernel" aria-label="Kernel" autocomplete="off">
+    <label>Size
+      <select id="pick">
+        <option value="largest">largest</option>
+        <option value="worst">furthest from the ceiling</option>
+        <option value="best">closest to the ceiling</option>
+      </select>
+    </label>
+    <label>Order
+      <select id="order">
+        <option value="share">furthest from the ceiling first</option>
+        <option value="name">by name</option>
+      </select>
+    </label>
+  </nav>
+</header>
+<main>
+  <section><h2>Devices</h2><div id="device-table"></div></section>
+  <section><h2>Findings</h2><div id="finding-list"></div></section>
+  <section>
+    <h2>Kernels</h2>
+    <p>Share of what the device was measured to allow, at the chosen size. A cell without a colour
+      states no work, so only its rate is shown.</p>
+    <div class="ramp" aria-hidden="true"><span>0%</span><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span>100%</span></div>
+    <div id="grid"></div>
+    <button id="more" hidden></button>
+  </section>
+  <section id="kernel"><h2 id="kernel-name"></h2><div id="kernel-detail"></div></section>
+  <section><h2>Rooflines</h2><div id="rooflines" class="charts"></div></section>
+  <section><h2>Memory</h2><div id="memory" class="charts"></div></section>
+</main>
+<div id="tooltip" role="status" hidden></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>"use strict";
+__SCRIPT__</script>
+</body>
+</html>

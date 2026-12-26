@@ -188,4 +188,5 @@ is the sequence of functions that add them, so a caller passes its own in one gr
 | `design` | Reads and changes the design topics; `check` exits `1` on a finding | [Design topics](DESIGN.md) |
 | `map` | Shows who depends on whom in a CMake repository, in a window or as a terminal answer | [Map](../../source/sushicore/map/README.md) |
 | `check` | Runs every shared checker on a repository; `python -m sushicore.tools` runs them, and its `install-hooks` points git at the hooks | [Shared tools](../../source/sushicore/tools/README.md) |
+| `report` | Measures a machine's devices with the project's benchmarks and reads the reports of many machines; `create_report_app` without a source only reads them | [Hardware report](../../source/sushicore/hardware_report/README.md) |
 | `docs bundle` | Bundles the published documentation for a release | [Documentation bundle](DOCS_BUNDLE.md) |

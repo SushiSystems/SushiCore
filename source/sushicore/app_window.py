@@ -15,7 +15,6 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Protocol, final
 
-
 K_WINDOWS_BROWSERS = (
     ("ProgramFiles", "Google/Chrome/Application/chrome.exe"),
     ("ProgramFiles(x86)", "Google/Chrome/Application/chrome.exe"),

@@ -26,6 +26,8 @@ K_CONSOLE_PATHS: tuple[str, ...] = (
     "source/sushicore/build_gate.py",
     "source/sushicore/design/__main__.py",
     "source/sushicore/docs_bundle/__main__.py",
+    "source/sushicore/hardware_report/collect/kit_main.py",
+    "source/sushicore/provision/gpu/opencl_gpu_program.py",
     "source/sushicore/release_train/__main__.py",
     "source/sushicore/tools",
     "source/sushicore/entry.py",
