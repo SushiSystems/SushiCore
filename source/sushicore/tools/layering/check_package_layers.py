@@ -149,6 +149,13 @@ K_LAYERED = (
             "sushi_packages": 2, "package_install": 1, "captured_run": 0, "package_command": 7, "steps": 7, 
             "gpu.adapter_builder_compat": 1, "toolchains.adaptivecpp_compat": 3,
             "fragments_memory": 1, "pipeline_memory": 1, "sinks_memory": 0, "git_client_memory": 4, "gpu.backend_memory": 2, "gpu.adapter_builder_memory": 2,
+    LayeredPackage(
+        name="sushicore.build_purpose",
+        layers={"purpose": 0, "purpose_rule": 1, "purpose_switch": 1, "runs_on_option": 2},
+        strict=True,
+        nested=False,
+        forbidden=frozenset({"typer", "click"}),
+    ),
             "gpu.toolkit_vendor_memory": 1, "gpu.cuda_selection_memory": 1, "gpu.cuda_vendor_memory": 2,
             "gpu.rocm_vendor_memory": 2,
             "target_plans": 0, "probe_plan": 0, "probe_plans": 2,

@@ -55,6 +55,17 @@ def test_defines_set_every_declared_variable():
 
 
 @pytest.mark.small
+def test_a_feature_is_built_with_its_flag_and_cleaned_by_its_word():
+    variants = TreeVariants((TreeFeature("distributed", "SX_DISTRIBUTED"),
+                             TreeFeature("any-machine", "SX_ANY", "--runs-on any-machine")))
+
+    enabled = ("any-machine", "distributed")
+    assert variants.build_flags(enabled) == ["--distributed", "--runs-on any-machine"]
+    assert variants.clean_flags(enabled) == ["--distributed", "--any-machine"]
+    assert variants.build_flags() == variants.clean_flags() == []
+
+
+@pytest.mark.small
 @pytest.mark.parametrize("define", ["SX_DISTRIBUTED=ON", "SX_INFERENCE:BOOL=OFF", "SX_INFERENCE="])
 def test_refuse_defines_refuses_a_feature_variable(define):
     with pytest.raises(ConfigError):

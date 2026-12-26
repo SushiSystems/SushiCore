@@ -3,6 +3,7 @@
 ## Unreleased
 
 - 2026-12-26 — cmake: Fixed a shared library built with `intel-llvm` on Windows shutting SYCL down for the whole program when it was unloaded; it took its `DllMain` from `sycl.lib` (`IntelLlvm.cmake`).
+- 2026-12-26 — build_purpose: Added `--runs-on`, `runs_on` and `SUSHI_RUNS_ON`, which say whether a build is made for this machine or for any machine (`purpose_switch.py`, `purpose_rule.py`).
 - 2026-12-26 — cmake: Added `sushi_sycl_portable_devices()`, the devices whose code reaches every GPU a toolchain can serve beside the cards a project is tuned for (`SushiSyclTarget.cmake`).
 - 2026-12-26 — map: Fixed a link only one branch of an `if()` lists being reported as undeclared; a variable holds what every branch sets (`source/sushicore/map/script_variables.py`).
 - 2026-12-26 — layering: Fixed a module named through a CMake variable being read as the variable's name, so an optional dependency was reported (`check_layering.py`).

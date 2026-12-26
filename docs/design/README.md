@@ -9,6 +9,7 @@ it.
 | Topic | State | About |
 | --- | --- | --- |
 | [BACKLOG](BACKLOG/README.md) | Shipped | The backlog commands read and change the entries of a repository's backlog, and keep the store readable after a merge. |
+| [BUILD_PURPOSE](BUILD_PURPOSE/README.md) | Open | Whether what a build makes stays on this machine or is given away, and the commands that give it away |
 | [BUILD_THROUGHPUT](BUILD_THROUGHPUT/README.md) | Open | Shared CMake policy modules, memory-gated admission, compiler caching and header-preserving package installs for every Sushi C++ repository |
 | [COMMIT_GATE](COMMIT_GATE/README.md) | Open | What the commit-msg hook judges in a commit, and what is left to the check command and CI |
 | [GPU_TOOLKIT_SELECTION](GPU_TOOLKIT_SELECTION/README.md) | Shipped | Setup installs the CUDA or ROCm release that this machine's own graphics card supports, instead of one release pinned for every machine. |

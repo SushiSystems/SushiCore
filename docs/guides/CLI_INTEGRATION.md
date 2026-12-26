@@ -121,6 +121,27 @@ builds the library's package. `ModuleConfig.load` puts the compiler and the tool
 above into its settings.
 
 ## The SYCL toolchain
+## What a build is made for
+
+A CLI whose project builds something else for a machine nobody has seen than for the one it runs on
+declares one `PurposeSwitch` of `sushicore.build_purpose`: the CMake variable its project reads, ON for
+any machine, and the Sushi libraries below it whose own `build` takes `--runs-on`. A CLI that builds the
+same for everyone declares none and gets no option.
+
+- The settings class declares `runs_on: str = ""`, and the profile names the variable that outranks it:
+  `extra_env_overrides={K_RUNS_ON_FIELD: K_RUNS_ON_VARIABLE}`.
+- `runs_on_option("build")` is the default of the `--runs-on` parameter, an `Optional[Purpose]`, of each
+  command that builds or finds a tree.
+- `choose_purpose("build", cfg.runs_on, asked)` is what the command builds for: the option, else
+  `SUSHI_RUNS_ON`, else the `runs_on` config key, else what the command itself is for. `package`, `ship`
+  and `report kit` are for any machine, every other command for this one.
+- `switch.feature` goes into the `TreeVariants` of the CLI and `switch.words(purpose)` among the enabled
+  words, which gives the tree `build/any-machine-<type>`, its define and its refusals.
+- `switch.library_options(purpose)` is merged into the `options` of `sushi_packages`.
+- `ModuleProvision(purpose_switch=switch)` gives `setup`, `package` and `ship` the option, and makes the
+  last two pack the tree of their purpose. Where a CLI builds with several toolchains, `tree_name=` of
+  `register_package_command` and `register_ship_command` returns the tree's name from the settings.
+
 
 A CLI whose module compiles SYCL derives its settings from `StackConfig` and takes five things from
 sushicore, so it names no toolchain itself:
@@ -238,7 +259,8 @@ filter selects and removes them only with `--yes`; a CLI gives it its tree names
 
 A flag that changes what a tree contains, such as `--distributed`, gives the tree a name of its
 own: `build/distributed-release`, or `build/asan-distributed-debug` beside a sanitizer. A CLI
-declares each as a `TreeFeature`, a word and the CMake variable it sets, in one `TreeVariants` of
+declares each as a `TreeFeature`, a word, the CMake variable it sets and, where a person types
+something else than the word, the flag, in one `TreeVariants` of
 `sushicore.tree_variants`. That object answers the tree's directory, the `ON` or `OFF` define of
 every feature, and two refusals: a `-D` that sets a feature variable and a tree whose cache
 disagrees with its name. Handed to `register_clean_command` as `variants`, it gives `clean` one

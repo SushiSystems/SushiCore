@@ -30,12 +30,19 @@ class TreeFeature:
     """One switch of a build that gives the tree a name of its own.
 
     Attributes:
-        word: The word in the tree's name, and the CLI flag without its dashes.
+        word: The word in the tree's name, and the flag of `clean` without its dashes.
         variable: The CMake cache variable the switch sets.
+        flag: What a person types to build the tree; `--<word>` when empty.
     """
 
     word: str
     variable: str
+    flag: str = ""
+
+    @property
+    def spelled(self) -> str:
+        """Returns what a person types to build a tree with the feature."""
+        return self.flag or f"--{self.word}"
 
 
 @final
@@ -72,6 +79,14 @@ class TreeVariants:
         return [f"{feature.variable}={'ON' if feature.word in enabled else 'OFF'}"
                 for feature in self.features]
 
+    def build_flags(self, enabled: Collection[str] = ()) -> list[str]:
+        """Returns what a person types after `build` to build with *enabled*."""
+        return [feature.spelled for feature in self.features if feature.word in enabled]
+
+    def clean_flags(self, enabled: Collection[str] = ()) -> list[str]:
+        """Returns the flags of `clean` that select the trees built with *enabled*."""
+        return [f"--{feature.word}" for feature in self.features if feature.word in enabled]
+
     def refuse_defines(self, defines: Sequence[str]) -> None:
         """Raises ConfigError when a `VAR=VALUE` entry of *defines* sets a feature variable."""
         by_variable = {feature.variable: feature for feature in self.features}
@@ -79,7 +94,7 @@ class TreeVariants:
             feature = by_variable.get(define.split("=", 1)[0].split(":", 1)[0])
             if feature is not None:
                 raise ConfigError(f"-D {define}: {feature.variable} is set with "
-                                  f"--{feature.word}, which picks the tree built with it")
+                                  f"{feature.spelled}, which picks the tree built with it")
 
     def refuse_another_variant(
             self, build_dir: Path, enabled: Collection[str], clean_command: str,
@@ -97,5 +112,5 @@ class TreeVariants:
             cached_on = cached.upper() in _K_TRUE_VALUES
             if cached_on != (feature.word in enabled):
                 state = "with" if cached_on else "without"
-                raise ConfigError(f"{build_dir} is configured {state} --{feature.word}, which is "
-                                  f"not what its name says. Remove it with `{clean_command}`.")
+                raise ConfigError(f"{build_dir} is configured {state} {feature.spelled}, which "
+                                  f"is not what its name says. Remove it with `{clean_command}`.")
