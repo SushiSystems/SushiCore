@@ -14,18 +14,16 @@ import json
 import logging
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable, Mapping, Sequence, final
+from typing import Callable, Mapping, Sequence, final
 
 from .errors import ProjectRootNotFoundError
 from .message_console import MessageConsole
 from .proc import CommandRunner
 from .profile import ModuleProfile
+from .provision.gpu.registry import DEFAULT_REGISTRY, Registry
 from .provision.toolchains.sycl_toolchain import EnvironmentScript
 from .quiet_runner import quiet_runner
 from .stack_build_config import StackBuildConfig
-
-if TYPE_CHECKING:
-    from .provision.gpu.registry import Registry
 
 _log = logging.getLogger(__name__)
 
@@ -220,15 +218,14 @@ class StackBuildEnv:
         console: The CLI's console module.
         find_root: The CLI's project-root resolver.
         cache_name: Filename of the on-disk snapshot, inside the build dir.
-        gpu_backends: The GPU backends whose toolkits a build and a program find; sushicore's
-            own when ``None``.
+        gpu_backends: The GPU backends whose toolkits a build and a program find.
     """
 
     __slots__ = ("_profile", "_console", "_find_root", "_cache_name", "_gpu_backends")
 
     def __init__(self, *, profile: ModuleProfile, console: MessageConsole,
                  find_root: Callable[[], Path], cache_name: str = ".sushi_env.json",
-                 gpu_backends: Registry | None = None) -> None:
+                 gpu_backends: Registry = DEFAULT_REGISTRY) -> None:
         self._profile = profile
         self._console = console
         self._find_root = find_root
@@ -289,7 +286,7 @@ class StackBuildEnv:
         A program then finds the runtime its GPU adapter loads, and a configure the toolkit's
         root, without a flag. A machine without the toolkit gets nothing.
         """
-        for spec in self._backends().all():
+        for spec in self._gpu_backends.all():
             install = spec.locator.locate(cfg) if spec.environment is not None else None
             if install is None:
                 continue
@@ -301,13 +298,6 @@ class StackBuildEnv:
                 folders["LD_LIBRARY_PATH"] = stated.folders.libraries
             for name, held in folders.items():
                 append_path(env, name, [folder for folder in held if Path(folder).is_dir()])
-
-    def _backends(self) -> Registry:
-        """Return the GPU backends, sushicore's own when the caller gave none."""
-        if self._gpu_backends is None:
-            from .provision.gpu.registry import DEFAULT_REGISTRY
-            self._gpu_backends = DEFAULT_REGISTRY
-        return self._gpu_backends
 
     def _complete(self, cfg: StackBuildConfig, env: dict[str, str],
                   build_dir: Path) -> dict[str, str]:

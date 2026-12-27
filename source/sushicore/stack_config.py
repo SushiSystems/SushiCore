@@ -17,6 +17,8 @@ from typing import Callable, ClassVar, Collection, Mapping
 
 from . import deps_fragment
 from .devices import DeviceSelection, KernelTargets, read_targets, targets_of
+from .layered_toml import has_marker, resolve_env_path, walk_up
+from .link_pointer import read_link
 from .provision import home as provision_home
 from .provision import sushi_sources
 from .provision.sushi_packages import (
@@ -193,9 +195,6 @@ class StackConfig(ProvisionSettings):
         ``SUSHISTACK_HOME`` wins; then the module's ``[link]`` pointer; otherwise
         a walk up from *root* for the ``.sushistack`` marker.
         """
-        from .layered_toml import has_marker, resolve_env_path, walk_up
-        from .link_pointer import read_link
-
         home = resolve_env_path("SUSHISTACK_HOME")
         if home:
             return home
