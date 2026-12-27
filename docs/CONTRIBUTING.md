@@ -62,8 +62,8 @@ either rule and stops a test that outlives its size's timeout of 1, 10 or 120 se
 The scripts of the two HTML pages are tested with Node's own test runner, without any npm package:
 the dependency map's in `tests/map/test_map_page/test_<script>.js`, run by
 `tests/map/test_map_page.py`, and the hardware report's in
-`tests/hardware_report/analyse/test_report_page/`, run by the `test_report_page.py` beside it. The
-suite needs Node.js 24 on `PATH`.
+`tests/hardware_report/analyse/test_report_page/`, run by the `test_report_page.py` beside it. Both
+load a page's scripts with `tests/support/page_loader.js`. The suite needs Node.js 24 on `PATH`.
 
 This repository has no CLI and nothing to compile. A change here is never proved by running a
 sibling repository's build.

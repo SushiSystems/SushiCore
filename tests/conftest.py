@@ -4,6 +4,11 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Shared fixtures for the whole suite, and the size rules every test follows."""
 
+import shutil
+import subprocess
+from pathlib import Path
+from typing import Callable
+
 import pytest
 import typer.rich_utils  # noqa: F401  Loaded at collection, so no small test pays for its import.
 from rich.color import Color
@@ -47,6 +52,21 @@ def _clear_shared_style_cache():
     yield
     _clear_caches(Style)
     _clear_caches(Color)
+
+
+@pytest.fixture
+def check_script_suite() -> Callable[[Path], None]:
+    """Return what fails with the report of Node.js when a rule of a page's scripts does not hold."""
+    def check(suite: Path) -> None:
+        """Run the test file *suite* in Node.js."""
+        node = shutil.which("node")
+        if node is None:
+            pytest.fail("Node.js is not on PATH, and the tests of a page's scripts need it; see "
+                        "NOTICE.md")
+        done = subprocess.run([node, "--test", str(suite)], capture_output=True, text=True,
+                              encoding="utf-8", timeout=9)
+        assert done.returncode == 0, done.stdout + done.stderr
+    return check
 
 
 @pytest.fixture

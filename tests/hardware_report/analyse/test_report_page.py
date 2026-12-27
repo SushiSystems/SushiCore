@@ -8,8 +8,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
-import subprocess
 from importlib import resources
 from pathlib import Path
 
@@ -60,12 +58,6 @@ def test_a_device_name_cannot_close_the_data_block():
 
 
 @pytest.mark.parametrize("suite", K_SCRIPT_TESTS, ids=lambda path: path.stem)
-def test_page_script_rules_hold(suite: Path) -> None:
+def test_page_script_rules_hold(suite: Path, check_script_suite) -> None:
     """Fails with Node's report when a rule of the page script *suite* does not hold."""
-    node = shutil.which("node")
-    if node is None:
-        pytest.fail("Node.js is not on PATH, and the tests of the report page need it; see NOTICE.md")
-    done = subprocess.run(
-        [node, "--test", str(suite)], capture_output=True, text=True, encoding="utf-8", timeout=9,
-    )
-    assert done.returncode == 0, done.stdout + done.stderr
+    check_script_suite(suite)
