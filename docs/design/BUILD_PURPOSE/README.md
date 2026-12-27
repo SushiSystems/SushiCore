@@ -1,14 +1,14 @@
 # Build purpose
 
-**Status:** Open — phases 1-4 to be verified
+**Status:** Open — phases 2-4 to be verified
 **About:** Whether what a build makes stays on this machine or is given away, and the commands that give it away
 **Modules:** `source/sushicore/build_purpose/`
 
 ## Problem
 
 A build has one of two purposes. Somebody works on the machine and wants the shortest build, or a
-program goes to people whose machines nobody has seen. No CLI has a word for that, so each repository
-found a part of the difference on its own:
+program goes to people whose machines nobody has seen. In the sources of 2026-12-26 no CLI had a word
+for that, and each repository had found a part of the difference on its own:
 
 | Repository | What says that a build is given away |
 | --- | --- |
@@ -16,11 +16,11 @@ found a part of the difference on its own:
 | SushiBLAS, SushiAI | `SB_NATIVE_ARCH` and `SA_NATIVE_ARCH`, which tie a binary to this processor and must stay off |
 | SushiDSP | `SUSHIDSP_DISTRIBUTION`, which leaves out the ASIO SDK and the profiler and pins the libraries |
 
-SushiDSP turns its switch on in `build/default-release`, the tree a person works in, and has to turn it
+SushiDSP turned its switch on in `build/default-release`, the tree a person works in, and had to turn it
 off again there.
 
-The command that makes the result has the same fault. `package` installs a library that other projects
-link, in seven CLIs. In `se` the same word makes a game, an editor or a server, and in `sd` an
+The command that makes the result had the same fault. `package` installs a library that other projects
+link, in seven CLIs. In `se` the same word made a game, an editor or a server, and in `sd` an
 application with its plugin.
 
 ## Solution
@@ -57,9 +57,9 @@ files decide what that changes:
 
 | Repository | Variable | What it changes |
 | --- | --- | --- |
-| `sr`, `sb`, `sa`, `se` | `SR_ANY_MACHINE`, `SB_ANY_MACHINE`, `SA_ANY_MACHINE`, `SE_ANY_MACHINE` | The SYCL targets: the portable targets of the toolchain and each card the project is tuned for, in place of the devices of this machine ([DEVICE_SELECTION](../DEVICE_SELECTION/README.md)) |
+| `sr`, `sb`, `sa`, and `se` with phase 4 | `SR_ANY_MACHINE`, `SB_ANY_MACHINE`, `SA_ANY_MACHINE`, `SE_ANY_MACHINE` | The SYCL targets: the portable targets of the toolchain and each card the project is tuned for, in place of the devices of this machine ([DEVICE_SELECTION](../DEVICE_SELECTION/README.md)) |
 | `sb`, `sa` | the same | `SB_NATIVE_ARCH` and `SA_NATIVE_ARCH` stop the configure |
-| `sd` | `SUSHIDSP_DISTRIBUTION` | The parts that may be given away, as today |
+| `sd` | `SUSHIDSP_DISTRIBUTION` | The parts that may be given away |
 
 sushicore knows the two values, who decides, the option, and the word in the tree's name. It knows no
 SYCL, no ASIO SDK and no name of a repository. A CLI hands it one `PurposeSwitch`: the variable, and the
@@ -93,13 +93,13 @@ make a package its key does not describe.
 ### `package` and `ship`
 
 Both pack a tree of their purpose. Where the tree is missing, a command that builds nothing stops and
-names the one that builds it, and `se ship` builds it as `se package` does today. Both take the Release
-tree unless told otherwise. `sd package` names the Debug tree today and then refuses to archive it.
+names the one that builds it, and `se ship` is to build it as `se package` does. Both take the Release
+tree unless told otherwise.
 
 `sd ship` is sushicore's `register_ship_command`: one command serves both words, and a word adds its
-name, its sentence of help and its build type. `se ship` keeps the
-products, formats and oracles of SushiEngine and its `verify`. The old spellings get no alias, because
-an alias would keep the exception.
+name, its sentence of help and its build type. SushiEngine still says `se package`. `se ship` is to keep
+its products, formats, oracles and `verify`. The old spellings get no alias, because an alias would keep
+the exception.
 
 ### The tree and the key
 
@@ -153,8 +153,8 @@ said `this-machine` would let a compiler cache hand the code of one card to anot
 
 An `any-machine` build needs the toolkits of makers whose cards the builder does not have, so
 `setup --runs-on any-machine` installs those too. Each GPU backend names one architecture whose toolkit
-serves the whole list, so the setup asks for that one beside the GPUs of the machine. The CI job that
-makes a release takes the option.
+serves the whole list, so the setup asks for that one beside the GPUs of the machine. A CI job that
+releases compiled kernels has to take the option. No repository has such a job yet.
 
 ### Set aside
 
@@ -168,10 +168,10 @@ makes a release takes the option.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | The purpose in sushicore: the two values, the order that overrides them, the switch of a project, the word in the tree's name, the arguments of a library package, and the Release tree for `package`. Done when its tests give the value for every command at every step of the order, and a CLI without a switch shows no option | built |
-| 2 | The verb `ship` beside sushicore's canonical verbs, as `toolchain` is, and `se ship` and `sd ship` in place of `package`, with SushiEngine's editor, both release workflows and every page. Done when no source of either repository names the old spelling and a game built from the editor ships | planned |
-| 3 | SushiDSP's switch. Done when `sd ship` archives `build/any-machine-release` and `build/default-release` is never reconfigured for it | built |
-| 4 | The switch in sr, sb, sa and se, with the SYCL targets it changes, and setup for it; it needs the device list of DEVICE_SELECTION. Done when a plain sb build names the GeForce of the test machine alone in its compile lines, and one with `--runs-on any-machine` names the whole list, SushiRuntime's package included | building |
+| 1 | The purpose in sushicore: the two values, the order that overrides them, the switch of a project, the word in the tree's name, the arguments of a library package, and the Release tree for `package`. Done when its tests give the value for every command at every step of the order, and a CLI without a switch shows no option | verified |
+| 2 | The verb `ship` beside sushicore's canonical verbs, as `toolchain` is, and `se ship` and `sd ship` in place of `package`, with SushiEngine's editor, both release workflows and every page. Done when no source of either repository names the old spelling and a game built from the editor ships. Missing: `se ship` | building |
+| 3 | SushiDSP's switch. Done when `sd ship` archives `build/any-machine-release` and `build/default-release` is never reconfigured for it. Missing: an archive made by hand; the tests stand in for the build | built |
+| 4 | The switch in sr, sb, sa and se, with the SYCL targets it changes, and setup for it; it needs the device list of DEVICE_SELECTION. Done when a plain sb build names the GeForce of the test machine alone in its compile lines, and one with `--runs-on any-machine` names the whole list, SushiRuntime's package included. Missing: `se`, the purpose of `report kit`, which asks for none, and every configure and build with the option | building |
 
 ## Open questions
 

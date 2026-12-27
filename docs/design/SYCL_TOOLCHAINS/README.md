@@ -132,7 +132,8 @@ them and compares no name:
 | Does the compiler take the options of DPC++'s driver? | Yes | Yes, except `icx-cl` | No | No |
 | How is a device spelled, and which are refused? | `nvidia_gpu_sm_86`, `spir64` | The same | `cuda:sm_86` and the other forms of `ACPP_TARGETS` | `nvidia_gpu_sm_86`, `spir64`, `host` |
 | How many images does a list of NVIDIA cards get? | One, for the oldest | The same | One each | One each |
-| Does the compiler know a device? | Its driver is asked with `-###`, which compiles nothing | The same | Not known before a compile, so yes | `sm_70` and newer, `gfx10` and newer, the CPU |
+| Does the compiler know a device? | Its driver is asked with `-###`, which compiles nothing | The same | Not known before a compile, so yes | `sm_70` and newer, `gfx10` and newer, `spir64`, the CPU |
+| Which devices reach the GPUs a project is not tuned for? | `spir64`, one NVIDIA card and every Radeon the compiler names, as [BUILD_PURPOSE](../BUILD_PURPOSE/README.md) says | The same | The CPU's, whose code is finished at run time for every GPU | `spir64`, the PTX of one NVIDIA card and one entry per Radeon family |
 | Compile these sources for the devices | `-fsycl` on each source | The whole target | The whole target | `add_sycl_to_target(SOURCES)`, behind the memory gate |
 | Link the device code of one module | `-fsycl-link` into one object | With the binary | Nothing | Nothing |
 | Which libraries does a program need beside it, and where are they? | `sycl<N>.dll` and the `ur_*` libraries | The same | No Windows package exists, so none is named | `sushisycl.dll` and its backends |
