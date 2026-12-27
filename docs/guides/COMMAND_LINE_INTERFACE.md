@@ -60,7 +60,7 @@ panel of a canonical verb.
 | `--sanitize` | `KINDS`, comma-separated: `address`, `undefined`, `thread` | Builds with the sanitizers `sushi_sanitizers` adds, in a tree of their own. The order does not matter, and `address` with `thread` is refused |
 | `--define`, `-D` | `VAR=VALUE`, repeatable | Passes a CMake cache variable to configure. The tree keeps it; `VAR=` clears it |
 | `--jobs`, `-j` | `N` of 1 or more | Compile jobs at once; when absent, the `build_jobs` key of `[tool]` in the config, else the hardware threads less four, at least one, or all of them in a CLI whose build passes `hardware_threads` (`CMAKE_BUILD_PARALLEL_LEVEL` sets the threads counted) |
-| `--keep-going` | flag | After an error, go on with every step that does not need the failed one; the build still fails |
+| `--keep-going` | | After an error, go on with every step that does not need the failed one; the build still fails |
 | `--no-test` | | Builds no test programs |
 | `--report`, `-r` | | Prints the edges the build compiled by kind, with their time and memory; passed to the CLI's build service as `report` |
 
