@@ -62,5 +62,5 @@ def test_a_stream_of_the_first_version_is_read():
 
 def test_a_stream_of_another_version_is_refused():
     """Raises with both versions."""
-    with pytest.raises(ReportFormatError, match="version 3, and this reader reads 2"):
+    with pytest.raises(ReportFormatError, match="version 3, and this reader reads up to 2"):
         ResultStreamReader().read(_lines({**K_HEADER, "format_version": 3}))

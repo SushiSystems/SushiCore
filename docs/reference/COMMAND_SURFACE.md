@@ -141,8 +141,9 @@ cannot be read runs again under the same filter.
 
 The budget line comes from the budget reader of the package, `python -m sushicore.tools.testing.test_budget`, which
 holds the budgets of the `testing` skill; a repository carries no copy of it. The JUnit file is `junit.xml` in the tree's `Testing` folder; a run that wrote none prints
-a warning instead. The reader first lists the tests over a limit, which run again alone, one at a time, into
-`test_results/slow`; it then judges each by its time alone. When CTest passed, a broken limit ends the run with exit
+a warning instead. The reader first lists the tests over a limit, which run again alone, one at a time: the cases of a
+shard into `test_results/slow`, any other test into
+`slow_junit.xml` in the tree's `Testing` folder. It then judges each by its time alone. When CTest passed, a broken limit ends the run with exit
 code 1, and a reader that cannot judge the run, such as one given a results file it cannot parse, with 2; when CTest failed, the code
 stays CTest's. A run of a tree the module does not report as current ends its line with
 "(not rebuilt)" and never gates; the repository's budget exemption file, `budget_exemptions.toml` in its tests folder
@@ -160,7 +161,7 @@ once.
 
 | Command | Options | Does |
 | --- | --- | --- |
-| `clean` | `--type` or `-t` (repeatable), `--sanitize` (repeatable), `--toolchain NAME` where a CLI builds with several SYCL toolchains, `--all`, the extra flag a CLI names, one flag per tree feature a CLI declares (such as `--distributed`), `--yes` or `-y` | Lists the build trees the selection holds and removes them only with `--yes`; without it nothing is removed and the exit code is `2`. `--all` selects the whole build folder and takes no `--type`, `--sanitize`, `--toolchain` or feature flag |
+| `clean` | `--type` or `-t` (repeatable), `--sanitize` (repeatable), `--toolchain NAME` where a CLI builds with several SYCL toolchains, `--all`, the extra flag a CLI names, one flag per tree feature a CLI declares (such as `--distributed`), `--yes` or `-y` | Lists the build trees the selection holds and removes them only with `--yes`; without it nothing is removed, and the exit code is `2` when there was a tree to remove. `--all` selects the whole build folder and takes no `--type`, `--sanitize`, `--toolchain` or feature flag |
 | `run` | `--type` or `-t`, `--pick`, `--all` | `--type` runs from the tree of that type. `--pick` offers the built examples to choose from, and `--all` with it also lists the test and benchmark programs. `--sort`, the old spelling of `--pick`, is hidden and names its replacement |
 
 ## Building, running, benchmarks and checks

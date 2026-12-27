@@ -8,7 +8,7 @@ SushiCore follows the Sushi Systems skills: `documentation`, `source-comments`,
 
 ## How a change lands
 
-1. Seven CLIs import this package. A public name that changes or goes away breaks them, so read
+1. The CLIs of ten repositories import this package. A public name that changes or goes away breaks them, so read
    `api-stability` first and say what breaks in the changelog entry.
 2. Write the test with the change. `tests/` mirrors the package: `tests/provision/` covers
    `sushicore/provision/`, `tests/ui/` covers `sushicore/ui/`.
@@ -43,8 +43,7 @@ python -m pytest tests/tools
 ```
 
 The checkers run through `python -m sushicore.tools check .` and in CI. The one git hook is
-`commit-msg`, which judges a commit's subject, the pages that follow its change and its tests
-trailer, then lists the backlog entries and design topics an accepted commit leaves as they were;
+`commit-msg`, which judges a commit's subject and the pages that follow its change, then lists the backlog entries and design topics an accepted commit leaves as they were;
 `python -m sushicore.tools install-hooks .` installs it once per clone. A rule whose result
 changes with the date, the backlog's age limits and the grace of closed work, is reported and fails
 nothing: `python -m sushicore.backlog check --report` and `check_docs_layout.py --report` print them.

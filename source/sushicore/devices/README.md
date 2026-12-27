@@ -19,7 +19,7 @@ from sushicore.provision.machine_devices import machine_selection
 
 selection = machine_selection("windows", print).read()
 selection.main()                            # the device work goes to when nobody says where
-selection.at_least(DeviceLevel.USE)         # the devices a program computes on
+selection.at_least(DeviceLevel.USE)         # the devices at `use` or `share`
 selection.architectures("amd")              # what kernels are compiled for, such as ("gfx1200",)
 ```
 

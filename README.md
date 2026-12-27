@@ -37,7 +37,7 @@ The tests of the dependency map's page and the hardware report's page also need 
 
 ## Status
 
-Used by all seven CLIs, which need 0.7.0 or later. Planned work is in
+Used by the CLIs of all ten Sushi repositories that have one. Planned work is in
 [`docs/backlog/README.md`](docs/backlog/README.md).
 
 ## Documentation

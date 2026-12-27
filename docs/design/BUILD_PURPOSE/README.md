@@ -120,7 +120,7 @@ machine keeps the key it has. It also holds the devices of the choice for `this-
 | Toolchain | NVIDIA | AMD | Intel |
 | --- | --- | --- | --- |
 | SushiSYCL | One image per tuned card, and PTX of `sm_75` for the rest | One per tuned card, and one per Radeon family from `gfx10-1` on | One SPIR-V module |
-| intel-llvm, oneAPI | One image, for the oldest card of the list | One for every Radeon the compiler names | One SPIR-V module, and native code for each card in the list |
+| intel-llvm, oneAPI | One image, for the oldest card of the list | One for every Radeon from `gfx1010` to `gfx1201` the compiler names | One SPIR-V module, and native code for each card in the list |
 
 DPC++'s adapter loads the first NVIDIA image of a program whatever the card is, so a second one is never
 safe and a newer card runs no kernel tuned for it. With code for `sm_75` alone, a GeForce RTX 30 or 40

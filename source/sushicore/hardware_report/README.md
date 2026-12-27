@@ -34,7 +34,7 @@ One of them, the device program, lists the devices and measures their properties
 
 | Folder | Holds |
 | --- | --- |
-| `record/` | The report as plain data, and the reader and writer of both formats |
+| `record/` | The report as plain data, the reader of the result stream, and the reader and writer of the report |
 | `collect/` | The machine probe, the process launcher, the redactor and the collector. Standard library only, since a kit carries it. |
 | `analyse/` | The ceilings, the judged rows, the rules, and the three outputs: terminal, page, tables |
 | `kit/` | The shared libraries a program needs, read from its import table or `ldd`, and the archive |
@@ -79,7 +79,7 @@ operations of one name. The share is of the device's own ceiling, so a laptop an
 | size cliff | A rate under 60 % of the best one at a smaller size |
 | many launches | An operation whose kernel starts take half its time |
 | host overhead | An operation whose device waits for the host half the time at its largest size |
-| unstable timing | A program whose quartiles are more than 15 % apart |
+| unstable timing | A program with a row whose quartiles are more than 15 % apart |
 | drift | A device that kept less than 90 % of its first rate until the end |
 | above ceiling | A row 25 % faster than the device was measured to allow, so its share is wrong |
 | battery power | A machine that ran on its battery |

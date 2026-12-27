@@ -119,7 +119,7 @@ class ResultStreamReader:
         version = fields.whole("format_version")
         if version not in K_READ_STREAM_VERSIONS:
             raise ReportFormatError(
-                f"the stream is version {version}, and this reader reads {K_STREAM_VERSION}")
+                f"the stream is version {version}, and this reader reads up to {K_STREAM_VERSION}")
         self._build = fields.text("build")
 
     def _begin(self, fields: JsonFields) -> None:

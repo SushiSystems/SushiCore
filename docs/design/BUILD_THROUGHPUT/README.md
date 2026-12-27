@@ -188,7 +188,7 @@ also puts the toolchain in the package key.
 | 2 | Add REUSE_FROM donor support to SushiPrecompiledHeaders so flag-compatible targets compile one PCH | verified |
 | 3 | Add SushiUnityBuild, SushiHeaderChecks and SushiVcpkgRuntime modules to SushiBuild | verified |
 | 4 | Tune build_gate peak defaults, add C compiler launcher and opt-in device object caching, and preserve unchanged header timestamps in package_builder | verified |
-| 5 | Add ccache provisioning and verification to sushicore provision and hub doctor. Missing: setup installs no ccache, and no check names a tree whose gate is another installation's | building |
+| 5 | Add ccache provisioning and verification to sushicore provision and hub doctor. Missing: setup installs no ccache on Windows, and no check names a tree whose gate is another installation's | building |
 | 6 | Admit edges by what the running ones hold and forecast unmeasured units from the units near them | built |
 
 ## Open questions

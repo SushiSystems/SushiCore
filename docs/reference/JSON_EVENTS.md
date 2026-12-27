@@ -12,7 +12,7 @@ depends on the keys below.
 the same for a console built on first use, so a CLI sets it while parsing its command line,
 before anything prints. Theme and icons are still loaded.
 
-Of the seven CLIs only `hub` offers the stream, as `--json`.
+Of the ten CLIs only `hub` offers the stream, as `--json`.
 
 ## The events
 

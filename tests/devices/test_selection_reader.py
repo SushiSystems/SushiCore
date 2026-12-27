@@ -2,10 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Tests where a selection comes from, and the levels of every sample machine.
-
-The reader in SushiRuntime is tested on the same samples.
-"""
+"""Tests where a selection comes from, and the levels of every sample machine."""
 
 from __future__ import annotations
 
