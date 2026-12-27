@@ -50,10 +50,11 @@ const Format = {
     return `${Format.digits(value / step[0])} ${step[1]}`;
   },
 
-  /** A share as a whole percentage, with one digit below ten percent. */
+  /** A share as a whole percentage, with a digit more below ten percent and one digit below one. */
   percent(value) {
     if (value === null || value === undefined) return "–";
     const percent = value * 100;
+    if (percent < 1) return `${Number(percent.toPrecision(1))}%`;
     return `${percent < 10 ? Number(percent.toFixed(1)) : Math.round(percent)}%`;
   },
 };

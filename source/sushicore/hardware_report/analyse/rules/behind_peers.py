@@ -11,6 +11,7 @@ from typing import final
 
 from ..finding import Finding, Severity
 from ..fleet import Fleet, FleetDevice
+from ..percentage import percentage
 from ..kernel_name import KernelName
 from ..row_analysis import Limit, RowAnalysis
 
@@ -49,8 +50,8 @@ class BehindPeersRule:
             share, peer = best[_peer(row)]
             yield Finding(
                 Severity.SLOW, "behind peers", device.label, str(kernel),
-                f"{row.share:.0%} of its ceiling at size {row.row.name.size}, where {peer} "
-                f"reaches {share:.0%}", weight=1.0 - gap, program=row.program)
+                f"{percentage(row.share or 0.0)} of its ceiling at size {row.row.name.size}, "
+                f"where {peer} reaches {percentage(share)}", weight=1.0 - gap, program=row.program)
 
 
 def _peer(row: RowAnalysis) -> PeerRow:

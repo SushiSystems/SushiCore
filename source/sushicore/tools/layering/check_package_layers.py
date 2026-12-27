@@ -99,7 +99,7 @@ K_LAYERED = (
             "collect.redactor": 1, "collect.windows_machine": 1, "collect.linux_machine": 1,
             "collect.machine_probe": 2, "collect.suite": 2, "collect.collector": 4,
             "collect.session": 5, "collect.kit_main": 6,
-            "analyse": 0, "analyse.kernel_name": 1,
+            "analyse": 0, "analyse.kernel_name": 1, "analyse.percentage": 1,
             "analyse.ceilings": 1, "analyse.row_analysis": 2, "analyse.fleet": 3,
             "analyse.finding": 4, "analyse.diagnosis": 6,
             "analyse.rules": 0, "analyse.rules.above_ceiling": 5, "analyse.rules.battery_power": 5,

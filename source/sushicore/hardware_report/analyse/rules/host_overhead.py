@@ -11,6 +11,7 @@ from typing import final
 
 from ..finding import Finding, Severity
 from ..fleet import Fleet
+from ..percentage import percentage
 
 K_HOST_SHARE = 0.5
 
@@ -29,5 +30,5 @@ class HostOverheadRule:
                     continue
                 yield Finding(
                     Severity.NOTE, "host overhead", device.label, str(kernel),
-                    f"the device works {1.0 - share:.0%} of the {row.wall_seconds * 1e3:.3g} ms at "
-                    f"size {row.row.name.size}", weight=share, program=row.program)
+                    f"the device works {percentage(1.0 - share)} of the "
+                    f"{row.wall_seconds * 1e3:.3g} ms at size {row.row.name.size}", weight=share, program=row.program)

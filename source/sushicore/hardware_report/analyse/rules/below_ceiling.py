@@ -11,6 +11,7 @@ from typing import final
 
 from ..finding import Finding, Severity
 from ..fleet import Fleet
+from ..percentage import percentage
 from ..row_analysis import Limit
 
 #: A kernel below this share of its ceiling has room worth a look.
@@ -39,5 +40,5 @@ class BelowCeilingRule:
                 variant = f", variant {', '.join(worst.row.variants)}" if worst.row.variants else ""
                 yield Finding(
                     Severity.SLOW, "below ceiling", device.label, str(kernel),
-                    f"{share:.0%} of its {worst.limit.value} ceiling at size "
+                    f"{percentage(share)} of its {worst.limit.value} ceiling at size "
                     f"{worst.row.name.size}{variant}", weight=1.0 - share, program=worst.program)

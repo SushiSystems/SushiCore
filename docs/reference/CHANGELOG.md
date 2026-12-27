@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- 2026-12-26 — hardware_report: Changed a share below one percent to keep a digit, as 0.03%, where every such kernel read 0% (`analyse/percentage.py`, `assets/format.js`).
 
 ## v0.30.0 — 2026-12-26
 

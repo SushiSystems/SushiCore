@@ -31,6 +31,7 @@ test("a time takes the largest unit above one", () => {
 
 test("a small share keeps a digit", () => {
   assert.deepEqual([0.034, 0.5, 1.301].map(Format.percent), ["3.4%", "50%", "130%"]);
+  assert.deepEqual([0, 0.000321, 0.0094].map(Format.percent), ["0%", "0.03%", "0.9%"]);
 });
 
 test("a value that is not known is a dash", () => {
