@@ -89,7 +89,8 @@ installed there and no build names a path.
 
 ### What it changes for the user
 
-- Nothing needs administrator rights or `sudo`, on Windows or on Linux.
+- CUDA and ROCm need no administrator rights, on Windows or on Linux. The Level Zero packages for an Intel
+  card on Linux come through the distribution's package manager, which does.
 - Releases sit side by side. A system-wide CUDA is left alone. Where it does not serve the cards, the
   user's `CUDA_PATH` points past it, and it stays the fallback when no release can be installed.
 - The second run on the same hardware does not go to the network.

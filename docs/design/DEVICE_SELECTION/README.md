@@ -1,25 +1,25 @@
 # Device selection
 
-**Status:** Open — phases 2-7 to be verified
+**Status:** Open — phases 3, 5-7 to be verified
 **About:** One choice of the devices of a machine: what is installed, compiled for, computed on and shared, for every repository that compiles SYCL
 **Modules:** `source/sushicore/devices/`
 
 ## Problem
 
 A machine can hold several devices a kernel runs on: a GeForce, a Radeon, the GPU inside the
-processor and the processor itself. Four questions are asked about each of them, and four places
-answer:
+processor and the processor itself. Four questions are asked about each of them. Before this topic four
+places answered:
 
-| Question | Who answers | What a person can say |
+| Question | Who answered | What a person could say |
 | --- | --- | --- |
 | Is its toolkit installed? | `setup` in sushicore | All of them, or none with `--no-gpu` |
-| Are kernels compiled for it? | SushiRuntime's `cmake/gpu`, SushiBLAS's `SB_SYCL_TARGETS` | A compiler target in SushiBLAS, `SR_AMD_ARCH` in the environment; nothing in `sr build`. The list of SushiBLAS does not reach the SushiRuntime package below it |
+| Are kernels compiled for it? | SushiRuntime's `cmake/gpu`, SushiBLAS's `SB_SYCL_TARGETS` | A compiler target in SushiBLAS, `SR_AMD_ARCH` in the environment; nothing in `sr build`. The list of SushiBLAS did not reach the SushiRuntime package below it |
 | Does a program compute on it? | `RuntimeConfig::devices` in SushiRuntime | A class: no CPU, no GPU. Not one card of two |
 | Does it take part in shared work? | `Runtime::set_work_sharing()` | On or off for all of them |
 
-The answers can contradict each other. A card can have a toolkit and no kernels, or kernels and no
-way to leave it out of a run. SushiAI and SushiEngine pass no answer on, so a person who runs a
-trainer or a game cannot choose at all.
+The answers could contradict each other. A card could have a toolkit and no kernels. The first two
+questions have one answer now (phases 1 to 4); the last two still have the answers of the table. SushiAI
+and SushiEngine pass no answer on, so a person who runs a trainer or a game cannot choose at all.
 
 A tensor or a task that names no device goes to device 0. The order of the devices follows
 `DeviceKey`: the backend, then a hardware id. An Intel GPU inside a processor is a Level Zero device,
@@ -29,6 +29,9 @@ and that backend sorts before CUDA, so it comes before the GeForce beside it.
 
 A person says one thing about a device, its **level**, and says it once per machine. Setup, build,
 run and work sharing read the same level.
+
+Setup and the build do so today. SushiRuntime does not: a program computes on every device it holds
+kernels for, `use` and `share` do no more than `build`, and `main` moves no work. Phases 5 to 7 change that.
 
 | Level | Toolkit installed | Kernels compiled | A program computes on it | It takes shared work |
 | --- | --- | --- | --- | --- |
@@ -64,7 +67,7 @@ picker with one row per device, like the one of `hub install --customize`.
 A choice is kept for the devices it names. A card that is put in later follows the automatic rule, and
 one that is taken out keeps its choice for when it returns.
 
-`--no-gpu` goes. `SUSHI_DEVICES=cpu` in the environment does the same for a CI job, and for the build and
+`--no-gpu` is gone. `SUSHI_DEVICES=cpu` in the environment does the same for a CI job, and for the build and
 the run after `setup` too.
 
 ## Literature review
@@ -97,7 +100,7 @@ runs on machines that never built one. sushicore writes it; sushicore and SushiR
 | --- | --- | --- |
 | The automatic rule | nobody | every device without a choice |
 | `devices.txt` | `<cli> devices` | this user on this machine |
-| `SUSHI_DEVICES`, or `--device` of `run`, `test`, `bench` | the person who starts it | one command and what it starts |
+| `SUSHI_DEVICES`, or with phase 7 `--device` of `run`, `test`, `bench` | the person who starts it | one command and what it starts |
 
 `SUSHI_DEVICES` is a list of names, `3080,9060`. Those devices are at `share`, the first is the main one
 and the rest are `off`. The words `auto` and `all` stand for the automatic rule and for every device.
@@ -105,10 +108,11 @@ and the rest are `off`. The words `auto` and `all` stand for the automatic rule 
 A program can narrow what it gets and never widen it. A game with a menu of its own shows the devices
 that are not `off` and passes its choice on. So `off` means off in every program.
 
-Three commands set the variable themselves. `test` sets `auto`, so a person's choice changes no test
-result. `report collect` sets `all`, because a report that leaves a device out hides what it is for. A
-nested build hands the choice of the first command down, as it does with the toolchain
-([SYCL_TOOLCHAINS](../SYCL_TOOLCHAINS/README.md)).
+A nested build hands the targets of the first command down in `SUSHISTACK_GPUS`, as it does with the
+toolchain ([SYCL_TOOLCHAINS](../SYCL_TOOLCHAINS/README.md)). Once a program reads the variable, two
+commands have to set it themselves, which neither does yet: `test` to `auto`, so a person's choice changes
+no test result, and `report collect` to `all`, because a report that leaves a device out hides what it is
+for.
 
 ### Naming a device
 
@@ -186,7 +190,7 @@ On the test machine that takes 0.6 s, most of it for the OpenCL drivers, which a
 their own.
 
 `setup`, the build and the picker ask `DeviceSelection` and hold no rule of their own.
-`SR_GPU_SKIP_INTEGRATED` loses its part of the rule to it. The GPU row of the component picker and the
+`SR_GPU_SKIP_INTEGRATED` counts only in a configure without `sr`, which probes for itself. The GPU row of the component picker and the
 functions that chose a maker from adapter names are gone.
 
 ### Setup
@@ -236,38 +240,46 @@ says which commands build for them.
 
 ### Run
 
-SushiRuntime reads the choice when a runtime is created.
+This section is the plan of phases 5 and 6. SushiRuntime reads the choice when a runtime is created.
 
 | Part | Change |
 | --- | --- |
-| `DeviceFacts` | Says whether the GPU is inside the processor. `DeviceDescription::integrated` holds the answer today and only the memory code reads it |
-| `DeviceChoice`, `DeviceChoiceSource` | The choice as a value, and the port that reads it: the variable, then the file. Tests and the in-memory form pass a value |
+| `device_choice` | A new internal module of the foundation tier: the rules, the reader of `devices.txt` and the names, the same as the ones here and tested on the same samples. It includes no SYCL header; `topology` describes the devices to it and takes the levels back |
+| `DeviceChoiceSource` | Its port that gives the rule in force: the variable, then the file. Tests and the in-memory form pass a rule |
+| `DeviceDescription` | Holds the level. `integrated`, which only the memory code reads today, says that a GPU is inside the processor |
 | `HardwareDiscovery` | Drops the devices at `off` and `build`, and puts the main one first |
 | `RuntimeConfig` | Takes a list of devices the program narrows itself to |
-| `Runtime::available_devices()` | Lists the devices with their levels and whether the program holds kernels for them, before a runtime exists, for a menu |
+| `Runtime::available_devices()` | Lists the devices as `AvailableDevice` values, with their levels and whether the program holds kernels for them, before a runtime exists, for a menu |
 | Partitioner | Gives parts to devices at `share` alone. A device at `use` stays in the problem as a home of buffers, so work placed on it still runs there |
 | `Runtime::set_work_sharing()` | Takes a list that narrows the sharing for this program |
 
 The choice is applied above SYCL, so it is the same on every toolchain. The rule that drops a device the
 program holds no kernel for stays as it is, and its log line names the level and the build command.
 
+`device_choice` reads the environment, so `process_environment` moves from the extension tier to the
+foundation tier. A worker of a cluster does not send the levels of its devices: that takes a new version of
+the protocol, which is the owner's to decide.
+
 When the choice leaves nothing to run on, `create()` returns an error that names the file or the variable.
 It does not fall back to a device the person turned off.
 
 ### What each repository changes
 
+The rows of SushiRuntime and SushiAI are open, as are the list of SushiBLAS, the names for `--device` and
+the settings of SushiEngine.
+
 | Repository | Change |
 | --- | --- |
 | sushicore | `sushicore.devices`, the command, setup, the key, `--device` |
 | SushiRuntime | The table above |
-| SushiBLAS | `Engine::set_work_sharing()` passes the list on; the benchmarks and the report take names |
+| SushiBLAS | `sb devices`; `Engine::set_work_sharing()` passes the list on; the benchmarks and the report take names |
 | SushiAI | The training file, which already states `work_sharing`, states devices too; `sa train --device` |
 | SushiEngine | `RuntimeOptions` takes the list; the editor and the player show the devices in their settings |
 | SushiSYCL | `sy` takes the command for the kernels of its tests. The library reads no choice, since SYCL's own device list has to name every device |
 | SushiHub | `hub devices`, and `hub install --customize` asks for the devices before the toolchains |
 
-SushiDSP, SushiLog and SushiProfiler compile no kernel and get no command. Their CI jobs drop
-`--no-gpu`, which does nothing for them.
+SushiDSP, SushiLog and SushiProfiler compile no kernel and get no command. Their CI jobs dropped
+`--no-gpu`, which did nothing for them.
 
 ### Set aside
 
@@ -283,9 +295,9 @@ SushiDSP, SushiLog and SushiProfiler compile no kernel and get no command. Their
 | Id | Phase | State |
 | --- | --- | --- |
 | 1 | sushicore.devices: the list, the names, the automatic rule and devices.txt. Done when the sample files give the expected levels, among them a GeForce beside a Radeon and a Ryzen's GPU, a laptop with an Intel GPU, and a machine with a GPU inside the processor alone | verified |
-| 2 | The devices command in every CLI that compiles SYCL and in hub, with the picker. Done when a level set in one repository is listed by the others | building |
-| 3 | Setup installs by level, and --no-gpu is gone. Done when no CI job names it and setup on a machine with two makers installs one toolkit after the other is set to off | building |
-| 4 | The build compiles by level, and the choice goes down a nested build and into the package key. Done when a SushiBLAS build and the SushiRuntime package below it hold the same targets | building |
+| 2 | The devices command in every CLI that compiles SYCL and in hub, with the picker. Done when a level set in one repository is listed by the others | verified |
+| 3 | Setup installs by level, and --no-gpu is gone. Done when no CI job names it and setup on a machine with two makers installs one toolkit after the other is set to off | built |
+| 4 | The build compiles by level, and the choice goes down a nested build and into the package key. Done when a SushiBLAS build and the SushiRuntime package below it hold the same targets | verified |
 | 5 | SushiRuntime reads the choice, orders the devices and lists them before a runtime exists. Done when a card at off is in no program and the main card is device 0, on the machine with a GeForce and a Radeon | planned |
 | 6 | Only devices at share take parts. Done when a device at use runs the work placed on it and gets no part of a divided operation | planned |
 | 7 | SushiAI's training file, SushiEngine's settings, and names for --device in run, test, bench and the report. Done when a trainer and the editor run on a card chosen by name | planned |

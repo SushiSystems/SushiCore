@@ -79,6 +79,9 @@ The choice is the file `devices.txt` in `~/.sushisystems`, one for every Sushi p
 [the package](../../source/sushicore/devices/README.md) holds its format, the levels and the automatic
 rule. `SUSHI_DEVICES` outranks it, and the command says so.
 
+Setup and the build read the levels. A running program does not: it uses every device it holds
+kernels for, so `main`, `use` and `share` are kept and change nothing there yet.
+
 A list or a change names each toolkit that kernels need and this machine lacks, also where one is here
 that does not serve the GPUs, with the command that installs it: `setup`, or the word
 `machine_device_chooser` was given as `setup=`. A program that installs none gives an empty word, and the

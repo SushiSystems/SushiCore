@@ -60,7 +60,7 @@ def register_devices_command(
 
     epilog = "\n".join((
         f"{program} devices  # List them with their levels",
-        f"{program} devices 3080 main  # Work that names no device goes to this card",
+        f"{program} devices 3080 main  # Make this card the main device",
         f"{program} devices integrated share  # Add the GPU inside the processor",
         f"{program} devices gfx1200 build  # Compile for a card this machine does not have",
         f"{program} devices auto  # Forget every choice",

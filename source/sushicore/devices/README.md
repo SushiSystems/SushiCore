@@ -4,6 +4,9 @@ Holds one choice of the devices of a machine: which are installed for, compiled 
 given a part of divided work. It installs nothing, compiles nothing and asks no driver. The design is
 [DEVICE_SELECTION](../../../docs/design/DEVICE_SELECTION/README.md).
 
+Setup and the build read the levels. A running program does not: it uses every device it holds
+kernels for, so `main`, `use` and `share` are kept and change nothing there yet.
+
 **Depends on:** `sushicore.errors` and `sushicore.environment`.
 
 ## Entry points
