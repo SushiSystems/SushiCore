@@ -77,6 +77,12 @@ def test_without_device_selection_ignores_case():
 
 
 @pytest.mark.small
+@pytest.mark.parametrize("name", ["ONEAPI_DEVICE_SELECTOR", "SY_DEVICE_FILTER"])
+def test_without_device_selection_drops_the_choice_of_each_toolchain(name: str):
+    assert without_device_selection({name: "host", "PATH": "C:/msvc/bin"}) == {"PATH": "C:/msvc/bin"}
+
+
+@pytest.mark.small
 def test_a_dumped_shell_environment_loses_only_the_device_choice():
     dumped = parse_windows_set("PATH=C:/msvc/bin\nONEAPI_DEVICE_SELECTOR=opencl:cpu\n")
     assert dumped["ONEAPI_DEVICE_SELECTOR"] == "opencl:cpu"

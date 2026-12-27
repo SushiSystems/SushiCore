@@ -5,6 +5,7 @@
 - 2026-12-27 — provision: Added the download of Intel's OpenCL driver from PyPI to setup where the processor has none and a fragment pins it (`processor_stage.py`).
 - 2026-12-27 — provision: Added a `processor` row to doctor, naming the OpenCL driver that makes the processor a SYCL device (`processor_check.py`).
 - 2026-12-27 — build_env: Added the fetched OpenCL driver of the processor to the environment of every program a CLI starts (`build_env.py`).
+- 2026-12-27 — build_env: Fixed the cached toolchain environment, which kept the device a shell had chosen with SushiSYCL's `SY_DEVICE_FILTER` (`build_env.py`).
 
 ## v0.31.0 — 2026-12-27
 
