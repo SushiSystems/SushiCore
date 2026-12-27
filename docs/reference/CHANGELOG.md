@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+
+- 2026-12-27 — hardware_report: Added `full_speed` to a row; the analysis leaves out and names the rows a device slowed down in; a result stream is now version 2 (`rules/slow_device.py`).
+- 2026-12-26 — hardware_report: Fixed a card left out with `--device` being reported as one the benchmarks cannot see; a report, now version 2, names it (`record/report_file.py`).
 - 2026-12-26 — hardware_report: Changed a share below one percent to keep a digit, as 0.03%, where every such kernel read 0% (`analyse/percentage.py`, `assets/format.js`).
 - 2026-12-26 — hardware_report: Stopped a benchmark program that writes no new result for `--silence` seconds, 180 by default, and wrote the reason into the report (`source/sushicore/hardware_report/collect/`).
 

@@ -66,6 +66,14 @@ def test_a_crash_costs_its_own_program_alone(tmp_path):
     assert alive.end is ProgramEnd.FINISHED
 
 
+def test_a_property_a_program_saw_is_kept_with_it(tmp_path):
+    """Keeps it apart from what the device program measured."""
+    scripts = _scripts(device_line(0, "Alpha"))
+    scripts["level1"] = ((K_MEASURED, K_PEAK, {"kind": "end"}), K_DONE)
+    report, _ = _collect(tmp_path, scripts)
+    assert [seen.name for seen in report.devices[0].programs[0].characteristics] == ["compute"]
+
+
 @pytest.mark.parametrize(("lines", "ended", "end"), [
     ((K_MEASURED, {"kind": "end"}), ProgramExit(-6, 1.0), ProgramEnd.FAULT_AT_EXIT),
     ((K_MEASURED, {"kind": "end"}), ProgramExit(None, 9.0, "stopped after 9 s"), ProgramEnd.FAULT_AT_EXIT),
@@ -134,6 +142,13 @@ def test_a_selection_runs_only_what_it_names(tmp_path):
     _, launcher = _collect(tmp_path, _scripts(device_line(0, "Alpha"), device_line(1, "Beta")),
                            CollectOptions(programs=("gemm",), devices=(1,)))
     assert launcher.runs[1:] == [("probe before", "x:1"), ("gemm", "x:1"), ("probe after", "x:1")]
+
+
+def test_a_device_the_selection_leaves_out_is_named(tmp_path):
+    """Lets a reader tell a device nobody asked for from one the programs cannot see."""
+    report, _ = _collect(tmp_path, _scripts(device_line(0, "Alpha"), device_line(1, "Beta")),
+                         CollectOptions(devices=(1,)))
+    assert [device.name for device in report.unselected] == ["Alpha"]
 
 
 @pytest.mark.parametrize(("options", "message"), [

@@ -18,6 +18,7 @@ K_ROW_COLUMNS = (
     "device", "report", "suite_version", "program", "operation", "dtype", "size", "seconds",
     "wall_seconds", "spread", "rate", "rate_unit", "operations", "read_bytes", "written_bytes",
     "dispatches", "limit", "share_of_ceiling", "host_share", "launch_share", "variants", "kernels",
+    "full_speed",
 )
 K_CHARACTERISTIC_COLUMNS = ("device", "report", "when", "name", "dtype", "size", "value", "unit")
 K_FACT_COLUMNS = ("device", "report", "fact", "value")
@@ -53,7 +54,7 @@ def _origin(device: FleetDevice) -> dict[str, Any]:
 def _rows(fleet: Fleet) -> Iterable[dict[str, Any]]:
     """Yields every judged row."""
     for device in fleet.devices:
-        for judged in device.rows:
+        for judged in (*device.rows, *device.slowed):
             row = judged.row
             yield {
                 **_origin(device),
@@ -69,6 +70,7 @@ def _rows(fleet: Fleet) -> Iterable[dict[str, Any]]:
                 "share_of_ceiling": judged.share, "host_share": judged.host_share,
                 "launch_share": judged.launch_share,
                 "variants": " ".join(row.variants), "kernels": " ".join(row.kernels),
+                "full_speed": row.full_speed,
             }
 
 

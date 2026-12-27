@@ -17,7 +17,7 @@ def test_the_names_are_the_ones_of_the_format():
     """Keeps every name of the published format, since files hold them."""
     assert {name.value for name in CharacteristicName} == {
         "compute", "matrix_compute", "copy_bandwidth", "read_bandwidth", "access_latency", "launch",
-        "round_trip", "upload", "download"}
+        "round_trip", "upload", "download", "product_rate"}
 
 
 def test_a_complex_type_computes_in_its_real_type():

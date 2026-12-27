@@ -84,6 +84,7 @@ operations of one name. The share is of the device's own ceiling, so a laptop an
 | above ceiling | A row 25 % faster than the device was measured to allow, so its share is wrong |
 | battery power | A machine that ran on its battery |
 | lost measurement | What the collection could not measure, and a second entry of one device |
+| slow device | Rows left out of every comparison, because the device ran below its best speed in them or in their whole program |
 | fault at exit | Programs that wrote every row and failed while they closed; their rows count |
 
 A rule is a class with `find(fleet)` in `analyse/rules/`, listed in `analyse/diagnosis.py`; each

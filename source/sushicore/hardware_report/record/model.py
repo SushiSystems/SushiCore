@@ -71,7 +71,7 @@ class Measurement:
 
     `wall_s` is timed on the host around recording and run; `device_s` is the span of the kernels on
     the device clock, empty where the device has no such clock. `matrix_unit` says that a kernel
-    computed on the device's matrix units.
+    computed on the device's matrix units, `full_speed` that the device kept its best speed.
     """
 
     name: RowName
@@ -85,6 +85,7 @@ class Measurement:
     kernels: tuple[str, ...] = ()
     variants: tuple[str, ...] = ()
     matrix_unit: bool = False
+    full_speed: bool = True
 
 
 @final
@@ -127,6 +128,7 @@ class ProgramRun:
     """Holds one run of one benchmark program on one device, how it ended included.
 
     `unfinished` names the row that was running when the program died, where the program told it.
+    `characteristics` are the properties of the device the program saw while it ran.
     """
 
     program: str
@@ -139,6 +141,7 @@ class ProgramRun:
     errors: tuple[str, ...] = ()
     unfinished: RowName | None = None
     last_lines: tuple[str, ...] = ()
+    characteristics: tuple[Characteristic, ...] = ()
 
 
 @final
@@ -215,7 +218,10 @@ class SuiteIdentity:
 @final
 @dataclass(frozen=True, slots=True)
 class HardwareReport:
-    """Holds one machine's report: the machine, its devices and every program's run on them."""
+    """Holds one machine's report: the machine, its devices and every program's run on them.
+
+    `unselected` holds the devices the programs can use and the person left out.
+    """
 
     created: str
     suite: SuiteIdentity
@@ -223,3 +229,4 @@ class HardwareReport:
     devices: tuple[DeviceReport, ...] = ()
     label: str = ""
     problems: tuple[str, ...] = ()
+    unselected: tuple[Device, ...] = ()

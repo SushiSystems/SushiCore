@@ -21,6 +21,7 @@ class CharacteristicName(StrEnum):
     ROUND_TRIP = "round_trip"
     UPLOAD = "upload"
     DOWNLOAD = "download"
+    PRODUCT_RATE = "product_rate"
 
 
 #: The real element type each benchmarked element type computes in.

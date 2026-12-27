@@ -26,7 +26,10 @@ from .row_codec import (
 #: The variable that names the file a benchmark program writes its results to.
 K_STREAM_VARIABLE = "SUSHI_BENCH_RESULTS"
 K_STREAM_FORMAT = "sushi.bench_results"
-K_STREAM_VERSION = 1
+K_STREAM_VERSION = 2
+
+#: Every version read; version 1 states no `full_speed` of a row.
+K_READ_STREAM_VERSIONS = (1, K_STREAM_VERSION)
 K_HEADER_KEYS = ("format", "format_version", "program", "project", "project_version", "build")
 
 
@@ -114,7 +117,7 @@ class ResultStreamReader:
         if named != K_STREAM_FORMAT:
             raise ReportFormatError(f"the format is '{named}', not '{K_STREAM_FORMAT}'")
         version = fields.whole("format_version")
-        if version != K_STREAM_VERSION:
+        if version not in K_READ_STREAM_VERSIONS:
             raise ReportFormatError(
                 f"the stream is version {version}, and this reader reads {K_STREAM_VERSION}")
         self._build = fields.text("build")

@@ -26,12 +26,12 @@ from .row_codec import (
 )
 
 K_REPORT_FORMAT = "sushi.hardware_report"
-K_REPORT_VERSION = 1
+K_REPORT_VERSION = 2
 #: What the name of a report file ends with.
 K_REPORT_SUFFIX = ".hwreport.json"
 
 K_REPORT_KEYS = ("format", "format_version", "created", "label", "suite", "machine", "devices",
-                 "problems")
+                 "unselected", "problems")
 K_SUITE_KEYS = ("project", "version", "revision")
 K_MACHINE_KEYS = ("system", "system_version", "processor", "memory_bytes", "memory_mhz",
                   "memory_modules", "adapters", "on_battery")
@@ -40,7 +40,7 @@ K_PROCESSOR_KEYS = ("name", "vendor", "architecture", "cores", "threads", "max_m
 K_ADAPTER_KEYS = ("name", "vendor_id", "device_id", "driver")
 K_DEVICE_REPORT_KEYS = ("device", "before", "after", "programs")
 K_PROGRAM_KEYS = ("program", "end", "seconds", "exit_code", "exit_meaning", "measurements", "skips",
-                  "errors", "unfinished", "last_lines")
+                  "errors", "unfinished", "last_lines", "characteristics")
 
 
 def write_report(report: HardwareReport) -> str:
@@ -54,6 +54,7 @@ def write_report(report: HardwareReport) -> str:
                   "revision": report.suite.revision},
         "machine": _machine_to_json(report.machine),
         "devices": [_device_report_to_json(device) for device in report.devices],
+        "unselected": [device_to_json(device) for device in report.unselected],
         "problems": list(report.problems),
     }
     return _rows_on_lines(document) + "\n"
@@ -71,10 +72,12 @@ def read_report(text: str) -> HardwareReport:
         raise ReportFormatError(f"not JSON: {error}") from error
     if not isinstance(document, dict) or document.get("format") != K_REPORT_FORMAT:
         raise ReportFormatError(f"not a hardware report: 'format' is not '{K_REPORT_FORMAT}'")
+    if document.get("format_version") == 1:
+        document = _version_1_to_2(document)
     version = document.get("format_version")
     if version != K_REPORT_VERSION:
         raise ReportFormatError(
-            f"the report is version {version}, and this reader reads {K_REPORT_VERSION}")
+            f"the report is version {version}, and this reader reads up to {K_REPORT_VERSION}")
     fields = JsonFields(document, "report", K_REPORT_KEYS)
     suite = fields.child("suite", K_SUITE_KEYS)
     return HardwareReport(
@@ -85,7 +88,19 @@ def read_report(text: str) -> HardwareReport:
         devices=tuple(_device_report_from_json(device)
                       for device in fields.children("devices", K_DEVICE_REPORT_KEYS)),
         problems=fields.texts("problems"),
+        unselected=tuple(map(device_from_json, fields.children("unselected", K_DEVICE_KEYS))),
     )
+
+
+def _version_1_to_2(document: dict[str, Any]) -> dict[str, Any]:
+    """Returns a version 1 *document* as version 2.
+
+    Version 2 also names the unselected devices and what a program saw of its device.
+    """
+    devices = [{**device, "programs": [{**run, "characteristics": []}
+                                       for run in device.get("programs", ())]}
+               for device in document.get("devices", ())]
+    return {**document, "format_version": 2, "unselected": [], "devices": devices}
 
 
 def _machine_to_json(machine: Machine) -> dict[str, Any]:
@@ -168,6 +183,7 @@ def _program_to_json(run: ProgramRun) -> dict[str, Any]:
         "errors": list(run.errors),
         "unfinished": None if run.unfinished is None else row_name_to_json(run.unfinished),
         "last_lines": list(run.last_lines),
+        "characteristics": [characteristic_to_json(seen) for seen in run.characteristics],
     }
 
 
@@ -189,6 +205,8 @@ def _program_from_json(fields: JsonFields) -> ProgramRun:
         unfinished=(row_name_from_json(fields.child("unfinished", K_ROW_NAME_KEYS))
                     if fields.has("unfinished") else None),
         last_lines=fields.texts("last_lines"),
+        characteristics=tuple(map(characteristic_from_json, fields.children(
+            "characteristics", K_CHARACTERISTIC_KEYS))),
     )
 
 

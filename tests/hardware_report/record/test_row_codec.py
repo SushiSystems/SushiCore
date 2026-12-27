@@ -20,7 +20,8 @@ pytestmark = pytest.mark.small
 
 @pytest.mark.parametrize(("kind", "keys", "value"), [
     ("measurement", row_codec.K_MEASUREMENT_KEYS, row(cost=Cost(1.0, 2.0, 3.0), variants=("tiled",))),
-    ("measurement", row_codec.K_MEASUREMENT_KEYS, row(cost=None, matrix_unit=True)),
+    ("measurement", row_codec.K_MEASUREMENT_KEYS,
+     row(cost=None, matrix_unit=True, full_speed=False)),
     ("skip", row_codec.K_SKIP_KEYS, Skip("Dot", "FLOAT64", "no fp64")),
     ("characteristic", row_codec.K_CHARACTERISTIC_KEYS, Characteristic("launch", "s", 1e-5)),
     ("characteristic", row_codec.K_CHARACTERISTIC_KEYS,
@@ -32,6 +33,14 @@ def test_a_value_comes_back_as_it_was(kind, keys, value):
     """Writes a value and reads the same one."""
     written = getattr(row_codec, f"{kind}_to_json")(value)
     assert getattr(row_codec, f"{kind}_from_json")(JsonFields(written, kind, keys)) == value
+
+
+def test_a_row_that_says_nothing_of_the_speed_counts_as_full():
+    """Reads a row of a program that did not look at the device's speed."""
+    written = row_codec.measurement_to_json(row(full_speed=False))
+    del written["full_speed"]
+    fields = JsonFields(written, "row", row_codec.K_MEASUREMENT_KEYS)
+    assert row_codec.measurement_from_json(fields).full_speed
 
 
 def test_a_row_that_says_nothing_of_matrix_units_used_none():

@@ -19,7 +19,7 @@ from ..sample_report import row
 
 pytestmark = pytest.mark.small
 
-K_HEADER = {"kind": "stream", "format": "sushi.bench_results", "format_version": 1,
+K_HEADER = {"kind": "stream", "format": "sushi.bench_results", "format_version": 2,
             "program": "level1", "project": "acme", "project_version": "1.0.0", "build": "release"}
 K_BEGIN = {"kind": "begin", "operation": "Axpy", "dtype": "FLOAT32", "size": 64}
 
@@ -54,7 +54,13 @@ def test_a_line_cut_short_costs_nothing_before_it():
     assert [problem[:7] for problem in stream.problems] == ["line 3:"]
 
 
+def test_a_stream_of_the_first_version_is_read():
+    """Takes the rows of a program built before the version changed."""
+    stream = ResultStreamReader().read(_lines({**K_HEADER, "format_version": 1}, _measured()))
+    assert len(stream.measurements) == 1
+
+
 def test_a_stream_of_another_version_is_refused():
     """Raises with both versions."""
-    with pytest.raises(ReportFormatError, match="version 2, and this reader reads 1"):
-        ResultStreamReader().read(_lines({**K_HEADER, "format_version": 2}))
+    with pytest.raises(ReportFormatError, match="version 3, and this reader reads 2"):
+        ResultStreamReader().read(_lines({**K_HEADER, "format_version": 3}))

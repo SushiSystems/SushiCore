@@ -21,6 +21,7 @@ from .rules.host_overhead import HostOverheadRule
 from .rules.lost_measurement import LostMeasurementRule
 from .rules.many_launches import ManyLaunchesRule
 from .rules.size_cliff import SizeCliffRule
+from .rules.slow_device import SlowDeviceRule
 from .rules.unmeasured_adapter import UnmeasuredAdapterRule
 from .rules.unstable_timing import UnstableTimingRule
 
@@ -29,6 +30,7 @@ K_RULES: tuple[FindingRule, ...] = (
     DeadProgramRule(), UnmeasuredAdapterRule(), BehindPeersRule(), BelowCeilingRule(),
     SizeCliffRule(), ManyLaunchesRule(), HostOverheadRule(), UnstableTimingRule(), DriftRule(),
     AboveCeilingRule(), BatteryPowerRule(), LostMeasurementRule(), FaultAtExitRule(),
+    SlowDeviceRule(),
 )
 
 

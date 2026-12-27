@@ -16,7 +16,7 @@ K_ROW_NAME_KEYS = ("operation", "dtype", "size")
 K_COST_KEYS = ("operations", "read_bytes", "written_bytes")
 K_MEASUREMENT_KEYS = (
     *K_ROW_NAME_KEYS, "wall_s", "device_s", "work", "rate_unit", "rate_scale", "cost",
-    "dispatches", "kernels", "variants", "matrix_unit",
+    "dispatches", "kernels", "variants", "matrix_unit", "full_speed",
 )
 K_SKIP_KEYS = ("operation", "dtype", "reason")
 K_CHARACTERISTIC_KEYS = ("name", "unit", "value", "dtype", "size", "samples")
@@ -52,11 +52,13 @@ def measurement_to_json(row: Measurement) -> dict[str, Any]:
         "kernels": list(row.kernels),
         "variants": list(row.variants),
         "matrix_unit": row.matrix_unit,
+        "full_speed": row.full_speed,
     }
 
 
 def measurement_from_json(fields: JsonFields) -> Measurement:
-    """Returns the row an object holds; one without `matrix_unit` used none.
+    """Returns the row an object holds; without `matrix_unit` it used none, and without
+    `full_speed` nobody looked whether the device slowed down.
 
     Raises:
         ReportFormatError: A member is missing or mistyped, or the row holds no sample.
@@ -77,6 +79,7 @@ def measurement_from_json(fields: JsonFields) -> Measurement:
         kernels=fields.texts("kernels"),
         variants=fields.texts("variants"),
         matrix_unit=fields.has("matrix_unit") and fields.flag("matrix_unit"),
+        full_speed=not fields.has("full_speed") or fields.flag("full_speed"),
     )
     if not row.wall_s:
         raise ReportFormatError(f"the row {row.name.operation} {row.name.dtype} holds no sample")

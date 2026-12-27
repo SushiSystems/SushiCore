@@ -12,7 +12,7 @@ import pytest
 
 from sushicore.hardware_report.errors import ReportFormatError
 from sushicore.hardware_report.record.model import (
-    Cache, DisplayAdapter, Machine, Processor, ProgramEnd, RowName, Skip,
+    Cache, Device, DisplayAdapter, Machine, Processor, ProgramEnd, RowName, Skip,
 )
 from sushicore.hardware_report.record.report_file import read_report, write_report
 
@@ -30,8 +30,18 @@ K_DEAD = run(row(), end=ProgramEnd.CRASHED, exit_code=-11, exit_meaning="SIGSEGV
 
 def test_a_report_comes_back_as_it_was():
     """Writes a report with every member set and reads the same one."""
-    whole = report(device(K_DEAD, facts={"sizes": (8, 16)}), machine=K_MACHINE, label="desk")
+    whole = report(device(K_DEAD, facts={"sizes": (8, 16)}), machine=K_MACHINE, label="desk",
+                   unselected=(Device(1, "Beta", {"SELECTOR": "y:0"}, {"vendor_id": 4098}),))
     assert read_report(write_report(whole)) == whole
+
+
+def test_a_report_of_version_1_is_read():
+    """Upgrades the version before, which knew no unselected device and no property of a program."""
+    whole = report(device(run(row())), machine=K_MACHINE)
+    document = {**json.loads(write_report(whole)), "format_version": 1}
+    del document["unselected"]
+    del document["devices"][0]["programs"][0]["characteristics"]
+    assert read_report(json.dumps(document)) == whole
 
 
 def test_each_row_takes_one_line():
@@ -42,7 +52,7 @@ def test_each_row_takes_one_line():
 
 @pytest.mark.parametrize(("change", "message"), [
     ({"format": "other"}, "not a hardware report"),
-    ({"format_version": 9}, "version 9, and this reader reads 1"),
+    ({"format_version": 9}, "version 9, and this reader reads up to 2"),
     ({"extra": 1}, "unknown key 'extra'"),
 ])
 def test_another_file_is_refused(change, message):

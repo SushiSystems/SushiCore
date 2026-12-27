@@ -1,6 +1,6 @@
 # Hardware report
 
-**Status:** Open — phases 1-3 to be verified
+**Status:** Open — phases 2, 3 to be verified
 **About:** One file per machine that says what its devices can do and how every kernel ran on them, and the views that compare many of them
 **Modules:** `source/sushicore/hardware_report`
 
@@ -76,6 +76,18 @@ so a rule compares rows of one program, operation and element type.
 after it. A device that is slower at the end was hot or shared, and its rows are read with that in
 mind.
 
+**A slowed device is not a slow kernel.** A graphics card lowers its clocks when a program gives it
+little to do, and another program can take a share of it. The program says for each row whether the
+device was at full speed, and at its end the best rate its device reached on one fixed load
+(`product_rate`). The analysis leaves out of every comparison a row that was not, and a program whose rate
+is under 75 % of the best one of that device. The rule `slow device` names them, because a row that is
+silently missing reads like a kernel nobody measured. A card that is shared through every program alike
+is not seen.
+
+**Silence ends a program.** A kernel that takes minutes for one row would hold the collection until the
+time limit. A program that writes no new result for `--silence` seconds is stopped and recorded with the
+row it was at.
+
 **Nothing private is collected.** The probe asks for no serial number and no name, and the
 redactor cuts the user's name, the computer's name and the home folder out of printed lines. The
 sender can read the file, which is why it is text.
@@ -93,7 +105,7 @@ rules in the [module's README](../../../source/sushicore/hardware_report/README.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | Formats, collector and machine probe | built |
+| 1 | Formats, collector and machine probe | verified |
 | 2 | Ceilings, rules, terminal view, tables and page | built |
 | 3 | Kit for a machine without a checkout | built |
 

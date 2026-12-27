@@ -80,8 +80,8 @@ class Collector:
                              + ", ".join(program.name for program in self._suite.programs))
         report = HardwareReport(self._created, self._suite.identity, self._probe.read(),
                                 label=options.label)
-        devices, problems = self._devices(options)
-        report = dataclasses.replace(report, problems=problems)
+        devices, unselected, problems = self._devices(options)
+        report = dataclasses.replace(report, problems=problems, unselected=unselected)
         device_program = self._suite.device_program
         for device in devices:
             self._say(f"{device.name}")
@@ -102,8 +102,9 @@ class Collector:
             self._save(report)
         return report
 
-    def _devices(self, options: CollectOptions) -> tuple[list[Device], tuple[str, ...]]:
-        """Returns the devices to run on, one per name, and a text for each one left out."""
+    def _devices(self, options: CollectOptions
+                 ) -> tuple[list[Device], tuple[Device, ...], tuple[str, ...]]:
+        """Returns the devices to run on and those not selected, both one per name, and problems."""
         program = self._suite.device_program
         ended, stream = self._launch(self._command(program.path, program.list_arguments), None,
                                      options.limits)
@@ -123,7 +124,8 @@ class Collector:
             if twin is not device:
                 problems.append(f"device {device.index} was left out: it is a second entry of "
                                 f"{device.name}, which device {twin.index} is measured as")
-        return list(kept.values()), tuple(problems)
+        unselected = {d.name: d for d in stream.devices if d.name not in kept}
+        return list(kept.values()), tuple(unselected.values()), tuple(problems)
 
     def _characteristics(self, device: Device, arguments: Sequence[str],
                          options: CollectOptions
@@ -163,6 +165,7 @@ class Collector:
             unfinished=stream.unfinished,
             last_lines=tuple(clean(line) for line in ended.last_lines)
             if end is not ProgramEnd.FINISHED else (),
+            characteristics=stream.characteristics,
         )
 
     def _launch(self, command: Sequence[str], device: Device | None,

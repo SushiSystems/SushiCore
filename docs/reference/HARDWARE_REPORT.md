@@ -8,9 +8,9 @@ a person sends. A *suite file* tells the collector of a kit which programs to ru
 [`sushicore.hardware_report`](../../source/sushicore/hardware_report/README.md).
 
 A reader refuses a member it does not know and one that is missing, so a file made by another version
-fails with a sentence and not with wrong numbers. Seven members may be null or left out, which means
+fails with a sentence and not with wrong numbers. Eight members may be null or left out, which means
 that nothing is known: `cost` of a row, `dtype` and `size` of a property, `exit_code` and `unfinished`
-of a program, `on_battery` of the machine, and `matrix_unit` of a row, which then used none.
+of a program, `on_battery` of the machine, and `matrix_unit` and `full_speed` of a row.
 
 ## The result stream
 
@@ -21,12 +21,12 @@ line cut in the middle is passed over.
 
 | `kind` | Members | Written |
 | --- | --- | --- |
-| `stream` | `format` `"sushi.bench_results"`, `format_version` `1`, `program`, `project`, `project_version`, `build` | First |
+| `stream` | `format` `"sushi.bench_results"`, `format_version` `2`, `program`, `project`, `project_version`, `build` | First |
 | `device` | `index`, `name`, `selection`, `facts` | Once per device the program ran on or lists |
 | `begin` | `operation`, `dtype`, `size` | Before a row, so that a crash has a name |
 | `measurement` | The members of a row, below | After a row |
 | `skip` | `operation`, `dtype`, `reason` | For a row the device cannot run |
-| `characteristic` | The members of a property, below | By the device program |
+| `characteristic` | The members of a property, below | By the device program, and `product_rate` by any |
 | `error` | `message` | When the program gives up |
 | `end` | none | Last; a stream without it was cut |
 
@@ -47,6 +47,7 @@ rules: `vendor_id`, the PCI vendor as a number, and `is_cpu`.
 | `kernels` | The names of the kernels that ran |
 | `variants` | The implementation chosen for each product, where there is more than one |
 | `matrix_unit` | Whether a kernel computed on the device's matrix units; a row without the member used none |
+| `full_speed` | Whether the device ran at its best speed before and after the row; without the member nobody looked. The analysis compares no row where it did not |
 
 The element types are `HALF`, `FLOAT32`, `FLOAT64`, `COMPLEX32` and `COMPLEX64`; a complex type is
 judged by the compute rate of its real type.
@@ -54,7 +55,7 @@ judged by the compute rate of its real type.
 ### A property
 
 `name`, `unit`, `value`, `dtype` or null, `size` in bytes or null, and `samples`, the value of each
-repetition.
+repetition. The `size` of `product_rate` is the order of its matrices.
 
 | `name` | Unit | Measured at |
 | --- | --- | --- |
@@ -66,11 +67,12 @@ repetition.
 | `launch` | seconds on the device clock | An empty kernel |
 | `round_trip` | seconds on the host clock | An empty kernel, submitted and waited for |
 | `upload`, `download` | bytes per second | A copy between the host and the device |
+| `product_rate` | operations per second | FLOAT32 matrix products, the best of a program; every program may write it |
 
 ## The report
 
 `<label or device>-<date>.hwreport.json`: one JSON object with `format` `"sushi.hardware_report"`
-and `format_version` `1`.
+and `format_version` `2`.
 
 | Member | Holds |
 | --- | --- |
@@ -78,11 +80,13 @@ and `format_version` `1`.
 | `suite` | `project`, `version` and `revision` of the benchmarks |
 | `machine` | `system`, `system_version`, `processor`, `memory_bytes`, `memory_mhz`, `memory_modules`, `adapters`, `on_battery` |
 | `devices` | Per device: `device`, the properties `before` and `after` the suite, and `programs` |
+| `unselected` | The devices the programs can use and the person left out, each with its name and facts |
 | `problems` | What the collection left out and why |
 
 A program holds `program`, `end` (`finished`, `fault_at_exit`, `failed`, `crashed`, `timed_out` or `not_started`),
 `seconds`, `exit_code`, `exit_meaning`, `measurements`, `skips`, `errors`, `unfinished`, the row that
-was running when it died, and `last_lines`, what it printed last. `fault_at_exit` is a program that
+was running when it died, `last_lines`, what it printed last, and `characteristics`, the properties it
+wrote. The analysis leaves a program out whose `product_rate` is under 75 % of the best one. `fault_at_exit` is a program that
 wrote its `end` line and then died or hung, so none of its rows is missing.
 
 The report never holds the computer's name, the user's name or a serial number: the machine probe
@@ -101,8 +105,10 @@ on Linux marks the programs as executable, which not every tool that unpacks a z
 
 | Format | Version | A reader |
 | --- | --- | --- |
-| `sushi.bench_results` | 1 | reads |
-| `sushi.hardware_report` | 1 | reads |
+| `sushi.bench_results` | 1 | reads; no `full_speed` |
+| `sushi.bench_results` | 2 | reads |
+| `sushi.hardware_report` | 1 | upgrades: no `full_speed`, no `characteristics` of a program, and no `unselected`, so a card the person left out counts as one the programs did not see |
+| `sushi.hardware_report` | 2 | reads |
 | `sushi.bench_suite` | 1 | reads |
 | any of them | another | refuses, naming both versions |
 

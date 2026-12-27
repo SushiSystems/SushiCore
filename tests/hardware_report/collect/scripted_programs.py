@@ -19,7 +19,7 @@ from sushicore.hardware_report.record.row_codec import measurement_to_json
 
 from ..sample_report import row
 
-K_HEADER = {"kind": "stream", "format": "sushi.bench_results", "format_version": 1, "program": "p",
+K_HEADER = {"kind": "stream", "format": "sushi.bench_results", "format_version": 2, "program": "p",
             "project": "acme", "project_version": "1.0.0", "build": "release"}
 K_MEASURED = {"kind": "measurement", **measurement_to_json(row())}
 K_PEAK = {"kind": "characteristic", "name": "compute", "unit": "FLOP/s", "value": 1e9,
