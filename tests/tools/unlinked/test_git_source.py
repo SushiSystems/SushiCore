@@ -16,7 +16,7 @@ from sushicore.tools.unlinked.git_source import GitFileSource, K_SMALL_TEXT_BYTE
 class GitFileSourceTest(unittest.TestCase):
     """Covers GitFileSource on a temporary directory outside git."""
 
-    K_TEST_SIZE = "small"
+    K_TEST_SIZE = "medium"
 
     def setUp(self) -> None:
         """Creates a temporary folder cleaned up after each test."""

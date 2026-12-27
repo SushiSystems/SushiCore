@@ -11,7 +11,7 @@ import pytest
 from sushicore.quiet_runner import quiet_runner
 
 
-@pytest.mark.small
+@pytest.mark.medium
 def test_a_quiet_runner_captures_without_printing(capfd):
     code, stdout, _ = quiet_runner().capture([sys.executable, "-c", "print('seen')"])
     assert (code, stdout.strip(), capfd.readouterr().out) == (0, "seen", "")

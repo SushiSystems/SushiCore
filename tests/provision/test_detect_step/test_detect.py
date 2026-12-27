@@ -160,7 +160,8 @@ def test_cuda_is_looked_for_where_a_kernel_needs_it(recording_console, device, a
     """Check that a machine compiling for AMD alone does not miss NVIDIA's toolkit."""
     seen = []
     step = _step(InMemoryDependencySource([]), recording_console,
-                 toolchain_status=lambda cfg, cuda: seen.append(cuda) or [])
+                 toolchain_status=lambda cfg, cuda: seen.append(cuda) or [],
+                 toolkits=lambda ctx: InMemoryDeviceToolkits())
 
     step.inventory_rows(_gpu_context(device), [])
 

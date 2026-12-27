@@ -64,6 +64,8 @@ class ReportRuleTest(unittest.TestCase):
 class FindingFormatTest(unittest.TestCase):
     """Formats a finding below a link as a path below the root."""
 
+    K_TEST_SIZE = "medium"
+
     def _link(self, link: Path, target: Path) -> None:
         try:
             os.symlink(target, link, target_is_directory=True)

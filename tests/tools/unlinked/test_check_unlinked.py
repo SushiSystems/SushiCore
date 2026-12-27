@@ -19,7 +19,7 @@ from sushicore.tools.unlinked.check_unlinked import K_CHECKER, collect
 class CheckUnlinkedTest(unittest.TestCase):
     """Runs K_CHECKER over temporary repositories to verify exit codes and output format."""
 
-    K_TEST_SIZE = "small"
+    K_TEST_SIZE = "medium"
 
     def setUp(self) -> None:
         """Creates a temporary repository directory cleaned up after each test."""

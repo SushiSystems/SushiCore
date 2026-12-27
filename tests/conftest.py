@@ -90,6 +90,20 @@ def _sizes_of(item: pytest.Item) -> list[str]:
     return [mark.name for mark in item.iter_markers() if mark.name in K_SIZE_TIMEOUTS]
 
 
+def _refuse_process(_process: subprocess.Popen, args: object = None, *_rest: object,
+                    **_options: object) -> None:
+    """Fail the running test and name the command it was about to start."""
+    pytest.fail(f"a small test starts no process, and this one starts {args}: mark it medium, or "
+                "give the code under test a runner that starts none")
+
+
+@pytest.fixture(autouse=True)
+def _keep_small_tests_in_one_process(request, monkeypatch):
+    """Fail a small test that starts a process, which a busy machine keeps past its timeout."""
+    if "small" in _sizes_of(request.node):
+        monkeypatch.setattr(subprocess.Popen, "__init__", _refuse_process)
+
+
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     """Fail collection on a wrong size, and give each test the timeout of its own.
 
