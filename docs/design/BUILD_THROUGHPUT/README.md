@@ -1,6 +1,6 @@
 # Build throughput
 
-**Status:** Open — phases 1-6 to be verified
+**Status:** Open — phases 5, 6 to be verified
 **About:** Shared CMake policy modules, memory-gated admission, compiler caching and header-preserving package installs for every Sushi C++ repository
 **Modules:** `source/sushicore/cmake`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/edge_memory.py`, `source/sushicore/memory_need.py`, `source/sushicore/peak_forecast.py`, `source/sushicore/unit_peaks.py`, `source/sushicore/provision/sushi_packages`
 
@@ -184,12 +184,12 @@ also puts the toolchain in the package key.
 
 | Id | Phase | State |
 | --- | --- | --- |
-| 1 | Split SushiSyclTarget host-header mode from device linking and bound parallel link jobs against available memory | building |
-| 2 | Add REUSE_FROM donor support to SushiPrecompiledHeaders so flag-compatible targets compile one PCH | building |
-| 3 | Add SushiUnityBuild, SushiHeaderChecks and SushiVcpkgRuntime modules to SushiBuild | building |
-| 4 | Tune build_gate peak defaults, add C compiler launcher and opt-in device object caching, and preserve unchanged header timestamps in package_builder | building |
-| 5 | Add ccache provisioning and verification to sushicore provision and hub doctor | building |
-| 6 | Admit edges by what the running ones hold and forecast unmeasured units from the units near them | building |
+| 1 | Split SushiSyclTarget host-header mode from device linking and bound parallel link jobs against available memory | verified |
+| 2 | Add REUSE_FROM donor support to SushiPrecompiledHeaders so flag-compatible targets compile one PCH | verified |
+| 3 | Add SushiUnityBuild, SushiHeaderChecks and SushiVcpkgRuntime modules to SushiBuild | verified |
+| 4 | Tune build_gate peak defaults, add C compiler launcher and opt-in device object caching, and preserve unchanged header timestamps in package_builder | verified |
+| 5 | Add ccache provisioning and verification to sushicore provision and hub doctor. Missing: setup installs no ccache, and no check names a tree whose gate is another installation's | building |
+| 6 | Admit edges by what the running ones hold and forecast unmeasured units from the units near them | built |
 
 ## Open questions
 
