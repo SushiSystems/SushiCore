@@ -78,7 +78,8 @@ class Header:
 
     def hashed_rows(self, path: str, year: int, kept: tuple[str, ...] = ()) -> list[str]:
         """Returns the rows of the `#` form of the block for a file."""
-        lines = self.licence.closed_lines if self.closed else self.licence.open_lines
+        licence = self.licence.of_file(path)
+        lines = licence.closed_lines if self.closed else licence.open_lines
         own = [PurePosixPath(path).name, self.project, self._copyright(year), *lines]
         return own + self._upstream(path, kept)
 
@@ -86,7 +87,8 @@ class Header:
         """Returns the three sections of the boxed form of the block for a file."""
         name, _, address = self.project.partition(K_PROJECT_SEPARATOR)
         addresses = list(dict.fromkeys(item for item in (address, self.licence.site) if item))
-        lines = self.licence.closed_box_lines if self.closed else self.licence.open_box_lines
+        licence = self.licence.of_file(path)
+        lines = licence.closed_box_lines if self.closed else licence.open_box_lines
         upstream = self._upstream(path, kept)
         body = [self._copyright(year), "", *lines, *([""] if upstream else []), *upstream]
         return Box(PurePosixPath(path).name, [K_PART_OF, name, *addresses], body)

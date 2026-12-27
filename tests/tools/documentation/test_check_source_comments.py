@@ -111,6 +111,21 @@ class LicenseBlockTest(unittest.TestCase):
     """Checks which file openings the license block rule accepts."""
     K_TEST_SIZE = "small"
 
+    def test_holds_a_file_of_another_licence_to_its_own_rows(self) -> None:
+        """Accepts the rows the settings name for one file there, and refuses the repository's in it."""
+        other = ("Licensed under the Other Licence 3. See OTHER.",)
+        licence = replace(K_ACME, file_lines={"tools/run.py": other})
+        rows = (
+            ("tools/run.py", (K_COPYRIGHT, *other), []),
+            ("tools/run.py", (K_COPYRIGHT, K_ACME.open_lines[0]),
+             [*_lacks(other), _foreign(K_ACME.open_lines[0])]),
+            ("tools/walk.py", K_OWN_LINES, []),
+        )
+        for path, lines, messages in rows:
+            with self.subTest(path=path, lines=lines):
+                source = split_source(SourceFile(Path(path), _hashed(Path(path).name, lines)), licence)
+                self.assertEqual([issue.message for issue in rule_license_block(source)], messages)
+
     def test_accepts_boxed_block(self) -> None:
         """Accepts a C++ header that opens with the full boxed block."""
         self.assertEqual(_messages("graph.hpp", _boxed("graph.hpp")), [])

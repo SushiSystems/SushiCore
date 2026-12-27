@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -226,6 +227,15 @@ class RewriteTest(unittest.TestCase):
                            Header(K_PROJECT, K_ACME, upstream={"lapjv.cpp": ("MIT",)}), 2026)
         self.assertNotIn("Tomas Kazmar", replaced)
         self.assertIn("/* MIT ", replaced)
+
+    def test_writes_the_own_licence_of_a_file_the_settings_name_and_keeps_it(self) -> None:
+        """Replaces the repository's rows by those of the one file, and a later run changes nothing."""
+        named = replace(K_ACME, file_lines={"tools/graph.py": ("Licensed under the Other Licence 3.",)})
+        header = Header(K_PROJECT, named)
+        text = rewrite("tools/graph.py", f"{K_HASHES}\n{K_DOCSTRING}", header, 2026)
+        self.assertEqual(text.splitlines()[2:4], [f"# {K_COPYRIGHT}", "# Licensed under the Other Licence 3."])
+        self.assertNotIn("Acme Licence", text)
+        self.assertEqual(rewrite("tools/graph.py", text, header, 2026), text)
 
     def test_drops_foreign_rows_of_an_old_block(self) -> None:
         """Carries nothing over from a block that lacks this repository's licence lines."""

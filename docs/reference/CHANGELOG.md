@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-28 — tools: Added `K_LICENSE_FILE_LINES`, the licence rows of a file under another licence than the repository's, which the header checker and the header writer both read (`licence.py`).
 - 2026-12-27 — provision: Added `PackageRules`, which gives the build type, the options and the GPUs of the packages a tree links, and `IConsumerTree`, through which it reads the tree (`package_rules.py`).
 - 2026-12-27 — provision: Added the download of Intel's OpenCL driver from PyPI to setup where the processor has none and a fragment pins it (`processor_stage.py`).
 - 2026-12-27 — provision: Added a `processor` row to doctor, naming the OpenCL driver that makes the processor a SYCL device (`processor_check.py`).

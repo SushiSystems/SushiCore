@@ -75,6 +75,20 @@ class LicenceTest(unittest.TestCase):
             with mock.patch.object(licence.settings, "K_LICENSE_PROJECT", ""):
                 self.assertEqual(licence.load(environ).project, "acmeskills")
 
+    def test_a_file_the_settings_name_has_its_own_rows_and_every_other_the_repositorys(self) -> None:
+        loaded = licence.from_module(SimpleNamespace(
+            **{**vars(K_SETTINGS), "K_LICENSE_FILE_LINES": {"tools/run.py": ("Other row.",)}}))
+        rows = (
+            ("tools/run.py", ("Other row.",)),
+            ("/work/acme/tools/run.py", ("Other row.",)),
+            ("my_tools/run.py", ("Open row.",)),
+            ("tools/walk.py", ("Open row.",)),
+        )
+        for path, lines in rows:
+            with self.subTest(path=path):
+                self.assertEqual(loaded.of_file(path).hash_lines, lines)
+        self.assertLessEqual({"Open row.", "Other row."}, loaded.own_rows)
+
     def test_settings_without_a_holder_describe_no_licence(self) -> None:
         self.assertIsNone(licence.from_module(SimpleNamespace()))
 

@@ -96,6 +96,7 @@ it fails to load when the file leaves it out.
 | `K_LICENSE_PROJECT` | the git root folder's name | `check_source_comments.py`, `write_license_block.py` | The project the block's project row names, compared without case |
 | `K_LICENSE_OPEN_LINES`, `K_LICENSE_CLOSED_LINES` | `()` | `check_source_comments.py`, `write_license_block.py` | The licence rows of the `#` form, open and closed |
 | `K_LICENSE_OPEN_BOX_LINES`, `K_LICENSE_CLOSED_BOX_LINES` | `()` | `check_source_comments.py`, `write_license_block.py` | The licence rows of the boxed form, open and closed |
+| `K_LICENSE_FILE_LINES` | `{}` | `check_source_comments.py`, `write_license_block.py` | The licence rows of a file under another licence than the repository's, by its path from the root |
 | `K_DESIGN_TOPICS` | `False` | `check_design_topics.py` | The repository keeps design topics, each with a glossary entry and a row in the topic map |
 | `K_FOLDER_CEILING` | `0` | `check_design_topics.py` | The most entries `docs/design/` and `docs/agent/` may hold; `0` is no ceiling |
 | `K_ARCHIVE_UNTRACKED` | `False` | `check_design_topics.py` | The repository does not track `docs/archive/`, so no line may cite it |

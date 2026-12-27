@@ -93,7 +93,7 @@ def split_source(source: SourceFile, licence: Licence) -> CheckedSource:
         end = _license_end_python(lines)
     else:
         end = _license_end_c(lines)
-    return CheckedSource(source.path, lines, end, licence)
+    return CheckedSource(source.path, lines, end, licence.of_file(source.path.as_posix()))
 
 
 def _comment_lines_c(source: CheckedSource) -> Iterator[CommentLine]:
