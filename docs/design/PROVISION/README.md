@@ -193,6 +193,11 @@ resolver reuses an installed version, installs a missing one, and keeps two vers
 Migration runs against real temporary directory trees, junction included, with a rollback test
 that interrupts the move halfway.
 
+A test reaches the machine through a value it passes in and never through a patch of a function of this
+package (owner's rulings of 2026-11-05 and 2026-11-10). Every such parameter has a default that reads the
+real machine, and a module gives its own as one `MachineSeams`. The in-memory adapter of a port stands
+beside it in `<port>_memory.py`, where the CLI tests of the other repositories import it too.
+
 ## Phases
 
 | Id | Phase | State |

@@ -70,6 +70,9 @@ agent with a pseudo-terminal can answer.
 
 ## Open questions
 
+- The age limits of 2, 14, 90 and 180 days were set without data. In the review of 2026-11-21 closed
+  `P2` entries had lived 11 days at the median and 29 at most, and no `P3` entry was old enough to
+  judge. They are to be set again from the ages of closed entries.
 - `source/sushicore/tools/check_all.py` still writes the hash of `HEAD` to
   `.git/sushicore/verified` after a clean run, and nothing reads that stamp since the mark went.
   Whether the stamp goes too is the owner's to decide.

@@ -13,6 +13,7 @@ it.
 | [BUILD_THROUGHPUT](BUILD_THROUGHPUT/README.md) | Open | Shared CMake policy modules, memory-gated admission, compiler caching and header-preserving package installs for every Sushi C++ repository |
 | [COMMIT_GATE](COMMIT_GATE/README.md) | Open | What the commit-msg hook judges in a commit, and what is left to the check command and CI |
 | [DEVICE_SELECTION](DEVICE_SELECTION/README.md) | Open | One choice of the devices of a machine: what is installed, compiled for, computed on and shared, for every repository that compiles SYCL |
+| [DOCS_BUNDLE](DOCS_BUNDLE/README.md) | Shipped | The archive a repository publishes its manual and API reference with, and the producer that writes it |
 | [GPU_TOOLKIT_SELECTION](GPU_TOOLKIT_SELECTION/README.md) | Open | Setup installs what each graphics card of this machine needs to run SYCL kernels, on Windows and on Linux, with the CUDA or ROCm release chosen from the card. |
 | [HARDWARE_REPORT](HARDWARE_REPORT/README.md) | Open | One file per machine that says what its devices can do and how every kernel ran on them, and the views that compare many of them |
 | [MAP](MAP/README.md) | Shipped | The dependency map of a repository and the page that draws it |
