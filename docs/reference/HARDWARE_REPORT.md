@@ -7,8 +7,8 @@ it runs. The collector puts the streams of every program on every device into on
 a person sends. A *suite file* tells the collector of a kit which programs to run. The code is
 [`sushicore.hardware_report`](../../source/sushicore/hardware_report/README.md).
 
-A reader refuses a member it does not know and one that is missing, so a file made by another version
-fails with a sentence and not with wrong numbers. Eight members may be null or left out, which means
+A reader refuses a member it does not know and a required one that is missing. It reads version 1 and
+version 2 of the stream and of the report and refuses any other version with a sentence that names it. Eight members may be null or left out, which means
 that nothing is known: `cost` of a row, `dtype` and `size` of a property, `exit_code` and `unfinished`
 of a program, `on_battery` of the machine, and `matrix_unit` and `full_speed` of a row.
 
@@ -85,13 +85,16 @@ and `format_version` `2`.
 
 A program holds `program`, `end` (`finished`, `fault_at_exit`, `failed`, `crashed`, `timed_out` or `not_started`),
 `seconds`, `exit_code`, `exit_meaning`, `measurements`, `skips`, `errors`, `unfinished`, the row that
-was running when it died, `last_lines`, what it printed last, and `characteristics`, the properties it
-wrote. The analysis leaves a program out whose `product_rate` is under 75 % of the best one. `fault_at_exit` is a program that
+was running when it died, `last_lines`, what it printed last if it did not finish, and `characteristics`, the properties it
+wrote. The analysis leaves a program out whose `product_rate` is under 75 % of the best one that a program reached on the
+same device with matrices of the same order. `fault_at_exit` is a program that
 wrote its `end` line and then died or hung, so none of its rows is missing.
 
-The report never holds the computer's name, the user's name or a serial number: the machine probe
-does not ask for them, and the user's and the computer's names and the home folder are cut out of
-every printed line before it is kept.
+The machine probe asks for no computer name, user name or serial number. The collector cuts the
+user's name, the computer's name, the home folder and the suite's folder out of the errors, the
+problems, the last printed lines, the reasons of skipped rows and the facts of a device. The label a
+person gives with `--label` is kept as typed. Names a program writes, such as those of devices,
+operations, element types, kernels and properties, are kept as written.
 
 ## The suite file
 

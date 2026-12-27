@@ -14,7 +14,7 @@ from typing import final
 
 from ..errors import ReportFormatError, SuiteError
 from ..record.model import (
-    Characteristic, Device, DeviceReport, HardwareReport, ProgramEnd, ProgramRun,
+    Characteristic, Device, DeviceReport, Fact, HardwareReport, ProgramEnd, ProgramRun,
 )
 from ..record.result_stream import K_STREAM_VARIABLE, ResultStream, ResultStreamReader
 from .exit_codes import exit_meaning, program_end
@@ -118,14 +118,28 @@ class Collector:
             raise SuiteError(f"there is no device {sorted(missing)[0]}; the devices are "
                              + ", ".join(f"{d.index} ({d.name})" for d in stream.devices))
         kept: dict[str, Device] = {}
-        problems = [self._redactor.clean(error) for error in stream.errors]
+        problems = list(stream.errors)
         for device in wanted:
             twin = kept.setdefault(device.name, device)
             if twin is not device:
                 problems.append(f"device {device.index} was left out: it is a second entry of "
                                 f"{device.name}, which device {twin.index} is measured as")
         unselected = {d.name: d for d in stream.devices if d.name not in kept}
-        return list(kept.values()), tuple(unselected.values()), tuple(problems)
+        return ([self._nameless(device) for device in kept.values()],
+                tuple(self._nameless(device) for device in unselected.values()),
+                tuple(self._redactor.clean(problem) for problem in problems))
+
+    def _nameless(self, device: Device) -> Device:
+        """Returns *device* with the private texts cut out of what it states about itself."""
+        return dataclasses.replace(device, facts={
+            name: self._clean_fact(fact)
+            for name, fact in device.facts.items()})
+
+    def _clean_fact(self, fact: Fact) -> Fact:
+        """Returns *fact* with the private texts cut out of a text or of each text in a list."""
+        if isinstance(fact, tuple):
+            return tuple(self._clean_fact(part) for part in fact)
+        return self._redactor.clean(fact) if isinstance(fact, str) else fact
 
     def _characteristics(self, device: Device, arguments: Sequence[str],
                          options: CollectOptions
@@ -142,7 +156,7 @@ class Collector:
             lost.append(": ".join(filter(None, (f"its measurement {end.value.replace('_', ' ')}",
                                                 meaning or ended.stopped))))
         return stream.characteristics, tuple(
-            f"{device.name}: {self._redactor.clean(text)}" for text in lost)
+            self._redactor.clean(f"{device.name}: {text}") for text in lost)
 
     def _run(self, name: str, command: Sequence[str], device: Device,
              limits: RunLimits) -> ProgramRun:
@@ -159,7 +173,8 @@ class Collector:
             exit_code=ended.code,
             exit_meaning=exit_meaning(ended.code) if ended.code is not None else "",
             measurements=stream.measurements,
-            skips=stream.skips,
+            skips=tuple(dataclasses.replace(skip, reason=clean(skip.reason))
+                        for skip in stream.skips),
             errors=tuple(clean(error) for error in (*stream.errors, *stream.problems,
                                                     *filter(None, (ended.stopped,)))),
             unfinished=stream.unfinished,

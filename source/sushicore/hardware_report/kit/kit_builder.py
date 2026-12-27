@@ -60,8 +60,9 @@ This folder measures what the processors of a machine can do and how fast {proje
 4. Send back the file it names at the end, <name>.hwreport.json.
 
 The file holds the processor, the memory, the graphics cards, their drivers and the measured times.
-It does not hold your name, the computer's name, any serial number or any path of yours, and
-nothing is sent anywhere: open it in a text editor before you send it.
+The collector asks for no name and no serial number, and it cuts your user name, the computer's
+name and your home folder out of what the programs print. A label you give is kept as you type it.
+Nothing is sent anywhere: open the file in a text editor and read it before you send it.
 
 A stopped run keeps every finished program in its file. `python collect.py --help` lists the
 options, such as --only to run one program again.

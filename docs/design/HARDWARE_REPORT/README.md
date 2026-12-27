@@ -88,9 +88,9 @@ is not seen.
 time limit. A program that writes no new result for `--silence` seconds is stopped and recorded with the
 row it was at.
 
-**Nothing private is collected.** The probe asks for no serial number and no name, and the
-redactor cuts the user's name, the computer's name and the home folder out of printed lines. The
-sender can read the file, which is why it is text.
+**The collector asks for nothing private.** The probe asks for no serial number and no name, and the
+redactor cuts the user's name, the computer's name and the home folder out of errors, problems,
+printed lines, skip reasons and device facts. The sender can read the file, which is why it is text.
 
 **The kit carries the collector as source.** `record/` and `collect/` use the standard library alone,
 so the person who runs the benchmarks installs Python and no package. The libraries of the programs

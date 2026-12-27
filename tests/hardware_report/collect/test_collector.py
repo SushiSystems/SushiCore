@@ -66,6 +66,28 @@ def test_a_crash_costs_its_own_program_alone(tmp_path):
     assert alive.end is ProgramEnd.FINISHED
 
 
+def test_the_reason_of_a_skipped_row_and_the_facts_of_a_device_name_nobody(tmp_path):
+    """Hides a private text a program wrote as data, and keeps a number as it is."""
+    facts = {"driver": "refused: /home/ada/x.so", "paths": ["/home/ada", 3], "memory": 12}
+    scripts = _scripts({**device_line(0, "Alpha"), "facts": facts})
+    scripts["level1"] = (({"kind": "skip", "operation": "Gemm", "dtype": "FLOAT64",
+                           "reason": "ada has no aspect"}, {"kind": "end"}), K_DONE)
+    report, _ = _collect(tmp_path, scripts)
+    measured = report.devices[0]
+    assert [skip.reason for skip in measured.programs[0].skips] == ["<user> has no aspect"]
+    assert dict(measured.device.facts) == {
+        "driver": "refused: /home/<user>/x.so", "paths": ("/home/<user>", 3), "memory": 12}
+
+
+def test_a_problem_names_no_person_through_the_name_of_a_device(tmp_path):
+    """Hides a private text in the device name a problem line starts with or holds."""
+    scripts = _scripts(device_line(0, "ada card"), device_line(1, "ada card"))
+    scripts["probe before"] = ((K_PEAK, K_BROKEN, {"kind": "end"}), K_DONE)
+    report, _ = _collect(tmp_path, scripts)
+    assert len(report.problems) == 2
+    assert not any("ada" in problem for problem in report.problems)
+
+
 def test_a_property_a_program_saw_is_kept_with_it(tmp_path):
     """Keeps it apart from what the device program measured."""
     scripts = _scripts(device_line(0, "Alpha"))
