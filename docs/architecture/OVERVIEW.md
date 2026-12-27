@@ -164,6 +164,10 @@ It also adds the GPU toolkits of the machine, from the `environment` of each bac
 behind the caller's own on `PATH` and, on Linux, on `LD_LIBRARY_PATH`. A configure finds ROCm that way and a
 program the HIP runtime its adapter opens. A machine without the toolkit gets nothing.
 
+`inject_processor_driver` does the same for the processor's OpenCL driver, when `setup` fetched one under the
+dependency root: the loader of a program started through a CLI finds it. A program started any other way
+does not. A machine whose own driver runs on the processor has none fetched and gets nothing.
+
 `CompilerBuildEnv` in `compiler_build_env.py` composes them for a module that needs a C++ compiler
 alone. It puts the folder of the compiler first on `PATH` when `PATH` does not find that compiler by
 itself, and its `lib` folder on `LD_LIBRARY_PATH` outside Windows. A compiler in `/usr/bin` or

@@ -14,6 +14,7 @@ from .checks import python_check
 from .check import Check
 from .doctor import Doctor
 from .doctor_console import DoctorConsole
+from .machine_actions import MachineActions
 from .module_checks import ModuleState, doctor_checks
 from .module_provision import ModuleProvision
 from .outcome import Outcome, failed
@@ -52,5 +53,7 @@ def run_doctor(module: ModuleProvision, groups: Optional[set[str]],
                         program=module.profile.program, own=own,
                         source=module_plan.source_for(module, root, found), missing=found.missing)
     checks = doctor_checks(state, managers, module.git_client(), module.seams.base_checks,
-                           module_plan.presence_of(module, cfg), module.home) + module.extra_checks()
+                           module_plan.presence_of(module, cfg), module.home,
+                           (module.actions or MachineActions()).read_processors
+                           ) + module.extra_checks()
     return _report(checks, groups, console)

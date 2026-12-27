@@ -56,27 +56,29 @@ The tests need these on `PATH`; pip does not install them and none is copied int
 
 | Software | Version | Source | Licence | Installed by |
 | --- | --- | --- | --- | --- |
-| Intel LLVM (DPC++) | latest release | https://github.com/intel/llvm | Apache-2.0 WITH LLVM-exception | `sushicore/provision/toolchains/intel_llvm.py` |
+| Intel LLVM (DPC++) | nightly-2026-11-17 | https://github.com/intel/llvm | Apache-2.0 WITH LLVM-exception | `sushicore/provision/toolchains/intel_llvm.py` |
 | Unified Runtime adapters, built from the Intel LLVM sources | the toolchain's commit | https://github.com/intel/llvm | Apache-2.0 WITH LLVM-exception | `sushicore/provision/gpu/adapter_builder.py` |
 | AdaptiveCpp | v24.10.0 | https://github.com/AdaptiveCpp/AdaptiveCpp | BSD-2-Clause | `sushicore/provision/toolchains/adaptivecpp.py` |
 | LLVM for Windows | 17.0.6 | https://github.com/llvm/llvm-project | Apache-2.0 WITH LLVM-exception | `sushicore/provision/toolchains/adaptivecpp.py` |
 | LLVM, clang and lld from apt | 17: apt `clang-17`, `llvm-17-dev`, `libclang-17-dev`, `lld-17`; `clang`, `llvm` on other distributions | https://github.com/llvm/llvm-project | Apache-2.0 WITH LLVM-exception | `sushicore/provision/toolchains/adaptivecpp.py` |
 | Boost.Context and Boost.Fiber | apt `libboost-context-dev`, `libboost-fiber-dev`; vcpkg `boost-context`, `boost-fiber` | https://github.com/boostorg/boost | BSL-1.0 | `sushicore/provision/toolchains/adaptivecpp.py` |
 | vcpkg | default branch | https://github.com/microsoft/vcpkg | MIT | `sushicore/provision/packages/vcpkg.py` |
-| CMake | latest release, or the apt package | https://github.com/Kitware/CMake | BSD-3-Clause | `sushicore/provision/packages/direct_download.py` |
-| Ninja | latest release, or the apt package | https://github.com/ninja-build/ninja | Apache-2.0 | `sushicore/provision/packages/direct_download.py` |
+| CMake | v4.5.0, or the apt package | https://github.com/Kitware/CMake | BSD-3-Clause | `sushicore/provision/packages/direct_download.py` |
+| Ninja | v1.13.2, or the apt package | https://github.com/ninja-build/ninja | Apache-2.0 | `sushicore/provision/packages/direct_download.py` |
 | GoogleTest | apt `libgtest-dev`, vcpkg `gtest` | https://github.com/google/googletest | BSD-3-Clause | `sushicore/provision/manifests/base.deps.toml` |
 | OpenCL ICD Loader | vcpkg `opencl` | https://github.com/KhronosGroup/OpenCL-ICD-Loader | Apache-2.0 | `sushicore/provision/manifests/base.deps.toml` |
 | ocl-icd | apt `ocl-icd-opencl-dev`, `ocl-icd-libopencl1` | https://github.com/OCL-dev/ocl-icd | BSD-2-Clause | `sushicore/provision/manifests/base.deps.toml` |
 | pkgconf | vcpkg `pkgconf` | https://github.com/pkgconf/pkgconf | ISC-style permission notice, upstream `COPYING` | `sushicore/provision/manifests/base.deps.toml` |
 | pkg-config | apt `pkg-config` | the distribution's apt repository | unverified | `sushicore/provision/manifests/base.deps.toml` |
 | GCC, g++, make | apt `build-essential` | the distribution's apt repository | unverified | `sushicore/provision/manifests/base.deps.toml` |
-| Git for Windows | latest release, or winget `Git.Git` | https://github.com/git-for-windows/git | unverified | `sushicore/provision/packages/direct_download.py` |
-| Doxygen | latest release, or winget `DimitriVanHeesch.Doxygen` | https://github.com/doxygen/doxygen | unverified | `sushicore/provision/packages/direct_download.py` |
+| Git for Windows | v2.56.1.windows.1, or winget `Git.Git` | https://github.com/git-for-windows/git | unverified | `sushicore/provision/packages/direct_download.py` |
+| Doxygen | Release_1_18_0, or winget `DimitriVanHeesch.Doxygen` | https://github.com/doxygen/doxygen | unverified | `sushicore/provision/packages/direct_download.py` |
 | Visual Studio 2022 Build Tools | winget `Microsoft.VisualStudio.2022.BuildTools` | Microsoft | Microsoft's licence terms, unverified | `sushicore/provision/steps.py` |
 | NVIDIA CUDA Toolkit | 12.6.3, apt `cuda-toolkit-12-6` | https://developer.download.nvidia.com/compute/cuda/ | NVIDIA's licence agreement, unverified | `sushicore/provision/gpu/cuda.py` |
 | Intel oneAPI toolkit | 2026.0.0.193 | https://registrationcenter-download.intel.com/ | Intel's licence agreement, unverified | `sushicore/provision/toolchains/oneapi.py` |
 | Intel oneAPI DPC++ compiler | apt `intel-oneapi-compiler-dpcpp-cpp` | https://apt.repos.intel.com/oneapi | Intel's licence terms, unverified | `sushicore/provision/steps.py` |
+| Intel OpenCL CPU runtime | PyPI `intel-opencl-rt` and `intel-cmplr-lic-rt`, at the version the module's fragment pins | https://pypi.org/project/intel-opencl-rt/ | Intel End User License Agreement for Developer Tools, as the PyPI metadata of 2026.3.0 states; the text goes to the driver's `share/licenses/` | `sushicore/provision/processor_driver_installer.py` |
+| oneTBB and the Thread Composability Manager, which that runtime needs | PyPI `tbb` and `tcmlib`, at the versions the module's fragment pins | https://pypi.org/project/tbb/, https://pypi.org/project/tcmlib/ | Intel Simplified Software License, as the PyPI metadata of 2023.3.0 and 1.7.0 states | `sushicore/provision/processor_driver_installer.py` |
 | Level Zero loader and Intel's compute runtime | packages `libze1`, `libze-intel-gpu1`, `intel-opencl-icd` or their names on another distribution | the distribution's repository | MIT (https://github.com/oneapi-src/level-zero, https://github.com/intel/compute-runtime) | `sushicore/provision/gpu/level_zero.py` |
 | AMD ROCm | the release the machine's cards need, a tarball | https://repo.amd.com/rocm/tarball/ | per component, in the toolkit's `share/doc/` | `sushicore/provision/gpu/rocm_toolkit_installer.py` |
 | ROCm Device Libraries | the newest `rocm-device-libs` the compiler reads | https://repo.radeon.com/rocm/apt/ | University of Illinois/NCSA, Copyright (c) Advanced Micro Devices, Inc.; the text goes to the toolchain's `share/licenses/llvm-sycl/rocm-device-libs/` | `sushicore/provision/gpu/rocm_device_libraries.py` |

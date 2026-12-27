@@ -16,6 +16,7 @@ from sushicore.errors import DigestMismatchError
 from sushicore.provision import download_verifier
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.configure_step import ConfigureStep
+from sushicore.provision.dependency_home import DependencyHome
 from sushicore.provision.fragments import Dependency
 from sushicore.provision.fragments_memory import InMemoryDependencySource
 from sushicore.provision.install_deps_step import InstallDepsStep
@@ -26,6 +27,9 @@ from sushicore.provision.pipeline import InstallPipeline
 from sushicore.provision.step_result import StepResult
 from sushicore.provision.sinks_memory import InMemoryConfigSink
 from sushicore.provision.machine_actions import MachineActions
+from sushicore.provision.processor_stage import K_DRIVER_LICENCES
+
+from tests.provision.processor_fakes import WheelIndex
 
 
 def _actions(*, paths=None, **overrides) -> MachineActions:
@@ -115,3 +119,13 @@ def test_a_digest_mismatch_stops_the_pipeline_and_unbinds_the_run(tmp_path, reco
 
     assert later_sink.calls == []
     download_verifier.verify_download("cmake", archive)
+
+
+@pytest.mark.medium
+def test_the_step_names_the_licences_of_the_processors_driver(tmp_path):
+    """Check that the driver is asked about with the other licences, before anything installs."""
+    step = InstallDepsStep(WheelIndex().source(), managers=[], console=RecordingConsole(),
+                           actions=_actions(which=lambda name: name, read_processors=lambda: ()))
+    ctx = InstallContext(cfg=ProvisionSettings(platform="windows"),
+                         home=DependencyHome(lambda: tmp_path))
+    assert step.licences(ctx) == list(K_DRIVER_LICENCES)

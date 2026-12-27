@@ -13,6 +13,9 @@ from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.detect_step import DetectStep, removal_note
 from sushicore.provision.fragments_memory import InMemoryDependencySource
 from sushicore.provision.install_context import InstallContext
+from sushicore.provision.processor_stage import ProcessorStage
+
+from tests.provision.processor_fakes import K_RYZEN, WheelIndex
 
 
 def _context(**overrides) -> InstallContext:
@@ -26,6 +29,21 @@ def _rerun_hint(ctx: InstallContext) -> str:
     rows = [("ninja", "MISSING", "shared", "not found")]
     DetectStep(InMemoryDependencySource([]), console=out).report_inventory(ctx, rows)
     return "\n".join(out.texts("info"))
+
+
+@pytest.mark.small
+def test_each_package_of_the_processors_driver_has_one_row(monkeypatch):
+    """Assert the rows of the processor's stage stand in place of those of the manifest entries."""
+    monkeypatch.setattr("sushicore.provision.processor_driver_state.find_processor_driver",
+                        lambda platform, home: None)
+    source, console = WheelIndex().source(), RecordingConsole()
+    step = DetectStep(source, console=console, toolchain_status=lambda cfg, gpu: [],
+                      sycl_compiler=lambda cfg, home: (None, ""),
+                      processor=ProcessorStage(source, console, read_processors=lambda: (K_RYZEN,)))
+    ctx = InstallContext(cfg=ProvisionSettings(platform="windows"))
+    names = [dep.name for dep in source.all()]
+    rows = step.inventory_rows(ctx, source.all())
+    assert [row[:2] for row in rows if row[0] in names] == [(name, "OK") for name in names]
 
 
 @pytest.mark.small

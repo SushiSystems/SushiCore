@@ -133,8 +133,8 @@ When an installer has downloaded a file it calls `verify_download` in
 An installer of a pinned entry takes its address from `pinned_download(name)`; when no fragment
 pins the entry it stops with `sushicore.errors.ConfigError` naming it.
 
-These are the downloads the verifier sees. Every one but the last two is pinned in the base
-fragment. The digest of `cmake` and `git` is the vendor's checksum file or release notes; for
+These are the downloads the verifier sees. Every one but the PyPI wheels, `adaptivecpp` and `oneapi`
+is pinned in the base fragment. The digest of `cmake` and `git` is the vendor's checksum file or release notes; for
 `ninja`, `doxygen` and `intel-llvm`, whose projects publish none, it is the `digest` GitHub's
 release API lists for the asset, which names the uploaded bytes.
 
@@ -146,6 +146,7 @@ release API lists for the asset, which names the uploaded bytes.
 | `doxygen` | `windows` | `doxygen-1.18.0.windows.x64.bin.zip` from doxygen/doxygen | `Release_1_18_0` | Yes, from the GitHub release API |
 | `intel-llvm` | `windows` | `sycl_windows.tar.gz` from intel/llvm | `nightly-2026-11-17` | Yes, from the GitHub release API |
 | `intel-llvm` | `linux` | `sycl_linux.tar.gz` from intel/llvm | `nightly-2026-11-17` | Yes, from the GitHub release API |
+| `intel-opencl-rt`, `tbb`, `tcmlib`, `intel-cmplr-lic-rt` | `windows`, `linux` | One wheel each from PyPI | In SushiRuntime's fragment | Yes, from PyPI's JSON metadata |
 | `adaptivecpp` | `windows` | `LLVM-17.0.6-win64.exe` from llvm/llvm-project | Fixed in `toolchains/adaptivecpp.py` | No: the release lists no digest |
 | `oneapi` | `windows` | `intel-oneapi-toolkit-2026.0.0.193_offline.exe` from Intel | Fixed in `toolchains/oneapi.py` | No: no checksum found on Intel's download page |
 

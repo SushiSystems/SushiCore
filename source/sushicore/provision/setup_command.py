@@ -27,6 +27,7 @@ from .module_provision import ModuleProvision
 from .outcome import K_EXIT_USAGE, Outcome, failed
 from .install_context import InstallContext
 from .pipeline import InstallPipeline
+from .processor_stage import ProcessorStage
 from .sinks import ModuleSink
 from .toolchain_status import toolchain_status
 
@@ -103,10 +104,12 @@ def run_setup(module: ModuleProvision, *, dry_run: bool, yes: bool,
     consent = LicenceConsent(console, accept_flag=accept_licences)
     verifier = DownloadVerifier(source.digests(cfg.platform), source.downloads(cfg.platform))
     managers = module_plan.managers_of(module, cfg, consent, verifier=verifier)
+    processor = ProcessorStage(source, console, read_processors=actions.read_processors)
     install = InstallDepsStep(source, managers, console=console, actions=actions,
-                              verifier=verifier)
+                              processor=processor, verifier=verifier)
     pipeline = InstallPipeline([
-        DetectStep(source, managers, console=console, **_detect_options(module)),
+        DetectStep(source, managers, processor=processor, console=console,
+                   **_detect_options(module)),
         LicenceConsentStep(consent, [install.licences]),
         install,
         ConfigureStep(ModuleSink(root / module.config_dir, K_SINK_HEADER), console=console,

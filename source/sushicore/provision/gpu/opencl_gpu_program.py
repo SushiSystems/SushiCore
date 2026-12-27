@@ -2,9 +2,10 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Prints each GPU of the machine's OpenCL drivers as one JSON object per line.
+"""Prints each GPU of the machine's OpenCL drivers, or each processor, as one JSON object per line.
 
-Run as ``python -m sushicore.provision.gpu.opencl_gpu_program`` by ``opencl_gpu``.
+Run as ``python -m sushicore.provision.gpu.opencl_gpu_program`` by ``opencl_gpu``, and with the
+word ``processors`` by ``opencl_processors``.
 """
 
 from __future__ import annotations
@@ -12,13 +13,23 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 import json
+import sys
 import typing
 
-#: ``CL_DEVICE_TYPE_GPU`` of the OpenCL headers.
-K_DEVICE_TYPE_GPU = 1 << 2
+#: The word of the command line that asks for the processors.
+K_PROCESSORS = "processors"
+
+#: ``CL_DEVICE_TYPE_CPU`` and ``CL_DEVICE_TYPE_GPU`` of the OpenCL headers.
+K_DEVICE_TYPE_CPU, K_DEVICE_TYPE_GPU = 1 << 1, 1 << 2
 
 #: ``CL_DEVICE_NAME`` of the OpenCL headers.
 K_DEVICE_NAME = 0x102B
+
+#: ``CL_DRIVER_VERSION`` of the OpenCL headers.
+K_DRIVER_VERSION = 0x102D
+
+#: ``CL_PLATFORM_NAME`` of the OpenCL headers.
+K_PLATFORM_NAME = 0x0902
 
 #: ``CL_DEVICE_MAX_COMPUTE_UNITS`` of the OpenCL headers.
 K_DEVICE_MAX_COMPUTE_UNITS = 0x1002
@@ -55,6 +66,14 @@ def _text(library: typing.Any, device: int, what: int) -> str:
     text = ctypes.create_string_buffer(K_NAME_BYTES)
     library.clGetDeviceInfo(ctypes.c_void_p(device), ctypes.c_uint32(what),
                             ctypes.c_size_t(K_NAME_BYTES), text, None)
+    return text.value.decode("utf-8", errors="replace").strip()
+
+
+def _platform_name(library: typing.Any, platform: int) -> str:
+    """Return the name of *platform*, empty when it gives none."""
+    text = ctypes.create_string_buffer(K_NAME_BYTES)
+    library.clGetPlatformInfo(ctypes.c_void_p(platform), ctypes.c_uint32(K_PLATFORM_NAME),
+                              ctypes.c_size_t(K_NAME_BYTES), text, None)
     return text.value.decode("utf-8", errors="replace").strip()
 
 
@@ -97,15 +116,30 @@ def list_gpus(library: typing.Any) -> typing.Iterator[dict[str, object]]:
                    "pci": _address(library, device)}
 
 
-def main() -> int:
-    """Print the GPUs of this machine; return 1 when it holds no OpenCL library."""
+def list_processors(library: typing.Any) -> typing.Iterator[dict[str, object]]:
+    """Yield the processor once per platform of *library* that runs on it."""
+    for platform in _handles(library.clGetPlatformIDs):
+        for device in _handles(library.clGetDeviceIDs, ctypes.c_void_p(platform),
+                               ctypes.c_uint64(K_DEVICE_TYPE_CPU)):
+            yield {"name": _text(library, device, K_DEVICE_NAME),
+                   "driver": _platform_name(library, platform),
+                   "version": _text(library, device, K_DRIVER_VERSION)}
+
+
+def main(arguments: typing.Sequence[str] = ()) -> int:
+    """Print the GPUs of this machine, or its processors; return 1 when it holds no OpenCL library.
+
+    Args:
+        arguments: ``processors`` alone asks for the processors.
+    """
     path = ctypes.util.find_library("OpenCL")
     if path is None:
         return 1
-    for gpu in list_gpus(ctypes.CDLL(path)):
-        print(json.dumps(gpu), flush=True)
+    listed = list_processors if K_PROCESSORS in arguments else list_gpus
+    for device in listed(ctypes.CDLL(path)):
+        print(json.dumps(device), flush=True)
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(main(sys.argv[1:]))

@@ -42,7 +42,7 @@ def test_the_actions_are_frozen():
 def test_the_actions_name_every_machine_call():
     assert [field.name for field in dataclasses.fields(MachineActions)] == [
         "refresh_path", "which", "find_vcvars", "run_command",
-        "resolve_config", "install_oneapi", "read_devices",
+        "resolve_config", "install_oneapi", "read_devices", "read_processors",
     ]
 
 

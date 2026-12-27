@@ -19,6 +19,7 @@ from .gpu_machine import ConfigResolver
 from .packages import refresh_windows_path
 from .install_context import InstallContext
 from .machine_devices import machine_selection
+from .opencl_processors import OpenClProcessor, read_opencl_processors
 from .process_run import provision_runner
 from .provision_console import ProvisionConsole
 from .toolchains import oneapi
@@ -50,6 +51,7 @@ class MachineActions:
         run_command: Runs a command line on the console it is given; returns its exit code.
         read_devices: Reads the devices with their levels on the platform it is given; a choice
             that cannot be read is said through the callable beside it.
+        read_processors: Lists the processors the machine's OpenCL drivers report.
     """
 
     refresh_path: Callable[[], None] = lambda: refresh_windows_path()
@@ -63,3 +65,4 @@ class MachineActions:
         lambda ctx, console: oneapi.install_oneapi(ctx, console=console))
     read_devices: Callable[[str, Callable[[str], None]], DeviceSelection] = (
         lambda platform, warn: machine_selection(platform, warn).read())
+    read_processors: Callable[[], tuple[OpenClProcessor, ...]] = lambda: read_opencl_processors()

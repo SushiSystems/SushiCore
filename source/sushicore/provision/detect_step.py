@@ -25,6 +25,7 @@ from .fragments import SHARED_OWNER, Dependency, IDependencySource, owner_order
 from .inventory_row import K_MISSING, K_NOT_NEEDED, K_OK, InventoryRow
 from .packages import IPackageManager, refresh_windows_path
 from .install_context import InstallContext
+from .processor_stage import ProcessorStage
 from .provision_console import ProvisionConsole
 from .registered_toolkits import RegisteredToolkits
 from .step import Step
@@ -69,6 +70,7 @@ class DetectStep(Step):
                  *, toolchain_status: Callable[[ProvisionConfig, bool], list[tuple[str, bool, str]]] = toolchain_status,
                  toolkits: Callable[[InstallContext], DeviceToolkits] = (
                      lambda ctx: RegisteredToolkits(ctx.cfg, dependency_home=ctx.home)),
+                 processor: ProcessorStage | None = None,
                  console: ProvisionConsole | None = None,
                  runner: CommandRunner | None = None,
                  sycl_compiler: Callable[[ProvisionConfig, DependencyHome | None], tuple[str | None, str]]
@@ -80,6 +82,7 @@ class DetectStep(Step):
                 list once the inventory table has been printed.
             toolchain_status: Reads the SYCL toolchains off the machine.
             toolkits: Returns what knows the toolkit of each GPU maker, for a run.
+            processor: Gives the rows of the processor's OpenCL driver; none when omitted.
             console: The console the step prints through.
             runner: Runs each dependency's check command; the quiet runner when ``None``.
             sycl_compiler: Reads the SYCL compiler a build would use off the machine.
@@ -91,6 +94,7 @@ class DetectStep(Step):
         self._after_inventory = after_inventory
         self._toolchain_status = toolchain_status
         self._toolkits = toolkits
+        self._processor = processor
         self._console = console
         self._runner = runner if runner is not None else quiet_runner()
 
@@ -196,6 +200,8 @@ class DetectStep(Step):
         if "sushiruntime" in {dep.owner for dep in all_deps}:
             collected.append(self._sycl_compiler_row(ctx))
         collected.extend(self._toolchain_rows(ctx, declared, owner_of))
+        if self._processor is not None:
+            collected.extend(self._processor.rows(ctx))
         collected.extend(self._dependency_rows(ctx, all_deps))
         if ctx.gpu:
             collected.extend(device_rows(ctx.devices, self._toolkits(ctx), ctx.devices_command))

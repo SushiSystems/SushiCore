@@ -26,6 +26,8 @@ from sushicore.provision.install_location import ToolkitInstall
 from sushicore.provision.toolchains.sycl_toolchain import EnvironmentScript, SearchFolders
 from sushicore.stack_config import StackConfig
 
+from tests.provision.processor_fakes import unpacked
+
 
 @dataclass
 class _SiblingConfig(StackConfig):
@@ -344,3 +346,33 @@ def _environment_of(backends: Registry) -> StackBuildEnv:
     """Return the build environment over *backends*."""
     return StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST"), console=None,
                          find_root=lambda: Path("root"), gpu_backends=backends)
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(("platform", "files", "variable", "value", "path"), [
+    ("windows", ("bin/intelocl64.dll", "bin/tbb12.dll"), "OCL_ICD_FILENAMES",
+     "bin/intelocl64.dll", "PATH"),
+    ("linux", ("bin/libintelocl.so", "bin/libtbb.so.12"), "OCL_ICD_VENDORS", "vendors",
+     "LD_LIBRARY_PATH"),
+])
+def test_a_program_finds_the_driver_setup_fetched_for_the_processor(
+        tmp_path, monkeypatch, platform, files, variable, value, path):
+    """Check that the loader is pointed at the driver, behind what the caller had."""
+    monkeypatch.setenv("SUSHISYSTEMS_HOME", str(tmp_path))
+    root = unpacked(tmp_path, *files)
+    environment = {path: "/old"}
+
+    _environment_of(Registry(())).inject_processor_driver(
+        replace(K_CONFIG, platform=platform), environment)
+
+    assert environment == {variable: str(root / value),
+                           path: os.pathsep.join(("/old", str(root / "bin")))}
+
+
+@pytest.mark.medium
+def test_a_machine_without_a_fetched_driver_changes_no_variable(tmp_path, monkeypatch):
+    """Check that the machine's own driver is left to the loader."""
+    monkeypatch.setenv("SUSHISYSTEMS_HOME", str(tmp_path))
+    environment = {"PATH": "/old"}
+    _environment_of(Registry(())).inject_processor_driver(K_CONFIG, environment)
+    assert environment == {"PATH": "/old"}

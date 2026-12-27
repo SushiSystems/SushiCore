@@ -21,6 +21,9 @@ from .message_console import MessageConsole
 from .proc import CommandRunner
 from .profile import ModuleProfile
 from .provision.gpu.registry import DEFAULT_REGISTRY, Registry
+from .provision.gpu.toolkit_environment import ToolkitEnvironment
+from .provision.processor_driver import (
+    K_DRIVER_STAMP, K_LAYOUTS, K_PROCESSOR_DRIVER, driver_in)
 from .provision.toolchains.sycl_toolchain import EnvironmentScript
 from .quiet_runner import quiet_runner
 from .stack_build_config import StackBuildConfig
@@ -290,20 +293,41 @@ class StackBuildEnv:
             install = spec.locator.locate(cfg) if spec.environment is not None else None
             if install is None:
                 continue
-            stated = spec.environment(install)
-            for name, value in stated.variables.items():
-                env.setdefault(name, value)
-            folders = {"PATH": stated.folders.programs}
-            if not cfg.is_windows:
-                folders["LD_LIBRARY_PATH"] = stated.folders.libraries
-            for name, held in folders.items():
-                append_path(env, name, [folder for folder in held if Path(folder).is_dir()])
+            self._state_toolkit(cfg, env, spec.environment(install))
+
+    def inject_processor_driver(self, cfg: StackBuildConfig, env: dict[str, str]) -> None:
+        """Point the OpenCL loader of a program at the processor's driver ``setup`` fetched.
+
+        A machine whose own driver runs on the processor has none fetched and gets nothing.
+        """
+        layout = K_LAYOUTS.get(cfg.platform)
+        try:
+            root = self._find_root()
+        except ProjectRootNotFoundError:
+            return
+        folder = cfg.toolchain_search(root).installed((K_PROCESSOR_DRIVER,), K_DRIVER_STAMP)
+        driver = driver_in(folder, layout) if folder is not None and layout is not None else None
+        if driver is not None and layout is not None:
+            self._state_toolkit(cfg, env, layout.environment(driver))
+
+    @staticmethod
+    def _state_toolkit(cfg: StackBuildConfig, env: dict[str, str],
+                       stated: ToolkitEnvironment) -> None:
+        """Add the variables *env* lacks and the folders of *stated*, behind what *env* holds."""
+        for name, value in stated.variables.items():
+            env.setdefault(name, value)
+        folders = {"PATH": stated.folders.programs}
+        if not cfg.is_windows:
+            folders["LD_LIBRARY_PATH"] = stated.folders.libraries
+        for name, held in folders.items():
+            append_path(env, name, [folder for folder in held if Path(folder).is_dir()])
 
     def _complete(self, cfg: StackBuildConfig, env: dict[str, str],
                   build_dir: Path) -> dict[str, str]:
-        """Return *env* with the toolchain's folders and the GPU toolkits added."""
+        """Return *env* with the toolchain, the GPU toolkits and the processor's driver added."""
         self.inject_toolchain(cfg, env, build_dir)
         self.inject_gpu_toolkits(cfg, env)
+        self.inject_processor_driver(cfg, env)
         return env
 
     def _toolchain_script(self, cfg: StackBuildConfig) -> EnvironmentScript | None:

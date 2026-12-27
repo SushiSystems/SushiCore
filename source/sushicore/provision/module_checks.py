@@ -29,7 +29,9 @@ from .check import Check
 from .fragments import IDependencySource
 from .git_client import IGitClient
 from .git_trust_check import git_trust_check
+from .opencl_processors import OpenClProcessor, read_opencl_processors
 from .packages import IPackageManager
+from .processor_check import processor_check
 from .sushi_source_check import pin_conflict_check, sushi_source_check, unpinned_check
 from .toolchain_status import toolchain_presence
 
@@ -72,13 +74,17 @@ def _sushi_checks(state: ModuleState, git: IGitClient, fix: str) -> list[Check]:
 def doctor_checks(state: ModuleState, managers: list[IPackageManager], git: IGitClient,
                   base_checks: Optional[Callable[[ProvisionConfig, str], list[Check]]] = None,
                   presence: Optional[dict[str, bool]] = None,
-                  dependency_home: DependencyHome | None = None) -> list[Check]:
+                  dependency_home: DependencyHome | None = None,
+                  read_processors: Callable[[], tuple[OpenClProcessor, ...]] = (
+                      read_opencl_processors),
+                  ) -> list[Check]:
     """Return every check ``doctor`` runs for *state*'s module, before its own extra checks.
 
     Args:
         base_checks: Builds the stock checks the rows open with; the standard ones when None.
         presence: Each toolchain mapped to whether the machine has it; probed when None.
         dependency_home: The home whose root the stamp is read from; the default home when None.
+        read_processors: Lists the processors the machine's OpenCL drivers report.
     """
     cfg = state.cfg
     fix = f"{state.program} setup"
@@ -91,6 +97,7 @@ def doctor_checks(state: ModuleState, managers: list[IPackageManager], git: IGit
                chosen_toolchain_check(state.source, held, cfg.toolchain, state.program),
                fragment_check(state.source, cfg.platform, False, fix,
                               held_by_managers(managers, cfg.platform)),
+               processor_check(state.source, cfg.platform, dependency_home, fix, read_processors),
                stamp_check(home.root(home=dependency_home)),
                digest_check(state.source, cfg.platform)]
             + _sushi_checks(state, git, fix))

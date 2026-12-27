@@ -17,6 +17,7 @@ from .install_deps_plan import INSTALL_PLANS, InstallServices
 from .licence_consent import Licence
 from .machine_actions import MachineActions
 from .packages import IPackageManager
+from .processor_stage import ProcessorStage
 from .install_context import InstallContext
 from .step import Step
 from .step_result import StepResult
@@ -32,6 +33,7 @@ class InstallDepsStep(Step):
     def __init__(self, source: IDependencySource, managers: list[IPackageManager],
                  *, console: Any = None, actions: MachineActions | None = None,
                  gpu: GpuStage | None = None,
+                 processor: ProcessorStage | None = None,
                  verifier: DownloadChecking | None = None) -> None:
         """Wire the dependency source, the package managers and the machine.
 
@@ -39,6 +41,8 @@ class InstallDepsStep(Step):
             console: The console the step prints through.
             actions: The machine calls; the real ones when omitted.
             gpu: The GPU part of the run; built from *console* and *actions* when omitted.
+            processor: The processor's part of the run; built from *source*, *console* and
+                *actions* when omitted.
             verifier: Checks the run's downloads, and the one the managers were built with; built
                 from the source's digests when omitted.
         """
@@ -49,6 +53,8 @@ class InstallDepsStep(Step):
         self._services = InstallServices(
             source=source, managers=managers, console=console, actions=actions,
             gpu=gpu or GpuStage(console=console, actions=actions))
+        self._processor = processor or ProcessorStage(source, console,
+                                                      read_processors=actions.read_processors)
 
     def licences(self, ctx: InstallContext) -> list[Licence]:
         """Returns the third-party licences this step's installers need for *ctx*.
@@ -56,7 +62,8 @@ class InstallDepsStep(Step):
         Read after detection, so *ctx* already holds what the machine has.
         """
         needed: list[Licence] = self._services.gpu.toolkit_licences(ctx)
-        return INSTALL_PLANS.plan_for(target_of(ctx.cfg)).licences(ctx, needed, self._services)
+        plan = INSTALL_PLANS.plan_for(target_of(ctx.cfg))
+        return plan.licences(ctx, needed, self._services) + self._processor.licences(ctx)
 
     def run(self, ctx: InstallContext) -> StepResult:
         """Run the install routine of this platform with the fragments' digests bound.
@@ -69,4 +76,7 @@ class InstallDepsStep(Step):
                                                       self._source.downloads(platform))
         ctx.verifier = verifier
         with DEFAULT_VERIFIER_SLOT.holding(verifier):
-            return INSTALL_PLANS.plan_for(target_of(ctx.cfg)).run(ctx, self._services)
+            result = INSTALL_PLANS.plan_for(target_of(ctx.cfg)).run(ctx, self._services)
+            if result is not StepResult.FAILED:
+                self._processor.provision(ctx)
+            return result

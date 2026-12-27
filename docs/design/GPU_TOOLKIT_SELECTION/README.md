@@ -208,7 +208,9 @@ file is rewritten.
   and the card needs Intel's own packages there.
 - A Linux user outside the groups `render` and `video` cannot open an AMD or Intel card. `setup`
   does not change groups.
-- The CPU is a SYCL device only where an OpenCL runtime for it is installed, and `setup` installs none.
+- The CPU is a SYCL device only where an OpenCL driver runs on it. `setup` fetches Intel's from PyPI
+  where none does and a fragment pins `intel-opencl-rt`. Only programs a CLI starts see a fetched
+  driver.
 - The choice sees the devices of the machine and the architectures a person added, as
   `sb devices sm_61 build` does. An `SR_CUDA_ARCH` that names another one needs the override.
 - The first run needs the network. Without it the toolkit already in use stays in use, and

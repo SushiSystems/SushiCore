@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from sushicore.deps_fragment import read
@@ -14,6 +16,7 @@ from sushicore.provision.fragments import TomlDependencySource
 from sushicore.provision.output_memory import MemoryConsole
 from sushicore.provision.module_checks import ModuleState, doctor_checks
 
+from .processor_fakes import K_RYZEN, WheelIndex
 from .sushi_fakes import pinned_git, write_fragment
 
 
@@ -40,6 +43,17 @@ def _fragment_with_an_unpinned_module(root):
         'depends_on = ["sushilog"]', 'depends_on = ["sushilog", "sushiruntime"]'),
         encoding="utf-8")
     return read(path)
+
+
+@pytest.mark.medium
+def test_the_processor_row_names_the_driver_the_machine_reports(tmp_path, provision_home):
+    """Check that the reader given to the rows is the one the processor's row asks."""
+    state = replace(_state(tmp_path, None), source=WheelIndex().source(),
+                    cfg=ProvisionSettings(platform="windows"))
+    rows = doctor_checks(state, [], pinned_git(), base_checks=lambda cfg, fix: [], presence={},
+                         read_processors=lambda: (K_RYZEN,))
+    assert ["Intel(R) OpenCL" in row.run().detail for row in rows if row.name == "processor"] == [
+        True]
 
 
 @pytest.mark.medium

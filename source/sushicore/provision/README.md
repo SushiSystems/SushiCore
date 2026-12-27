@@ -49,6 +49,9 @@ them. The designs are [`docs/design/PROVISION/README.md`](../../../docs/design/P
 | `toolchain_status.py` | Which SYCL toolchains and which CUDA toolkit this machine holds, and the compiler that starts, the chosen toolchain's first |
 | `local_config.py` | The tool paths a probe found, as the settings `setup` writes |
 | `machine_devices.py`, `processor_devices.py` | `machine_selection`, the reader of this machine's devices with their [levels](../devices/README.md), put together from the GPUs of each maker, the processor and the user's file |
+| `opencl_processors.py` | `read_opencl_processors`: the processor as each OpenCL driver of the machine reports it, asked in a process of its own |
+| `processor_driver.py`, `processor_driver_layout.py`, `processor_driver_windows.py`, `processor_driver_linux.py` | The OpenCL driver of the processor `setup` unpacked: `ProcessorDriver`, where it is, and one `IProcessorDriverLayout` per platform with its file names and how a loader is pointed at it. See "The processor as a SYCL device" below |
+| `processor_driver_installer.py`, `processor_driver_state.py`, `processor_stage.py`, `processor_check.py` | The download from PyPI, which driver is in use, the part of an install run that decides, and the `processor` row of `doctor` |
 | `glob_search.py`, `vs_locator.py`, `gpu_vendor.py` | The tool glob tables and lookups, the Visual Studio script finder, and what an adapter's name says: its maker, and whether it is inside the processor |
 | `system.py`, `intel_oneapi_repo.py` | The operating-system facts and the bash call, which also answers the deprecated `ensure_intel_oneapi_repo` from `intel_oneapi_repo.py`; the Intel oneAPI apt repository setup |
 | `toolchains/` | The `Toolchain` contract and `ToolchainEnv` in `toolchain.py`, one file per toolchain (intel/llvm, AdaptiveCpp, oneAPI, SushiSYCL) each declaring its `Toolchain`, `sycl_toolchain.py` with the `SyclToolchain` contract a build asks, `building/` with one class of it per toolchain, `toolchain_search.py`, the reads of the disk and `PATH` those classes make, `registry.py`, the one table that pairs the two for each name in install order, the `.sushi_toolchain.json` stamp, and `toolchain_licence.py`, which installs a component's licence text under `share/licenses/llvm-sycl/`. Every intel/llvm install that returns a root outside a dry run leaves LLVM's text there, fetched at the stamped tag or the commit the compiler names, or warns once why it could not. A new toolchain adds its two classes, one row in `registry.py`, its CMake files with their line in `SushiSyclToolchains.cmake` (`cmake/README.md`) and, when a path of it can be set, a field in `config.py`; the selection, the checks and the download pins read the table |
@@ -126,7 +129,7 @@ module = ModuleProvision(
 register_provision_commands(app, module)
 ```
 
-`ModuleProvision` takes eleven optional fields beside the three required ones:
+`ModuleProvision` takes optional fields beside the three required ones, among them:
 
 | Field | Meaning |
 | --- | --- |
@@ -152,6 +155,29 @@ the dependency root first, then the folder `SUSHISTACK_DEPS_DIR` names and a leg
 `<workspace>/dependencies` tree. New installs go to the dependency root.
 `StackConfig.dependency_roots(root)` puts the tree of the workspace a module sits in, or is
 linked to, before those.
+
+## The processor as a SYCL device
+
+The SYCL runtime of intel/llvm reaches the processor through OpenCL, so it needs an OpenCL driver
+that runs on it. A module asks for one with a pinned `[intel-opencl-rt]` entry in its fragment, beside
+`[tbb]`, `[tcmlib]` and `[intel-cmplr-lic-rt]`, the packages its wheel needs. `setup` first asks the
+OpenCL drivers of the machine. When none runs on the processor, no driver was fetched before, the
+processor is not `off` and the run does not install oneAPI, it names Intel's two licences, downloads the
+four wheels from PyPI, checks each digest and unpacks them into `<home>/toolchains/intel-opencl-rt/`.
+Deleting that folder removes the driver, and the next `setup` fetches the pinned version.
+
+`StackBuildEnv` hands a fetched driver to every program a CLI starts. Nothing is registered with the
+system and no administrator is needed.
+
+| Platform | How the driver is found | How it finds oneTBB |
+| --- | --- | --- |
+| Windows | `OCL_ICD_FILENAMES` names `intelocl64.dll`; the registered drivers are read as well | `CL_CONFIG_TBB_DLL_PATH` in the `cl.cfg` beside the driver, which `setup` writes |
+| Linux | `OCL_ICD_VENDORS` names the folder `vendors/`, which holds the driver's registration and a copy of each in `/etc/OpenCL/vendors` | `LD_LIBRARY_PATH` |
+
+- A variable the caller set is kept, and the fetched driver is then not found through it.
+- The OpenCL loader of Windows ignores `OCL_ICD_FILENAMES` in a program run as administrator.
+- A program started outside a CLI does not see the driver.
+- A driver the Linux system gains later is seen after the next `setup`, which writes `vendors/` anew.
 
 ## Moving the dependency root
 
@@ -352,8 +378,8 @@ toolkit of each has to serve the architecture its backend names as `any_machine`
 line, and the others go on.
 
 Setup never accepts a third-party licence for the user. Before anything installs, it names each
-licence the run needs (winget's agreements, the Visual Studio Build Tools, Intel oneAPI, NVIDIA
-CUDA) with its link and waits for a yes. A machine-mode run is never asked: without
+licence the run needs (winget's agreements, the Visual Studio Build Tools, Intel oneAPI, the OpenCL
+driver of the processor, NVIDIA CUDA) with its link and waits for a yes. A machine-mode run is never asked: without
 `--accept-licences` it stops with exit code 2 and lists the licences.
 
 | Option | Effect |
@@ -373,7 +399,7 @@ CUDA) with its link and waits for a yes. A machine-mode run is never asked: with
 ### `doctor`
 
 Checks the build tools, the checkouts of the modules this one builds on, the toolchain
-capabilities, the fragments, the toolchain stamps and the download digests, a `sushi <name>`
+capabilities, the fragments, the OpenCL driver of the processor, the toolchain stamps and the download digests, a `sushi <name>`
 row per pinned library naming its source, a `sushi <name>` warning per unpinned module, and the
 `sushi pins` row for conflicting pins, then the module's own checks. `--for GROUP` restricts the report to one group: `build`, `test`, `infer` or `eval`.
 

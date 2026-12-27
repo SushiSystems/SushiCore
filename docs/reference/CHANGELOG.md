@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- 2026-12-27 — provision: Added the download of Intel's OpenCL driver from PyPI to setup where the processor has none and a fragment pins it (`processor_stage.py`).
+- 2026-12-27 — provision: Added a `processor` row to doctor, naming the OpenCL driver that makes the processor a SYCL device (`processor_check.py`).
+- 2026-12-27 — build_env: Added the fetched OpenCL driver of the processor to the environment of every program a CLI starts (`build_env.py`).
+
 ## v0.31.0 — 2026-12-27
 
 - 2026-12-27 — hardware_report: Added `full_speed` to a row and to `measurements.csv`, and left slowed rows out of the analysis (breaking): a result stream is version 2, and version 1 is still read (`rules/slow_device.py`).
