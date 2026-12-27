@@ -516,6 +516,11 @@ that touches only documentation, the CLI or the tests changes no key.
 The key lists the packages below it, so a library never links a dependency built against
 another one than the closure's.
 
+`PackageRules` holds what every consumer decides alike: a sanitized tree links Release packages, a
+ThreadSanitizer tree has its libraries built with it and with symbols, a distributed tree asks for the
+distributed layer below it, and a tree for any machine names no GPU of this one. A CLI declares one with
+the names of its libraries, and its tree type is read through `IConsumerTree`.
+
 `RunDirs` keeps the run-time folders of the packages a tree linked in a file of that tree, so the
 commands that run the tree resolve nothing again. `RunDirs.for_module(<module>)` names the file
 `.<module>_package_dirs.json`, the name every module CLI uses.

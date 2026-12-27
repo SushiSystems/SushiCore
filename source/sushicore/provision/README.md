@@ -232,6 +232,7 @@ its `lines()`, `definitions()` and `run_dirs(platform)`. The design and its deci
 | `package.py`, `package_store.py`, `package_locks.py`, `package_mirror.py`, `link_publisher.py` | The store under `<home>/packages`, its three locks and the consumer's own copy of a package, whose unchanged files keep their times |
 | `wall_clock.py`, `monotonic_clock.py` and their `system_` and `_memory` adapters | `IWallClock`, which the store reads, and `IMonotonicClock`, which the resolver reads; `ManualWallClock` and `ManualMonotonicClock` move only when told to |
 | `consumer_build.py` | What a consumer CLI takes from a `PackageSet`: `configure_arguments`, and `RunDirs`, which keeps the run-time folders in the build tree for the commands that run it |
+| `package_rules.py`, `consumer_tree.py` | `PackageRules`: the build type, the extra `build` arguments and the GPUs of the packages a tree links. It reads the tree through `IConsumerTree`, which the tree type of a CLI satisfies as it is |
 | `forced_packages.py`, `package_choices.py`, `package_resolver.py`, `package_set.py`, `default_resolver.py` | Packages handed to a nested build, the one-key-per-library check, the resolver, its result and its assembly |
 
 The source part of the key is the SHA-256 of the path and bytes of every tracked and every

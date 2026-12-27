@@ -111,12 +111,29 @@ prints `package_set.lines()`, appends `cfg.sushi_definitions(root, package_set)`
 `package_set.definitions()` to the configure arguments, and prepends
 `package_set.run_dirs(cfg.platform)` to `PATH` or `LD_LIBRARY_PATH` with
 `build_env.prepend_path`. `sushi_packages.configure_arguments` builds that argument list, and
-`sushi_packages.RunDirs(file_name)` keeps the run-time folders in the build tree, so `test` and `run`
+`sushi_packages.RunDirs.for_module(<module>)` keeps the run-time folders in the build tree, so `test` and `run`
 prepend them without resolving again. The flags name the consumer's own copy of each package,
 whose unchanged files keep their times, so a new digest compiles again only what changed and the
 CLI cleans nothing. `options` maps a library name to the extra `build` arguments that
 library takes; `libraries=["sushilog"]` resolves only the named libraries and what they depend on, and
-`sushi_definitions` then adds no `-D<NAME>_DIR` for a library left out; a flag such as `--distributed` is the consumer's to map. A CLI that is also a
+`sushi_definitions` then adds no `-D<NAME>_DIR` for a library left out.
+
+A CLI whose trees differ by sanitizer, distributed layer or purpose declares one
+`sushi_packages.PackageRules` and asks it for the build type, the `options` and the `gpus` of a tree:
+
+```python
+rules = PackageRules(PurposeSwitch("SB_ANY_MACHINE", ("sushiruntime",)),
+                     distributed=("sushiruntime",),
+                     thread_by_flag=("sushilog", "sushiprofiler"),
+                     thread_by_type=("sushiruntime",))
+```
+
+Source: not compiled
+
+The tree type of the CLI needs the properties of `IConsumerTree` and nothing else. An option only one
+project has, such as a list of device targets, the CLI adds to what `options(tree)` returns.
+
+A CLI that is also a
 library takes `--build-dir <path>` and `--lean` on `build`, which sushicore passes when it
 builds the library's package. `ModuleConfig.load` puts the compiler and the toolchain of the build
 above into its settings.
@@ -137,7 +154,7 @@ same for everyone declares none and gets no option.
   and `report kit` are for any machine, every other command for this one.
 - `switch.feature` goes into the `TreeVariants` of the CLI and `switch.words(purpose)` among the enabled
   words, which gives the tree `build/any-machine-<type>`, its define and its refusals.
-- `switch.library_options(purpose)` is merged into the `options` of `sushi_packages`.
+- `PackageRules(switch, ...)` merges `switch.library_options(purpose)` into the `options` of `sushi_packages`.
 - `ModuleProvision(purpose_switch=switch)` gives `setup`, `package` and `ship` the option, and makes the
   last two pack the tree of their purpose. Where a CLI builds with several toolchains, `tree_name=` of
   `register_package_command` and `register_ship_command` returns the tree's name from the settings.

@@ -8,19 +8,23 @@ See ``docs/agent/2026_10_26_PREBUILT_SUSHI_PACKAGES/SPEC.md``.
 """
 
 from .consumer_build import RunDirs, configure_arguments, search_path_variable
+from .consumer_tree import IConsumerTree
 from .default_resolver import default_resolver, effective_keep
 from .package_error import PackageConflictError, PackageError
 from .package_request import PackageRequest
 from .package_resolver import PackageResolver
+from .package_rules import PackageRules
 from .package_set import PackageSet, ResolvedPackage
 from .toolchain_choice import ToolchainChoice
 
 __all__ = [
+    "IConsumerTree",
     "RunDirs",
     "PackageConflictError",
     "PackageError",
     "PackageRequest",
     "PackageResolver",
+    "PackageRules",
     "PackageSet",
     "ResolvedPackage",
     "ToolchainChoice",

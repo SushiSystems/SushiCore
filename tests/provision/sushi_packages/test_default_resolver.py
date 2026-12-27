@@ -23,9 +23,10 @@ pytestmark = pytest.mark.small
 def test_the_public_surface_is_exactly_the_documented_names():
     """Check the names the package re-exports."""
     assert sorted(sushi_packages.__all__) == [
-        "PackageConflictError", "PackageError", "PackageRequest", "PackageResolver",
-        "PackageSet", "ResolvedPackage", "RunDirs", "ToolchainChoice", "configure_arguments", "default_resolver",
-        "effective_keep", "search_path_variable"]
+        "IConsumerTree", "PackageConflictError", "PackageError", "PackageRequest",
+        "PackageResolver", "PackageRules", "PackageSet", "ResolvedPackage", "RunDirs",
+        "ToolchainChoice", "configure_arguments", "default_resolver", "effective_keep",
+        "search_path_variable"]
 
 
 def test_default_resolver_starts_no_process():

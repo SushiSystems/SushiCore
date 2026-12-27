@@ -131,6 +131,9 @@ accepts policy parameters without requiring edits to its body (Open/Closed):
 5. **`source/sushicore/provision/sushi_packages` and `source/sushicore/provision`.**
    - In `package_builder.py` and `PackageMirror`, copy installed headers only when content hashes
      differ so timestamps remain stable across reinstalls.
+   - Keep the rules by which a tree decides how its packages are built in one place,
+     `package_rules.py`. SushiBLAS and SushiAI each held a copy, and a rule changed in one changed the
+     packages of that project alone. A project declares only the names of its libraries.
    - Add a `ccache` provisioning brick and `doctor` check so every SushiStack workstation receives
      `ccache` automatically and warns when a tree's `build_gate.py` path diverges from the active
      `sushicore` install.
