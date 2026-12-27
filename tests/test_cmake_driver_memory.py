@@ -41,6 +41,12 @@ def test_a_build_with_no_configuration_records_the_tree_s_own():
             for call in driver.calls] == [("compile", "Debug", ("app",))]
 
 
+def test_a_build_records_whether_it_keeps_going():
+    driver = MemoryCMakeDriver(RecordingConsole())
+    driver.compile(K_CFG, K_BUILD, Path("."), None, config="Release", keep_going=True)
+    assert driver.calls[0].arguments["keep_going"] is True
+
+
 def test_a_known_doxyfile_runs():
     driver = MemoryCMakeDriver(RecordingConsole(), doxyfiles=[Path("Doxyfile")])
     assert driver.doxygen(K_CFG, Path("Doxyfile"), Path("."), None) == 0

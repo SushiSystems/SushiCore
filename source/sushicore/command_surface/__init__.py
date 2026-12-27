@@ -16,8 +16,9 @@ from .devices_command import register_devices_command
 from .devices_service import DevicesRequest, DevicesService
 from .errors import (BuildTypeError, CommandSurfaceError, DomainPanelError, ParameterNameError,
                      SanitizerConflictError, UnknownSanitizerError, UnknownVerbError)
-from .options import (define_option, jobs_option, no_build_option, no_test_option, report_option,
-                      rule_option, target_argument, type_option)
+from .options import (K_KEEP_GOING_HELP, define_option, jobs_option, keep_going_option,
+                      no_build_option, no_test_option, report_option, rule_option, target_argument,
+                      type_option)
 from .panels import (K_BUILD_PANEL, K_ENVIRONMENT_PANEL, K_PANELS, K_RECORDS_PANEL, K_RUN_PANEL,
                      K_VERB_PANELS, CommandPanels, panel_of)
 from .records_commands import register_records_commands
@@ -33,11 +34,12 @@ __all__ = [
     "BenchRequest", "BenchService", "BuildRequest", "BuildService", "BuildTypeError", "BuildTypes",
     "CheckRequest", "CheckService", "CommandPanels", "CommandParameter", "CommandSurfaceError",
     "DevicesRequest", "DevicesService", "DomainPanelError", "K_BUILD_PANEL", "K_CANONICAL_VERBS",
-    "K_DEVICES", "K_ENVIRONMENT_PANEL", "K_PANELS",
+    "K_DEVICES", "K_ENVIRONMENT_PANEL", "K_KEEP_GOING_HELP", "K_PANELS",
     "K_RECORDS_PANEL", "K_RUN_PANEL", "K_SANITIZER_KINDS", "K_TOOLCHAIN", "K_VERB_PANELS",
     "ParameterNameError", "RunRequest", "RunService", "SanitizerConflictError", "ToolchainRequest",
     "ToolchainService", "UnknownSanitizerError", "UnknownVerbError",
-    "assert_registers_verbs", "define_option", "jobs_option", "no_build_option", "no_test_option",
+    "assert_registers_verbs", "define_option", "jobs_option", "keep_going_option",
+    "no_build_option", "no_test_option",
     "panel_of", "parse_sanitizers", "register_bench_command", "register_build_command",
     "register_check_command", "register_devices_command", "register_records_commands",
     "register_run_command",

@@ -13,7 +13,8 @@ from .build_service import BuildRequest, BuildService
 from .build_types import BuildTypes
 from .command_function import command_function
 from .command_parameter import CommandParameter
-from .options import define_option, jobs_option, no_test_option, report_option, type_option
+from .options import (define_option, jobs_option, keep_going_option, no_test_option, report_option,
+                      type_option)
 from .panels import K_BUILD_PANEL
 from .sanitize_option import K_SANITIZER_KINDS, parse_sanitizers, sanitize_option
 from .verbs import K_BUILD
@@ -31,7 +32,9 @@ def register_build_command(
     parameters: Sequence[CommandParameter] = (), examples: Sequence[str] = (),
     configured_jobs: Callable[[], int | None] = lambda: None,
 ) -> None:
-    """Add ``build`` to *app*: ``--type``, ``--sanitize``, ``--define``, ``--jobs``, ``--no-test`` and ``--report``.
+    """Add ``build`` to *app*: ``--type``, ``--sanitize``, ``--define``, ``--jobs``, ``--no-test``, ``--report``.
+
+    ``--keep-going`` goes on after an error with what does not need the failed step.
 
     Args:
         app: The CLI's Typer application.
@@ -54,12 +57,13 @@ def register_build_command(
             jobs=resolve_jobs(values["jobs"], configured_jobs()),
             tests=not values["no_test"],
             report=values["report"],
+            keep_going=values["keep_going"],
             extra=extra,
             obj=ctx.obj,
         ))
 
     shared = (type_option(build_types), sanitize_option(sanitizers), define_option(), jobs_option(),
-              no_test_option(), report_option(K_BUILD_REPORT_HELP))
+              keep_going_option(), no_test_option(), report_option(K_BUILD_REPORT_HELP))
     sanitized = (f"{program} build --sanitize {sanitizers[0]}  # A tree of its own",) if sanitizers else ()
     epilog = "\n".join((
         f"{program} build",

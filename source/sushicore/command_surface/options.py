@@ -60,6 +60,22 @@ def jobs_option() -> CommandParameter:
     )
 
 
+#: The help of ``--keep-going``, for a CLI that declares the option on a ``build`` of its own.
+K_KEEP_GOING_HELP = ("After an error, go on with every step that does not need the failed one; the "
+                     "build still fails. Without it the build stops at the first error.")
+
+
+def keep_going_option() -> CommandParameter:
+    """Returns the ``--keep-going`` parameter of ``build``, named ``keep_going``."""
+    import typer
+
+    return CommandParameter(
+        name="keep_going",
+        annotation=bool,
+        default=typer.Option(False, "--keep-going", help=K_KEEP_GOING_HELP),
+    )
+
+
 def no_test_option() -> CommandParameter:
     """Returns the ``--no-test`` parameter, named ``no_test``."""
     import typer

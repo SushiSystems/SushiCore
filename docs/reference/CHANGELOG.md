@@ -6,6 +6,7 @@
 - 2026-12-27 — provision: Added a `processor` row to doctor, naming the OpenCL driver that makes the processor a SYCL device (`processor_check.py`).
 - 2026-12-27 — build_env: Added the fetched OpenCL driver of the processor to the environment of every program a CLI starts (`build_env.py`).
 - 2026-12-27 — build_env: Fixed the cached toolchain environment, which kept the device a shell had chosen with SushiSYCL's `SY_DEVICE_FILTER` (`build_env.py`).
+- 2026-12-27 — cmake_driver: Added `keep_going` to `compile` and `--keep-going` to the shared `build`, which go on after an error with what does not need the failed step (`keep_going.py`).
 
 ## v0.31.0 — 2026-12-27
 

@@ -88,6 +88,7 @@ files a CLI hands it; the package re-exports it.
 | `build_report` | What each kind of edge of one build cost in time and peak memory |
 | `ninja_log` | The records of a tree's `.ninja_log`, and those one build added to it |
 | `ninja_dry_run` | What a tree has left to build, asked of Ninja without building it |
+| `keep_going` | What each generator's build program takes to go on after a step fails |
 | `build_trace` | What the clang time traces of a build say: the costliest headers and templates, and each unit's frontend and backend time |
 
 ### The surfaces every CLI registers
@@ -236,6 +237,11 @@ folder when the build ends, whether it passed, failed or raised. A SYCL link tha
 leaves its device-split files, about 150 MB per executable, in the temp folder and never removes
 them; in the shared `%TEMP%` they reached half a million files. The scratch folder belongs to one
 tree, so two trees building at once never empty each other's.
+
+With `keep_going` a failed step stops only the steps that need it, and the exit code still says that the
+build failed. `keep_going` holds the arguments per generator; one that has none gets a warning, and its
+build stops at the first error. The default is to stop, because an error in a header everything includes
+would otherwise be printed once for each source.
 
 In `doxygen`, the child resolves its argument against `cwd`, and every module passes a path
 relative to the project root, not an absolute one. The method derives that path from the

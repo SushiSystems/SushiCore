@@ -49,8 +49,11 @@ class CMakeDriverPort(Protocol):
     def compile(self, cfg: CMakeToolConfig, build_dir: Path, cwd: Path,
                 env: Mapping[str, str] | None, *,
                 config: str | None = None, targets: Sequence[str] = (),
-                jobs: int | None = None) -> int:
-        """Brings a configured tree up to date and returns the build's exit code."""
+                jobs: int | None = None, keep_going: bool = False) -> int:
+        """Brings a configured tree up to date and returns the build's exit code.
+
+        With *keep_going* a failed step does not stop the steps that do not need it.
+        """
 
     def ctest_run(self, cfg: CMakeToolConfig, build_dir: Path, env: Mapping[str, str] | None, *,
                   label_regex: str | None = None, exclude_label_regex: str | None = None,

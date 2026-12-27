@@ -19,6 +19,7 @@ from .cmake_cache import (build_program_missing, cached_value, compiler_changed,
                           generator_sentinel, is_stale, launcher_script_missing)
 from .cmake_tool_config import CMakeToolConfig
 from .errors import SushiCoreError
+from .keep_going import keep_going_arguments
 from .message_console import MessageConsole
 from .ninja_dry_run import K_DRY_RUN_ARGUMENTS, work_left, write_dry_run_file
 from .proc import CommandRunner
@@ -208,12 +209,14 @@ class CMakeDriver:
     def compile(self, cfg: CMakeToolConfig, build_dir: Path, cwd: Path,
                 env: Mapping[str, str] | None, *,
                 config: str | None = None, targets: Sequence[str] = (),
-                jobs: int | None = None) -> int:
+                jobs: int | None = None, keep_going: bool = False) -> int:
         """Bring an already-configured tree up to date.
 
         Args:
             config: The configuration to build; read from the tree's own cache when None.
             jobs: When set, passed as --parallel before the targets.
+            keep_going: Runs every step that does not need a failed one, and still returns the
+                failure; a generator that cannot is said so and stops at the first.
 
         The compilers write their temporaries to the tree's own scratch folder, emptied when the
         build ends.
@@ -225,12 +228,24 @@ class CMakeDriver:
             cmd += ["--parallel", str(jobs)]
         for target in targets:
             cmd += ["--target", target]
+        if keep_going:
+            cmd += self._keep_going_words(build_dir)
         scratch = compiler_scratch(build_dir)
         scratch.mkdir(parents=True, exist_ok=True)
         try:
             return self._runner.run(cmd, cwd, with_scratch(env, scratch))
         finally:
             shutil.rmtree(scratch, ignore_errors=True)
+
+    def _keep_going_words(self, build_dir: Path) -> list[str]:
+        """Returns the words that let the build of *build_dir* go on after a failed step."""
+        generator = self.configured_generator(build_dir)
+        arguments = keep_going_arguments(generator)
+        if not arguments:
+            self._console.warn(f"The build stops at the first error: the generator {generator} "
+                               "has no way to go on after one.")
+            return []
+        return ["--", *arguments]
 
     def ctest_run(self, cfg: CMakeToolConfig, build_dir: Path, env: Mapping[str, str] | None, *,
                   label_regex: str | None = None, exclude_label_regex: str | None = None,

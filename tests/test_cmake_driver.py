@@ -310,6 +310,26 @@ def test_compile_places_parallel_before_targets(tmp_path):
                                      "Release", "--parallel", "8", "--target", "a"]
 
 
+@pytest.mark.medium
+def test_compile_hands_ninja_the_words_to_keep_going_after_the_targets(tmp_path):
+    (tmp_path / "CMakeCache.txt").write_text("CMAKE_GENERATOR:INTERNAL=Ninja\n", encoding="utf-8")
+    driver, runner = _driver()
+    driver.compile(_cfg(), tmp_path, tmp_path, None, config="Release", targets=["a"], jobs=8,
+                   keep_going=True)
+    assert _calls(runner)[-1][1][-7:] == ["--parallel", "8", "--target", "a", "--", "-k", "0"]
+
+
+@pytest.mark.medium
+def test_compile_warns_when_the_generator_cannot_keep_going(tmp_path):
+    (tmp_path / "CMakeCache.txt").write_text(
+        "CMAKE_GENERATOR:INTERNAL=Visual Studio 17 2022\n", encoding="utf-8")
+    runner, console = _runner(), RecordingConsole()
+    CMakeDriver(console, runner).compile(_cfg(), tmp_path, tmp_path, None, config="Release",
+                                         keep_going=True)
+    assert "--" not in _calls(runner)[-1][1]
+    assert ["Visual Studio 17 2022" in text for text in console.texts("warn")] == [True]
+
+
 @pytest.mark.small
 def test_ctest_run_appends_parallel_and_config_in_order():
     driver, runner = _driver()

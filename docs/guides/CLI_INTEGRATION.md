@@ -66,7 +66,7 @@ Every Sushi CLI registers the same surfaces, each with one call.
 | `sushicore.provision.package_command.register_package_command(app, module)` | `package`, which installs a built library to a prefix for the projects that link it; every library CLI registers it |
 | `sushicore.provision.ship_command.register_ship_command(app, module)` | `ship`, which installs built programs to a prefix for the people who run them; a CLI whose repository makes such programs registers it |
 | `sushicore.testing.register_test_command(app, module)` | `test`, which runs the CTest tests by size label with the timeout of the sizes it selects (1 s, 10 s, 120 s), writes a JUnit file and, unless the run is a sanitizer's, prints the budget line; every CLI with CTest tests registers it |
-| `sushicore.command_surface.register_build_command(app, service, *, program, build_types, ...)` | `build` with `--type`, `--sanitize`, `--define`, `--jobs`, `--no-test` and `--report` |
+| `sushicore.command_surface.register_build_command(app, service, *, program, build_types, ...)` | `build` with `--type`, `--sanitize`, `--define`, `--jobs`, `--keep-going`, `--no-test` and `--report` |
 | `sushicore.command_surface.register_run_command(app, service, *, program, build_types, ...)` | `run` with `TARGET`, `--type`, `--pick`, `--all`, `--no-build` and the arguments after `--` |
 | `sushicore.command_surface.register_bench_command(app, service, *, program, build_types, ...)` | `bench` with `--type` |
 | `sushicore.command_surface.register_check_command(app, service, *, program, ...)` | `check` with `--report` and `--rule` |
@@ -196,7 +196,7 @@ request and returns the exit code. The command parses the flags, refuses a bad v
 
 | Command | Service method | Request |
 | --- | --- | --- |
-| `build` | `BuildService.build` | `BuildRequest`: `build_type`, `sanitizers`, `defines`, `jobs`, `tests`, `report` |
+| `build` | `BuildService.build` | `BuildRequest`: `build_type`, `sanitizers`, `defines`, `jobs`, `tests`, `report`, `keep_going` |
 | `run` | `RunService.run` | `RunRequest`: `build_type`, `target`, `pick`, `list_all`, `build`, `arguments` |
 | `bench` | `BenchService.bench` | `BenchRequest`: `build_type` |
 | `check` | `CheckService.check` | `CheckRequest`: `report`, `rule` |

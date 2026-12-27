@@ -130,12 +130,12 @@ class MemoryCMakeDriver:
     def compile(self, cfg: CMakeToolConfig, build_dir: Path, cwd: Path,
                 env: Mapping[str, str] | None, *,
                 config: str | None = None, targets: Sequence[str] = (),
-                jobs: int | None = None) -> int:
+                jobs: int | None = None, keep_going: bool = False) -> int:
         """Records the build, its configuration read from the tree when None, and returns the code."""
         if config is None:
             config = self.cached_value(build_dir, "CMAKE_BUILD_TYPE") or "Release"
         return self._answer("compile", build_dir=build_dir, cwd=cwd, env=env, config=config,
-                            targets=tuple(targets), jobs=jobs)
+                            targets=tuple(targets), jobs=jobs, keep_going=keep_going)
 
     def ctest_run(self, cfg: CMakeToolConfig, build_dir: Path, env: Mapping[str, str] | None, *,
                   label_regex: str | None = None, exclude_label_regex: str | None = None,

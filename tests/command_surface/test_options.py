@@ -7,9 +7,9 @@
 import pytest
 import typer
 
-from sushicore.command_surface import (BuildTypes, define_option, jobs_option, no_build_option,
-                                       no_test_option, report_option, rule_option, target_argument,
-                                       type_option)
+from sushicore.command_surface import (BuildTypes, define_option, jobs_option, keep_going_option,
+                                       no_build_option, no_test_option, report_option, rule_option,
+                                       target_argument, type_option)
 
 pytestmark = pytest.mark.small
 
@@ -18,6 +18,7 @@ pytestmark = pytest.mark.small
     (type_option(BuildTypes(("debug", "release"), "release")), ["--type", "-t"], "release"),
     (define_option(), ["--define", "-D"], None),
     (jobs_option(), ["--jobs", "-j"], None),
+    (keep_going_option(), ["--keep-going"], False),
     (no_test_option(), ["--no-test"], False),
     (no_build_option(), ["--no-build"], False),
     (report_option(), ["--report", "-r"], False),
