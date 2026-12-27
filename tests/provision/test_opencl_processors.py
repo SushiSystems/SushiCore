@@ -10,8 +10,8 @@ import pytest
 
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
-from sushicore.provision.gpu.opencl_gpu import K_PROGRAM
-from sushicore.provision.opencl_processors import OpenClProcessor, read_opencl_processors
+from sushicore.provision.opencl_processors import (
+    K_PROGRAM, OpenClProcessor, read_opencl_processors)
 
 pytestmark = pytest.mark.small
 
@@ -38,7 +38,7 @@ def test_each_whole_line_of_the_program_is_a_processor():
 
     assert read_opencl_processors(program) == (
         OpenClProcessor("Ryzen", "Intel(R) OpenCL", "2026.21"),)
-    assert program.asked[0][1:] == ["-m", K_PROGRAM, "processors"]
+    assert program.asked[0][1:] == ["-m", K_PROGRAM]
 
 
 def test_a_machine_without_an_opencl_library_has_none():

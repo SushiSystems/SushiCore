@@ -18,14 +18,12 @@ import typing
 
 from ...proc import CommandRunner
 from ...quiet_runner import quiet_runner
+from .opencl_library import K_QUERY_TIMEOUT
 
 _log = logging.getLogger(__name__)
 
 #: The module that lists the GPUs when run as a program.
 K_PROGRAM = "sushicore.provision.gpu.opencl_gpu_program"
-
-#: Seconds the program may take to load every driver of the machine.
-K_QUERY_TIMEOUT = 60
 
 
 @typing.final

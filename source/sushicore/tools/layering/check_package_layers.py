@@ -187,6 +187,7 @@ K_LAYERED = (
             "gpu.amd_hardware": 1, "gpu.rocm_package": 0, "gpu.rocm_tarball_index": 1,
             "gpu.rocm_selection": 1, "gpu.rocm_toolkit_installer": 1, "gpu.rocm_vendor": 2,
             "gpu.cuda_release": 0, "gpu.rocm": 2, "gpu.opencl_gpu": 0, "gpu.opencl_gpu_program": 0,
+            "gpu.opencl_library": 0, "opencl_processor_program": 1,
             "gpu.amd_opencl_hardware": 1, "gpu.deb_archive": 0, "gpu.toolchain_part": 0,
             "gpu.machine_readings": 1, "gpu.adapter_devices": 2, "gpu.nvidia_devices": 1,
             "gpu.opencl_devices": 2, "gpu.amd_topology_devices": 2, "processor_devices": 0,

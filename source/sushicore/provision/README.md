@@ -49,7 +49,7 @@ them. The designs are [`docs/design/PROVISION/README.md`](../../../docs/design/P
 | `toolchain_status.py` | Which SYCL toolchains and which CUDA toolkit this machine holds, and the compiler that starts, the chosen toolchain's first |
 | `local_config.py` | The tool paths a probe found, as the settings `setup` writes |
 | `machine_devices.py`, `processor_devices.py` | `machine_selection`, the reader of this machine's devices with their [levels](../devices/README.md), put together from the GPUs of each maker, the processor and the user's file |
-| `opencl_processors.py` | `read_opencl_processors`: the processor as each OpenCL driver of the machine reports it, asked in a process of its own |
+| `opencl_processors.py`, `opencl_processor_program.py` | `read_opencl_processors`: the processor as each OpenCL driver of the machine reports it, asked in a process of its own |
 | `processor_driver.py`, `processor_driver_layout.py`, `processor_driver_windows.py`, `processor_driver_linux.py` | The OpenCL driver of the processor `setup` unpacked: `ProcessorDriver`, where it is, and one `IProcessorDriverLayout` per platform with its file names and how a loader is pointed at it. See "The processor as a SYCL device" below |
 | `processor_driver_installer.py`, `processor_driver_state.py`, `processor_stage.py`, `processor_check.py` | The download from PyPI, which driver is in use, the part of an install run that decides, and the `processor` row of `doctor` |
 | `glob_search.py`, `vs_locator.py`, `gpu_vendor.py` | The tool glob tables and lookups, the Visual Studio script finder, and what an adapter's name says: its maker, and whether it is inside the processor |

@@ -146,7 +146,7 @@ unpacks through the `\\?\` extended-length form.
 | Step | Module | What it does |
 | --- | --- | --- |
 | Hardware on Linux | `gpu/amd_hardware.py` | Reads each card's ISA and strength from the kfd topology |
-| Hardware on Windows | `gpu/amd_opencl_hardware.py`, `opencl_gpu.py`, `opencl_gpu_program.py` | Reads the same from the driver's OpenCL, in a child process |
+| Hardware on Windows | `gpu/amd_opencl_hardware.py`, `opencl_gpu.py`, `opencl_gpu_program.py`, `opencl_library.py` | Reads the same from the driver's OpenCL, in a child process |
 | Index | `gpu/rocm_tarball_index.py`, `rocm_package.py` | Reads the tarball names from AMD's listing and matches a family against an ISA |
 | Choice | `gpu/rocm_selection.py` | Picks the newest tarball whose family covers the most cards, from the strongest on |
 | Install | `gpu/rocm_toolkit_installer.py` | Downloads the tarball and unpacks it into `<home>/rocm/<release>-<family>`; its top level is the ROCm root |

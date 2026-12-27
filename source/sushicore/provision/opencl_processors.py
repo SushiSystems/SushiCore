@@ -14,10 +14,12 @@ import typing
 
 from ..proc import CommandRunner
 from ..quiet_runner import quiet_runner
-from .gpu.opencl_gpu import K_PROGRAM, K_QUERY_TIMEOUT
-from .gpu.opencl_gpu_program import K_PROCESSORS
+from .gpu.opencl_library import K_QUERY_TIMEOUT
 
 _log = logging.getLogger(__name__)
+
+#: The module that lists the processors when run as a program.
+K_PROGRAM = "sushicore.provision.opencl_processor_program"
 
 
 @typing.final
@@ -57,7 +59,7 @@ def read_opencl_processors(runner: CommandRunner | None = None) -> tuple[OpenClP
     Args:
         runner: Runs the program; the quiet runner when ``None``.
     """
-    command = [sys.executable, "-m", K_PROGRAM, K_PROCESSORS]
+    command = [sys.executable, "-m", K_PROGRAM]
     code, out, err = (runner or quiet_runner()).capture(command, timeout=K_QUERY_TIMEOUT)
     if code != 0:
         _log.info("the OpenCL drivers did not answer to the end (exit %d: %s)", code, err.strip())
