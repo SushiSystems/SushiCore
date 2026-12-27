@@ -68,7 +68,7 @@ def test_a_crash_costs_its_own_program_alone(tmp_path):
 
 @pytest.mark.parametrize(("lines", "ended", "end"), [
     ((K_MEASURED, {"kind": "end"}), ProgramExit(-6, 1.0), ProgramEnd.FAULT_AT_EXIT),
-    ((K_MEASURED, {"kind": "end"}), ProgramExit(None, 9.0, timed_out=True), ProgramEnd.FAULT_AT_EXIT),
+    ((K_MEASURED, {"kind": "end"}), ProgramExit(None, 9.0, "stopped after 9 s"), ProgramEnd.FAULT_AT_EXIT),
     ((K_MEASURED, K_BROKEN, {"kind": "end"}), ProgramExit(-6, 1.0), ProgramEnd.FAILED),
     ((K_MEASURED,), ProgramExit(-6, 1.0), ProgramEnd.CRASHED),
 ])
@@ -83,6 +83,8 @@ def test_a_death_after_the_last_row_is_told_from_one_that_cost_rows(tmp_path, li
 @pytest.mark.parametrize(("lines", "ended", "problems"), [
     ((K_PEAK,), ProgramExit(-11, 1.0), ("Alpha: its measurement crashed: the signal SIGSEGV ended it",)),
     ((K_PEAK, K_BROKEN, {"kind": "end"}), K_DONE, ("Alpha: <user> broke it",)),
+    ((K_PEAK,), ProgramExit(None, 9.0, "stopped after 9 s"),
+     ("Alpha: its measurement timed out: stopped after 9 s",)),
     ((K_PEAK, {"kind": "end"}), ProgramExit(-6, 1.0), ()),
 ])
 def test_a_property_that_was_lost_is_written_down(tmp_path, lines, ended, problems):
@@ -96,11 +98,12 @@ def test_a_property_that_was_lost_is_written_down(tmp_path, lines, ended, proble
 def test_a_program_at_its_limit_is_told_from_one_that_never_started(tmp_path):
     """Records the two ends that leave no exit code."""
     scripts = _scripts(device_line(0, "Alpha"))
-    scripts["level1"] = ((), ProgramExit(None, 9.0, timed_out=True))
+    scripts["level1"] = ((), ProgramExit(None, 9.0, "stopped after 9 s without a new result"))
     scripts["gemm"] = ((), ProgramExit(None, 0.0))
     report, _ = _collect(tmp_path, scripts)
-    assert [run.end for run in report.devices[0].programs] == [
-        ProgramEnd.TIMED_OUT, ProgramEnd.NOT_STARTED]
+    assert [(run.end, run.errors) for run in report.devices[0].programs] == [
+        (ProgramEnd.TIMED_OUT, ("stopped after 9 s without a new result",)),
+        (ProgramEnd.NOT_STARTED, ())]
 
 
 def test_the_stream_of_one_program_is_not_read_for_the_next(tmp_path):

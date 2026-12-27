@@ -12,6 +12,7 @@ import pytest
 from typer.testing import CliRunner
 
 from sushicore.hardware_report import commands
+from sushicore.hardware_report.collect.run_limits import RunLimits
 from sushicore.hardware_report.collect.suite import BenchSuite, DeviceProgram
 from sushicore.hardware_report.commands import create_report_app
 from sushicore.hardware_report.errors import SuiteError
@@ -123,13 +124,13 @@ def test_collect_passes_the_options_on(folder, monkeypatch):
 
     def collect(suite, out, options, say):
         """Records what was asked and returns a file."""
-        asked.append((out, options.label, options.programs, options.devices, options.timeout))
+        asked.append((out, options.label, options.programs, options.devices, options.limits))
         return out / "x.hwreport.json"
 
     monkeypatch.setattr(commands, "collect_to_file", collect)
     code, text = _run(folder, "collect", "--label", "desk", "--only", "gemm", "--device", "1",
-                      "--timeout", "5")
-    assert (code, asked) == (0, [(folder, "desk", ("gemm",), (1,), 5.0)])
+                      "--timeout", "5", "--silence", "2")
+    assert (code, asked) == (0, [(folder, "desk", ("gemm",), (1,), RunLimits(5.0, 2.0))])
     assert "x.hwreport.json" in text
 
 

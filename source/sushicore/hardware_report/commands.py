@@ -18,7 +18,8 @@ from .analyse.diagnosis import diagnose
 from .analyse.fleet import fleet_of
 from .analyse.report_page import ReportPage
 from .analyse.terminal_summary import K_SHOWN, summary_lines
-from .collect.collector import K_DEFAULT_TIMEOUT, CollectOptions
+from .collect.collector import CollectOptions
+from .collect.run_limits import K_DEFAULT_SILENCE, K_DEFAULT_TIMEOUT, RunLimits
 from .collect.session import collect_to_file
 from .errors import HardwareReportError, ReportFormatError
 from .kit.kit_builder import KitBuilder
@@ -164,13 +165,16 @@ def _add_suite_commands(app: "typer.Typer", invocation: str, source: SuiteSource
         only: list[str] = typer.Option([], help="Run this program alone; repeat it for more."),
         device: list[int] = typer.Option([], help="Measure this device alone; repeat for more."),
         timeout: float = typer.Option(K_DEFAULT_TIMEOUT, help="Seconds one program may run."),
+        silence: float = typer.Option(K_DEFAULT_SILENCE,
+                                      help="Seconds one may run without a new result."),
         out: Path | None = typer.Option(None, help="The folder the file goes to."),
         tree: str | None = typer.Option(None, "--build-dir", help=tree_help),
     ) -> None:
         """Runs the suite on this machine."""
         try:
             path = collect_to_file(source.suite(tree), out or source.folder(),
-                                   CollectOptions(label, tuple(only), tuple(device), timeout), report)
+                                   CollectOptions(label, tuple(only), tuple(device),
+                                                  RunLimits(timeout, silence)), report)
         except (SushiCoreError, OSError) as error:
             raise fail(error) from error
         except KeyboardInterrupt:

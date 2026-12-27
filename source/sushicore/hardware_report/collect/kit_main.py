@@ -12,7 +12,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from ..errors import HardwareReportError
-from .collector import K_DEFAULT_TIMEOUT, CollectOptions
+from .collector import CollectOptions
+from .run_limits import K_DEFAULT_SILENCE, K_DEFAULT_TIMEOUT, RunLimits
 from .session import collect_to_file
 from .suite import BenchSuite, suite_from_json
 
@@ -37,8 +38,11 @@ def main(kit: Path, arguments: Sequence[str] | None = None) -> int:
                         help="Measure this device alone; repeat it for more.")
     parser.add_argument("--timeout", type=float, default=K_DEFAULT_TIMEOUT, metavar="SECONDS",
                         help="How long one program may run.")
+    parser.add_argument("--silence", type=float, default=K_DEFAULT_SILENCE, metavar="SECONDS",
+                        help="How long one program may run without a new result.")
     chosen = parser.parse_args(arguments)
-    options = CollectOptions(chosen.label, tuple(chosen.only), tuple(chosen.device), chosen.timeout)
+    options = CollectOptions(chosen.label, tuple(chosen.only), tuple(chosen.device),
+                             RunLimits(chosen.timeout, chosen.silence))
     try:
         suite = suite_from_json((kit / K_KIT_SUITE).read_text(encoding="utf-8"), kit, os.environ)
         _allow_to_run(suite)

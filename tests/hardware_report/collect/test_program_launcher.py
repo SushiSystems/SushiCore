@@ -14,6 +14,7 @@ import pytest
 from sushicore.hardware_report.collect.program_launcher import (
     K_KEPT_LINES, K_QUIET_ERROR_MODE, ProcessLauncher, quiet_crash_windows,
 )
+from sushicore.hardware_report.collect.run_limits import RunLimits
 
 
 class _ErrorMode:
@@ -33,32 +34,43 @@ class _ErrorMode:
         return old
 
 
-def _run(tmp_path, script: str, timeout: float = 9.0):
-    """Runs *script* in a Python of its own."""
-    return ProcessLauncher().run([sys.executable, "-c", script], tmp_path, os.environ, timeout)
+def _run(tmp_path, script: str, whole: float = 9.0, silence: float = 9.0):
+    """Runs *script* in a Python of its own; its results go to the file `results`."""
+    return ProcessLauncher().run([sys.executable, "-c", script], tmp_path, os.environ,
+                                 tmp_path / "results", RunLimits(whole, silence))
 
 
 @pytest.mark.medium
 def test_a_program_ends_with_its_code_and_its_last_lines(tmp_path):
     """Keeps only the last lines a program printed."""
     ended = _run(tmp_path, "for i in range(100): print(i)\nraise SystemExit(3)")
-    assert (ended.code, ended.timed_out) == (3, False)
+    assert (ended.code, ended.stopped) == (3, "")
     assert ended.last_lines == tuple(str(i) for i in range(100 - K_KEPT_LINES, 100))
 
 
 @pytest.mark.medium
 def test_a_program_that_outlives_its_limit_is_killed(tmp_path):
     """Returns soon after the limit, with no code."""
-    ended = _run(tmp_path, "import time; time.sleep(60)", timeout=0.3)
-    assert (ended.code, ended.timed_out) == (None, True)
+    ended = _run(tmp_path, "import time; time.sleep(60)", whole=0.3)
+    assert (ended.code, ended.stopped) == (None, "stopped after 0.3 s, the limit of one program")
+    assert ended.seconds < 9
+
+
+@pytest.mark.medium
+def test_a_program_that_writes_nothing_new_is_stopped_early(tmp_path):
+    """Kills a program that wrote once and then hung, long before its whole limit."""
+    ended = _run(tmp_path, "import time; open('results', 'w').write('row'); time.sleep(60)",
+                 silence=0.8)
+    assert (ended.code, ended.stopped) == (None, "stopped after 0.8 s without a new result")
     assert ended.seconds < 9
 
 
 @pytest.mark.medium
 def test_a_program_that_is_not_there_never_started(tmp_path):
     """Returns no code and what the system said."""
-    ended = ProcessLauncher().run([str(tmp_path / "absent")], tmp_path, {}, 1.0)
-    assert (ended.code, ended.timed_out) == (None, False)
+    ended = ProcessLauncher().run([str(tmp_path / "absent")], tmp_path, {}, tmp_path / "results",
+                                  RunLimits(1.0, 1.0))
+    assert (ended.code, ended.stopped) == (None, "")
     assert ended.last_lines
 
 

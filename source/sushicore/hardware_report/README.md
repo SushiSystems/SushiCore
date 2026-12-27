@@ -14,7 +14,7 @@ without one, `python -m sushicore.hardware_report` reads report files; it has no
 
 | Command | Does |
 | --- | --- |
-| `collect` | Runs every benchmark on every device and writes one `.hwreport.json`. `--only` and `--device` narrow it, `--label` names the machine, `--timeout` bounds one program. |
+| `collect` | Runs every benchmark on every device and writes one `.hwreport.json`. `--only` and `--device` narrow it, `--label` names the machine, `--timeout` bounds one program, and `--silence` stops one that writes no new result. |
 | `kit` | Packs the built benchmarks, their libraries and the collector into a zip. The person who gets it unpacks it and runs `python collect.py`; Python 3.11 and a graphics driver are all it needs. |
 | `show` | Prints the devices, their ceilings and the findings of any number of reports. |
 | `page` | Draws the reports side by side as one HTML page that needs no network. |

@@ -11,6 +11,7 @@ import os
 import pytest
 
 from sushicore.hardware_report.collect import kit_main
+from sushicore.hardware_report.collect.run_limits import RunLimits
 from sushicore.hardware_report.collect.suite import suite_to_json
 
 from .scripted_programs import acme_suite
@@ -31,12 +32,13 @@ def test_the_file_to_send_back_is_named(kit, monkeypatch, capsys):
 
     def collect(suite, folder, options, say):
         """Records what was asked and returns a file."""
-        asked.append((suite.identity.project, folder, options.programs, options.devices))
+        asked.append((suite.identity.project, folder, options.programs, options.devices,
+                      options.limits))
         return folder / "a.hwreport.json"
 
     monkeypatch.setattr(kit_main, "collect_to_file", collect)
-    assert kit_main.main(kit, ["--only", "gemm", "--device", "1"]) == 0
-    assert asked == [("acme", kit, ("gemm",), (1,))]
+    assert kit_main.main(kit, ["--only", "gemm", "--device", "1", "--silence", "2"]) == 0
+    assert asked == [("acme", kit, ("gemm",), (1,), RunLimits(silence=2.0))]
     assert str(kit / "a.hwreport.json") in capsys.readouterr().out
 
 

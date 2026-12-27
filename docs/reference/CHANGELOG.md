@@ -2,6 +2,7 @@
 
 ## Unreleased
 - 2026-12-26 — hardware_report: Changed a share below one percent to keep a digit, as 0.03%, where every such kernel read 0% (`analyse/percentage.py`, `assets/format.js`).
+- 2026-12-26 — hardware_report: Stopped a benchmark program that writes no new result for `--silence` seconds, 180 by default, and wrote the reason into the report (`source/sushicore/hardware_report/collect/`).
 
 ## v0.30.0 — 2026-12-26
 

@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path, PurePosixPath
 
 from sushicore.hardware_report.collect.program_launcher import ProgramExit
+from sushicore.hardware_report.collect.run_limits import RunLimits
 from sushicore.hardware_report.collect.suite import BenchSuite, DeviceProgram, SuiteProgram
 from sushicore.hardware_report.record.model import Machine, SuiteIdentity
 from sushicore.hardware_report.record.result_stream import K_STREAM_VARIABLE
@@ -57,7 +58,7 @@ class ScriptedLauncher:
         self.runs: list[tuple[str, str]] = []
 
     def run(self, command: Sequence[str], folder: Path, environment: Mapping[str, str],
-            timeout: float) -> ProgramExit:
+            results: Path, limits: RunLimits) -> ProgramExit:
         """Plays the script of *command*."""
         name = " ".join((Path(command[0]).name, *command[1:]))
         self.runs.append((name, environment.get("SELECTOR", "")))

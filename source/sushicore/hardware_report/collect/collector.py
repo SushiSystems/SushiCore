@@ -21,10 +21,10 @@ from .exit_codes import exit_meaning, program_end
 from .machine_probe import MachineProbe
 from .program_launcher import ProgramExit, ProgramLauncher
 from .redactor import Redactor
+from .run_limits import RunLimits
 from .suite import BenchSuite
 
 K_STREAM_FILE = "results.jsonl"
-K_DEFAULT_TIMEOUT = 900.0
 
 
 @final
@@ -35,7 +35,7 @@ class CollectOptions:
     label: str = ""
     programs: tuple[str, ...] = ()
     devices: tuple[int, ...] = ()
-    timeout: float = K_DEFAULT_TIMEOUT
+    limits: RunLimits = RunLimits()
 
 
 @final
@@ -93,7 +93,7 @@ class Collector:
             for number, program in enumerate(programs, start=1):
                 self._say(f"  [{number}/{len(programs)}] {program.name}")
                 run = self._run(program.name, self._command(program.path, program.arguments),
-                                device, options.timeout)
+                                device, options.limits)
                 done = dataclasses.replace(done, programs=(*done.programs, run))
                 report = _with(whole, done)
                 self._save(report)
@@ -106,7 +106,7 @@ class Collector:
         """Returns the devices to run on, one per name, and a text for each one left out."""
         program = self._suite.device_program
         ended, stream = self._launch(self._command(program.path, program.list_arguments), None,
-                                     options.timeout)
+                                     options.limits)
         if not stream.devices:
             last = "; ".join((*stream.errors, *ended.last_lines[-3:])) or "it printed nothing"
             meaning = exit_meaning(ended.code) if ended.code is not None else ""
@@ -132,19 +132,20 @@ class Collector:
         program = self._suite.device_program
         self._say("  measuring the device")
         ended, stream = self._launch(self._command(program.path, arguments), device,
-                                     options.timeout)
+                                     options.limits)
         lost = [*stream.errors, *stream.problems]
         end = _end_of(ended, stream)
         if not (end.is_complete or stream.ended):
             meaning = exit_meaning(ended.code) if ended.code is not None else ""
             lost.append(": ".join(filter(None, (f"its measurement {end.value.replace('_', ' ')}",
-                                                meaning))))
+                                                meaning or ended.stopped))))
         return stream.characteristics, tuple(
             f"{device.name}: {self._redactor.clean(text)}" for text in lost)
 
-    def _run(self, name: str, command: Sequence[str], device: Device, timeout: float) -> ProgramRun:
+    def _run(self, name: str, command: Sequence[str], device: Device,
+             limits: RunLimits) -> ProgramRun:
         """Returns the run of one program on *device*."""
-        ended, stream = self._launch(command, device, timeout)
+        ended, stream = self._launch(command, device, limits)
         end = _end_of(ended, stream)
         if not end.is_complete:
             self._say(f"      {end.value.replace('_', ' ')}")
@@ -157,21 +158,22 @@ class Collector:
             exit_meaning=exit_meaning(ended.code) if ended.code is not None else "",
             measurements=stream.measurements,
             skips=stream.skips,
-            errors=tuple(clean(error) for error in (*stream.errors, *stream.problems)),
+            errors=tuple(clean(error) for error in (*stream.errors, *stream.problems,
+                                                    *filter(None, (ended.stopped,)))),
             unfinished=stream.unfinished,
             last_lines=tuple(clean(line) for line in ended.last_lines)
             if end is not ProgramEnd.FINISHED else (),
         )
 
     def _launch(self, command: Sequence[str], device: Device | None,
-                timeout: float) -> tuple[ProgramExit, ResultStream]:
+                limits: RunLimits) -> tuple[ProgramExit, ResultStream]:
         """Runs *command*, pinned to *device*, and returns how it ended and what it wrote."""
         path = self._folder / K_STREAM_FILE
         path.unlink(missing_ok=True)
         environment = {**self._suite.environment, K_STREAM_VARIABLE: str(path)}
         if device is not None:
             environment.update(device.selection)
-        ended = self._launcher.run(command, self._suite.root, environment, timeout)
+        ended = self._launcher.run(command, self._suite.root, environment, path, limits)
         if not path.is_file():
             return ended, ResultStream()
         try:
@@ -187,7 +189,7 @@ class Collector:
 
 def _end_of(ended: ProgramExit, stream: ResultStream) -> ProgramEnd:
     """Returns how a program ended, by its exit and by what it wrote before it."""
-    if ended.timed_out:
+    if ended.stopped:
         end = ProgramEnd.TIMED_OUT
     elif ended.code is None:
         end = ProgramEnd.NOT_STARTED
