@@ -2,33 +2,16 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Reading which intel/llvm commit a SYCL compiler was built from."""
+"""The former place of the reader of a compiler's intel/llvm commit."""
 
 from __future__ import annotations
 
-import re
-from pathlib import Path
+from sushicore.moved_name import moved_attribute
 
-from ...proc import CommandRunner, did_not_run
-from ...quiet_runner import quiet_runner
-
-#: Matches the clang version line that names the intel/llvm commit the compiler was built from.
-_COMMIT_PATTERN = re.compile(
-    r"clang version [^\s]+ \(https://github\.com/intel/llvm(?:\.git)? ([0-9a-f]{40})\)"
-)
+#: Each name that left this module and the module that holds it now.
+K_MOVED = {"read_intel_llvm_commit": "sushicore.provision.toolchains.compiler_identity"}
 
 
-def read_intel_llvm_commit(clang_path: Path, runner: CommandRunner | None = None) -> str | None:
-    """Return the intel/llvm commit *clang_path* was built from, or None.
-
-    :param clang_path: Path to the compiler binary to query with ``--version``.
-    :param runner: Runs the compiler; the quiet runner when ``None``.
-    :return: The 40-character commit hash, or None on failure, timeout, or a
-        version string that names no intel/llvm commit.
-    """
-    code, out, err = (runner or quiet_runner()).capture(
-        [str(clang_path), "--version"], timeout=15)
-    if did_not_run(str(clang_path), code, err):
-        return None
-    match = _COMMIT_PATTERN.search(out or "")
-    return match.group(1) if match else None
+def __getattr__(name: str) -> object:
+    """Return a name that moved to another module, with a deprecation warning."""
+    return moved_attribute(globals(), K_MOVED, name)

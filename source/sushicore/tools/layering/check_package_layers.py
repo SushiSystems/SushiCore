@@ -192,6 +192,7 @@ K_LAYERED = (
             "gpu.machine_readings": 1, "gpu.adapter_devices": 2, "gpu.nvidia_devices": 1,
             "gpu.opencl_devices": 2, "gpu.amd_topology_devices": 2, "processor_devices": 0,
             "opencl_processors": 1, "processor_driver_layout": 2, "processor_driver_windows": 2,
+            "toolchains.compiler_identity": 1,
             "processor_driver_linux": 2, "processor_driver": 2, "processor_driver_installer": 3,
             "processor_driver_state": 3, "processor_stage": 5, "processor_check": 5,
             "machine_devices": 3, "gpu.toolkit_offer": 0, "registered_toolkits": 3,

@@ -295,7 +295,7 @@ broadcast for one and the file for the other, so a test passes a fake key or a t
 
 ## Probing a compiler
 
-`gpu/compiler_identity.py` reads the intel/llvm commit a SYCL compiler was built from out of
+`toolchains/compiler_identity.py` reads the intel/llvm commit a SYCL compiler was built from out of
 its version line, which looks like
 `clang version 21.0.0git (https://github.com/intel/llvm d5f649b7...)`.
 
