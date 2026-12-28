@@ -70,6 +70,7 @@ K_CHECKERS = (
     "layering/check_layering.py",
     "layering/check_agnostic.py",
     "layering/check_umbrella.py",
+    "layering/check_module_graph.py",
     "testing/check_test_mirror.py",
     "testing/check_test_sizes.py",
     "testing/check_test_value.py",

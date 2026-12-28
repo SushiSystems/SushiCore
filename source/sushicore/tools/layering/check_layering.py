@@ -361,12 +361,26 @@ def rule_same_tier_includes(tree: ModuleTree) -> Iterator[Issue]:
                 yield Issue(include.path, include.line, f"{module.key} includes {target.name}, an edge {source} does not list")
 
 
+def _leaves_module(include: Include) -> bool:
+    """Returns whether the spelling of an include alone shows that it leaves the module's public side."""
+    return include.is_quoted and ("../" in include.target or "source/" in include.target)
+
+
+def reports_reach(relative: str, text: str, line: int) -> bool:
+    """Returns whether rule_private_reach reports a line of a file, by its path below the repository's root."""
+    is_judged = PurePosixPath(relative).parts[0] == K_MODULES and len(PurePosixPath(relative).parts) > 3
+    return is_judged and any(
+        include.line == line and _leaves_module(include)
+        for include in _includes([SourceFile(Path(relative), text)])
+    )
+
+
 def rule_private_reach(tree: ModuleTree) -> Iterator[Issue]:
     """Yields an issue for each include or build line that reaches another module's source/."""
     names = {module.name for module in tree.modules.values()}
     for module in tree.modules.values():
         for include in _includes(tree.files_of(module).sources):
-            if include.is_quoted and ("../" in include.target or "source/" in include.target):
+            if _leaves_module(include):
                 yield Issue(include.path, include.line, "quoted include leaves the module or names a source/ folder")
         build_text = tree.files_of(module).build_text
         if build_text is None:
