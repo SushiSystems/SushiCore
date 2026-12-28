@@ -196,7 +196,11 @@ that interrupts the move halfway.
 A test reaches the machine through a value it passes in and never through a patch of a function of this
 package (owner's rulings of 2026-11-05 and 2026-11-10). Every such parameter has a default that reads the
 real machine, and a module gives its own as one `MachineSeams`. The in-memory adapter of a port stands
-beside it in `<port>_memory.py`, where the CLI tests of the other repositories import it too.
+beside it in `<port>_memory.py`, where the CLI tests of the other repositories import it too. Five tests
+still patch a function of the package, because its caller takes no value in its place:
+`test_commands.py` (`_toolkit_present`), `test_direct_download.py` (`is_removable_root`),
+`probe_plans/test_windows.py` (`found_vcpkg_dir`), `test_adaptivecpp.py` (`vendor_llvm_windows`) and
+`test_tree_removal.py` (`remove_tree`).
 
 ## Phases
 

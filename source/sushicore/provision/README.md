@@ -172,7 +172,7 @@ system and no administrator is needed.
 | Platform | How the driver is found | How it finds oneTBB |
 | --- | --- | --- |
 | Windows | `OCL_ICD_FILENAMES` names `intelocl64.dll`; the registered drivers are read as well | `CL_CONFIG_TBB_DLL_PATH` in the `cl.cfg` beside the driver, which `setup` writes |
-| Linux | `OCL_ICD_VENDORS` names the folder `vendors/`, which holds the driver's registration and a copy of each in `/etc/OpenCL/vendors` | `LD_LIBRARY_PATH` |
+| Linux | `OCL_ICD_VENDORS` names the folder `vendors/`, which holds the driver's registration and copies of the registrations in `/etc/OpenCL/vendors` | `LD_LIBRARY_PATH` |
 
 - A variable the caller set is kept, and the fetched driver is then not found through it.
 - The OpenCL loader of Windows ignores `OCL_ICD_FILENAMES` in a program run as administrator.

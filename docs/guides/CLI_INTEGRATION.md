@@ -267,8 +267,8 @@ Source: not compiled
 A CLI that keeps its own `build`, `run`, `bench` or `check`, because it has not moved yet or the
 command takes a shape the shared one has not, declares the shared options from
 `sushicore.command_surface` (`type_option`, `sanitize_option`, `define_option`, `jobs_option`,
-`no_test_option`, `target_argument`, `no_build_option`, `report_option`, `rule_option`), each a
-`CommandParameter` whose `annotation` and `default` it writes into its function. `parse_sanitizers`
+`keep_going_option`, `no_test_option`, `target_argument`, `no_build_option`, `report_option`,
+`rule_option`), each a `CommandParameter` whose `annotation` and `default` it writes into its function. `parse_sanitizers`
 reads a `--sanitize` value the same way the shared command does. `report_option(help)` takes the help line of
 the command that declares it; `build` says what its report holds, and `check` keeps the default.
 
