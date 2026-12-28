@@ -10,9 +10,8 @@ import pytest
 
 from sushicore.hardware_report.collect.machine_probe import PlainMachineProbe, current_probe
 
-pytestmark = pytest.mark.small
 
-
+@pytest.mark.small
 @pytest.mark.parametrize(("system", "name"), [
     ("win32", "WindowsMachineProbe"), ("linux", "LinuxMachineProbe"), ("darwin", "PlainMachineProbe"),
 ])
@@ -21,6 +20,7 @@ def test_each_system_has_its_probe(system, name):
     assert type(current_probe(system)).__name__ == name
 
 
+@pytest.mark.medium
 def test_the_plain_probe_names_the_system():
     """Returns a machine even where nothing else can be read."""
     assert PlainMachineProbe().read().system
