@@ -31,11 +31,9 @@ def _rerun_hint(ctx: InstallContext) -> str:
     return "\n".join(out.texts("info"))
 
 
-@pytest.mark.small
-def test_each_package_of_the_processors_driver_has_one_row(monkeypatch):
+@pytest.mark.medium
+def test_each_package_of_the_processors_driver_has_one_row(provision_home):
     """Assert the rows of the processor's stage stand in place of those of the manifest entries."""
-    monkeypatch.setattr("sushicore.provision.processor_driver_state.find_processor_driver",
-                        lambda platform, home: None)
     source, console = WheelIndex().source(), RecordingConsole()
     step = DetectStep(source, console=console, toolchain_status=lambda cfg, gpu: [],
                       sycl_compiler=lambda cfg, home: (None, ""),
