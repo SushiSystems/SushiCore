@@ -20,7 +20,6 @@ from sushicore.errors import ConfigError, DigestMismatchError
 
 from ..default_console import console_or_default
 from ..download_checking import DownloadChecking
-from ..gpu.compiler_identity import read_intel_llvm_commit
 from ..dependency_home import DEFAULT_HOME, DependencyHome
 from ..download_verifier import pinned_download, verify_download
 from ..install_location import ToolkitInstall
@@ -28,6 +27,7 @@ from ..licence_consent import Licence
 from ..packages import downloader
 from ..install_context import InstallContext
 from ..target import target_of
+from .compiler_identity import read_intel_llvm_commit
 from .stamp import (
     has_sanitizer_runtime, read_toolchain_stamp, toolchains_dir, write_toolchain_stamp)
 from .toolchain import ToolchainEnv

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-28 — provision: Deprecated `sushicore.provision.gpu.compiler_identity`; `read_intel_llvm_commit` is in `sushicore.provision.toolchains.compiler_identity` (`compiler_identity.py`).
+
 ## v0.31.1 — 2026-12-28
 
 - 2026-12-28 — tools: Added `K_LICENSE_FILE_LINES`, the licence rows of a file under another licence than the repository's, which the header checker and the header writer both read (`licence.py`).

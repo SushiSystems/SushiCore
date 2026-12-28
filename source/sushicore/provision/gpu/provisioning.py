@@ -11,7 +11,7 @@ from pathlib import Path
 
 from ..default_console import console_or_default
 from ..target import target_of
-from .compiler_identity import read_intel_llvm_commit
+from ..toolchains.compiler_identity import read_intel_llvm_commit
 from .toolkit_vendor import ToolkitSourceError
 
 if typing.TYPE_CHECKING:
