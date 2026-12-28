@@ -19,3 +19,11 @@ class UnknownModuleError(MapError):
 
 class AmbiguousModuleError(MapError):
     """Reports a name that more than one module answers to."""
+
+
+class UnknownRuleError(MapError):
+    """Reports a name that no rule answers to."""
+
+
+class AcceptedFindingsError(MapError):
+    """Reports a list of accepted findings that cannot be read as one."""

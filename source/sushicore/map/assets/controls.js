@@ -3,57 +3,54 @@
 // Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 // Licensed under the Apache License 2.0. See LICENSE.
 
-/** Wires the canvas, the search box, the buttons, the keys and the panel to what the app does. */
+/** Returns what each key does; Escape steps out and Backspace goes back. */
+function keysOf({screen, journey}) {
+  return {
+    "/": () => document.getElementById("search").focus(), "f": () => journey.toggleFocus(), "w": () => journey.whole(),
+    "1": () => screen.show("map"), "2": () => screen.show("matrix"),
+    "Escape": () => journey.stepOut(), "Backspace": () => journey.back(),
+  };
+}
+
+/** Wires the search box, the buttons, the lists and the keys to what the app does. */
 function listenToControls(app) {
-  listenToPointer(app.canvas, {
-    at: (x, y) => app.at(x, y),
-    movable: node => app.movable(node),
-    hover: node => app.hover(node),
-    select: node => app.pick(node),
-    open: node => app.open(node),
-    move: (node, x, y) => app.drag(node, x, y),
-    drop: () => app.drop(),
-    pan: (dx, dy) => app.pan(dx, dy),
-    zoom: (x, y, factor) => app.zoom(x, y, factor),
+  const keys = keysOf(app);
+  listenToSearch(document.getElementById("search"), document.getElementById("matches"), app.screen.tree,
+    node => app.journey.goTo(node));
+  document.addEventListener("click", event => {
+    const control = event.target.closest(
+      "[data-view], [data-do], [data-tab], [data-finding], [data-focus], [data-node], summary");
+    if (!control || control.closest("#matches")) return;
+    press(app, control, event);
   });
-  listenToSearch(document.getElementById("search"), document.getElementById("matches"), app.tree,
-    node => app.reveal(node));
-  listenToButtons(app);
-  listenToPanel(app);
   document.addEventListener("keydown", event => {
-    if (event.target.id === "search") return;
-    if (event.key === "/") { event.preventDefault(); document.getElementById("search").focus(); }
-    else if (event.key === "f" || event.key === "F") app.showAll();
-    else if (event.key === "Escape") app.back();
-  });
-  new ResizeObserver(() => app.relevel()).observe(app.canvas);
-}
-
-/** Wires the level buttons, the switches and the commands of the toolbar. */
-function listenToButtons(app) {
-  for (const button of document.querySelectorAll("[data-level]")) {
-    button.onclick = () => app.showLevel(button.dataset.level);
-  }
-  const press = (id, act) => { document.getElementById(id).onclick = act; };
-  press("tests", () => app.showTests(!app.tests));
-  press("all-links", () => app.showAllLinks(!app.allLinks));
-  press("arrows", () => app.showArrows(!app.arrows));
-  press("fit", () => app.showAll());
-  press("reset", () => app.resetPlaces());
-  press("problems", () => app.showTab("problems"));
-}
-
-/** Wires the panel's tabs, its buttons and the nodes its rows and pages link to. */
-function listenToPanel(app) {
-  app.panel.element.addEventListener("click", event => {
-    const control = event.target.closest("[data-tab], [data-do], [data-node]");
-    if (!control) return;
+    if (event.target.id === "search" || event.ctrlKey || event.metaKey) return;
+    const act = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+    if (!act) return;
     event.preventDefault();
-    const {tab, node} = control.dataset;
-    if (tab) app.showTab(tab);
-    else if (control.dataset.do === "close") app.select(0);
-    else if (control.dataset.do === "zoom") app.reveal(app.selected);
-    else if (control.dataset.do === "plug") app.plug(app.selected);
-    else if (node !== undefined) app.follow(Number(node));
+    act();
   });
+  let waiting = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(waiting);
+    waiting = setTimeout(() => app.screen.rebuild(), 150);
+  });
+}
+
+/** Does what one pressed control says. */
+function press({screen, journey, spotlight, acts}, control, event) {
+  const {view, tab, finding, focus, node} = control.dataset, act = control.dataset.do;
+  if (control.tagName === "SUMMARY") {
+    const rule = control.parentElement.dataset.rule;
+    if (!rule) return;
+    event.preventDefault();
+    spotlight.rule(control.parentElement.open ? "" : rule);
+  } else if (view) screen.show(view);
+  else if (tab) screen.explain(tab);
+  else if (finding !== undefined) spotlight.finding(Number(finding));
+  else if (focus !== undefined) journey.focus(Number(focus));
+  else if (node !== undefined) {
+    event.preventDefault();
+    journey.goTo(Number(node));
+  } else if (act) acts[act]();
 }

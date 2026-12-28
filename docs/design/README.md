@@ -16,7 +16,7 @@ it.
 | [DOCS_BUNDLE](DOCS_BUNDLE/README.md) | Shipped | The archive a repository publishes its manual and API reference with, and the producer that writes it |
 | [GPU_TOOLKIT_SELECTION](GPU_TOOLKIT_SELECTION/README.md) | Open | Setup installs what each graphics card of this machine needs to run SYCL kernels, on Windows and on Linux, with the CUDA or ROCm release chosen from the card. |
 | [HARDWARE_REPORT](HARDWARE_REPORT/README.md) | Open | One file per machine that says what its devices can do and how every kernel ran on them, and the views that compare many of them |
-| [MAP](MAP/README.md) | Shipped | The dependency map of a repository and the page that draws it |
+| [MAP](MAP/README.md) | Shipped | The dependency map of a repository, the rules that judge it and the page that draws it |
 | [PROVISION](PROVISION/README.md) | Shipped | A Sushi module installs its build tools into one dependency root with setup and checks them with doctor, on any machine. |
 | [RELEASE_TRAIN](RELEASE_TRAIN/README.md) | Shipped | How a SushiCore change reaches every Sushi library without a release of each one |
 | [STANDALONE_PROVISIONING](STANDALONE_PROVISIONING/README.md) | Shipped | A person who clones one Sushi module can set it up and build it with that module's own setup command, without installing the hub. |

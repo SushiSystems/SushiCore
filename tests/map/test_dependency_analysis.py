@@ -107,6 +107,18 @@ def test_cycles_is_empty_for_a_layered_graph():
     assert _analysis().cycles() == []
 
 
+def test_cycles_leaves_out_a_folder_of_several_targets():
+    """Makes no circle of a folder where one target is used and another one is the user."""
+    contents = {
+        "a/CMakeLists.txt": "add_library(a a.cpp)\nadd_executable(a_tool tool.cpp)\n",
+        "a/include/a/a.hpp": "\n",
+        "a/tool.cpp": "#include <b/b.hpp>\n",
+        "b/CMakeLists.txt": "add_library(b b.cpp)\n",
+        "b/include/b/b.hpp": "#include <a/a.hpp>\n",
+    }
+    assert _analysis(contents).cycles() == []
+
+
 def test_files_between_names_the_including_files():
     """Returns the files that would have to change to remove a relation."""
     analysis = _analysis()

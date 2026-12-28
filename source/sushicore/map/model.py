@@ -7,7 +7,9 @@
 from __future__ import annotations
 
 import enum
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+
+from .tier_order import TierOrder
 
 
 K_CODE_SUFFIXES = frozenset(
@@ -45,6 +47,7 @@ class Module:
     kind: ModuleKind
     targets: tuple[str, ...]
     declared_at: Location
+    has_program: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,11 +68,17 @@ class Link:
 
 @dataclass(frozen=True, slots=True)
 class Include:
-    """Describes one `#include` that resolves to a file of the repository."""
+    """Describes one `#include` or `import` that resolves to a file of the repository.
+
+    `certain` is False when another file could answer it, or when a condition may leave it out.
+    `late` is True when it stands below code of its own file, which that code is then read before.
+    """
 
     source: str
     target: str
     line: int
+    certain: bool = True
+    late: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,3 +97,12 @@ class RepositoryMap:
     packages: dict[str, frozenset[str]] = field(default_factory=dict)
     #: Per file, the folders it includes from that no file of the repository answers.
     outside: dict[str, frozenset[str]] = field(default_factory=dict)
+    #: The modules the root CMakeLists.txt links into what the repository hands out.
+    delivered: frozenset[str] = frozenset()
+    #: The pairs of a module and one whose private side it links by name.
+    opened: frozenset[tuple[str, str]] = frozenset()
+    tiers: TierOrder = TierOrder()
+
+    def proven(self) -> RepositoryMap:
+        """Returns the same repository with only the includes that are certain."""
+        return replace(self, includes=tuple(one for one in self.includes if one.certain))

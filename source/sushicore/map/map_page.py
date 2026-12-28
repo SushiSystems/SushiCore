@@ -9,20 +9,25 @@ from __future__ import annotations
 import html
 import json
 import posixpath
+from collections.abc import Sequence
 from importlib import resources
 from typing import Any, final
 
-from .dependency_analysis import DependencyAnalysis, Relation
-from .model import RepositoryMap
+from .accepted_findings import SortedFindings
+from .evidence import Evidence
+from .finding import Finding, FindingRule
+from .problem_report import rule_payload
+from .tier_order import K_MODULES_FOLDER
 
 
 K_FOLDER, K_MODULE, K_FILE = 0, 1, 2
 #: The page's scripts, in the order one may use another; `app.js` starts the page.
 K_SCRIPTS = (
-    "tree.js", "outline.js", "nest.js", "levels.js", "reduction.js", "graph.js", "arrangement.js",
-    "camera.js", "ink.js", "dots.js", "grounds.js", "edges.js", "labels.js", "renderer.js",
-    "hit_test.js", "navigation.js", "unplug.js", "markdown.js", "panel.js", "pointer.js",
-    "search.js", "toolbar.js", "controls.js", "app.js",
+    "tree.js", "outline.js", "layers.js", "sheet.js", "blocks.js", "relations.js", "camera.js",
+    "ink.js", "lettering.js", "threads.js", "board.js", "map_scene.js", "flight.js", "pointer.js",
+    "markdown.js", "findings.js", "map_view.js", "focus_page.js", "focus_arrows.js", "focus_view.js",
+    "matrix_view.js", "findings_list.js", "trail.js", "panel.js", "screen.js", "journey.js", "spotlight.js", "unplug.js", "search.js",
+    "controls.js", "app.js",
 )
 
 
@@ -30,9 +35,14 @@ K_SCRIPTS = (
 class MapPage:
     """Writes the dependency graph of one repository; the page needs no server and no network."""
 
-    def __init__(self, repository: RepositoryMap) -> None:
-        """Keeps the repository to draw."""
-        self._repository = repository
+    def __init__(
+        self, evidence: Evidence, rules: Sequence[FindingRule], findings: SortedFindings
+    ) -> None:
+        """Keeps the repository to draw, the *rules* that ran over it and what they found."""
+        self._evidence = evidence
+        self._repository = evidence.repository
+        self._rules = rules
+        self._findings = findings
 
     def render(self) -> str:
         """Returns the whole page as HTML text."""
@@ -48,7 +58,7 @@ class MapPage:
         return page.replace("__DATA__", payload.replace("</", "<\\/"), 1)
 
     def payload(self) -> dict[str, Any]:
-        """Returns what the page's script reads: the tree, the edges, the pages and the problems."""
+        """Returns what the page's script reads: the tree, the edges, the pages and the findings."""
         repository = self._repository
         nodes: list[list[Any]] = [[-1, "", K_FOLDER]]
         index: dict[str, int] = {"": 0}
@@ -71,7 +81,6 @@ class MapPage:
             modules.append(
                 {"node": number, "kind": module.kind.value, "targets": list(module.targets)}
             )
-        analysis = DependencyAnalysis(repository)
         return {
             "repository": repository.name,
             "nodes": nodes,
@@ -84,18 +93,28 @@ class MapPage:
             ],
             "briefs": repository.briefs,
             "documents": repository.documents,
-            "problems": {
-                "cycles": [[index[d] for d in group] for group in analysis.cycles()],
-                "undeclared": [self._row(index, r, r.first_include) for r in analysis.undeclared()],
-                "unused": [
-                    self._row(index, r, r.link.where if r.link else None) for r in analysis.unused()
-                ],
-            },
+            "changes": [[index[d], count] for d, count in self._evidence.changes.items()],
+            "tiers": self._tiers(index),
+            "rules": [rule_payload(rule) for rule in self._rules],
+            "findings": [self._finding(index, one, "") for one in self._findings.standing]
+            + [self._finding(index, one, reason) for one, reason in self._findings.accepted],
         }
 
-    def _row(self, index: dict[str, int], relation: Relation, where: object) -> list[Any]:
-        """Returns one problem as the script reads it: both ends and the line that shows it."""
-        return [index[relation.source], index[relation.target], str(where)]
+    def _tiers(self, index: dict[str, int]) -> list[int]:
+        """Returns the nodes of the declared tier folders, the highest tier first."""
+        folders = (f"{K_MODULES_FOLDER}/{tier}" for tier in reversed(self._repository.tiers.tiers))
+        return [index[folder] for folder in folders if folder in index]
+
+    def _finding(self, index: dict[str, int], finding: Finding, accepted: str) -> dict[str, Any]:
+        """Returns one finding as the script reads it; *accepted* is why it is kept, or empty."""
+        return {
+            "rule": finding.card.name,
+            "nodes": [index[directory] for directory in finding.modules],
+            "message": finding.message,
+            "where": [[index[location.path], location.line] for location in finding.where],
+            "names": list(finding.names),
+            "accepted": accepted,
+        }
 
     def _asset(self, name: str) -> str:
         """Returns the text of one file of the package's `assets` folder."""

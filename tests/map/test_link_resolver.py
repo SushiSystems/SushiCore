@@ -104,3 +104,14 @@ def test_packages_names_the_outside_packages_a_module_links_publicly():
         "audio": "add_library(audio a.cpp)\ntarget_link_libraries(audio PRIVATE SDL2::SDL2)\n",
     }
     assert _resolver(files).packages() == {"execution": frozenset({"Runtime"})}
+
+
+def test_opened_names_who_links_the_internal_target_of_a_module():
+    """Pairs the probe with the module it opens, and not a user of the module's own target."""
+    files = {
+        "render": "acme_add_module(NAME render SOURCES r.cpp)\nacme_add_module_internals(render)\n",
+        "probe": "add_executable(probe main.cpp)\n"
+                 "target_link_libraries(probe PRIVATE acme_render_internal)\n",
+        "app": "add_executable(app main.cpp)\ntarget_link_libraries(app PRIVATE render)\n",
+    }
+    assert _resolver(files).opened() == frozenset({("probe", "render")})
