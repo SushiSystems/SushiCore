@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 from typing import final
 
 from sushicore.tools.unlinked.model import K_KNOWN_FINDINGS_FILE, FileEntry, GlobRule
-from sushicore.tools.unlinked.vendored import is_vendored_path
+from sushicore.vendored_paths import is_vendored_path
 
 K_ROOT_FILES = frozenset({
     "README.md", "LICENSE", "LICENSE.md", "LICENSE.txt", "NOTICE", "NOTICE.md",

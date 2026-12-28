@@ -18,7 +18,7 @@ from sushicore.tools.unlinked.model import (
     RepoIndex,
 )
 from sushicore.tools.unlinked.protocols import EcosystemAdapter, FactCollector, FileSource
-from sushicore.tools.unlinked.vendored import is_vendored_path
+from sushicore.vendored_paths import is_vendored_path
 
 K_TOKEN_RE = re.compile(
     r"[A-Za-z0-9_./\\-]+\.[A-Za-z][A-Za-z0-9_]*"

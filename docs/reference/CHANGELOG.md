@@ -3,6 +3,7 @@
 ## Unreleased
 
 - 2026-12-28 — provision: Deprecated `sushicore.provision.gpu.compiler_identity`; `read_intel_llvm_commit` is in `sushicore.provision.toolchains.compiler_identity` (`compiler_identity.py`).
+- 2026-12-28 — tools: Deprecated `sushicore.tools.unlinked.vendored`; `is_vendored_path` and `K_VENDORED_SEGMENTS` are in `sushicore.vendored_paths` (`vendored_paths.py`).
 
 ## v0.31.1 — 2026-12-28
 
