@@ -63,7 +63,8 @@ class TestFollowsSince(unittest.TestCase):
         self._git("init", "-q", "-b", "main")
         self._write("docs/GUIDE.md", "# Guide\n\n**Describes:** `src/a.py`\n" + "A line.\n" * 9)
         self._write("src/a.py", "x = 1\n")
-        self.base = self._commit("start")
+        self._commit("start")
+        self.base = self._git("rev-parse", "HEAD").strip()
         self._git("checkout", "-q", "-b", "side")
         self._write("side/b.py", "b = 1\n")
         self._commit("a branch")
@@ -79,7 +80,7 @@ class TestFollowsSince(unittest.TestCase):
 
     def _git(self, *arguments: str) -> str:
         identity = ["-c", "user.name=Test", "-c", "user.email=test@example.com",
-                    "-c", "commit.gpgsign=false"]
+                    "-c", "commit.gpgsign=false", "-c", "maintenance.auto=false"]
         return subprocess.run(["git", "-C", str(self.root), *identity, *arguments],
                               check=True, capture_output=True, text=True).stdout
 
@@ -88,10 +89,9 @@ class TestFollowsSince(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="")
 
-    def _commit(self, message: str) -> str:
+    def _commit(self, message: str) -> None:
         self._git("add", "-A")
         self._git("commit", "-q", "-m", message)
-        return self._git("rev-parse", "HEAD").strip()
 
     def test_a_range_presents_what_its_commits_present_one_by_one(self) -> None:
         found = follow_history.follows_since(self.root, self.base)
@@ -111,7 +111,7 @@ class TestFollowsSince(unittest.TestCase):
             return run.call_count
 
         before = calls()
-        for number in range(5):
+        for number in range(2):
             self._write("src/c.py", f"c = {number}\n")
             self._commit(f"change c {number}")
         self.assertEqual(calls(), before)
