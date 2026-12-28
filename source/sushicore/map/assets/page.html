@@ -12,33 +12,36 @@ Licensed under the Apache License 2.0. See LICENSE.
 <style>__STYLE__</style>
 </head>
 <body>
-<main>
-  <canvas id="canvas"></canvas>
-  <div id="top">
-    <div id="search-box">
-      <input id="search" type="search" autocomplete="off" aria-label="Search">
-      <ul id="matches" hidden></ul>
-    </div>
-    <nav id="levels">
-      <button data-level="zoom">Zoom</button>
-      <button data-level="overview">Overview</button>
-      <button data-level="modules">Modules</button>
-      <button data-level="files">Files</button>
-    </nav>
+<header>
+  <button data-do="back" aria-label="Back" title="Back (Backspace)">←</button>
+  <nav id="trail" aria-label="Where you are"></nav>
+  <div id="search-box">
+    <input id="search" type="search" autocomplete="off" aria-label="Search">
+    <ul id="matches" hidden></ul>
   </div>
-  <div id="banner" hidden></div>
-  <p id="hint">
-    <span class="out">depends on</span><span class="in">used by</span>
-    scroll in to open folders and modules · drag to move · click to read · double-click to go inside
-  </p>
-  <nav id="tools">
-    <button id="tests">Tests</button>
-    <button id="arrows">Arrows</button>
-    <button id="all-links">All links</button>
-    <button id="fit">Fit</button>
-    <button id="reset">Reset</button>
-    <button id="problems">Problems</button>
+  <nav id="views">
+    <button data-view="map" title="1">Map</button>
+    <button data-view="matrix" title="2">Matrix</button>
   </nav>
+  <button data-do="focus" title="Who uses the selection and what it needs (F)">Focus</button>
+  <button data-do="whole" title="W">Whole map</button>
+</header>
+<aside id="findings" aria-label="Findings"></aside>
+<main>
+  <section data-pane="map">
+    <canvas></canvas>
+    <p class="legend">
+      <span class="weight">more modules rest on it</span><span class="out">depends on</span><span class="in">uses it</span>
+      a module uses what is below it · scroll to open one · click to read · double-click to go in · Esc to go out
+    </p>
+  </section>
+  <section data-pane="focus" hidden></section>
+  <section data-pane="matrix" hidden>
+    <canvas></canvas>
+    <div class="tip" hidden></div>
+    <p class="legend">the row depends on the column · a mark below the diagonal goes against the reading order · click a row to read it</p>
+  </section>
+  <div id="banner" hidden></div>
 </main>
 <aside id="panel" hidden>
   <button class="close" data-do="close" aria-label="Close">×</button>
@@ -47,7 +50,7 @@ Licensed under the Apache License 2.0. See LICENSE.
     <button data-tab="docs">Docs</button>
     <button data-tab="out">Depends on</button>
     <button data-tab="in">Used by</button>
-    <button data-tab="problems">Problems</button>
+    <button data-tab="findings">Findings</button>
   </nav>
   <div class="content"></div>
 </aside>

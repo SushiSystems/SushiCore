@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- 2026-12-28 — map: Replaced the dots and lines of the window with boxes placed by dependency, a Matrix and a **Focus** button (`assets/`).
+- 2026-12-28 — map: Removed dragging and the buttons **Tests**, **Arrows**, **All links**, **Reset** and depth from the window; the tests are always on the map (`assets/`).
+- 2026-12-28 — map: Added twelve rules to `map problems`, each with its reason and remedy, among them unused libraries, headers only tests include and modules that change together (`rules/`).
+- 2026-12-28 — map: Changed `map problems --check`: it now also fails on upward dependencies, private headers and file cycles, and never on waste or advice (`problem_finder.py`).
+- 2026-12-28 — map: Added `map brief`, which tells an agent or a person what to know before changing a module (`module_brief.py`).
+- 2026-12-28 — map: Added a module name and the options `--json`, `--rule` and `--all` to `map problems` (`problem_report.py`).
+- 2026-12-28 — map: Added `tools/accepted_findings.toml`, the list of findings a repository keeps on purpose, each with its reason (`accepted_findings.py`).
+- 2026-12-28 — map: Added the packages and imports of a Python repository to the map (`python_packages.py`).
 - 2026-12-28 — provision: Deprecated `sushicore.provision.gpu.compiler_identity`; `read_intel_llvm_commit` is in `sushicore.provision.toolchains.compiler_identity` (`compiler_identity.py`).
 - 2026-12-28 — tools: Deprecated `sushicore.tools.unlinked.vendored`; `is_vendored_path` and `K_VENDORED_SEGMENTS` are in `sushicore.vendored_paths` (`vendored_paths.py`).
 

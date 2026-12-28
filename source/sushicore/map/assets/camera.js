@@ -3,8 +3,6 @@
 // Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 // Licensed under the Apache License 2.0. See LICENSE.
 
-const ROOM_AROUND = 120, LARGEST_FIT = 1.9;
-
 /** Turns map coordinates into screen coordinates: a scale and a shift. */
 class Camera {
   /** Starts at the map's origin, unscaled. */
@@ -40,12 +38,6 @@ class Camera {
     this.tx = x - (x - this.tx) * next / this.scale;
     this.ty = y - (y - this.ty) * next / this.scale;
     this.scale = next;
-  }
-
-  /** Returns the view that shows a box of the map in the middle of an area, with room around it. */
-  framing([left, top, right, bottom], width, height) {
-    const scale = Math.min(LARGEST_FIT, (width - ROOM_AROUND) / (right - left), (height - ROOM_AROUND) / (bottom - top));
-    return this.centred((left + right) / 2, (top + bottom) / 2, Math.max(0.001, scale), width, height);
   }
 
   /** Returns the view that puts a map point in the middle of an area at a scale. */

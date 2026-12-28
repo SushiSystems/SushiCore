@@ -77,10 +77,11 @@ class Tree {
     return owner >= 0 && this.module.get(owner).kind === "test";
   }
 
-  /** Returns the name a node is shown under. */
+  /** Returns the name a node is shown under; a test module outside a folder of tests is called one. */
   label(node) {
     if (node === 0) return this.repository;
     const module = this.module.get(node);
-    return module && module.kind === "test" ? this.name[node] + " tests" : this.name[node];
+    const isTold = TEST_PATH.test(this.path[node]);
+    return module && module.kind === "test" && !isTold ? this.name[node] + " tests" : this.name[node];
   }
 }

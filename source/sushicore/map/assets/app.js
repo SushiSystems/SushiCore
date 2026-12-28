@@ -3,241 +3,30 @@
 // Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 // Licensed under the Apache License 2.0. See LICENSE.
 
-/** The window: holds what is shown and selected, and draws only when something changes. */
+/** The window: joins the screen with what a person can do to it. */
 class App {
-  /** Builds the parts over the page's elements and data. */
+  /** Builds the parts over the page's data. */
   constructor(data) {
-    this.data = data;
-    this.tree = new Tree(data.repository, data.nodes, data.modules, data.includes);
-    this.camera = new Camera();
-    this.canvas = document.getElementById("canvas");
-    this.banner = document.getElementById("banner");
-    this.toolbar = new Toolbar(document);
-    this.renderer = new Renderer(this.canvas, this.camera);
-    this.panel = new Panel(document.getElementById("panel"), this.tree, data);
-    this.arrangement = new Arrangement(this.tree, () => window.localStorage);
-    this.mode = "zoom";
-    this.tests = false;
-    this.allLinks = false;
-    this.arrows = false;
-    this.selected = 0;
-    this.hovered = -1;
-    this.unplugged = new Set();
-    this.broken = new Set();
-    this.navigation = new Navigation(this.camera, () => this.picture(), () => this.redraw());
-    this.pending = false;
+    const tree = new Tree(data.repository, data.nodes, data.modules, data.includes);
+    this.screen = new Screen({tree, data, findings: new Findings(tree, data)});
+    this.journey = new Journey(this.screen);
+    this.spotlight = new Spotlight(this.screen);
+    this.unplugging = new Unplugging(this.screen, document.getElementById("banner"));
+    this.acts = Object.assign({}, ...[this.journey, this.spotlight, this.unplugging].map(part => part.acts()));
   }
 
-  /** Shows the first picture. */
+  /** Shows the first picture and listens. */
   start() {
-    this.toolbar.describe(this.tree.repository, this.data.problems);
-    this.rebuild();
+    const {screen, journey} = this;
+    document.getElementById("search").placeholder = `Search ${screen.tree.repository}   ( / )`;
+    screen.open({
+      hover: node => screen.hover(node),
+      select: node => journey.select(Math.max(0, node)),
+      enter: node => journey.goTo(Math.max(0, node)),
+      focus: node => journey.focus(node),
+      covered: () => screen.panel.width(),
+    });
     listenToControls(this);
-    this.camera.set(this.navigation.whole());
-    this.redraw();
-  }
-
-  /** Builds and places the drawn tree. */
-  rebuild() {
-    this.outline = new Outline(this.tree, this.tests);
-    this.nest = new Nest(this.outline, this.data.includes.concat(this.data.links));
-    this.nest.place(this.arrangement.offsets());
-    this.hovered = -1;
-    this.relevel();
-  }
-
-  /** Reads anew the scale each node opens at, which depends on the size of the window. */
-  relevel() {
-    const fit = this.navigation.whole().scale;
-    this.levels = new Levels(this.outline, this.nest, fit, this.mode);
-    this.camera.limit(fit * 0.5, Math.max(8, fit * 400));
-    this.graph = null;
-    this.toolbar.showLevel(this.mode);
-    this.redraw();
-  }
-
-  /** Returns the placed map and the size of the part of the window the panel leaves uncovered. */
-  picture() {
-    return {
-      outline: this.outline, nest: this.nest, levels: this.levels,
-      width: this.canvas.clientWidth - this.panel.width(), height: this.canvas.clientHeight,
-    };
-  }
-
-  /** Returns what the renderer draws, the edges folded again when a node has opened or closed. */
-  scene() {
-    const scale = this.camera.scale, stage = this.levels.stage(scale);
-    if (!this.graph || stage !== this.stage) {
-      this.stage = stage;
-      this.graph = new VisibleGraph(this.outline, this.data, node => this.levels.isOpen(node, scale));
-    }
-    const selected = this.shown(this.selected);
-    return {
-      outline: this.outline, nest: this.nest, levels: this.levels, graph: this.graph,
-      selected, active: this.hovered >= 0 ? this.hovered : selected, unplugged: this.unplugged,
-      broken: this.broken, arrows: this.arrows, allLinks: this.allLinks,
-    };
-  }
-
-  /** Returns the drawn node that shows a tree node at this scale, or -1. */
-  shown(node) {
-    if (!node || !this.graph) return -1;
-    const drawn = this.outline.stands[node];
-    return drawn < 0 ? -1 : this.graph.representative(drawn) || -1;
-  }
-
-  /** Asks for one frame. */
-  redraw() {
-    if (this.pending) return;
-    this.pending = true;
-    requestAnimationFrame(() => {
-      this.pending = false;
-      this.renderer.draw(this.scene());
-    });
-  }
-
-  /** Returns the tree node under a screen point, or -1. */
-  at(x, y) { return this.graph ? nodeAt(this.scene(), this.renderer.drawn, this.camera.scale, x, y) : -1; }
-
-  /** Returns whether a node can be dragged: a dot can, the circle of an open node pans the map. */
-  movable(node) {
-    return node > 0 && !(this.outline.children.get(node).length && this.levels.isOpen(node, this.camera.scale));
-  }
-
-  /** Lights the node under the pointer, or none. */
-  hover(node) {
-    if (node === this.hovered) return;
-    this.hovered = node;
-    this.redraw();
-  }
-
-  /** Selects a clicked node; the empty canvas closes the panel. */
-  pick(node) { this.select(Math.max(0, node)); }
-
-  /** Flies into a double-clicked node; the empty canvas shows the whole map. */
-  open(node) { this.navigation.open(node); }
-
-  /** Moves a dragged node under the pointer, inside its folder. */
-  drag(node, x, y) {
-    const [wx, wy] = this.camera.toWorld(x, y);
-    this.arrangement.move(node, wx - this.nest.ax[node], wy - this.nest.ay[node]);
-    this.nest.place(this.arrangement.offsets());
-    this.redraw();
-  }
-
-  /** Keeps where a dragged node was let go. */
-  drop() { this.arrangement.save(); }
-
-  /** Shifts the picture under a drag of the background. */
-  pan(dx, dy) {
-    this.navigation.stop();
-    this.camera.pan(dx, dy);
-    this.redraw();
-  }
-
-  /** Zooms about a screen point. */
-  zoom(x, y, factor) {
-    this.navigation.stop();
-    this.camera.zoomAt(x, y, factor);
-    this.redraw();
-  }
-
-  /** Flies back to the whole map. */
-  showAll() { this.navigation.showAll(); }
-
-  /** Holds the map at one depth, or lets the zoom choose it again. */
-  showLevel(mode) {
-    this.mode = mode;
-    this.relevel();
-  }
-
-  /** Switches the test modules on or off. */
-  showTests(on) {
-    this.setTests(on);
-    this.rebuild();
-    if (this.selected) this.refreshPanel();
-  }
-
-  /** Remembers the tests switch and shows it on its button. */
-  setTests(on) {
-    this.tests = on;
-    this.toolbar.showSwitch("tests", on);
-  }
-
-  /** Switches the lines a longer path hides on or off. */
-  showAllLinks(on) {
-    this.allLinks = on;
-    this.toolbar.showSwitch("all-links", on);
-    this.redraw();
-  }
-
-  /** Switches the arrow heads of every line on or off. */
-  showArrows(on) {
-    this.arrows = on;
-    this.toolbar.showSwitch("arrows", on);
-    this.redraw();
-  }
-
-  /** Forgets how far nodes were dragged. */
-  resetPlaces() {
-    this.arrangement.clear();
-    this.nest.place(this.arrangement.offsets());
-    this.redraw();
-  }
-
-  /** Selects a tree node and shows it in the panel; node 0 is the repository and closes the panel. */
-  select(node) {
-    this.selected = node;
-    if (node) this.refreshPanel();
-    else this.panel.hide();
-    this.redraw();
-  }
-
-  /** Shows one tab of the panel, opening the panel when it is closed. */
-  showTab(tab) {
-    this.panel.tab = tab;
-    this.refreshPanel();
-  }
-
-  /** Shows the selection again in the panel. */
-  refreshPanel() {
-    this.panel.show(this.selected, this.unplugged, node => this.tests || !this.tree.isTest(node));
-  }
-
-  /** Selects a node and flies to it, switching the tests on when it is one of them. */
-  reveal(node) {
-    if (this.outline.stands[node] < 0) {
-      this.setTests(true);
-      this.rebuild();
-    }
-    this.select(node);
-    const drawn = this.outline.stands[node];
-    if (drawn > 0) this.navigation.open(drawn);
-  }
-
-  /** Follows a link of the panel to a node; a page is shown on the docs tab. */
-  follow(node) {
-    if (this.tree.kind[node] === FILE && this.tree.path[node].endsWith(".md")) this.panel.tab = "docs";
-    this.reveal(node);
-  }
-
-  /** Unplugs a node or plugs it back in, and says what still needs what is out. */
-  plug(node) {
-    if (node && !this.unplugged.delete(node)) this.unplugged.add(node);
-    const impact = unplugImpact(this.tree, this.data, this.unplugged);
-    this.broken = impact.broken;
-    showImpact(this.banner, this.tree, this.unplugged, impact, () => {
-      this.unplugged.clear();
-      this.plug(0);
-    });
-    if (this.selected) this.refreshPanel();
-    this.redraw();
-  }
-
-  /** Steps back once: out of the panel, then out to the whole map. */
-  back() {
-    if (this.panel.isOpen()) this.select(0);
-    else this.showAll();
   }
 }
 

@@ -2,27 +2,26 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Builds the dependency map of a repository from its CMake files and its sources."""
+"""Builds the dependency map of a repository from its build files and its sources."""
 
 from __future__ import annotations
 
 import posixpath
-import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from typing import final
 
 from .cmake_targets import CMakeDeclarations, CMakeTargetReader, DeclaredTarget
-from .include_resolver import IncludeResolver
+from .languages import K_LANGUAGES
 from .link_resolver import LinkResolver
-from .model import K_CODE_SUFFIXES, Include, Module, ModuleKind, RepositoryMap
+from .model import Include, Module, ModuleKind, RepositoryMap
 from .repository_files import RepositoryFiles
+from .source_language import LanguageMaker, SourceLanguage
+from .tier_order import K_SETTINGS_PATH, TierOrder
 
 
-K_SHOWN_SUFFIXES = K_CODE_SUFFIXES | {".md", ".cmake", ".py", ".toml"}
+#: What the map shows beside the build files and the files of a language.
+K_SHOWN_SUFFIXES = frozenset({".md", ".cmake", ".toml"})
 K_CMAKE_NAME = "CMakeLists.txt"
-K_BRIEF = re.compile(r"@brief[ \t]+(.+?)[ \t]*(?:\*/|$)", re.MULTILINE)
-K_DOCSTRING = re.compile(r'^(?:#[^\n]*\n|\s)*"""(.+?)(?:"""|\n)')
-K_HEAD_LENGTH = 6000
 K_DOCUMENT_LIMIT = 400_000
 
 
@@ -30,41 +29,45 @@ K_DOCUMENT_LIMIT = 400_000
 class MapBuilder:
     """Turns the files of one repository into a `RepositoryMap`."""
 
-    def __init__(self, files: RepositoryFiles, name: str) -> None:
-        """Keeps the files to read and *name*, what the repository is called in the output."""
+    def __init__(
+        self, files: RepositoryFiles, name: str, languages: Sequence[LanguageMaker] = K_LANGUAGES
+    ) -> None:
+        """Keeps the files to read, the repository's *name* and the languages it may hold."""
         self._files = files
         self._name = name
+        self._languages = languages
         self._reader = CMakeTargetReader()
 
     def build(self) -> RepositoryMap:
         """Reads the repository and returns its modules, files and dependency edges."""
-        paths = [path for path in self._files.paths() if self._is_shown(path)]
+        listed = self._files.paths()
         declarations = [
             self._reader.read(path, self._files.read(path))
-            for path in paths
+            for path in listed
             if posixpath.basename(path) == K_CMAKE_NAME
         ]
         modules = self._modules(declarations)
-        resolver = IncludeResolver(p for p in paths if posixpath.splitext(p)[1] in K_CODE_SUFFIXES)
+        languages = [make(listed, modules) for make in self._languages]
+        paths = [path for path in listed if self._is_shown(path, languages)]
+        for language in languages:
+            modules |= language.modules()
         includes: list[Include] = []
         briefs: dict[str, str] = {}
         documents: dict[str, str] = {}
         outside: dict[str, frozenset[str]] = {}
         for path in paths:
-            suffix = posixpath.splitext(path)[1]
-            if suffix == ".md":
+            if posixpath.splitext(path)[1] == ".md":
                 documents[path] = self._files.read(path)[:K_DOCUMENT_LIMIT]
-            elif suffix in K_CODE_SUFFIXES or suffix == ".py":
-                text = self._files.read(path)
-                pattern = K_DOCSTRING if suffix == ".py" else K_BRIEF
-                brief = pattern.search(text[:K_HEAD_LENGTH])
-                if brief:
-                    briefs[path] = brief.group(1).strip()
-                if suffix != ".py":
-                    includes.extend(resolver.includes_of(path, text))
-                    packages = resolver.packages_of(path, text)
-                    if packages:
-                        outside[path] = packages
+                continue
+            language = next((one for one in languages if one.reads(path)), None)
+            if language is None:
+                continue
+            text = self._files.read(path)
+            if brief := language.brief_of(text):
+                briefs[path] = brief
+            includes.extend(language.includes_of(path, text))
+            if packages := language.packages_of(path, text):
+                outside[path] = packages
         links = LinkResolver(declarations, modules)
         return RepositoryMap(
             name=self._name,
@@ -77,13 +80,18 @@ class MapBuilder:
             documents=documents,
             packages=links.packages(),
             outside=outside,
+            delivered=links.delivered(),
+            opened=links.opened(),
+            tiers=TierOrder.from_settings(self._files.read(K_SETTINGS_PATH))
+            if K_SETTINGS_PATH in paths else TierOrder(),
         )
 
-    def _is_shown(self, path: str) -> bool:
+    def _is_shown(self, path: str, languages: Sequence[SourceLanguage]) -> bool:
         """Returns whether *path* belongs on the map: code, build files and documents."""
         return (
             posixpath.basename(path) == K_CMAKE_NAME
             or posixpath.splitext(path)[1] in K_SHOWN_SUFFIXES
+            or any(language.reads(path) for language in languages)
         )
 
     def _modules(self, declarations: Iterable[CMakeDeclarations]) -> dict[str, Module]:
@@ -109,6 +117,7 @@ class MapBuilder:
                 kind=kind,
                 targets=tuple(dict.fromkeys(target.name for target in targets)),
                 declared_at=first.where,
+                has_program=ModuleKind.PROGRAM in kinds,
             )
         return modules
 

@@ -10,8 +10,8 @@ const {load, pageData, plain} = require("./page_scripts.js");
 const {Tree, Outline} = load(["tree.js", "outline.js"], ["Tree", "Outline"]);
 
 /** Returns the drawn tree of the data. */
-function outlineOf(data, tests = false) {
-  return new Outline(new Tree(data.repository, data.nodes, data.modules, data.includes), tests);
+function outlineOf(data) {
+  return new Outline(new Tree(data.repository, data.nodes, data.modules, data.includes));
 }
 
 /** Returns the names of the drawn children of a drawn node. */
@@ -19,11 +19,10 @@ function namesBelow(outline, node) {
   return plain(outline.children.get(node).map(child => outline.label.get(child))).sort();
 }
 
-test("test modules and folders that hold only them are left out until asked for", () => {
+test("a test module stands beside the other modules", () => {
   const data = pageData(["core/a.cpp", "core/b.cpp", "tests/core/test_a.cpp"], {core: "library", "tests/core": "test"});
-  assert.deepEqual(namesBelow(outlineOf(data), 0), ["core"]);
-  assert.equal(outlineOf(data).stands[data.node("tests/core/test_a.cpp")], -1);
-  assert.equal(namesBelow(outlineOf(data, true), 0).length, 2);
+  assert.deepEqual(namesBelow(outlineOf(data), 0), ["core", "tests/core"]);
+  assert.notEqual(outlineOf(data).stands[data.node("tests/core/test_a.cpp")], -1);
 });
 
 test("a folder that holds one folder is joined to it under the outer name", () => {

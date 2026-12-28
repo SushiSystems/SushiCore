@@ -15,6 +15,18 @@ from .model import Include
 
 
 K_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"\n]+)[>"]', re.MULTILINE)
+#: An include with what decides whether it is always read: the conditions opened and closed before it.
+K_DIRECTIVE = re.compile(
+    r'^[ \t]*#[ \t]*(?:(?P<open>if(?:n?def)?)\b|(?P<close>endif)\b'
+    r'|include[ \t]*(?P<mark>[<"])(?P<spelled>[^>"\n]+)[>"])',
+    re.MULTILINE,
+)
+#: The include guard of a header: a condition on a name the next line defines.
+K_GUARD = re.compile(
+    r"^[ \t]*#[ \t]*ifndef[ \t]+(\w+)[^\n]*\n\s*#[ \t]*define[ \t]+\1\b", re.MULTILINE
+)
+#: What may stand above the first code of a file: space, comments and directives.
+K_PREAMBLE = re.compile(r"(?:\s+|//[^\n]*|/\*.*?\*/|#(?:[^\n\\]|\\.)*)*", re.DOTALL)
 K_RAW_STRING = re.compile(
     r'(?<!\w)(?:u8|[uUL])?R"(?P<fence>[^()\\\s"]{0,16})\(.*?\)(?P=fence)"', re.DOTALL
 )
@@ -54,15 +66,45 @@ class IncludeResolver:
         """Returns every include in *text*, the content of *source*, that resolves to another file."""
         found: list[Include] = []
         text = self._without_raw_strings(text)
-        line = 1
-        scanned = 0
-        for match in K_INCLUDE.finditer(text):
+        guard = K_GUARD.search(text)
+        code = K_PREAMBLE.match(text).end()
+        line, scanned, conditions, opened = 1, 0, 0, 0
+        for match in K_DIRECTIVE.finditer(text):
             line += text.count("\n", scanned, match.start())
             scanned = match.start()
-            target = self.resolve(source, match.group(1).replace("\\", "/"))
+            if match["open"]:
+                is_guard = opened == 0 and guard is not None and guard.start() == match.start()
+                opened += 1
+                conditions += 0 if is_guard else 1
+                continue
+            if match["close"]:
+                conditions = max(0, conditions - 1)
+                continue
+            spelled = match["spelled"].replace("\\", "/")
+            target = self.resolve(source, spelled)
             if target is not None and target != source:
-                found.append(Include(source, target, line))
+                certain = (
+                    conditions == 0
+                    and text.rfind("/*", 0, scanned) <= text.rfind("*/", 0, scanned)
+                    and self._is_only_answer(source, spelled, match["mark"] == '"')
+                )
+                found.append(Include(source, target, line, certain, late=scanned > code))
         return found
+
+    def _is_only_answer(self, source: str, spelled: str, quoted: bool) -> bool:
+        """Returns whether a compiler can find no other file for *spelled* in the repository.
+
+        A quoted include is answered beside its file first. Any other needs a folder in its name,
+        since a bare name may be a header of the system, and one file that carries it.
+        """
+        beside = posixpath.normpath(posixpath.join(posixpath.dirname(source), spelled))
+        if quoted and beside in self._paths:
+            return True
+        named = [
+            path for path in self._by_name.get(posixpath.basename(spelled), [])
+            if path == spelled or path.endswith("/" + spelled)
+        ]
+        return "/" in spelled and len(named) == 1
 
     def packages_of(self, source: str, text: str) -> frozenset[str]:
         """Returns the first folder of each include in *text* that no file of the repository answers."""

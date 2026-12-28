@@ -14,9 +14,15 @@ from typing import final
 
 from .errors import AmbiguousModuleError, UnknownModuleError
 from .model import K_CODE_SUFFIXES, Link, Location, Module, ModuleKind, RepositoryMap
+from .strong_groups import strong_groups
 
 
 K_HEADER_SUFFIXES = frozenset({".h", ".hh", ".hpp", ".hxx", ".inl", ".ipp", ".cuh", ".glsl"})
+
+
+def is_nested(first: str, second: str) -> bool:
+    """Returns whether one of two module folders lies inside the other."""
+    return first.startswith(f"{second}/") or second.startswith(f"{first}/")
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,7 +42,7 @@ class DependencyAnalysis:
 
     def __init__(self, repository: RepositoryMap) -> None:
         """Folds the file-level includes and the declared links into module-level relations."""
-        self._repository = repository
+        self.repository = repository
         counts: dict[tuple[str, str], int] = {}
         first: dict[tuple[str, str], Location] = {}
         self._files_between: dict[tuple[str, str], set[str]] = {}
@@ -72,7 +78,7 @@ class DependencyAnalysis:
             UnknownModuleError: When no module answers to *query*.
             AmbiguousModuleError: When several do; the message lists their directories.
         """
-        modules = self._repository.modules
+        modules = self.repository.modules
         direct = modules.get(query.replace("\\", "/").strip("/"))
         if direct is not None:
             return direct
@@ -123,31 +129,64 @@ class DependencyAnalysis:
         ]
         return self._ordered(found, by_source=True)
 
+    def ships(self, directory: str) -> bool:
+        """Returns whether the module at *directory* is something other than tests."""
+        return self.repository.modules[directory].kind is not ModuleKind.TEST
+
+    def shipped(self) -> list[str]:
+        """Returns the folder of every module that is something other than tests, sorted."""
+        return sorted(directory for directory in self.repository.modules if self.ships(directory))
+
+    def shipped_relations(self) -> list[Relation]:
+        """Returns every relation between two modules that are not tests, sorted by its ends."""
+        return [
+            relation
+            for source in self.shipped()
+            for target, relation in sorted(self._out.get(source, {}).items())
+            if self.ships(target)
+        ]
+
     def files_between(self, relation: Relation) -> frozenset[str]:
         """Returns the files of the relation's source that include something of its target."""
         return frozenset(self._files_between.get((relation.source, relation.target), ()))
 
     def cycles(self) -> list[tuple[str, ...]]:
-        """Returns the groups of non-test modules that include each other, largest first."""
-        graph = {
-            source: [t for t, relation in targets.items() if relation.includes and self._ships(t)]
-            for source, targets in self._out.items()
-            if self._ships(source)
+        """Returns the groups of non-test modules that include each other, largest first.
+
+        A module and one that lies inside its folder are parts of each other and make no circle.
+        Neither does a folder of several targets, where the user and the used may be two of them.
+        """
+        whole = {
+            directory for directory in self.shipped()
+            if len(self.repository.modules[directory].targets) <= 1
         }
-        found = [tuple(sorted(group)) for group in self._strong_groups(graph) if len(group) > 1]
+        graph = {
+            source: [
+                target for target, relation in targets.items()
+                if relation.includes and target in whole and not is_nested(source, target)
+            ]
+            for source, targets in self._out.items()
+            if source in whole
+        }
+        found = [tuple(sorted(group)) for group in strong_groups(graph) if len(group) > 1]
         return sorted(found, key=lambda group: (-len(group), group))
 
     def undeclared(self) -> list[Relation]:
-        """Returns the non-test relations whose includes no CMake line, direct or public, accounts for."""
+        """Returns the non-test relations whose includes no CMake line, direct or public, accounts for.
+
+        A module that links a library with neither code nor a readable link is left out: what such
+        a library hands on is known to CMake alone.
+        """
         linked: dict[str, set[str]] = {}
         public: dict[str, set[str]] = {}
-        for link in self._repository.links:
+        for link in self.repository.links:
             linked.setdefault(link.source, set()).add(link.target)
             if link.public:
                 public.setdefault(link.source, set()).add(link.target)
+        opaque = set(self.repository.modules) - self._owning(K_CODE_SUFFIXES) - linked.keys()
         found: list[Relation] = []
         for source, targets in self._out.items():
-            if not self._ships(source):
+            if not self.ships(source):
                 continue
             reached = set(linked.get(source, ()))
             waiting = list(reached)
@@ -156,6 +195,8 @@ class DependencyAnalysis:
                     if further not in reached:
                         reached.add(further)
                         waiting.append(further)
+            if reached & opaque:
+                continue
             found.extend(r for t, r in targets.items() if r.includes and t not in reached)
         return self._ordered(found, by_source=True)
 
@@ -172,7 +213,7 @@ class DependencyAnalysis:
             and not relation.includes
             and relation.target in with_headers
             and relation.source in with_code
-            and self._ships(relation.source)
+            and self.ships(relation.source)
             and not self._uses_a_package_of(relation)
             and not (relation.link.headers_only and self._reaches(relation))
         ]
@@ -182,13 +223,13 @@ class DependencyAnalysis:
         """Returns the modules that own at least one file with one of *suffixes*."""
         return {
             owner
-            for path, owner in self._repository.owners.items()
+            for path, owner in self.repository.owners.items()
             if posixpath.splitext(path)[1] in suffixes
         }
 
     def _reaches(self, relation: Relation) -> bool:
         """Returns whether a chain of includes leads from a file of the source into the target."""
-        owners = self._repository.owners
+        owners = self.repository.owners
         waiting = [path for path, owner in owners.items() if owner == relation.source]
         seen = set(waiting)
         while waiting:
@@ -202,12 +243,8 @@ class DependencyAnalysis:
 
     def _uses_a_package_of(self, relation: Relation) -> bool:
         """Returns whether the source includes from an outside package the target hands on."""
-        handed = self._repository.packages.get(relation.target, frozenset())
+        handed = self.repository.packages.get(relation.target, frozenset())
         return not handed.isdisjoint(self._outside.get(relation.source, ()))
-
-    def _ships(self, directory: str) -> bool:
-        """Returns whether the module at *directory* is something other than tests."""
-        return self._repository.modules[directory].kind is not ModuleKind.TEST
 
     def _ordered(self, relations: Iterable[Relation], *, by_source: bool) -> list[Relation]:
         """Returns *relations* by include count, then by the name of the far end."""
@@ -215,41 +252,3 @@ class DependencyAnalysis:
             relations,
             key=lambda r: (-r.includes, r.source if by_source else r.target, r.target, r.source),
         )
-
-    def _strong_groups(self, graph: dict[str, list[str]]) -> list[list[str]]:
-        """Returns the strongly connected components of *graph*, by Tarjan's algorithm without recursion."""
-        index: dict[str, int] = {}
-        low: dict[str, int] = {}
-        stack: list[str] = []
-        stacked: set[str] = set()
-        groups: list[list[str]] = []
-        for root in graph:
-            if root in index:
-                continue
-            walk = [(root, iter(graph.get(root, ())))]
-            index[root] = low[root] = len(index)
-            stack.append(root)
-            stacked.add(root)
-            while walk:
-                node, children = walk[-1]
-                for child in children:
-                    if child not in index:
-                        index[child] = low[child] = len(index)
-                        stack.append(child)
-                        stacked.add(child)
-                        walk.append((child, iter(graph.get(child, ()))))
-                        break
-                    if child in stacked:
-                        low[node] = min(low[node], index[child])
-                else:
-                    walk.pop()
-                    if walk:
-                        parent = walk[-1][0]
-                        low[parent] = min(low[parent], low[node])
-                    if low[node] == index[node]:
-                        group: list[str] = []
-                        while not group or group[-1] != node:
-                            group.append(stack.pop())
-                            stacked.discard(group[-1])
-                        groups.append(group)
-        return groups

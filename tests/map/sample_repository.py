@@ -6,6 +6,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+
+from sushicore.map.dependency_analysis import DependencyAnalysis
+from sushicore.map.evidence import Evidence
+from sushicore.map.map_builder import MapBuilder
+
 
 class MemoryRepositoryFiles:
     """Serves a dictionary of path to text as the files of a repository."""
@@ -37,3 +43,11 @@ def two_tier_sample() -> dict[str, str]:
         "app/CMakeLists.txt": "add_executable(app main.cpp)\ntarget_link_libraries(app PRIVATE acme_scene)\n",
         "app/main.cpp": "#include <scene/node.hpp>\n#include <core/id.hpp>\n",
     }
+
+
+def evidence_of(
+    contents: dict[str, str] | None = None, commits: Iterable[frozenset[str]] = ()
+) -> Evidence:
+    """Returns the evidence of *contents*, or of the two-tier sample, changed by *commits*."""
+    files = MemoryRepositoryFiles(two_tier_sample() if contents is None else contents)
+    return Evidence(DependencyAnalysis(MapBuilder(files, "sample").build()), commits)

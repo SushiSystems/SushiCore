@@ -9,45 +9,85 @@ function panelRow(node, title, detail, count) {
     + `<b>${escapeHtml(title)}</b><small>${escapeHtml(detail)}</small></button>`;
 }
 
-/** The side panel: a node's pages, its dependencies and users, and the repository's problems. */
+/** The side panel: a node's pages, dependencies, users and findings, or one finding explained. */
 class Panel {
   /** Keeps the panel's element and what it reads. */
-  constructor(element, tree, data) {
+  constructor(element, tree, data, findings) {
     this.element = element;
     this.tree = tree;
     this.data = data;
+    this.findings = findings;
     this.tab = "docs";
   }
 
-  /** Shows a tree node on the current tab; `shows` says whether a node is on the map at all. */
-  show(node, unplugged, shows) {
-    const tree = this.tree, path = tree.path[node], module = tree.module.get(node);
+  /** Shows a tree node on the current tab, with what a state says about it. */
+  show(node, state) {
+    const tree = this.tree, module = tree.module.get(node);
     let facts = tree.kind[node] === FILE ? "file" : `${tree.files[node]} files`;
-    if (module) facts = [module.kind, facts, module.targets.join(", ")].filter(Boolean).join(" · ");
-    this.element.hidden = false;
-    this.element.querySelector(".heading").innerHTML =
-      `<h2>${escapeHtml(tree.label(node))}</h2><div class="path">${escapeHtml(path || tree.repository)}</div>`
-      + `<div class="facts">${escapeHtml(facts)}</div>`
-      + (node ? `<button data-do="zoom">Zoom in</button>`
-        + `<button data-do="plug">${unplugged.has(node) ? "Plug back in" : "Unplug"}</button>` : "");
+    if (module) facts = [module.kind, facts, module.targets.join(", ")].filter(Boolean).join(" \u00B7 ");
+    const label = state.unplugged.has(node) ? "Plug back in" : "Unplug";
+    this.write(tree.label(node), tree.path[node] || tree.repository, facts, `<button data-do="focus">Focus</button>`
+      + `<button data-do="zoom">Zoom in</button><button data-do="plug">${label}</button>`);
+    const found = this.findings.at(node);
+    this.element.querySelector(".tabs").hidden = false;
     for (const button of this.element.querySelectorAll("[data-tab]")) {
       button.classList.toggle("on", button.dataset.tab === this.tab);
+      if (button.dataset.tab === "findings") button.textContent = `Findings ${found.length || ""}`;
     }
+    const content = {
+      docs: () => this.docs(node),
+      out: () => this.ends(state.selection.ends(true), "Depends on nothing outside itself."),
+      in: () => this.ends(state.selection.ends(false), "Nothing uses it."),
+      findings: () => found.length ? found.map(one => this.finding(one)).join("") : `<p class="empty">Nothing was found here.</p>`,
+    };
+    this.fill(content[this.tab]());
+  }
+
+  /** Explains one finding: what it is, why it matters, what to do and where it shows. */
+  explain(finding) {
+    const card = this.findings.card.get(finding.rule), tree = this.tree;
+    this.write(card.title, finding.message, card.severity, `<button data-do="copy">Copy for an agent</button>`
+      + (finding.accepted ? "" : `<button data-do="accept">Copy an accepting entry</button>`));
+    this.element.querySelector(".tabs").hidden = true;
+    this.fill((finding.accepted ? `<p><b>Accepted.</b> ${escapeHtml(finding.accepted)}</p>` : "") + `<p>${escapeHtml(card.why)}</p><p><b>What to do.</b> ${escapeHtml(card.remedy)}</p>`
+      + `<h4>Modules</h4>` + finding.nodes.map(node =>
+        `<button class="row" data-focus="${node}"><b>${escapeHtml(tree.label(node))}</b><small>${escapeHtml(tree.path[node])}</small></button>`).join("")
+      + (finding.where.length ? `<h4>Lines</h4>` + finding.where.map(([file, line]) =>
+        `<button class="row" data-node="${file}"><b>${escapeHtml(tree.name[file])}:${line}</b><small>${escapeHtml(tree.path[file])}</small></button>`).join("") : ""));
+  }
+
+  /** Opens the panel under a heading with buttons. */
+  write(title, path, facts, buttons) {
+    this.element.hidden = false;
+    this.element.querySelector(".heading").innerHTML = `<h2>${escapeHtml(title)}</h2><div class="path">${escapeHtml(path)}</div>`
+      + `<div class="facts">${escapeHtml(facts)}</div>${buttons}`;
+  }
+
+  /** Puts the content of the panel in place, read from its top. */
+  fill(html) {
     const content = this.element.querySelector(".content");
-    if (this.tab === "docs") content.innerHTML = this.docs(node);
-    else if (this.tab === "problems") content.innerHTML = this.problems();
-    else content.innerHTML = this.relations(node, this.tab === "out", shows);
+    content.innerHTML = html;
     content.scrollTop = 0;
   }
 
-  /** Hides the panel, leaving the graph the whole window. */
+  /** Hides the panel, leaving the view the whole window. */
   hide() { this.element.hidden = true; }
-
-  /** Returns whether the panel is open. */
-  isOpen() { return !this.element.hidden; }
 
   /** Returns how much of the window's width the panel covers. */
   width() { return this.element.offsetWidth; }
+
+  /** Returns one finding as a row that lights it on the map. */
+  finding(one) {
+    return `<button class="row" data-finding="${this.findings.all.indexOf(one)}"><b>${escapeHtml(this.findings.card.get(one.rule).title)}</b>`
+      + `<small>${escapeHtml(one.message)}</small></button>`;
+  }
+
+  /** Returns the far ends of a side as rows, or what to say when there are none. */
+  ends(rows, none) {
+    if (!rows.length) return `<p class="empty">${none}</p>`;
+    return rows.map(({node, count, where}) =>
+      panelRow(node, this.tree.path[node], where, count ? count + " includes" : "CMake only")).join("");
+  }
 
   /** Returns the README of a folder and the pages below it, or a file's page or brief. */
   docs(node) {
@@ -69,41 +109,5 @@ class Panel {
         + pages.map(p => panelRow(tree.byPath.get(p), p.split("/").pop(), p)).join("") + `</details></div>`;
     }
     return html;
-  }
-
-  /** Returns the modules a node depends on, or the ones that use it, the most included first. */
-  relations(node, outgoing, shows) {
-    const tree = this.tree, groups = new Map();
-    const note = (from, to, where, include) => {
-      const a = tree.inside(from, node), b = tree.inside(to, node);
-      if (a === b || (outgoing ? !a : !b)) return;
-      const far = outgoing ? to : from;
-      const key = tree.owner[far] >= 0 ? tree.owner[far] : far;
-      if (!shows(key)) return;
-      const entry = groups.get(key) || {count: 0, where: ""};
-      if (include) { entry.count++; if (!entry.where || !entry.where.includes("#")) entry.where = where; }
-      else if (!entry.where) entry.where = where;
-      groups.set(key, entry);
-    };
-    for (const [from, to, line] of this.data.includes) note(from, to, `${tree.path[from]}:${line}  #include`, true);
-    for (const [from, to, where] of this.data.links) note(from, to, where, false);
-    if (!groups.size) {
-      return `<p class="empty">${outgoing ? "Depends on nothing outside itself." : "Nothing outside uses it."}</p>`;
-    }
-    return [...groups].sort((a, b) => b[1].count - a[1].count)
-      .map(([key, e]) => panelRow(key, tree.path[key], e.where, e.count ? e.count + " includes" : "CMake only")).join("");
-  }
-
-  /** Returns the repository's cycles, undeclared includes and unused dependencies. */
-  problems() {
-    const tree = this.tree, p = this.data.problems;
-    const section = (title, items) => `<details ${items.length ? "open" : ""}><summary>${title} (${items.length})</summary>`
-      + (items.length ? items.slice(0, 400).join("") : `<p class="empty">None.</p>`) + `</details>`;
-    return section("Modules that include each other in a circle",
-        p.cycles.map(group => panelRow(group[0], group.map(n => tree.label(n)).join("  ↔  "), group.map(n => tree.path[n]).join("   "))))
-      + section("Included, but no CMake line declares it",
-        p.undeclared.map(([a, b, where]) => panelRow(a, tree.label(a) + "  →  " + tree.label(b), where)))
-      + section("Declared in CMake, but nothing includes it",
-        p.unused.map(([a, b, where]) => panelRow(a, tree.label(a) + "  →  " + tree.label(b), where)));
   }
 }

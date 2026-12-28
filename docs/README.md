@@ -52,7 +52,7 @@ from this page. The front door is [`README.md`](../README.md).
 | [`sushicore/ui`](../source/sushicore/ui/README.md) | The terminal components and the table |
 | [`sushicore/help`](../source/sushicore/help/README.md) | The help screen |
 | [`sushicore/hardware_report`](../source/sushicore/hardware_report/README.md) | The `report` command group: measuring a machine's devices, the kit, the judging rules and the page |
-| [`sushicore/map`](../source/sushicore/map/README.md) | The dependency map of a CMake repository: its commands, its window and its limits |
+| [`sushicore/map`](../source/sushicore/map/README.md) | The dependency map of a repository: its commands, its rules, its window and its limits |
 
 ## Design
 

@@ -83,6 +83,26 @@ class LinkResolver:
         """Returns what decides which of two links between the same modules is kept."""
         return link.direct, not link.headers_only, link.public
 
+    def delivered(self) -> frozenset[str]:
+        """Returns the module folders the root CMakeLists.txt links into a target of its own."""
+        return frozenset(
+            directory
+            for declared, own in self._declared
+            if self._source_of(declared, own) == ""
+            for directory, _ in self._targets_of(declared.wanted)
+        )
+
+    def opened(self) -> frozenset[tuple[str, str]]:
+        """Returns each pair of a module folder and one whose internal target it links by name."""
+        found: set[tuple[str, str]] = set()
+        for declared, own in self._declared:
+            module = self._internals.get(declared.wanted)
+            source = self._source_of(declared, own)
+            target = self._directory_of(module) if module else None
+            if source and target:
+                found.add((source, target))
+        return frozenset(found)
+
     def packages(self) -> dict[str, frozenset[str]]:
         """Returns, per module folder, the namespaces of the outside targets it links publicly."""
         found: dict[str, set[str]] = {}

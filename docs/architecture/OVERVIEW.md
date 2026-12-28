@@ -105,7 +105,7 @@ files a CLI hands it; the package re-exports it.
 | [`provision`](../../source/sushicore/provision/README.md) | The dependency root, the registry, the doctor and the commands `setup`, `doctor`, `link`, `unlink` |
 | [`build_purpose`](../../source/sushicore/build_purpose/README.md) | Whether a build is made for this machine or for any machine: the order that decides, the option `--runs-on` and the switch a project reads |
 | [`devices`](../../source/sushicore/devices/README.md) | The choice of a machine's devices: the levels, the names, the automatic rule and the file `devices.txt` |
-| [`map`](../../source/sushicore/map/README.md) | The `map` command group, registered with `register_map_command`: who depends on whom in a CMake repository, as terminal answers and as a graph in a window |
+| [`map`](../../source/sushicore/map/README.md) | The `map` command group, registered with `register_map_command`: who depends on whom in a CMake or Python repository and what is wrong with it, as terminal answers, as JSON and as a map in a window |
 | [`hardware_report`](../../source/sushicore/hardware_report/README.md) | The `report` command group, registered with `register_report_command`: runs a project's benchmarks on every device of a machine, writes one report file, and compares the files of many machines |
 | [`docs_bundle`](../../source/sushicore/docs_bundle/README.md) | The `docs` command group and the documentation bundle `docs bundle` writes |
 | [`testing`](../../source/sushicore/testing/README.md) | `register_test_command`, the `test` command of every CLI with CTest tests, and the pieces it is built from |

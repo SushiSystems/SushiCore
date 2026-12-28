@@ -65,3 +65,43 @@ def test_packages_of_names_the_folders_included_from_outside_the_repository():
     resolver = IncludeResolver(["a/include/a/a.hpp"])
     text = "#include <a/a.hpp>\n#include <Runtime/profiling/parts.hpp>\n#include <vector>\n"
     assert resolver.packages_of("app/main.cpp", text) == frozenset({"Runtime"})
+
+
+@pytest.mark.parametrize(("text", "certain"), [
+    ("#include <b/b.hpp>\n", True),
+    ("#ifndef A_HPP\n#define A_HPP\n#include <b/b.hpp>\n#endif\n", True),
+    ("#if X\n#endif\n#include <b/b.hpp>\n", True),
+    ("#ifdef X\n#include <b/b.hpp>\n#endif\n", False),
+    ("#ifndef A_HPP\n#define A_HPP\n#if X\n#include <b/b.hpp>\n#endif\n#endif\n", False),
+    ("/*\n#include <b/b.hpp>\n*/\n", False),
+    ("#include <b.hpp>\n", False),
+], ids=["plain", "in the guard", "after a condition", "in a condition", "in both", "in a comment",
+        "a bare name"])
+def test_includes_of_is_certain_only_of_what_every_build_reads(text, certain):
+    """Doubts an include a condition or a comment may leave out, or a system header may answer."""
+    (include,) = IncludeResolver(["b/include/b/b.hpp"]).includes_of("a/a.hpp", text)
+    assert include.certain is certain
+
+
+def test_includes_of_is_not_certain_between_two_files_that_fit():
+    """Takes the published header and says that the other one could answer too."""
+    resolver = IncludeResolver(["b/include/b/b.hpp", "c/b/b.hpp"])
+    (include,) = resolver.includes_of("a/a.hpp", "#include <b/b.hpp>\n")
+    assert (include.target, include.certain) == ("b/include/b/b.hpp", False)
+
+
+def test_includes_of_is_certain_of_a_quoted_file_beside_the_source():
+    """Trusts the folder of the source, which a compiler searches first for a quoted name."""
+    (include,) = IncludeResolver(["a/x.hpp", "b/x.hpp"]).includes_of("a/a.hpp", '#include "x.hpp"\n')
+    assert include.certain
+
+
+@pytest.mark.parametrize(("above", "late"), [
+    ("", False),
+    ("// x\n/* int y;\n */\n#pragma once\n#define Z(a) \\\n  a\n\n", False),
+    ("struct A;\n", True),
+], ids=["nothing", "comments and directives", "code"])
+def test_includes_of_marks_an_include_below_code_as_late(above, late):
+    """Counts comments and whole macro definitions as no code."""
+    (include,) = IncludeResolver(["b/b.hpp"]).includes_of("a/a.hpp", f"{above}#include <b/b.hpp>\n")
+    assert include.late is late
