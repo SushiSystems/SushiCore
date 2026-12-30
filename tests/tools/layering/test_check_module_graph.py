@@ -6,9 +6,9 @@
 
 from __future__ import annotations
 
+import tempfile
+import unittest
 from pathlib import Path
-
-import pytest
 
 from sushicore.tools.layering.check_module_graph import K_TABLE, collect, judge
 
@@ -74,48 +74,65 @@ K_CONDITIONAL = "#ifdef X\n#include <b/secret.hpp>\n#endif\n"
 K_PAIR = '["modules/a", "modules/b"]'
 
 
-@pytest.mark.small
-@pytest.mark.parametrize(("contents", "expected"), [
-    (_reaching(K_REACH), [("private_reach", "modules/a/source/a.cpp", 1)]),
-    (_reaching(K_CONDITIONAL), []),
-    (_reaching(""), []),
-    ({**_reaching(K_REACH), **_accepting(K_PAIR)}, []),
-    ({**_reaching(""), **_accepting(K_PAIR)}, [("accepted_findings", K_LIST, 1)]),
-    ({**_reaching(K_CONDITIONAL), **_accepting(K_PAIR)}, []),
-    ({**_reaching(K_REACH), K_LIST: ""},
-     [("private_reach", "modules/a/source/a.cpp", 1), ("accepted_findings", K_LIST, 1)]),
-], ids=["a private header", "one only some builds read", "an unused link alone", "accepted",
-        "accepted and gone", "accepted and read by some builds", "a list without a version"])
-def test_the_checker_reports_what_the_lines_prove_and_the_list_does_not_accept(contents, expected):
-    """Fails on a proven finding, on a stale entry and on a list it cannot read, and on nothing else."""
-    assert _issues(contents) == expected
+K_REPORTED = {
+    "a private header": (_reaching(K_REACH), [("private_reach", "modules/a/source/a.cpp", 1)]),
+    "one only some builds read": (_reaching(K_CONDITIONAL), []),
+    "an unused link alone": (_reaching(""), []),
+    "accepted": ({**_reaching(K_REACH), **_accepting(K_PAIR)}, []),
+    "accepted and gone": (
+        {**_reaching(""), **_accepting(K_PAIR)}, [("accepted_findings", K_LIST, 1)]),
+    "accepted and read by some builds": ({**_reaching(K_CONDITIONAL), **_accepting(K_PAIR)}, []),
+    "a list without a version": (
+        {**_reaching(K_REACH), K_LIST: ""},
+        [("private_reach", "modules/a/source/a.cpp", 1), ("accepted_findings", K_LIST, 1)]),
+}
+K_SPELLED = {
+    "below modules/<tier>/": (_spelled("modules/low/a", "modules/low/b"), []),
+    "elsewhere": (
+        _spelled("tools/a", "tools/b"), [("private_reach", "tools/a/source/a.cpp", 1)]),
+}
 
 
-@pytest.mark.small
-@pytest.mark.parametrize(("contents", "expected"), [
-    (_spelled("modules/low/a", "modules/low/b"), []),
-    (_spelled("tools/a", "tools/b"), [("private_reach", "tools/a/source/a.cpp", 1)]),
-], ids=["below modules/<tier>/", "elsewhere"])
-def test_the_checker_leaves_a_reach_to_the_layering_checker_where_that_reports_it(contents, expected):
-    """Reports a relative path into another module only outside the folders check_layering judges."""
-    assert _issues(contents) == expected
+class ReportTest(unittest.TestCase):
+    """Covers what the checker reports of repositories held in memory."""
+
+    K_TEST_SIZE = "small"
+
+    def test_the_checker_reports_what_the_lines_prove_and_the_list_does_not_accept(self) -> None:
+        """Fails on a proven finding, on a stale entry and on a list it cannot read, and on nothing else."""
+        for name, (contents, expected) in K_REPORTED.items():
+            with self.subTest(name):
+                self.assertEqual(_issues(contents), expected)
+
+    def test_the_checker_leaves_a_reach_to_the_layering_checker_where_that_reports_it(self) -> None:
+        """Reports a relative path into another module only outside the folders check_layering judges."""
+        for name, (contents, expected) in K_SPELLED.items():
+            with self.subTest(name):
+                self.assertEqual(_issues(contents), expected)
+
+    def test_the_checker_reports_two_modules_that_include_each_other(self) -> None:
+        """Reports the circle once, and the circle of the two headers in it once."""
+        contents = {**_library("a", "b"), **_library("b", "a"),
+                    "modules/a/include/a/a.hpp": "#include <b/b.hpp>\n",
+                    K_PUBLISHED: "#include <a/a.hpp>\n"}
+        self.assertEqual([name for name, _, _ in _issues(contents)], ["module_cycle", "header_cycle"])
 
 
-@pytest.mark.small
-def test_the_checker_reports_two_modules_that_include_each_other():
-    """Reports the circle once, and the circle of the two headers in it once."""
-    contents = {**_library("a", "b"), **_library("b", "a"),
-                "modules/a/include/a/a.hpp": "#include <b/b.hpp>\n",
-                K_PUBLISHED: "#include <a/a.hpp>\n"}
-    assert [name for name, _, _ in _issues(contents)] == ["module_cycle", "header_cycle"]
+class CollectTest(unittest.TestCase):
+    """Covers the one step of the checker that reads the disk."""
+
+    K_TEST_SIZE = "medium"
+
+    def test_collect_reads_a_repository_from_the_disk(self) -> None:
+        """Judges the files below a folder and skips a path that is no folder."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for relative, text in _reaching(K_REACH).items():
+                (root / relative).parent.mkdir(parents=True, exist_ok=True)
+                (root / relative).write_text(text, encoding="utf-8")
+            (graph,) = collect([root, root / "absent"])
+        self.assertEqual([finding.card.name for finding in graph.findings.standing], ["private-reach"])
 
 
-@pytest.mark.medium
-def test_collect_reads_a_repository_from_the_disk(tmp_path):
-    """Judges the files below a folder and skips a path that is no folder."""
-    for relative, text in _reaching(K_REACH).items():
-        path = tmp_path / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
-    (graph,) = collect([tmp_path, tmp_path / "absent"])
-    assert [finding.card.name for finding in graph.findings.standing] == ["private-reach"]
+if __name__ == "__main__":
+    unittest.main()

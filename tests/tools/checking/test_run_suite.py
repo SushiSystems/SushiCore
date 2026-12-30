@@ -17,6 +17,8 @@ from sushicore.tools.checking import run_suite  # noqa: E402
 K_PASSING = "import unittest\n\n\nclass T(unittest.TestCase):\n    def test_a(self):\n        pass\n"
 K_FAILING = K_PASSING.replace("pass", "self.fail('boom')")
 K_EMPTY = "x = 1\n"
+K_PYTEST = "def test_a():\n    assert True\n"
+K_SKIPPED = K_PASSING.replace("    def", "    @unittest.skip('later')\n    def")
 
 
 class ShellTest(unittest.TestCase):
@@ -52,9 +54,33 @@ class ShellTest(unittest.TestCase):
         code, _ = self.run_files({"test_a.py": "raise RuntimeError('no')\n"})
         self.assertEqual(code, 1)
 
-    def test_a_file_without_a_test_is_no_failure(self) -> None:
-        code, _ = self.run_files({"test_a.py": K_EMPTY})
+    def test_a_file_whose_tests_unittest_cannot_see_fails_and_is_named(self) -> None:
+        code, output = self.run_files({"test_a.py": K_PASSING, "test_b.py": K_PYTEST})
+        self.assertEqual((code, "== test_b.py" in output, run_suite.K_NO_TEST in output,
+                          "== test_a.py" in output), (1, True, True, False))
+
+    def test_a_file_whose_every_test_is_skipped_is_no_failure(self) -> None:
+        code, _ = self.run_files({"test_a.py": K_SKIPPED})
         self.assertEqual(code, 0)
+
+
+class RanNothingTest(unittest.TestCase):
+    """Covers how each release of Python says that no test ran."""
+
+    K_TEST_SIZE = "small"
+
+    def test_python_3_12_says_it_by_its_exit_code(self) -> None:
+        self.assertTrue(run_suite.ran_nothing(5, "Ran 0 tests in 0.000s\n\nNO TESTS RAN\n"))
+
+    def test_python_3_11_says_it_in_its_summary_alone(self) -> None:
+        self.assertTrue(run_suite.ran_nothing(0, "----\nRan 0 tests in 0.000s\n\nOK\n"))
+
+    def test_a_failure_before_the_first_test_keeps_its_own_report(self) -> None:
+        self.assertFalse(run_suite.ran_nothing(1, "Ran 0 tests in 0.000s\n\nFAILED (errors=1)\n"))
+
+    def test_a_run_test_or_a_skipped_one_is_something(self) -> None:
+        self.assertFalse(run_suite.ran_nothing(0, "----\nRan 1 test in 0.000s\n\nOK\n"))
+        self.assertFalse(run_suite.ran_nothing(0, "----\nRan 0 tests in 0.000s\n\nOK (skipped=1)\n"))
 
 
 class MainTest(unittest.TestCase):

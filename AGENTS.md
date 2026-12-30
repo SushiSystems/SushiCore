@@ -16,7 +16,7 @@ task needs, the second the Sushi skill loaded beside it. This repository follows
 
 ```
 python -m pytest                          the tests; small and medium run anywhere
-python -m sushicore.tools check .         every checker and the repository's own tests
+python -m sushicore.tools check .         every checker and the checkers' own tests
 python -m sushicore.backlog next          what to do next
 python -m sushicore.design owner <path>   which design topic owns a path
 python -m sushicore.tools install-hooks . once per clone, so git judges each commit message
