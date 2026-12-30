@@ -59,7 +59,7 @@ The tests need these on `PATH`; pip does not install them and none is copied int
 | Intel LLVM (DPC++) | v7.2.1 | https://github.com/intel/llvm | Apache-2.0 WITH LLVM-exception | `sushicore/provision/toolchains/intel_llvm.py` |
 | Unified Runtime adapters, built from the Intel LLVM sources | the toolchain's commit | https://github.com/intel/llvm | Apache-2.0 WITH LLVM-exception | `sushicore/provision/gpu/adapter_builder.py` |
 | `ptxas`, libdevice and `cuda.h` of CUDA, for SushiSYCL | 12.9.2 | https://developer.download.nvidia.com/compute/cuda/redist/ | NVIDIA CUDA Toolkit End User License Agreement | `sushicore/provision/toolchains/nvidia_tools.py` |
-| SushiSYCL | v0.0.3 | https://github.com/SushiSystems/SushiSYCL | Apache-2.0 | `sushicore/provision/toolchains/sushisycl_package.py` |
+| SushiSYCL | v0.0.4 | https://github.com/SushiSystems/SushiSYCL | Apache-2.0 | `sushicore/provision/toolchains/sushisycl_package.py` |
 | AdaptiveCpp | v24.10.0 | https://github.com/AdaptiveCpp/AdaptiveCpp | BSD-2-Clause | `sushicore/provision/toolchains/adaptivecpp.py` |
 | LLVM for Windows | 17.0.6 | https://github.com/llvm/llvm-project | Apache-2.0 WITH LLVM-exception | `sushicore/provision/toolchains/adaptivecpp.py` |
 | LLVM, clang and lld from apt | 17: apt `clang-17`, `llvm-17-dev`, `libclang-17-dev`, `lld-17`; `clang`, `llvm` on other distributions | https://github.com/llvm/llvm-project | Apache-2.0 WITH LLVM-exception | `sushicore/provision/toolchains/adaptivecpp.py` |

@@ -146,7 +146,7 @@ release API lists for the asset, which names the uploaded bytes.
 | `doxygen` | `windows` | `doxygen-1.18.0.windows.x64.bin.zip` from doxygen/doxygen | `Release_1_18_0` | Yes, from the GitHub release API |
 | `intel-llvm` | `windows` | `sycl_windows.tar.gz` from intel/llvm | `v7.2.1` | Yes, from the GitHub release API |
 | `intel-llvm` | `linux` | `sycl_linux.tar.gz` from intel/llvm | `v7.2.1` | Yes, from the GitHub release API |
-| `sushisycl` | `windows`, `linux` | `SushiSYCL-0.0.3-Windows-AMD64.zip` and `SushiSYCL-0.0.3-Linux-x86_64.tar.gz` from SushiSystems/SushiSYCL | `v0.0.3` | Yes, from the GitHub release API |
+| `sushisycl` | `windows`, `linux` | `SushiSYCL-0.0.4-Windows-AMD64.zip` and `SushiSYCL-0.0.4-Linux-x86_64.tar.gz` from SushiSystems/SushiSYCL | `v0.0.4` | Yes, from the GitHub release API |
 | `cuda-nvcc` | `windows`, `linux` | The `cuda_nvcc` archive of CUDA 12.9.2 from NVIDIA | `12.9.86` | Yes, from NVIDIA's `redistrib_12.9.2.json` |
 | `cuda-cudart` | `windows`, `linux` | The `cuda_cudart` archive of CUDA 12.9.2 from NVIDIA | `12.9.79` | Yes, from NVIDIA's `redistrib_12.9.2.json` |
 | `intel-opencl-rt`, `tbb`, `tcmlib`, `intel-cmplr-lic-rt` | `windows`, `linux` | One wheel each from PyPI | In SushiRuntime's fragment | Yes, from PyPI's JSON metadata |
