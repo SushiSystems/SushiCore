@@ -7,7 +7,7 @@
 Usage: python -m sushicore.tools.checking.run_suite <folder>
 
 It takes about as long as the slowest file, prints the output of each failed one and exits 1 when
-any failed. A file in which unittest finds no test, such as one of pytest functions, failed too.
+any failed. A file name under which unittest finds no test fails too.
 """
 
 from __future__ import annotations
@@ -26,7 +26,8 @@ K_NO_TESTS_RAN = 5
 #: What unittest writes then in every release, unless it skipped the tests it found.
 K_RAN_NONE = "Ran 0 tests in "
 K_SKIPPED = "skipped="
-K_NO_TEST = "no test ran: this suite runs unittest cases, and the file holds none"
+K_NO_TEST = ("no test ran: this suite runs the unittest cases of a folder and of its packages, "
+             "and found none under this file name")
 K_SEPARATOR = "\n"
 
 

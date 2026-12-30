@@ -14,6 +14,7 @@ import pytest
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
 from sushicore.provision.host import WindowsHost
+from sushicore.provision.host.windows import extended_length
 
 
 @pytest.mark.small
@@ -35,6 +36,13 @@ def test_the_windows_host_prefixes_a_path_once():
 
     assert str(once).startswith("\\" * 2 + "?" + "\\")
     assert host.long_path(once) == once
+
+
+@pytest.mark.small
+def test_a_path_on_a_network_share_gets_the_prefix_of_shares():
+    """Check the extended-length form of a share, whose two leading separators go."""
+    assert extended_length(r"\\server\share\tree") == r"\\?\UNC\server\share\tree"
+    assert extended_length(r"D:\tree") == r"\\?\D:\tree"
 
 
 def _runner() -> RecordingRunner:
