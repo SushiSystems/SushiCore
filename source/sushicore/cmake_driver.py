@@ -23,6 +23,7 @@ from .keep_going import keep_going_arguments
 from .message_console import MessageConsole
 from .ninja_dry_run import K_DRY_RUN_ARGUMENTS, work_left, write_dry_run_file
 from .proc import CommandRunner
+from .provision.host import current_host
 from .testing.size_timeouts import timeout_of_labels
 from .testing.start_check import require_programs_start
 
@@ -64,6 +65,14 @@ def with_scratch(env: Mapping[str, str] | None, scratch: Path) -> dict[str, str]
               if k.upper() not in ("TMP", "TEMP")}
     merged["TMP"] = merged["TEMP"] = str(scratch)
     return merged
+
+
+def _remove_folder(folder: Path) -> None:
+    """Remove *folder* as far as it can be, files with a path over 260 characters included.
+
+    A *folder* that is a link stays, and so does what it points to.
+    """
+    shutil.rmtree(current_host().long_path(folder.parent) / folder.name, ignore_errors=True)
 
 
 class CleanTreeError(SushiCoreError):
@@ -235,7 +244,7 @@ class CMakeDriver:
         try:
             return self._runner.run(cmd, cwd, with_scratch(env, scratch))
         finally:
-            shutil.rmtree(scratch, ignore_errors=True)
+            _remove_folder(scratch)
 
     def _keep_going_words(self, build_dir: Path) -> list[str]:
         """Returns the words that let the build of *build_dir* go on after a failed step."""
@@ -310,7 +319,7 @@ class CMakeDriver:
             self._console.info(f"{build_dir} does not exist, nothing to clean.")
             return
         self._console.info(f"Removing {build_dir}...")
-        shutil.rmtree(build_dir, ignore_errors=True)
+        _remove_folder(build_dir)
         if build_dir.exists():
             raise CleanTreeError(
                 f"{build_dir} could not be removed completely; close any program that holds a file "
