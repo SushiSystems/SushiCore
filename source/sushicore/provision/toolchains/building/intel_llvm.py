@@ -19,7 +19,7 @@ class IntelLlvmBuilding:
     """Answers for the intel/llvm bundle."""
 
     name = "intel-llvm"
-    description = "Primary, vendor-neutral. intel/llvm nightly (clang++ -fsycl)."
+    description = "Primary, vendor-neutral. intel/llvm bundle (clang++ -fsycl)."
     compilers = ("clang", "clang++")
     missing_compiler = "The intel/llvm bundle (clang++) is not installed."
     install_note = ""

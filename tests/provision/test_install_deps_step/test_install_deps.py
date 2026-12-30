@@ -13,7 +13,7 @@ import pytest
 from sushicore.console_memory import RecordingConsole
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.fragments_memory import InMemoryDependencySource
-from sushicore.provision.gpu.cuda_toolkit_installer import K_CUDA_LICENCE
+from sushicore.provision.nvidia_licence import K_CUDA_LICENCE
 from sushicore.provision.gpu_stage import GpuStage
 from sushicore.provision.install_deps_step import InstallDepsStep
 from sushicore.provision.licence_consent import Licence

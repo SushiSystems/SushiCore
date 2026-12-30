@@ -144,8 +144,10 @@ release API lists for the asset, which names the uploaded bytes.
 | `git` | `windows` | `Git-2.56.1-64-bit.exe` from git-for-windows/git | `v2.56.1.windows.1` | Yes, from the release notes' hash table |
 | `ninja` | `windows` | `ninja-win.zip` from ninja-build/ninja | `v1.13.2` | Yes, from the GitHub release API |
 | `doxygen` | `windows` | `doxygen-1.18.0.windows.x64.bin.zip` from doxygen/doxygen | `Release_1_18_0` | Yes, from the GitHub release API |
-| `intel-llvm` | `windows` | `sycl_windows.tar.gz` from intel/llvm | `nightly-2026-11-17` | Yes, from the GitHub release API |
-| `intel-llvm` | `linux` | `sycl_linux.tar.gz` from intel/llvm | `nightly-2026-11-17` | Yes, from the GitHub release API |
+| `intel-llvm` | `windows` | `sycl_windows.tar.gz` from intel/llvm | `v7.2.1` | Yes, from the GitHub release API |
+| `intel-llvm` | `linux` | `sycl_linux.tar.gz` from intel/llvm | `v7.2.1` | Yes, from the GitHub release API |
+| `cuda-nvcc` | `windows`, `linux` | The `cuda_nvcc` archive of CUDA 12.9.2 from NVIDIA | `12.9.86` | Yes, from NVIDIA's `redistrib_12.9.2.json` |
+| `cuda-cudart` | `windows`, `linux` | The `cuda_cudart` archive of CUDA 12.9.2 from NVIDIA | `12.9.79` | Yes, from NVIDIA's `redistrib_12.9.2.json` |
 | `intel-opencl-rt`, `tbb`, `tcmlib`, `intel-cmplr-lic-rt` | `windows`, `linux` | One wheel each from PyPI | In SushiRuntime's fragment | Yes, from PyPI's JSON metadata |
 | `adaptivecpp` | `windows` | `LLVM-17.0.6-win64.exe` from llvm/llvm-project | Fixed in `toolchains/adaptivecpp.py` | No: the release lists no digest |
 | `oneapi` | `windows` | `intel-oneapi-toolkit-2026.0.0.193_offline.exe` from Intel | Fixed in `toolchains/oneapi.py` | No: no checksum found on Intel's download page |
@@ -186,7 +188,7 @@ The base fragment pins these entries:
 | --- | --- | --- |
 | `vcpkg` | `master` at its commit | `packages/vcpkg.py` |
 | `adaptivecpp` | `v24.10.0` at its commit | `toolchains/adaptivecpp.py` |
-| `unified-runtime` | the intel/llvm commit of the pinned nightly | `gpu/adapter_builder.py` |
+| `unified-runtime` | the intel/llvm commit of the pinned release | `gpu/adapter_builder.py` |
 | `oneapi-apt-key` | the fingerprint of the Intel apt signing key | `intel_oneapi_repo.py` |
 
 Renewing one is an edit of the entry: `git ls-remote` for the new hash, or the new key's

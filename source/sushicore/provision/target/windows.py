@@ -37,6 +37,11 @@ class WindowsTarget(ITarget):
         return "nvcc.exe"
 
     @property
+    def ptxas_executable(self) -> str:
+        """Return ``ptxas.exe``."""
+        return "ptxas.exe"
+
+    @property
     def python_executable(self) -> str:
         """Return ``python``."""
         return "python"

@@ -19,6 +19,7 @@ from ..install_location import ToolkitInstall
 from ..licence_consent import Licence, LicenceConsent, is_accepted
 from ..install_context import InstallContext
 from ..process_run import provision_runner
+from ..target import K_WINDOWS
 from .toolchain import ToolchainEnv
 
 if typing.TYPE_CHECKING:
@@ -56,6 +57,9 @@ class OneApiToolchain:
 
     key = "oneapi"
     pinned_on = ("windows",)
+    own_tools: tuple[str, ...] = ()
+    renews = False
+    loads_adapters = False
 
     def locate(self, cfg: "ProvisionConfig") -> ToolkitInstall | None:
         """Return the configured oneAPI root when it is a folder, or None."""
@@ -65,8 +69,8 @@ class OneApiToolchain:
         return ToolkitInstall(root=Path(root), version=None)
 
     def licences(self, ctx: InstallContext) -> list[Licence]:
-        """Return the EULA when the offline installer will run for *ctx*; empty otherwise."""
-        return oneapi_licences(ctx)
+        """Return the EULA when the offline installer, a Windows program, runs for *ctx*, else none."""
+        return oneapi_licences(ctx) if ctx.cfg.platform == K_WINDOWS else []
 
     def install(self, ctx: InstallContext, env: ToolchainEnv) -> bool:
         """Install oneAPI through the distro manager when the run has one, else the offline installer.
@@ -77,6 +81,9 @@ class OneApiToolchain:
         """
         if env.mgr is None:
             return env.install_oneapi(ctx)
+        if ctx.detected.get(self.key, False):
+            env.console.info("Intel oneAPI already present.")
+            return True
         if env.mgr.automates_oneapi:
             env.console.info("oneAPI: configuring the Intel apt repository and installing "
                              "intel-oneapi-compiler-dpcpp-cpp.")

@@ -33,6 +33,9 @@ K_HARDWARE: dict[str, typing.Callable[[], AmdHardware | None]] = {
     "windows": query_opencl_hardware,
 }
 
+#: The variable sushisycl++ finds AMD's clang, linker and device libraries by.
+K_SUSHISYCL_TOOLS = "SY_AMD_TOOLS"
+
 
 def _adapter_definitions(install: ToolkitInstall) -> dict[str, str]:
     """Name the ROCm install directory to the Unified Runtime HIP adapter build."""
@@ -40,8 +43,13 @@ def _adapter_definitions(install: ToolkitInstall) -> dict[str, str]:
 
 
 def _environment(install: ToolkitInstall) -> ToolkitEnvironment:
-    """Name the toolkit to a build and its HIP runtime, which the adapter loads, to a program."""
-    return ToolkitEnvironment({K_ROOT_VARIABLE: str(install.root)}, SearchFolders(
+    """Name the toolkit to a build and its HIP runtime, which the adapter loads, to a program.
+
+    SushiSYCL's compiler reads AMD's LLVM through a variable of its own.
+    """
+    variables = {K_ROOT_VARIABLE: str(install.root),
+                 K_SUSHISYCL_TOOLS: str(install.root / "lib" / "llvm")}
+    return ToolkitEnvironment(variables, SearchFolders(
         (str(install.root / "bin"),), (str(install.root / "lib"),)))
 
 

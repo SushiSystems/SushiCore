@@ -15,7 +15,7 @@ from ..package_lists import dedup
 from ..install_context import InstallContext
 from ..step_result import StepResult
 from ..target import K_LINUX
-from ..toolchain_install import install_toolchains
+from ..toolchain_install import install_toolchains, toolchain_licences
 
 #: System toolchain installed through the toolchain manager, not the manifest.
 K_LINUX_TOOLCHAIN_APT = ["build-essential", "cmake", "ninja-build", "git"]
@@ -27,8 +27,8 @@ class LinuxInstallPlan(IInstallPlan):
 
     def licences(self, ctx: InstallContext, needed: list[Licence],
                  services: InstallServices) -> list[Licence]:
-        """Return *needed* as it is: Linux installs through distro packages with no licence prompt."""
-        return needed
+        """Return *needed* plus the licences of the toolchains; a distro package asks for none."""
+        return needed + toolchain_licences(ctx)
 
     def run(self, ctx: InstallContext, services: InstallServices) -> StepResult:
         """Install dependencies, the toolchains and the GPU stack on Linux."""

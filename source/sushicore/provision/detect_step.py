@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import shutil
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Callable, final
 
@@ -20,12 +21,12 @@ from ..quiet_runner import quiet_runner
 from .config import ProvisionConfig
 from .dependency_home import DependencyHome
 from .device_rows import device_rows
+from .download_stage import DownloadStage
 from .dependency_presence import check_cmd_ok, dep_installed, dep_manager, vcpkg_manager
 from .fragments import SHARED_OWNER, Dependency, IDependencySource, owner_order
 from .inventory_row import K_MISSING, K_NOT_NEEDED, K_OK, InventoryRow
 from .packages import IPackageManager, refresh_windows_path
 from .install_context import InstallContext
-from .processor_stage import ProcessorStage
 from .provision_console import ProvisionConsole
 from .registered_toolkits import RegisteredToolkits
 from .step import Step
@@ -70,7 +71,7 @@ class DetectStep(Step):
                  *, toolchain_status: Callable[[ProvisionConfig, bool], list[tuple[str, bool, str]]] = toolchain_status,
                  toolkits: Callable[[InstallContext], DeviceToolkits] = (
                      lambda ctx: RegisteredToolkits(ctx.cfg, dependency_home=ctx.home)),
-                 processor: ProcessorStage | None = None,
+                 stages: Sequence[DownloadStage] = (),
                  console: ProvisionConsole | None = None,
                  runner: CommandRunner | None = None,
                  sycl_compiler: Callable[[ProvisionConfig, DependencyHome | None], tuple[str | None, str]]
@@ -82,7 +83,7 @@ class DetectStep(Step):
                 list once the inventory table has been printed.
             toolchain_status: Reads the SYCL toolchains off the machine.
             toolkits: Returns what knows the toolkit of each GPU maker, for a run.
-            processor: Gives the rows of the processor's OpenCL driver; none when omitted.
+            stages: Give the rows of the downloads no package manager knows.
             console: The console the step prints through.
             runner: Runs each dependency's check command; the quiet runner when ``None``.
             sycl_compiler: Reads the SYCL compiler a build would use off the machine.
@@ -94,7 +95,7 @@ class DetectStep(Step):
         self._after_inventory = after_inventory
         self._toolchain_status = toolchain_status
         self._toolkits = toolkits
-        self._processor = processor
+        self._stages = tuple(stages)
         self._console = console
         self._runner = runner if runner is not None else quiet_runner()
 
@@ -139,6 +140,7 @@ class DetectStep(Step):
 
         A declared toolchain that is absent while another member of its
         capability is present is not needed, and its row says what provides it.
+        The one the settings select is always needed, since the build uses it.
         """
         status = list(self._toolchain_status(ctx.cfg, K_CUDA_MAKER in ctx.devices.makers()))
         present = {name for name, found, _detail in status if found}
@@ -146,7 +148,7 @@ class DetectStep(Step):
             member: (capability, next(m for m in members if m in present))
             for capability, members in selection.groups(self._source).items()
             if present.intersection(members)
-            for member in members if member not in present
+            for member in members if member not in present and member != ctx.cfg.toolchain
         }
         rows: list[InventoryRow] = []
         for name, found, detail in status:
@@ -200,8 +202,8 @@ class DetectStep(Step):
         if "sushiruntime" in {dep.owner for dep in all_deps}:
             collected.append(self._sycl_compiler_row(ctx))
         collected.extend(self._toolchain_rows(ctx, declared, owner_of))
-        if self._processor is not None:
-            collected.extend(self._processor.rows(ctx))
+        for stage in self._stages:
+            collected.extend(stage.rows(ctx))
         collected.extend(self._dependency_rows(ctx, all_deps))
         if ctx.gpu:
             collected.extend(device_rows(ctx.devices, self._toolkits(ctx), ctx.devices_command))

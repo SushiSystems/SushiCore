@@ -132,3 +132,13 @@ def test_a_stamp_with_non_ascii_text_reads_back_as_utf8(tmp_path):
     (tmp_path / stamp.TOOLCHAIN_STAMP).write_bytes(content)
 
     assert stamp.read_toolchain_stamp(tmp_path) == {"source": "café"}
+
+
+@pytest.mark.parametrize(("recorded", "pinned", "expected"), [
+    ("v0.0.2", "v0.1.0", True), ("v0.9.0", "v0.10.0", True), ("v0.1.0", "v0.1.0", False),
+    ("v0.2.0", "v0.1.0", False), ("", "v0.1.0", False),
+], ids=["older", "by number and not by letter", "the same", "newer", "no release recorded"])
+def test_a_tree_is_older_only_than_a_later_release(tmp_path, recorded, pinned, expected):
+    """Check that a newer tree and one built by hand are never replaced by the pinned release."""
+    stamp.write_toolchain_stamp(tmp_path, "SushiSYCL", recorded)
+    assert stamp.is_older_than(tmp_path, pinned) is expected

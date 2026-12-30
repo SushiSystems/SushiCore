@@ -16,7 +16,7 @@ from ...devices import FirstSource
 from .adapter_devices import AdapterDevices
 from .backend import GpuBackendSpec, PlatformLocator, ToolkitInstall
 from .chosen_toolkit_locator import ChosenToolkitLocator
-from .cuda_toolkit_installer import K_CUDA_LICENCE
+from ..nvidia_licence import K_CUDA_LICENCE
 from .cuda_vendor import CudaVendor
 from .machine_readings import MachineReadings
 from .nvidia_devices import NvidiaDevices

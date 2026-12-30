@@ -24,4 +24,4 @@ def test_rocm_names_its_root_and_both_of_its_folders():
     rocm = next(spec for spec in BACKENDS if spec.vendor == "rocm")
 
     assert rocm.environment(ToolkitInstall(root, None)) == ToolkitEnvironment(
-        {"ROCM_PATH": str(root)}, SearchFolders((str(root / "bin"),), (str(root / "lib"),)))
+        {"ROCM_PATH": str(root), "SY_AMD_TOOLS": str(root / "lib" / "llvm")}, SearchFolders((str(root / "bin"),), (str(root / "lib"),)))

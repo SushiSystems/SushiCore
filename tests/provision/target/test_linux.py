@@ -15,7 +15,7 @@ from sushicore.provision.target import LinuxTarget
 
 @pytest.mark.small
 @pytest.mark.parametrize(("attribute", "expected"), [
-    ("clang_executable", "clang++"), ("nvcc_executable", "nvcc"),
+    ("clang_executable", "clang++"), ("nvcc_executable", "nvcc"), ("ptxas_executable", "ptxas"),
     ("python_executable", "python3"), ("vcpkg_executable", "vcpkg"),
     ("vcpkg_triplet", "x64-linux"), ("acpp_launcher", "acpp"),
     ("intel_llvm_asset", "sycl_linux.tar.gz"), ("adapter_install_subdir", "lib"),

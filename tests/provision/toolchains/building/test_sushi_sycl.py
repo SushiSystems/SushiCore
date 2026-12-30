@@ -60,10 +60,9 @@ def test_the_package_alone_is_not_an_installed_toolchain():
 
 
 @pytest.mark.small
-def test_the_advice_names_the_setting_and_not_setup():
-    """Check that the advice is something that works while no release exists."""
-    advice = SushiSyclBuilding().install_advice("sb")
-    assert "sushisycl_root" in advice and "setup" not in advice
+def test_the_advice_is_the_setup_command():
+    """Check that a missing package is answered with the command that installs it."""
+    assert SushiSyclBuilding().install_advice("sb") == "sb setup --toolchain sushisycl"
 
 
 @pytest.mark.medium

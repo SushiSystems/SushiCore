@@ -131,6 +131,18 @@ def pinned_download(name: str, *, verifier: DownloadChecking | None = None) -> D
     return (verifier or DEFAULT_VERIFIER_SLOT.current()).pinned(name)
 
 
+def pinned_version(name: str, *, verifier: DownloadChecking | None = None) -> str:
+    """Return the version the manifest entry *name* pins, or '' when no fragment pins one.
+
+    Args:
+        verifier: The verifier to use; the one the default slot holds when ``None``.
+    """
+    try:
+        return pinned_download(name, verifier=verifier).version
+    except ConfigError:
+        return ""
+
+
 def unpinned_downloads(declared: Collection[str], digests: Mapping[str, str],
                        platform: str, toolchains: Collection[str] = ()) -> list[str]:
     """Return the downloads a run on *platform* would fetch with no pinned digest.

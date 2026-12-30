@@ -2,12 +2,11 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Installs the intel/llvm nightly SYCL bundle (clang++ -fsycl)."""
+"""Installs the pinned intel/llvm SYCL bundle (clang++ -fsycl)."""
 
 from __future__ import annotations
 
 import shutil
-import tarfile
 import tempfile
 import typing
 from dataclasses import dataclass
@@ -18,6 +17,7 @@ from typing import Any, Callable
 from sushicore.deps_fragment import Download
 from sushicore.errors import ConfigError, DigestMismatchError
 
+from ..archive_files import unpack_archive
 from ..default_console import console_or_default
 from ..download_checking import DownloadChecking
 from ..dependency_home import DEFAULT_HOME, DependencyHome
@@ -43,10 +43,13 @@ __all__ = ["INTEL_LLVM", "IntelLlvmToolchain", "install_intel_llvm"]
 
 @typing.final
 class IntelLlvmToolchain:
-    """The intel/llvm nightly SYCL bundle, the primary toolchain."""
+    """The intel/llvm SYCL bundle, whose clang++ compiles SushiSYCL's sources as well."""
 
     key = "intel-llvm"
     pinned_on = ("windows", "linux")
+    own_tools: tuple[str, ...] = ()
+    renews = False
+    loads_adapters = True
 
     def __init__(self, *, home: DependencyHome = DEFAULT_HOME) -> None:
         """Bind the home :meth:`locate` reads; :meth:`install` reads the home of its context.
@@ -255,11 +258,7 @@ def _extract_tar_gz(archive: Path, dest: Path) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as staging:
         stage = Path(staging)
-        with tarfile.open(archive, "r:gz") as tf:
-            try:
-                tf.extractall(stage, filter="data")  # py3.12+: path-traversal safe
-            except TypeError:
-                tf.extractall(stage)  # older Python: no filter kwarg
+        unpack_archive(archive, stage)
         entries = list(stage.iterdir())
         srcroot = entries[0] if len(entries) == 1 and entries[0].is_dir() else stage
         for item in srcroot.iterdir():

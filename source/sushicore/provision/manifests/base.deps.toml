@@ -78,17 +78,45 @@ url           = { windows = "https://github.com/doxygen/doxygen/releases/downloa
 sha256        = { windows = "e84f54cfd49ef06b0b16536056dbec0c496323de28abcce53a4269463de35eaf" }
 
 [intel-llvm]
-# The nightly SYCL bundle the toolchain installer extracts. A module that builds SYCL declares
-# the entry itself and the two merge; this one holds the pin. The digests are the sha256 GitHub's
-# release API lists for each asset: intel/llvm publishes no checksum file.
-description   = "intel/llvm nightly SYCL bundle (clang++ -fsycl)."
+# The release of DPC++ the toolchain installer extracts. SushiSYCL compiles through its clang++ too,
+# so its clang is 23 or later. A release is pinned and no nightly, since the nightlies check
+# themselves while they compile. A module that builds SYCL declares the entry itself and the two
+# merge; this one holds the pin. The digests are the sha256 GitHub's release API lists for each
+# asset: intel/llvm publishes no checksum file.
+description   = "intel/llvm SYCL bundle (clang++ -fsycl)."
 required      = false
 gpu_only      = true
 linux_apt     = []
 windows_vcpkg = []
-version       = "nightly-2026-11-17"
-url           = { windows = "https://github.com/intel/llvm/releases/download/nightly-2026-11-17/sycl_windows.tar.gz", linux = "https://github.com/intel/llvm/releases/download/nightly-2026-11-17/sycl_linux.tar.gz" }
-sha256        = { windows = "e4654153f8e0fce249b338dbd8ca1797d9c0dd613abceceab0a994318f4e8492", linux = "a6635eafa92ddbbcfad8685f987812418781e65915f5857b7463e4fccbf51342" }
+version       = "v7.2.1"
+url           = { windows = "https://github.com/intel/llvm/releases/download/v7.2.1/sycl_windows.tar.gz", linux = "https://github.com/intel/llvm/releases/download/v7.2.1/sycl_linux.tar.gz" }
+sha256        = { windows = "2f91197e5590dcefcbeef4a65ab8cfffee52a76d41cf1add20eec82964ed6d96", linux = "f4c577f54e07211237a9b271c7ab0fa9dcd1f355cfe201dbd1fea340d7932a43" }
+
+[cuda-nvcc]
+# NVIDIA's compiler, of which setup keeps ptxas and libdevice for SushiSYCL. 12.9 is the last CUDA
+# with both in one archive. The digests are those of NVIDIA's own manifest,
+# https://developer.download.nvidia.com/compute/cuda/redist/redistrib_12.9.2.json, and the version
+# is the component's there.
+description   = "NVIDIA's ptxas and libdevice, with which SushiSYCL compiles for NVIDIA GPUs."
+required      = false
+gpu_only      = true
+linux_apt     = []
+windows_vcpkg = []
+version       = "12.9.86"
+url           = { windows = "https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvcc/windows-x86_64/cuda_nvcc-windows-x86_64-12.9.86-archive.zip", linux = "https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvcc/linux-x86_64/cuda_nvcc-linux-x86_64-12.9.86-archive.tar.xz" }
+sha256        = { windows = "227b109663b5e57d2718bcabb24a4ba0d9d4e52d958e327dc476f7c28691be85", linux = "7a1a5b652e5ef85c82b721d10672fc9a2dbaab44e9bd3c65a69517bf53998c35" }
+
+[cuda-cudart]
+# The archive that holds cuda.h, the header of NVIDIA's driver, from the same manifest. Renew it
+# with cuda-nvcc.
+description   = "The header of the CUDA driver, beside NVIDIA's ptxas and libdevice."
+required      = false
+gpu_only      = true
+linux_apt     = []
+windows_vcpkg = []
+version       = "12.9.79"
+url           = { windows = "https://developer.download.nvidia.com/compute/cuda/redist/cuda_cudart/windows-x86_64/cuda_cudart-windows-x86_64-12.9.79-archive.zip", linux = "https://developer.download.nvidia.com/compute/cuda/redist/cuda_cudart/linux-x86_64/cuda_cudart-linux-x86_64-12.9.79-archive.tar.xz" }
+sha256        = { windows = "179e9c43b0735ffe67207b3da556eb5a0c50f3047961882b7657d3b822d34ef8", linux = "1f6ad42d4f530b24bfa35894ccf6b7209d2354f59101fd62ec4a6192a184ce99" }
 
 [git]
 # Windows: installed via winget (Git.Git), or by the installer direct-download runs when winget
@@ -143,16 +171,17 @@ ref           = "v24.10.0"
 commit        = "7677cf6eefd8ab46d66168cd07ab042109448124"
 
 [unified-runtime]
-# The intel/llvm commit of the nightly the intel-llvm entry pins; the GPU adapters build from its
+# The intel/llvm commit of the release the intel-llvm entry pins; the GPU adapters build from its
 # unified-runtime folder. Resolved with `git ls-remote https://github.com/intel/llvm.git
-# refs/tags/nightly-2026-11-17`. Renew it with the intel-llvm version and digests.
+# "refs/tags/v7.2.1^{}"`: the tag is annotated, so the hash is the commit behind it. Renew it with
+# the intel-llvm version and digests.
 description   = "Unified Runtime sources the GPU adapter build checks out of intel/llvm."
 required      = false
 gpu_only      = true
 linux_apt     = []
 windows_vcpkg = []
-ref           = "nightly-2026-11-17"
-commit        = "c74ecddc2fd0542450e31e45bcc46cda98214058"
+ref           = "v7.2.1"
+commit        = "88b17fd4a5e3a9969873a5c5c586318052cd1fb2"
 
 [oneapi-apt-key]
 # The key that signs the Intel oneAPI apt repository, downloaded from

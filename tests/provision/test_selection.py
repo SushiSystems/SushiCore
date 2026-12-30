@@ -57,6 +57,32 @@ def test_a_satisfied_group_turns_nothing_on():
     assert _keys(_RUNTIME, {"oneapi": True}) == []
 
 
+def test_another_toolchain_does_not_stand_in_for_the_chosen_one():
+    """Check that a build is never left without the toolchain its settings name."""
+    assert _keys(_RUNTIME, {"oneapi": True}, chosen="intel-llvm") == ["intel-llvm"]
+
+
+def test_a_present_choice_is_installed_again_only_when_it_renews_itself():
+    """Check that a raised pin reaches SushiSYCL and that no bundle is downloaded twice."""
+    source = InMemoryDependencySource([_sycl("intel-llvm"), _sycl("sushisycl")])
+    present = {"intel-llvm": True, "sushisycl": True}
+    assert _keys(source, present, chosen="intel-llvm") == []
+    assert _keys(source, present, chosen="sushisycl") == ["sushisycl"]
+
+
+@pytest.mark.parametrize(("chosen", "requested", "own_tools", "adapters"), [
+    ("sushisycl", (), {"nvidia"}, False),
+    ("sushisycl", ("intel-llvm",), set(), True),
+    ("intel-llvm", (), set(), True),
+    ("oneapi", (), set(), False),
+], ids=["its own tools", "beside one that needs CUDA", "a present default", "no adapters"])
+def test_the_gpu_toolkits_follow_the_toolchains_in_use(chosen, requested, own_tools, adapters):
+    """Check what a run leaves out of the GPU stage, the present choice counted."""
+    source = InMemoryDependencySource([_sycl("sushisycl"), _sycl("intel-llvm"), _sycl("oneapi")])
+    selection = derive(source, {chosen: True}, requested=requested, chosen=chosen)
+    assert (selection.own_tools, selection.adapters) == (frozenset(own_tools), adapters)
+
+
 def test_a_requested_key_turns_on_beside_the_default():
     """Check that a requested key turns on beside the default."""
     assert _keys(_RUNTIME, requested=["adaptivecpp"]) == ["intel-llvm", "adaptivecpp"]

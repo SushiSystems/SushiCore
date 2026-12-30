@@ -201,9 +201,28 @@ DPC++'s driver and carries nothing on the others.
 ### Order
 
 sushicore releases phases 1 to 4 first, then SushiRuntime, SushiBLAS, SushiAI and SushiEngine move,
-each on a released version of the one below. SushiSYCL's own release has to exist before `setup` can
-install it; until then `sushisycl_root` names an installed package. The
+each on a released version of the one below. The
 builds and test runs of each repository on SushiSYCL are phases 2 to 5 of SushiSYCL's FIRST_RELEASE.
+
+### What setup installs
+
+**Ruling: `setup` installs the package of SushiSYCL's release and builds nothing.** A source build
+needs a C++26 compiler and SushiLog on every consumer's machine (SushiSYCL's COMPILATION).
+
+**Ruling: a toolchain states what it needs of a GPU's toolkit.** `own_tools` names the makers it
+compiles for with tools its own install brings, and `loads_adapters` says whether its programs reach a
+GPU through DPC++'s adapters. The GPU stage reads both and knows no toolchain. SushiSYCL needs 22 MB of
+CUDA, so a machine on it is spared the toolkit.
+
+**Ruling: the choice is installed, and one that renews itself on every setup.** Another member of the
+group does not satisfy it: a machine with oneAPI alone has no compiler for a build on `intel-llvm`.
+`renews` marks a toolchain whose install compares the machine with the pin, which costs nothing when
+they agree. It is true for SushiSYCL, whose releases follow the consumers', and false for the bundles
+of several hundred megabytes, which `--refresh-toolchains` renews.
+
+**Ruling: the intel/llvm pin is a release and no nightly.** SushiSYCL compiles through the bundle's
+clang++, and a nightly, built with LLVM's assertions, takes 1.4 to 1.6 times as long on a source with
+many kernels (SushiSYCL's COMPILE_SPEED). v7.2.1 holds clang 23, the oldest SushiSYCL takes.
 
 ### Alternatives set aside
 

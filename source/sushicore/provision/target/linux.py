@@ -37,6 +37,11 @@ class LinuxTarget(ITarget):
         return "nvcc"
 
     @property
+    def ptxas_executable(self) -> str:
+        """Return ``ptxas``."""
+        return "ptxas"
+
+    @property
     def python_executable(self) -> str:
         """Return ``python3``."""
         return "python3"

@@ -20,7 +20,7 @@ from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.gpu.adapter_builder_memory import InMemoryAdapterBuilder
 from sushicore.provision.gpu.backend import GpuBackendSpec, ToolkitInstall
 from sushicore.provision.gpu.backend_memory import InMemoryToolkitLocator
-from sushicore.provision.gpu.cuda_toolkit_installer import K_CUDA_LICENCE
+from sushicore.provision.nvidia_licence import K_CUDA_LICENCE
 from sushicore.provision.gpu.registry import Registry
 from sushicore.provision.licence_consent_memory import granted_consent
 from sushicore.provision.packages import (
@@ -179,6 +179,31 @@ def test_a_card_at_off_gets_no_toolkit_and_no_adapter():
     recorded.stage().provision_windows(ctx)
 
     assert (recorded.toolkits, recorded.adapter_makers) == (["nvidia"], ["nvidia"])
+
+
+@pytest.mark.small
+def test_a_maker_whose_tools_the_toolchain_brings_gets_no_toolkit():
+    """Check that SushiSYCL on a machine with two makers' GPUs asks for AMD's toolkit alone."""
+    recorded = RecordedGpuStage()
+    ctx = _windows_context(GEFORCE, RADEON)
+    ctx.selection = ToolchainSelection(gpu=True, own_tools=frozenset({"nvidia"}))
+
+    stage = recorded.stage()
+    stage.provision_windows(ctx)
+
+    assert recorded.toolkits == ["amd"]
+
+
+@pytest.mark.small
+def test_a_toolchain_that_loads_no_adapter_gets_none_built():
+    """Check that the toolkits are installed and the adapter build is left out."""
+    recorded = RecordedGpuStage()
+    ctx = _windows_context(GEFORCE)
+    ctx.selection = ToolchainSelection(gpu=True, adapters=False)
+
+    recorded.stage().provision_windows(ctx)
+
+    assert (recorded.toolkits, recorded.adapters) == (["nvidia"], [])
 
 
 @pytest.mark.small

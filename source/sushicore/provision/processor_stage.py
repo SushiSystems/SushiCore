@@ -54,6 +54,8 @@ class ProcessorStage:
         fetch: Downloads an address into a file; the download transport when None.
     """
 
+    reads_devices = False
+
     def __init__(self, source: IDependencySource, console: ProvisionConsole, *,
                  read_processors: Callable[[], tuple[OpenClProcessor, ...]] = (
                      read_opencl_processors),

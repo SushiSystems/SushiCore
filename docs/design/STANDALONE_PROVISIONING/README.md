@@ -63,8 +63,10 @@ def derive(source: IDependencySource, present: Mapping[str, bool], *,
            requested: Sequence[str] = (), gpu: bool = True) -> ToolchainSelection
 ```
 
-For every `provides` group holding a `required` dependency: when a member is present on the
-machine, the group turns nothing on; otherwise its first declared member turns on. Declaration
+For every `provides` group holding a `required` dependency: when the settings choose a member, that
+one turns on unless it is present, because the build uses it and no other. Without such a choice a
+present member turns nothing on, and otherwise the first declared member turns on. A present choice
+that renews itself (SYCL_TOOLCHAINS) turns on too. Declaration
 order in the fragment decides the default, so the rule names no toolchain. Each key in
 `requested` turns its component on regardless. The GPU component turns on when `gpu` is true
 and some declared dependency is `gpu_only`, so a module that declares none, such as `sd`, never
