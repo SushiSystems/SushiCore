@@ -33,6 +33,9 @@
 #                                                    links the device code of <module> into <library>
 #   sushi_sycl_toolchain_takes_device(<out> <device>)
 #                                                    can kernels be compiled for the device
+#   sushi_sycl_toolchain_brings_gpu_tools(<out> <device>)
+#                                                    does it compile for the device without a toolkit
+#                                                    of the maker
 #   sushi_sycl_toolchain_portable_devices(<out> <tuned device>...)
 #                                                    the devices that reach, beside the tuned ones,
 #                                                    every GPU it supports

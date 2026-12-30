@@ -73,6 +73,16 @@ function(sushi_sycl_toolchain_takes_device out device)
     endif()
 endfunction()
 
+# Its driver runs ptxas and libdevice from the folder its settings name, which setup fetches, and
+# needs nothing else of a CUDA toolkit. An AMD pass links the device libraries of ROCm.
+function(sushi_sycl_toolchain_brings_gpu_tools out device)
+    if(device MATCHES "^nvidia_gpu_sm_")
+        set(${out} TRUE PARENT_SCOPE)
+    else()
+        set(${out} FALSE PARENT_SCOPE)
+    endif()
+endfunction()
+
 # SushiSYCL's own word names one entry per family of Radeon cards, SPIR-V and the PTX of an NVIDIA
 # architecture. The images of a tuned NVIDIA card hold its PTX too, so from that architecture down
 # the entry would hold the same code again.

@@ -86,6 +86,23 @@ def test_a_toolchain_says_which_cards_it_compiles_for(tree, toolchain, device, t
     assert reported(result)["taken"] == taken
 
 
+@pytest.mark.parametrize("toolchain, device, brought", [
+    ("sushisycl", "nvidia_gpu_sm_86", "TRUE"),
+    ("sushisycl", "nvidia_gpu_sm_", "TRUE"),
+    ("sushisycl", "amd_gpu_gfx1200", "FALSE"),
+    ("intel-llvm", "nvidia_gpu_sm_86", "FALSE"),
+    ("oneapi", "nvidia_gpu_sm_86", "FALSE"),
+    ("adaptivecpp", "nvidia_gpu_sm_86", "FALSE"),
+])
+def test_a_toolchain_says_which_cards_it_brings_the_tools_for(tree, toolchain, device, brought):
+    """A build that looked for nvcc left the NVIDIA GPU out, though SushiSYCL never runs it."""
+    result = tree.configure(f"sushi_sycl_brings_gpu_tools(brought {device})\n"
+                            "report(brought ${brought})\n", K_COMPILERS[toolchain],
+                            SUSHI_SYCL_TOOLCHAIN=toolchain)
+
+    assert reported(result)["brought"] == brought
+
+
 def _portable(tree: SyclTree, toolchain: str, tuned: str = "") -> list[str]:
     """Return the devices *toolchain* adds to the *tuned* ones for machines nobody has seen."""
     driver = tree.add_compiler(K_COMPILERS[toolchain], K_UNNAMED)
