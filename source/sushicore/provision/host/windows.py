@@ -28,6 +28,19 @@ _PROCESSOR_KEY = r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
 #: The prefix that puts a Windows path in its extended-length form.
 _EXTENDED_PREFIX = "\\\\?\\"
 
+#: How a path on a network share begins, and how its extended-length form does.
+_SHARE_PREFIX = "\\\\"
+_EXTENDED_SHARE_PREFIX = _EXTENDED_PREFIX + "UNC\\"
+
+
+def extended_length(path: str) -> str:
+    """Return an absolute Windows *path* in its extended-length form."""
+    if path.startswith(_EXTENDED_PREFIX):
+        return path
+    if path.startswith(_SHARE_PREFIX):
+        return _EXTENDED_SHARE_PREFIX + path[len(_SHARE_PREFIX):]
+    return _EXTENDED_PREFIX + path
+
 
 @final
 class WindowsHost(IHost):
@@ -120,8 +133,7 @@ class WindowsHost(IHost):
 
     def long_path(self, path: Path) -> Path:
         """Return *path* in the extended-length form, which lifts the 260-character limit."""
-        text = str(path.resolve())
-        return Path(text if text.startswith(_EXTENDED_PREFIX) else _EXTENDED_PREFIX + text)
+        return Path(extended_length(str(path.resolve())))
 
     @property
     def nvcc_name(self) -> str:
