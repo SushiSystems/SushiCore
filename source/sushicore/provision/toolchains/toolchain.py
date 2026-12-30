@@ -8,12 +8,17 @@ from __future__ import annotations
 
 import dataclasses
 import typing
+from collections.abc import Mapping
 from typing import Any, Callable
 
+from ...devices import MakerToolkit
 from ..install_location import ToolkitFinder
 from ..licence_consent import Licence
 from ..packages import IPackageManager, LinuxPackageManager
 from ..install_context import InstallContext
+
+if typing.TYPE_CHECKING:
+    from ..config import ProvisionConfig
 
 
 @typing.final
@@ -36,6 +41,14 @@ class ToolchainEnv:
     install_oneapi: Callable[[InstallContext], bool]
 
 
+class OwnTools(typing.Protocol):
+    """Finds the tools a toolchain brings to compile for the GPUs of one maker."""
+
+    def locate(self, cfg: ProvisionConfig) -> MakerToolkit:
+        """Return the tools, without a folder while they are not installed."""
+        ...
+
+
 @typing.runtime_checkable
 class Toolchain(ToolkitFinder, typing.Protocol):
     """Finds one SYCL toolchain, names its licences and installs it.
@@ -43,8 +56,8 @@ class Toolchain(ToolkitFinder, typing.Protocol):
     Attributes:
         key: The toolchain's own name, e.g. ``"intel-llvm"``.
         pinned_on: The platforms whose install downloads a file a fragment pins under ``key``.
-        own_tools: The makers whose GPUs it compiles for with tools its install brings, so that
-            their toolkit is not needed.
+        own_tools: The tools its install brings, by the maker whose GPUs it compiles for with them,
+            so that the toolkit of that maker is not needed.
         renews: Whether an install on a machine that has it brings it to the pinned version, so that
             every setup of a module that builds with it runs the install.
         loads_adapters: Whether its programs reach a GPU through DPC++'s adapters, which a run
@@ -53,7 +66,7 @@ class Toolchain(ToolkitFinder, typing.Protocol):
 
     key: str
     pinned_on: tuple[str, ...]
-    own_tools: tuple[str, ...]
+    own_tools: Mapping[str, OwnTools]
     renews: bool
     loads_adapters: bool
 

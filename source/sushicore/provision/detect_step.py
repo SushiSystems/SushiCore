@@ -32,6 +32,7 @@ from .registered_toolkits import RegisteredToolkits
 from .step import Step
 from .step_result import StepResult
 from .target import target_of
+from .toolchain_toolkits import ToolchainToolkits
 from .toolchain_status import K_CUDA_MAKER, active_sycl_compiler, toolchain_status
 
 
@@ -59,6 +60,16 @@ def removal_note(ctx: InstallContext) -> str:
     return f"Remove the whole install by deleting that folder. {ctx.removal_hint}".strip()
 
 
+def toolkits_of_run(ctx: InstallContext) -> DeviceToolkits:
+    """Return what knows the toolkits *ctx* installs: a toolchain's own only where one has some."""
+    def registered(cfg: ProvisionConfig) -> DeviceToolkits:
+        return RegisteredToolkits(cfg, dependency_home=ctx.home)
+
+    if not ctx.selection.own_tools:
+        return registered(ctx.cfg)
+    return ToolchainToolkits(lambda: ctx.cfg, registered)
+
+
 @final
 class DetectStep(Step):
     """Inventory tools and dependencies; fill ``ctx.detected``."""
@@ -69,8 +80,7 @@ class DetectStep(Step):
                  managers: list[IPackageManager] | None = None,
                  after_inventory: Callable[[InstallContext, list[Dependency]], None] | None = None,
                  *, toolchain_status: Callable[[ProvisionConfig, bool], list[tuple[str, bool, str]]] = toolchain_status,
-                 toolkits: Callable[[InstallContext], DeviceToolkits] = (
-                     lambda ctx: RegisteredToolkits(ctx.cfg, dependency_home=ctx.home)),
+                 toolkits: Callable[[InstallContext], DeviceToolkits] = toolkits_of_run,
                  stages: Sequence[DownloadStage] = (),
                  console: ProvisionConsole | None = None,
                  runner: CommandRunner | None = None,

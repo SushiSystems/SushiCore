@@ -194,6 +194,5 @@ linux_apt     = []
 windows_vcpkg = []
 fingerprint   = "E9BF0AFC46D6E8B7DA5882F1BAC6F0C353D04109"
 
-# Note: the SYCL toolchains (intel-llvm, AdaptiveCpp, oneAPI) and CUDA are
-# SushiRuntime's dependencies, declared in sushiruntime/cli/sushistack.deps.toml.
-# This fragment holds only the pin of the intel-llvm download.
+# Note: which SYCL toolchains and GPU toolkits a module needs is declared in that module's own
+# fragment, cli/sushistack.deps.toml. This one holds what each of them downloads.

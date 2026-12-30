@@ -6,11 +6,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.install_context import InstallContext
 from sushicore.provision.toolchains.registry import ToolchainRow
 from sushicore.provision.toolchains.sycl_toolchain import SearchFolders, setup_command
-from sushicore.provision.toolchains.toolchain import ToolchainEnv
+from sushicore.provision.toolchains.toolchain import OwnTools, ToolchainEnv
 from sushicore.provision.toolchains.toolchain_search import ToolchainSearch
 
 
@@ -19,12 +21,12 @@ class InventedInstaller:
 
     def __init__(self, key: str, *, result: bool = True, log: list[str] | None = None,
                  pinned_on: tuple[str, ...] = ("windows", "linux"),
-                 own_tools: tuple[str, ...] = (), renews: bool = False,
+                 own_tools: Mapping[str, OwnTools] | None = None, renews: bool = False,
                  loads_adapters: bool = True) -> None:
         """Declare the toolchain *key*."""
         self.key = key
         self.pinned_on = pinned_on
-        self.own_tools = own_tools
+        self.own_tools = own_tools or {}
         self.renews = renews
         self.loads_adapters = loads_adapters
         self._result = result
@@ -105,9 +107,10 @@ class InventedBuilding:
 
 
 def invented_row(name: str, *, program: str = "", identity: str = "", result: bool = True,
-                 log: list[str] | None = None) -> ToolchainRow:
+                 log: list[str] | None = None,
+                 own_tools: Mapping[str, OwnTools] | None = None) -> ToolchainRow:
     """Return the row of a toolchain *name*."""
-    return ToolchainRow(InventedInstaller(name, result=result, log=log),
+    return ToolchainRow(InventedInstaller(name, result=result, log=log, own_tools=own_tools),
                         InventedBuilding(name, program=program, identity=identity))
 
 

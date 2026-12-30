@@ -16,7 +16,7 @@ from .inventory_row import K_MISSING, K_NOT_NEEDED, K_OK, InventoryRow
 from .licence_consent import Licence
 from .provision_console import ProvisionConsole
 from .toolchains.nvidia_tools import (
-    K_COMPILER_ENTRY, K_HEADER_ENTRY, K_MAKER, NvidiaTools, tools_root)
+    K_COMPILER_ENTRY, K_COST, K_HEADER_ENTRY, K_MAKER, NvidiaTools, tools_root)
 
 
 @final
@@ -86,5 +86,5 @@ class NvidiaToolsStage:
         if K_MAKER not in ctx.devices.makers():
             return K_NOT_NEEDED, "no NVIDIA GPU to compile for"
         if self._tools.licences(ctx):
-            return K_MISSING, "about 130 MB from NVIDIA, of which 22 MB are kept"
+            return K_MISSING, K_COST
         return K_OK, str(tools_root(ctx.home))

@@ -11,7 +11,9 @@ import os
 import shutil
 import tempfile
 import typing
+from collections.abc import Mapping
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Callable, MutableMapping, Sequence
 
 from sushicore.errors import CommitMismatchError
@@ -37,7 +39,7 @@ from ._process import _run_quiet
 from .adaptivecpp_compat import confirm_timeout as _confirm_timeout  # noqa: F401  (deprecated)
 from .adaptivecpp_compat import find_windows_llvm as _find_windows_llvm  # noqa: F401  (deprecated)
 from .stamp import toolchains_dir
-from .toolchain import ToolchainEnv
+from .toolchain import OwnTools, ToolchainEnv
 
 if typing.TYPE_CHECKING:
     from ..config import ProvisionConfig
@@ -63,7 +65,7 @@ class AdaptiveCppToolchain:
 
     key = "adaptivecpp"
     pinned_on = ("windows",)
-    own_tools: tuple[str, ...] = ()
+    own_tools: Mapping[str, OwnTools] = MappingProxyType({})
     renews = False
     loads_adapters = False
 

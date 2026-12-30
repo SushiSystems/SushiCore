@@ -209,10 +209,12 @@ builds and test runs of each repository on SushiSYCL are phases 2 to 5 of SushiS
 **Ruling: `setup` installs the package of SushiSYCL's release and builds nothing.** A source build
 needs a C++26 compiler and SushiLog on every consumer's machine (SushiSYCL's COMPILATION).
 
-**Ruling: a toolchain states what it needs of a GPU's toolkit.** `own_tools` names the makers it
-compiles for with tools its own install brings, and `loads_adapters` says whether its programs reach a
-GPU through DPC++'s adapters. The GPU stage reads both and knows no toolchain. SushiSYCL needs 22 MB of
-CUDA, so a machine on it is spared the toolkit.
+**Ruling: a toolchain states what it needs of a GPU's toolkit.** `own_tools` holds the tools its own
+install brings, by the maker whose GPUs it compiles for with them, and `loads_adapters` says whether its
+programs reach a GPU through DPC++'s adapters. The GPU stage reads both and knows no toolchain.
+SushiSYCL needs 22 MB of CUDA, so a machine on it is spared the toolkit. A build, the table of `setup`
+and the devices command ask the same entry where those tools are (`toolchain_toolkits.py`), so a card
+is compiled for on a machine that never had a CUDA toolkit.
 
 **Ruling: the choice is installed, and one that renews itself on every setup.** Another member of the
 group does not satisfy it: a machine with oneAPI alone has no compiler for a build on `intel-llvm`.

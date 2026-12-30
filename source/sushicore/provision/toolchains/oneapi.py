@@ -7,7 +7,9 @@
 from __future__ import annotations
 
 import typing
+from collections.abc import Mapping
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Callable
 
 from sushicore.proc import CommandRunner
@@ -20,7 +22,7 @@ from ..licence_consent import Licence, LicenceConsent, is_accepted
 from ..install_context import InstallContext
 from ..process_run import provision_runner
 from ..target import K_WINDOWS
-from .toolchain import ToolchainEnv
+from .toolchain import OwnTools, ToolchainEnv
 
 if typing.TYPE_CHECKING:
     from ..config import ProvisionConfig
@@ -57,7 +59,7 @@ class OneApiToolchain:
 
     key = "oneapi"
     pinned_on = ("windows",)
-    own_tools: tuple[str, ...] = ()
+    own_tools: Mapping[str, OwnTools] = MappingProxyType({})
     renews = False
     loads_adapters = False
 

@@ -28,7 +28,7 @@ from .provision.dependency_home import DEFAULT_HOME, DependencyHome
 from .provision.machine_devices import machine_selection
 from .provision.module_manifest import fragment_path
 from .provision.config import ProvisionSettings
-from .provision.registered_toolkits import RegisteredToolkits
+from .provision.toolchain_toolkits import ToolchainToolkits
 from .provision.toolchains.building.llvm_bundle import bundle_root
 from .provision.toolchains.registry import DEFAULT_REGISTRY, ToolchainRegistry
 from .provision.toolchains.sycl_toolchain import SyclToolchain
@@ -175,7 +175,8 @@ class StackConfig(ProvisionSettings):
         """
         if self.stack_gpus:
             return read_targets(self.stack_gpus)
-        targets = targets_of(self.chosen_devices(warn), RegisteredToolkits(self))
+        targets = targets_of(self.chosen_devices(warn),
+                             ToolchainToolkits(lambda: self, registry=self.registry))
         for line in targets.warnings():
             warn(line)
         return targets
