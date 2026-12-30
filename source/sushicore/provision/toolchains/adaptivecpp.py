@@ -68,6 +68,7 @@ class AdaptiveCppToolchain:
     own_tools: Mapping[str, OwnTools] = MappingProxyType({})
     renews = False
     loads_adapters = False
+    opencl_processor = False
 
     def __init__(self, *, home: DependencyHome = DEFAULT_HOME) -> None:
         """Bind the home :meth:`locate` reads; :meth:`install` reads the home of its context.

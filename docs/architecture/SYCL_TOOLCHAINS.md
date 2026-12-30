@@ -42,7 +42,9 @@ A toolchain also says what it needs of a GPU's toolkit, and the GPU stage leaves
 | `adaptivecpp`, `oneapi` | The same toolkits, without the adapters |
 | `sushisycl` | ROCm for an AMD GPU, no CUDA and no adapters |
 
-With two toolchains in one run a toolkit is left out when neither needs it.
+With two toolchains in one run a toolkit is left out when neither needs it. The processor is a device of
+`intel-llvm` and `oneapi` through an OpenCL driver, which `setup` fetches where there is none; `sushisycl`
+and `adaptivecpp` run on it without one.
 
 ### SushiSYCL
 

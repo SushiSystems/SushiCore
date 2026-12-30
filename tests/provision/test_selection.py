@@ -70,17 +70,19 @@ def test_a_present_choice_is_installed_again_only_when_it_renews_itself():
     assert _keys(source, present, chosen="sushisycl") == ["sushisycl"]
 
 
-@pytest.mark.parametrize(("chosen", "requested", "own_tools", "adapters"), [
-    ("sushisycl", (), {"nvidia"}, False),
-    ("sushisycl", ("intel-llvm",), set(), True),
-    ("intel-llvm", (), set(), True),
-    ("oneapi", (), set(), False),
+@pytest.mark.parametrize(("chosen", "requested", "own_tools", "adapters", "opencl"), [
+    ("sushisycl", (), {"nvidia"}, False, False),
+    ("sushisycl", ("intel-llvm",), set(), True, True),
+    ("intel-llvm", (), set(), True, True),
+    ("oneapi", (), set(), False, True),
 ], ids=["its own tools", "beside one that needs CUDA", "a present default", "no adapters"])
-def test_the_gpu_toolkits_follow_the_toolchains_in_use(chosen, requested, own_tools, adapters):
-    """Check what a run leaves out of the GPU stage, the present choice counted."""
+def test_the_gpu_toolkits_follow_the_toolchains_in_use(
+        chosen, requested, own_tools, adapters, opencl):
+    """Check what a run leaves out beside the toolchains, the present choice counted."""
     source = InMemoryDependencySource([_sycl("sushisycl"), _sycl("intel-llvm"), _sycl("oneapi")])
     selection = derive(source, {chosen: True}, requested=requested, chosen=chosen)
-    assert (selection.own_tools, selection.adapters) == (frozenset(own_tools), adapters)
+    assert (selection.own_tools, selection.adapters, selection.opencl_processor) == (
+        frozenset(own_tools), adapters, opencl)
 
 
 def test_a_requested_key_turns_on_beside_the_default():
