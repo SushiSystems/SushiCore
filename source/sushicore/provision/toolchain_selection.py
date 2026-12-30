@@ -21,12 +21,14 @@ class ToolchainSelection:
         own_tools: The makers whose toolkit is left out, because every toolchain of the module
             brings its own tools for their GPUs.
         adapters: Whether DPC++'s GPU adapters are built.
+        opencl_processor: Whether the processor needs an OpenCL driver to be a SYCL device.
     """
 
     toolchains: frozenset[str] = frozenset()
     gpu: bool = False
     own_tools: frozenset[str] = frozenset()
     adapters: bool = True
+    opencl_processor: bool = True
 
     def includes(self, name: str) -> bool:
         """Return whether the SYCL toolchain *name* is installed."""

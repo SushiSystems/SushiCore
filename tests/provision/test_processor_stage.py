@@ -66,8 +66,10 @@ def test_a_processor_without_a_driver_gets_one(tmp_path, recording_console):
     ((K_RYZEN,), {}, "OK"),
     ((), {"devices": K_OFF}, "NOT NEEDED"),
     ((), {"selection": ToolchainSelection(frozenset({"oneapi"}))}, "MISSING"),
+    ((), {"selection": ToolchainSelection(opencl_processor=False)}, "NOT NEEDED"),
     ((), {"dry_run": True}, "MISSING"),
-], ids=["a driver of the machine", "the processor is off", "oneAPI brings one", "a dry run"])
+], ids=["a driver of the machine", "the processor is off", "oneAPI brings one",
+        "the toolchain needs none", "a dry run"])
 def test_nothing_is_fetched_where_none_is_needed(
         tmp_path, recording_console, processors, overrides, status):
     """Leaves the machine as it is."""

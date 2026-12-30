@@ -82,6 +82,9 @@ class ProcessorStage:
         owner = next(dep.owner for dep in self._source.all() if dep.name == K_PROCESSOR_DRIVER)
         if self._is_off(ctx):
             return (K_PROCESSOR_DRIVER, K_NOT_NEEDED, owner, "the processor is off")
+        if not ctx.selection.opencl_processor:
+            return (K_PROCESSOR_DRIVER, K_NOT_NEEDED, owner,
+                    "the toolchain runs on the processor without it")
         state = self._state(ctx)
         if state.is_device:
             return (K_PROCESSOR_DRIVER, K_OK, owner, escape(state.describe()))
@@ -128,6 +131,7 @@ class ProcessorStage:
     def _is_wanted(self, ctx: InstallContext) -> bool:
         """Return whether the run downloads the driver; the oneAPI toolchain brings its own."""
         return (self._is_declared(ctx) and not self._is_off(ctx)
+                and ctx.selection.opencl_processor
                 and not ctx.selection.includes(ONEAPI.key)
                 and not self._state(ctx).is_device)
 

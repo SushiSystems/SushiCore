@@ -40,6 +40,7 @@ class SushiSyclToolchain:
     pinned_on = ("windows", "linux")
     renews = True
     loads_adapters = False
+    opencl_processor = False
 
     def __init__(self, *, home: DependencyHome = DEFAULT_HOME,
                  package: SushiSyclPackage | None = None, front_end: FrontEndBundle | None = None,

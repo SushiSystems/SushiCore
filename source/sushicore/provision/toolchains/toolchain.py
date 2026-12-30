@@ -62,6 +62,8 @@ class Toolchain(ToolkitFinder, typing.Protocol):
             every setup of a module that builds with it runs the install.
         loads_adapters: Whether its programs reach a GPU through DPC++'s adapters, which a run
             then builds.
+        opencl_processor: Whether its programs reach the processor through an OpenCL driver, which a
+            run then fetches where the machine has none.
     """
 
     key: str
@@ -69,6 +71,7 @@ class Toolchain(ToolkitFinder, typing.Protocol):
     own_tools: Mapping[str, OwnTools]
     renews: bool
     loads_adapters: bool
+    opencl_processor: bool
 
     def licences(self, ctx: InstallContext) -> list[Licence]:
         """Return the licences installing this toolchain needs for *ctx*; empty when none."""

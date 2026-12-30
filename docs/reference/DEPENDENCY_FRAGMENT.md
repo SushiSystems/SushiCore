@@ -135,7 +135,7 @@ pins the entry it stops with `sushicore.errors.ConfigError` naming it.
 
 These are the downloads the verifier sees. Every one but the PyPI wheels, `adaptivecpp` and `oneapi`
 is pinned in the base fragment. The digest of `cmake` and `git` is the vendor's checksum file or release notes; for
-`ninja`, `doxygen` and `intel-llvm`, whose projects publish none, it is the `digest` GitHub's
+`ninja`, `doxygen` and `intel-llvm`, whose projects publish none, and for `sushisycl` it is the `digest` GitHub's
 release API lists for the asset, which names the uploaded bytes.
 
 | Entry | Platform | File | Version | Pinned |
@@ -146,6 +146,7 @@ release API lists for the asset, which names the uploaded bytes.
 | `doxygen` | `windows` | `doxygen-1.18.0.windows.x64.bin.zip` from doxygen/doxygen | `Release_1_18_0` | Yes, from the GitHub release API |
 | `intel-llvm` | `windows` | `sycl_windows.tar.gz` from intel/llvm | `v7.2.1` | Yes, from the GitHub release API |
 | `intel-llvm` | `linux` | `sycl_linux.tar.gz` from intel/llvm | `v7.2.1` | Yes, from the GitHub release API |
+| `sushisycl` | `windows`, `linux` | `SushiSYCL-0.0.2-Windows-AMD64.zip` and `SushiSYCL-0.0.2-Linux-x86_64.tar.gz` from SushiSystems/SushiSYCL | `v0.0.2` | Yes, from the GitHub release API |
 | `cuda-nvcc` | `windows`, `linux` | The `cuda_nvcc` archive of CUDA 12.9.2 from NVIDIA | `12.9.86` | Yes, from NVIDIA's `redistrib_12.9.2.json` |
 | `cuda-cudart` | `windows`, `linux` | The `cuda_cudart` archive of CUDA 12.9.2 from NVIDIA | `12.9.79` | Yes, from NVIDIA's `redistrib_12.9.2.json` |
 | `intel-opencl-rt`, `tbb`, `tcmlib`, `intel-cmplr-lic-rt` | `windows`, `linux` | One wheel each from PyPI | In SushiRuntime's fragment | Yes, from PyPI's JSON metadata |

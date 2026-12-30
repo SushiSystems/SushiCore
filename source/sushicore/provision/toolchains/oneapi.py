@@ -62,6 +62,7 @@ class OneApiToolchain:
     own_tools: Mapping[str, OwnTools] = MappingProxyType({})
     renews = False
     loads_adapters = False
+    opencl_processor = True
 
     def locate(self, cfg: "ProvisionConfig") -> ToolkitInstall | None:
         """Return the configured oneAPI root when it is a folder, or None."""

@@ -97,7 +97,8 @@ def doctor_checks(state: ModuleState, managers: list[IPackageManager], git: IGit
                chosen_toolchain_check(state.source, held, cfg.toolchain, state.program),
                fragment_check(state.source, cfg.platform, False, fix,
                               held_by_managers(managers, cfg.platform)),
-               processor_check(state.source, cfg.platform, dependency_home, fix, read_processors),
+               processor_check(state.source, cfg.platform, dependency_home, fix, read_processors,
+                               cfg.toolchain),
                stamp_check(home.root(home=dependency_home)),
                digest_check(state.source, cfg.platform)]
             + _sushi_checks(state, git, fix))

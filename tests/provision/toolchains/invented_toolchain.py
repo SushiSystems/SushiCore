@@ -22,13 +22,14 @@ class InventedInstaller:
     def __init__(self, key: str, *, result: bool = True, log: list[str] | None = None,
                  pinned_on: tuple[str, ...] = ("windows", "linux"),
                  own_tools: Mapping[str, OwnTools] | None = None, renews: bool = False,
-                 loads_adapters: bool = True) -> None:
+                 loads_adapters: bool = True, opencl_processor: bool = True) -> None:
         """Declare the toolchain *key*."""
         self.key = key
         self.pinned_on = pinned_on
         self.own_tools = own_tools or {}
         self.renews = renews
         self.loads_adapters = loads_adapters
+        self.opencl_processor = opencl_processor
         self._result = result
         self._log = [] if log is None else log
 

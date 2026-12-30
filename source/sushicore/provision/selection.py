@@ -15,6 +15,7 @@ from typing import Collection, Mapping, Sequence, final
 from .fragments import SHARED_OWNER, IDependencySource
 from .toolchain_selection import ToolchainSelection
 from .toolchains.registry import DEFAULT_REGISTRY, ToolchainRegistry
+from .toolchains.toolchain import Toolchain
 
 
 @final
@@ -81,16 +82,11 @@ def _member_to_install(members: Sequence[str], present: Mapping[str, bool], chos
     return None if any(present.get(member) for member in members) else members[0]
 
 
-def _gpu_needs(names: Collection[str], registry: ToolchainRegistry) -> tuple[frozenset[str], bool]:
-    """Return the makers whose toolkit no toolchain of *names* needs, and whether one needs adapters.
-
-    Without a toolchain every toolkit and adapter is needed.
-    """
-    installers = [registry.row(name).installer for name in names]
+def _own_makers(installers: Collection[Toolchain]) -> frozenset[str]:
+    """Return the makers whose toolkit none of *installers* needs; none without a toolchain."""
     if not installers:
-        return frozenset(), True
-    return (frozenset.intersection(*(frozenset(each.own_tools) for each in installers)),
-            any(each.loads_adapters for each in installers))
+        return frozenset()
+    return frozenset.intersection(*(frozenset(each.own_tools) for each in installers))
 
 
 def derive(source: IDependencySource, present: Mapping[str, bool], *,
@@ -111,6 +107,8 @@ def derive(source: IDependencySource, present: Mapping[str, bool], *,
     wanted = {_member_to_install(members, present, chosen, registry) for members in required}
     toolchains = frozenset({name for name in wanted if name} | set(requested))
     in_use = {chosen} if any(chosen in members for members in required) else set()
-    own_tools, adapters = _gpu_needs(toolchains | in_use, registry)
-    return ToolchainSelection(toolchains, any(dep.gpu_only for dep in source.all()),
-                              own_tools, adapters)
+    installers = [registry.row(name).installer for name in toolchains | in_use]
+    return ToolchainSelection(
+        toolchains, any(dep.gpu_only for dep in source.all()), _own_makers(installers),
+        adapters=not installers or any(each.loads_adapters for each in installers),
+        opencl_processor=not installers or any(each.opencl_processor for each in installers))

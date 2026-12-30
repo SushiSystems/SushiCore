@@ -211,7 +211,9 @@ needs a C++26 compiler and SushiLog on every consumer's machine (SushiSYCL's COM
 
 **Ruling: a toolchain states what it needs of a GPU's toolkit.** `own_tools` holds the tools its own
 install brings, by the maker whose GPUs it compiles for with them, and `loads_adapters` says whether its
-programs reach a GPU through DPC++'s adapters. The GPU stage reads both and knows no toolchain.
+programs reach a GPU through DPC++'s adapters. The GPU stage reads both and knows no toolchain. For the
+processor `opencl_processor` says whether a run fetches Intel's OpenCL driver, which SushiSYCL and
+AdaptiveCpp never load.
 SushiSYCL needs 22 MB of CUDA, so a machine on it is spared the toolkit. A build, the table of `setup`
 and the devices command ask the same entry where those tools are (`toolchain_toolkits.py`), so a card
 is compiled for on a machine that never had a CUDA toolkit.
