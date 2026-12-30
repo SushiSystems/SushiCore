@@ -14,6 +14,7 @@ files and its own checker tests, when it has them, run after them.
 | `hooks/commit_msg.py` | A commit's subject, pages and tests trailer; then lists the backlog entries and design topics an accepted commit leaves as they were | Message file |
 | `hooks/record_reminder.py` | Nothing itself; names the backlog entries and design topics that changed files touch and the change has not updated | |
 | `checking/ignored_paths.py` | Nothing itself; names the files and folders git ignores, which no checker reads | |
+| `checking/run_suite.py` | Nothing itself; runs the `unittest` files of a folder side by side and prints the failed ones; a file in which no test ran failed | Test folder |
 | `checking/check_sushicore_pin.py` | The sushicore requirement of the CLI's pyproject.toml: a lower bound only, so a SushiCore release forces no release of the repository, and not above the release the constraints file of CI fixes | Repository root |
 | `documentation/check_source_comments.py` | C++, GLSL, TypeScript and Python: license block, file header, block ceiling, `//` and `#` runs, separators, history words, `@date` | Files or folders |
 | `documentation/check_docs_layout.py` | `docs/` entries, required documents, document names, work folders, none opened under `docs/agent/` after 2026-12-22, status lines in the four forms, design ceiling, links under `docs/`, in the root README and in module pages, reachability from `docs/README.md`, the page of each module (`README.md` under `modules/<tier>/`, the root `README.md` of a repository with one module, `SKILL.md` in a skills folder), roadmap, journal, handover, milestone, priority and to-do files; `--report` also lists the archive candidates by the date in the status line, which fail nothing | Repository root |
@@ -116,7 +117,7 @@ it fails to load when the file leaves it out.
 | `K_TESTS_LINE` | `False` | `tests_trailer.py` | A `fix` or `feat` commit stages a test or carries a `Tests:` line |
 | `K_CI_CHECK_COMMAND` | `python -m sushicore.tools check` | `check_workflows.py` | The command some job of every workflow runs, unless the workflow calls one of the repository's own |
 | `K_CI_PLATFORMS` | `("ubuntu", "windows")` | `check_workflows.py` | The runner label prefixes; for each, a job that runs the check command runs on a label that starts with it |
-| `K_EXTRA_TEST_FOLDERS` | `()` | `check_all.py` | Test folders run beside the repository's own checker tests |
+| `K_EXTRA_TEST_FOLDERS` | `()` | `check_all.py` | Folders of `unittest` cases run beside the repository's own checker tests |
 | `K_PACKAGE_CHECKERS` | `()` | `check_all.py` | The package checkers the repository runs beside the shared list |
 | `K_TEST_VALUE_SINCE` | `""` | `check_test_value.py` | The commit after which a written or edited test case is judged; empty is off |
 | `K_SMALL_FORBIDDEN_EXTRA` | `()` | `check_test_value.py` | Patterns a small test may not hold, beside the shared ones |

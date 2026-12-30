@@ -76,7 +76,9 @@ merge.
   gates nothing. `backlog check --report`, `backlog list --late`, `backlog next` and
   `check_docs_layout.py --report` report it. A checker holds such a rule in its `reports` table,
   which `--report` prints and which never fails the checker.
-- The checker test suites run in `check` and in CI, never in a hook.
+- The checker test suites run in `check` and in CI, never in a hook. They are `unittest` cases. A
+  test file in which `unittest` finds none fails, because until 2026-12-30 such a file passed without
+  a test having run; the owner approved this that day.
 - A rule added to a checker lands, in the repository that adopts the new SushiCore pin, with the
   baseline entries for what it finds, so a pin bump never turns an untouched module red.
 - No skip mechanism exists. There is nothing to skip: the one commit hook, `commit-msg`, reads only

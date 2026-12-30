@@ -6,8 +6,8 @@
 
 Usage: python -m sushicore.tools.checking.run_suite <folder>
 
-One process takes the sum of the files; this takes about the slowest one. It prints the output of
-each failed file and exits 1 when any failed.
+It takes about as long as the slowest file, prints the output of each failed one and exits 1 when
+any failed. A file in which unittest finds no test, such as one of pytest functions, failed too.
 """
 
 from __future__ import annotations
@@ -21,7 +21,12 @@ from pathlib import Path
 
 K_WORKERS = min(8, os.cpu_count() or 1)
 K_PATTERN = "test_*.py"
+#: What unittest exits with when no test ran, from Python 3.12 on.
 K_NO_TESTS_RAN = 5
+#: What unittest writes then in every release, unless it skipped the tests it found.
+K_RAN_NONE = "Ran 0 tests in "
+K_SKIPPED = "skipped="
+K_NO_TEST = "no test ran: this suite runs unittest cases, and the file holds none"
 K_SEPARATOR = "\n"
 
 
@@ -30,16 +35,20 @@ def test_file_names(folder: Path) -> list[str]:
     return sorted({path.name for path in folder.rglob(K_PATTERN) if path.is_file()})
 
 
-def run_file(interpreter: str, folder: Path, name: str) -> tuple[int, str]:
-    """Runs the tests of one file name below *folder*; returns the exit code and its output.
+def ran_nothing(code: int, output: str) -> bool:
+    """Returns whether an exit code of unittest and its output say that it found no test."""
+    return code == K_NO_TESTS_RAN or (code == 0 and K_RAN_NONE in output and K_SKIPPED not in output)
 
-    A file with no test is no failure; unittest reports it as exit code 5.
-    """
+
+def run_file(interpreter: str, folder: Path, name: str) -> tuple[int, str]:
+    """Runs the tests of one file name below *folder*; returns the exit code and its output."""
     done = subprocess.run(
         [interpreter, "-m", "unittest", "discover", "-q", "-s", str(folder), "-p", name],
         capture_output=True, text=True, encoding="utf-8", check=False)
-    code = 0 if done.returncode == K_NO_TESTS_RAN else done.returncode
-    return code, f"{done.stdout}{done.stderr}"
+    output = f"{done.stdout}{done.stderr}"
+    if ran_nothing(done.returncode, output):
+        return K_NO_TESTS_RAN, K_NO_TEST
+    return done.returncode, output
 
 
 def run_folder(interpreter: str, folder: Path) -> tuple[int, str]:
