@@ -100,9 +100,9 @@ required      = false
 gpu_only      = true
 linux_apt     = []
 windows_vcpkg = []
-version       = "v0.0.3"
-url           = { windows = "https://github.com/SushiSystems/SushiSYCL/releases/download/v0.0.3/SushiSYCL-0.0.3-Windows-AMD64.zip", linux = "https://github.com/SushiSystems/SushiSYCL/releases/download/v0.0.3/SushiSYCL-0.0.3-Linux-x86_64.tar.gz" }
-sha256        = { windows = "c98f5a93971a437ddebf1cd6fcc1609ad933912f3729c2a8f3e4dc40e78e4f62", linux = "d49d2cbdd149c515dcfbae619eeb9ccafb355c513578844d9f88a0a823889494" }
+version       = "v0.0.4"
+url           = { windows = "https://github.com/SushiSystems/SushiSYCL/releases/download/v0.0.4/SushiSYCL-0.0.4-Windows-AMD64.zip", linux = "https://github.com/SushiSystems/SushiSYCL/releases/download/v0.0.4/SushiSYCL-0.0.4-Linux-x86_64.tar.gz" }
+sha256        = { windows = "300f8b04e003644a24727e1ac85fea2c0c38f489066aa958abe1c14215912252", linux = "ae71f98ca850e799ffce89e0e3d14c59fdfa0cf5cf7a3821490bec0f1174cf2d" }
 
 [cuda-nvcc]
 # NVIDIA's compiler, of which setup keeps ptxas and libdevice for SushiSYCL. 12.9 is the last CUDA
