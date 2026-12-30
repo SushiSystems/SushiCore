@@ -24,6 +24,7 @@ from pathlib import Path
 from sushicore.tools.checking.checker import Checker, Issue, run  # noqa: E402
 from sushicore.tools.checking.ignored_paths import folders_of, walk_files  # noqa: E402
 from sushicore.tools.checking.source_file import SourceFile, read_files  # noqa: E402
+from sushicore.tools.testing.rust_units import reachable_files  # noqa: E402
 
 K_DATA_FOLDERS = frozenset({"fixtures", "goldens", "Fixtures", "Goldens"})
 K_GENERATED_FOLDERS = frozenset({"__pycache__"})
@@ -41,6 +42,7 @@ K_PRIVATE_FOLDER = "source"
 K_TREE_FOLDERS = ("tests", "modules", K_APPLICATIONS_FOLDER, "include", K_PRIVATE_FOLDER, "Assets",
                   K_UNITY_MARKER)
 K_CPP_TEST_SUFFIXES = frozenset({".cpp", ".h", ".hpp"})
+K_RUST_SUFFIX = ".rs"
 K_INCLUDE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]')
 
 
@@ -67,22 +69,28 @@ class Language:
 
 
 K_CPP = Language("include", frozenset({".h", ".hpp"}), "test_", ".cpp", frozenset(), True, compile_prefix="compile_")
-K_LANGUAGES = (
-    K_CPP,
+#: The languages whose units lie in a `source/` folder, an application's too.
+K_SOURCE_LANGUAGES = (
     Language("source", frozenset({".py"}), "test_", ".py", frozenset({"__init__.py"}), True,
              frozenset({"__main__.py"})),
     Language("source", frozenset({".ts", ".tsx"}), "", ".test.ts", frozenset({"index.ts"}), False),
+    Language("source", frozenset({K_RUST_SUFFIX}), "test_", ".rs", frozenset({"lib.rs", "main.rs"}), False),
 )
+K_LANGUAGES = (K_CPP, *K_SOURCE_LANGUAGES)
 
 
 @dataclass(frozen=True, slots=True)
 class Entries:
-    """Holds what a repository holds below its test, source and product folders, as values."""
+    """Holds what a repository holds below its test, source and product folders, as values.
+
+    `unreachable` names the source files that no test reaches by themselves, so that none is asked for.
+    """
 
     root: Path
     files: frozenset[Path]
     folders: frozenset[Path]
     sources: tuple[SourceFile, ...]
+    unreachable: frozenset[Path] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -182,9 +190,9 @@ def _strip(relative: Path, language: Language, owner: Path) -> Path:
 
 
 def _add_owner(expected: dict[Path, Path], tests: Path, owner: Path, folder: Path,
-               below: dict[Path, list[Path]]) -> None:
+               below: dict[Path, list[Path]], languages: Iterable[Language] = K_LANGUAGES) -> None:
     """Adds the expected test of every unit in a module, application or single-module root."""
-    for language in K_LANGUAGES:
+    for language in languages:
         base = folder / language.folder
         for unit in _units(below, base, language):
             relative = _strip(unit.relative_to(base), language, owner)
@@ -250,7 +258,7 @@ def _layered(entries: Entries) -> TestMirror:
     expected: dict[Path, Path] = {}
     owners: set[Path] = set()
     modules = root / "modules"
-    below = _files_below(entries.files)
+    below = _files_below(entries.files - entries.unreachable)
     if modules in entries.folders:
         for tier in _subfolders(entries.folders, modules):
             for module in _subfolders(entries.folders, tier):
@@ -264,6 +272,7 @@ def _layered(entries: Entries) -> TestMirror:
         for unit in _units(below, application, K_CPP):
             relative = unit.relative_to(application)
             expected[tests / owner / relative.parent / K_CPP.test_name(unit)] = unit
+        _add_owner(expected, tests, owner, application, below, K_SOURCE_LANGUAGES)
     return _mirror(entries, tests, expected, frozenset(owners), below)
 
 
@@ -302,8 +311,17 @@ def _generated(path: Path, top: Path) -> bool:
     return any(part in K_GENERATED_FOLDERS for part in path.relative_to(top).parts)
 
 
+def _unreachable_rust(files: Iterable[Path], tests: Path) -> frozenset[Path]:
+    """Reads the Rust files outside tests/ and returns those no test reaches by themselves."""
+    rust = read_files(
+        sorted(path for path in files if path.suffix == K_RUST_SUFFIX and not path.is_relative_to(tests)),
+        _every)
+    texts = {source.path: source.text for source in rust}
+    return frozenset(texts) - reachable_files(texts)
+
+
 def _entries_of(root: Path) -> Entries:
-    """Reads the files and folders a mirror is built from, and the text of each C++ file below tests/."""
+    """Reads the files and folders a mirror is built from, and the texts the rules need."""
     found: set[Path] = set()
     for name in K_TREE_FOLDERS:
         top = root / name
@@ -316,7 +334,7 @@ def _entries_of(root: Path) -> Entries:
     folders = frozenset(path for path in found if path.is_dir())
     tests = root / "tests"
     headers = sorted(path for path in files if path.is_relative_to(tests) and path.suffix in K_CPP_TEST_SUFFIXES)
-    return Entries(root, files, folders, read_files(headers, _every))
+    return Entries(root, files, folders, read_files(headers, _every), _unreachable_rust(files, tests))
 
 
 def collect(paths: list[Path]) -> Iterable[TestMirror]:

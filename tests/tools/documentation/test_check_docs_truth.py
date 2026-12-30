@@ -57,6 +57,12 @@ K_SOURCE = {
     ),
 }
 K_PASSAGE = "The world advances every body by one fixed step and then settles contacts. " * 5
+K_RUST_SOURCE = {
+    "modules/kernel/frames/source/frame_allocator.rs": (
+        "pub const K_MAX_FRAMES: usize = 4;\npub struct FrameAllocator<'a> { slots: &'a mut [u32] }\n"
+        "impl<'a> FrameAllocator<'a> { pub fn allocate_frame(&mut self) -> Option<u32> { None } }\n"
+    ),
+}
 
 
 def _repository(files: dict[str, str]) -> RepositoryFiles:
@@ -135,6 +141,26 @@ class NamedSymbolsTest(unittest.TestCase):
         )
         found = _found(rule_named_symbols, {"modules/core/engine/README.md": page})
         self.assertEqual(found, [("modules/core/engine/README.md", 7)])
+
+    def test_reads_the_names_of_a_rust_source_file(self) -> None:
+        """Accepts names a `.rs` file holds or Rust's own library has, and reports an absent one."""
+        page = (
+            "# Frames\n\n`FrameAllocator::allocate_frame()` and `K_MAX_FRAMES`, a `core::fmt::Write`\n"
+            "and an `alloc::vec::Vec`\n\n`FrameAllocator::release_frame()`\n"
+        )
+        found = _found(rule_named_symbols, {"modules/kernel/frames/README.md": page, **K_RUST_SOURCE})
+        self.assertEqual(found, [("modules/kernel/frames/README.md", 6)])
+
+    def test_reads_a_rust_block_past_its_lifetimes(self) -> None:
+        """Reports the absent calls between two lifetimes, not the names the block declares."""
+        page = (
+            "# Frames\n\n```rust\ntrait MemoryTable<'a> { type CellIndex; }\n"
+            "macro_rules! table_cell { () => {}; }\n"
+            "fn use_frame<'a>(from: &'a mut FrameAllocator<'a>) { lost_call(); let mark = 'x'; gone_call(); }\n"
+            "```\n"
+        )
+        found = _found(rule_named_symbols, {"modules/kernel/frames/README.md": page, **K_RUST_SOURCE})
+        self.assertEqual(found, [("modules/kernel/frames/README.md", 6)] * 2)
 
     def test_leaves_a_design_document_to_its_intent(self) -> None:
         """Reports nothing for a name a design document plans and the source lacks."""

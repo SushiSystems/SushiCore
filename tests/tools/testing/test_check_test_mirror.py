@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import io
 import sys
 import tempfile
@@ -167,7 +168,7 @@ class TestPrivateInclude(unittest.TestCase):
 
 
 class TestLanguagesAndApplications(unittest.TestCase):
-    """Covers Python and TypeScript sources and the headers of an application."""
+    """Covers Python, TypeScript and Rust sources and the headers of an application."""
     K_TEST_SIZE = "small"
 
     def test_python_mirrors_each_source_file_below_its_package(self) -> None:
@@ -178,6 +179,20 @@ class TestLanguagesAndApplications(unittest.TestCase):
     def test_typescript_mirrors_each_source_file_of_a_module(self) -> None:
         mirror = mirror_of(("modules/web/viewer/source/camera.ts", "modules/web/viewer/source/index.ts"))
         self.assertEqual(expected_tests(mirror), ["tests/web/viewer/camera.test.ts"])
+
+    def test_rust_mirrors_each_source_file_of_a_module_and_of_an_application(self) -> None:
+        mirror = mirror_of(("modules/kernel/frames/source/lib.rs", "modules/kernel/frames/source/area/frame.rs",
+                            "applications/kernel/source/main.rs", "applications/kernel/source/report.rs",
+                            "applications/kernel/build.rs"))
+        self.assertEqual(expected_tests(mirror), ["tests/applications/kernel/test_report.rs",
+                                                  "tests/kernel/frames/area/test_frame.rs"])
+
+    def test_a_rust_test_of_a_file_no_test_can_reach_is_reported(self) -> None:
+        files = ("modules/kernel/frames/source/frame.rs", "modules/kernel/frames/source/wire.rs",
+                 "tests/kernel/frames/main.rs", "tests/kernel/frames/test_frame.rs", "tests/kernel/frames/test_wire.rs")
+        hidden = frozenset({K_ROOT / "modules/kernel/frames/source/wire.rs"})
+        mirror = mirrors_of(dataclasses.replace(entries_of(files), unreachable=hidden))[0]
+        self.assertEqual(findings(mirror), [("rule_orphan_test", "test_wire.rs")])
 
     def test_an_application_mirrors_to_tests_applications(self) -> None:
         mirror = mirror_of(("include/Acme/acme.hpp", "applications/editor/panels/outliner.hpp",
@@ -261,6 +276,18 @@ class TestMirrorCommand(unittest.TestCase):
             "tests/unit:1: rule_mirror_folders: folder has no counterpart in the source tree",
             "tests/unit/test_physics_world.cpp:1: rule_orphan_test: "
             "mirrors no header or source file; rename it or move it to its unit's mirror",
+        ]))
+
+    def test_command_reads_which_rust_files_a_test_can_reach(self) -> None:
+        code, lines = self.command({
+            "modules/kernel/frames/source/lib.rs": "mod frame;\nmod wire;\npub use frame::A;\n",
+            "modules/kernel/frames/source/frame.rs": "pub struct A;\nimpl A {\n    pub fn new() -> A {\n        A\n    }\n}\n",
+            "modules/kernel/frames/source/wire.rs": "pub fn read() {}\n",
+            "tests/kernel/frames/main.rs": "",
+        })
+        self.assertEqual((code, lines), (1, [
+            "modules/kernel/frames/source/frame.rs:1: rule_untested_unit: "
+            "no test file; expected tests/kernel/frames/test_frame.rs",
         ]))
 
     def test_command_skips_pycache_folders_outside_git(self) -> None:
