@@ -13,20 +13,19 @@ from __future__ import annotations
 
 import os
 import shutil
-import tarfile
 import typing
 import urllib.request
-import zipfile
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from sushicore.errors import DigestMismatchError
 from sushicore.proc import CommandRunner
 
 from .. import home as home_paths
+from ..archive_files import ArchiveError, unpack_archive
 from ..dependency_home import DEFAULT_HOME, DependencyHome
 from ..host import current_host
 from ..integrity import verify_sha256
-from ..licence_consent import Licence
+from ..nvidia_licence import K_CUDA_LICENCE as K_CUDA_LICENCE
 from ...quiet_runner import quiet_runner
 from ..system import USER_AGENT
 from .cuda_release import RedistArchive, RedistRelease
@@ -38,11 +37,6 @@ K_REQUIRED_COMPONENTS = ("cuda_nvcc", "cuda_cudart", "cuda_nvml_dev")
 #: Parts of the compiler that some releases publish on their own; installed when published.
 K_COMPANION_COMPONENTS = ("cuda_crt", "libnvvm", "cuda_cccl")
 
-#: The licence NVIDIA ships the CUDA redistributable archives under.
-K_CUDA_LICENCE = Licence(
-    "NVIDIA CUDA Toolkit End User License Agreement",
-    "https://docs.nvidia.com/cuda/eula/index.html",
-)
 
 class ToolkitInstallError(ToolkitSourceError):
     """A release could not be downloaded, verified or unpacked."""
@@ -190,12 +184,12 @@ class RedistToolkitInstaller:
         scratch = self._base() / ".unpack"
         _remove_tree(scratch)
         try:
-            _extract(archive, _long_path(scratch))
+            unpack_archive(archive, _long_path(scratch))
             tops = [entry for entry in _long_path(scratch).iterdir() if entry.is_dir()]
             if len(tops) != 1:
                 raise ToolkitInstallError(f"{archive.name} does not hold one top folder")
             shutil.copytree(tops[0], _long_path(root), symlinks=True, dirs_exist_ok=True)
-        except (OSError, tarfile.TarError, zipfile.BadZipFile) as error:
+        except (OSError, ArchiveError) as error:
             raise ToolkitInstallError(f"{archive.name} could not be unpacked: "
                                       f"{error}") from error
         finally:
@@ -217,28 +211,6 @@ def _matches(path: Path, archive: RedistArchive) -> bool:
     except DigestMismatchError:
         return False
     return True
-
-
-def _extract(archive: Path, dest: Path) -> None:
-    """Unpack a ``.zip`` or ``.tar.xz`` archive into *dest*, refusing paths that leave it."""
-    dest.mkdir(parents=True)
-    if archive.suffix == ".zip":
-        with zipfile.ZipFile(archive) as bundle:
-            for member in bundle.namelist():
-                parts = PurePosixPath(member.replace("\\", "/")).parts
-                if member.startswith(("/", "\\")) or ":" in member or ".." in parts:
-                    raise ToolkitInstallError(f"{archive.name} holds an unsafe path {member}")
-            bundle.extractall(dest)
-        return
-    with tarfile.open(archive) as bundle:
-        data_filter = getattr(tarfile, "data_filter", None)
-        if data_filter is not None:
-            bundle.extractall(dest, filter=data_filter)
-            return
-        for member in bundle.getmembers():
-            if not (dest / member.name).resolve().is_relative_to(dest.resolve()):
-                raise ToolkitInstallError(f"{archive.name} holds an unsafe path {member.name}")
-        bundle.extractall(dest)
 
 
 def _remove_tree(path: Path) -> None:

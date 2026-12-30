@@ -51,6 +51,11 @@ class ITarget(ABC):
 
     @property
     @abstractmethod
+    def ptxas_executable(self) -> str:
+        """Return the file name of NVIDIA's assembler."""
+
+    @property
+    @abstractmethod
     def python_executable(self) -> str:
         """Return the name the Python interpreter is looked up by on PATH."""
 

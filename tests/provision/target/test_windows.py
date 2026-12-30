@@ -16,7 +16,7 @@ from sushicore.provision.target import WindowsTarget
 
 @pytest.mark.small
 @pytest.mark.parametrize(("attribute", "expected"), [
-    ("clang_executable", "clang++.exe"), ("nvcc_executable", "nvcc.exe"),
+    ("clang_executable", "clang++.exe"), ("nvcc_executable", "nvcc.exe"), ("ptxas_executable", "ptxas.exe"),
     ("python_executable", "python"), ("vcpkg_executable", "vcpkg.exe"),
     ("vcpkg_triplet", "x64-windows"), ("acpp_launcher", "acpp.bat"),
     ("intel_llvm_asset", "sycl_windows.tar.gz"), ("adapter_install_subdir", "bin"),

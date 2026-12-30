@@ -16,6 +16,7 @@ from . import home, module_plan, selection, sushi_setup
 from .configure_step import ConfigureStep
 from .detect_step import DetectStep
 from .doctor_command import run_doctor
+from .download_stages import download_stages
 from .download_verifier import DownloadVerifier
 from .gpu.registry import DEFAULT_REGISTRY
 from .install_deps_step import InstallDepsStep
@@ -27,7 +28,6 @@ from .module_provision import ModuleProvision
 from .outcome import K_EXIT_USAGE, Outcome, failed
 from .install_context import InstallContext
 from .pipeline import InstallPipeline
-from .processor_stage import ProcessorStage
 from .sinks import ModuleSink
 from .toolchain_status import toolchain_status
 
@@ -96,7 +96,9 @@ def run_setup(module: ModuleProvision, *, dry_run: bool, yes: bool,
         console.error(str(exc))
         return failed(K_EXIT_USAGE)
     actions = module.actions or MachineActions()
-    devices = (actions.read_devices(cfg.platform, console.warn) if chosen.gpu
+    stages = download_stages(source, console, actions)
+    is_reading_devices = chosen.gpu or any(stage.reads_devices for stage in stages)
+    devices = (actions.read_devices(cfg.platform, console.warn) if is_reading_devices
                else DeviceSelection(()))
     for_any_machine = chosen.gpu and purpose is Purpose.ANY_MACHINE
     if for_any_machine:
@@ -104,11 +106,10 @@ def run_setup(module: ModuleProvision, *, dry_run: bool, yes: bool,
     consent = LicenceConsent(console, accept_flag=accept_licences)
     verifier = DownloadVerifier(source.digests(cfg.platform), source.downloads(cfg.platform))
     managers = module_plan.managers_of(module, cfg, consent, verifier=verifier)
-    processor = ProcessorStage(source, console, read_processors=actions.read_processors)
     install = InstallDepsStep(source, managers, console=console, actions=actions,
-                              processor=processor, verifier=verifier)
+                              stages=stages, verifier=verifier)
     pipeline = InstallPipeline([
-        DetectStep(source, managers, processor=processor, console=console,
+        DetectStep(source, managers, stages=stages, console=console,
                    **_detect_options(module)),
         LicenceConsentStep(consent, [install.licences]),
         install,

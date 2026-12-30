@@ -14,7 +14,7 @@ list the functions a build calls.
 | `intel-llvm` | The bundle's `clang++` | `llvm_root`, else a bundle below a dependency root | Yes |
 | `adaptivecpp` | `acpp` | `acpp_exe`, else a dependency root or `PATH` | Yes |
 | `oneapi` | `icpx`, on Windows `icx-cl` | `icx_compiler`, else the installer's folder or `PATH`; `oneapi_root` names the folder of its setvars script | Yes |
-| `sushisycl` | `sushisycl++` of an installed package | `sushisycl_root`, else `toolchains/sushisycl` below a dependency root | No, so the advice names the setting |
+| `sushisycl` | `sushisycl++` of an installed package | `sushisycl_root`, else `toolchains/sushisycl` below a dependency root | Yes |
 
 SushiSYCL is a package and no host compiler: `sushisycl++` compiles the sources that hold kernels, and
 the `clang++` of the intel/llvm bundle every other one. CMake gets the package as `SushiSYCL_DIR`, and
@@ -27,6 +27,45 @@ A run needs the libraries its tree was linked against, so the search paths of a 
 come from the `SushiSYCL_DIR` of its CMake cache when no setting and no install names a package.
 `sr test` therefore finds `sushisycl.dll` in a shell that never set `SR_SUSHISYCL_ROOT`, while
 `toolchain` and `doctor` still report the package as not installed there.
+
+## What setup installs for a toolchain
+
+The build uses the toolchain the settings name, so `setup` installs that one, and no other on the
+machine stands in for it. A module whose settings name none of the toolchains it declares takes any of
+them.
+
+A toolchain also says what it needs of a GPU's toolkit, and the GPU stage leaves the rest out:
+
+| Name | Installed beside it for a GPU |
+| --- | --- |
+| `intel-llvm` | CUDA for an NVIDIA GPU, ROCm for an AMD one, and the adapters of Unified Runtime |
+| `adaptivecpp`, `oneapi` | The same toolkits, without the adapters |
+| `sushisycl` | ROCm for an AMD GPU, no CUDA and no adapters |
+
+With two toolchains in one run a toolkit is left out when neither needs it.
+
+### SushiSYCL
+
+`setup` brings three things for `sushisycl` and names two of them to the compiler:
+
+1. **A clang++ of version 23 or later**, which reads SushiSYCL's kernels. It is the one of the intel/llvm
+   bundle. An older bundle that `setup` installed is replaced; one that `llvm_root` names is an error
+   with that setting in it.
+2. **The package of SushiSYCL's release**, from GitHub, into `toolchains/sushisycl`. It takes no C++
+   compiler to install. Every later `setup` compares it with the pin and replaces an older release. A
+   package without a release in its stamp, which somebody built, stays, and so does the one
+   `sushisycl_root` names.
+3. **For an NVIDIA GPU `ptxas`, libdevice and `cuda.h`**, taken out of two archives of CUDA into
+   `toolchains/nvidia-tools`. NVIDIA's licence is asked for first. Refused, or without a network, the
+   run ends with a warning and SushiSYCL compiles for the processor alone.
+
+The paths of the first and the third go into the file `sushisycl.toml` beside `sushisycl++`, which
+reads them there. A setting in that file that already names something is left as it is, and an upgrade
+carries it over. A package `sushisycl_root` names is never written to. AMD's tools need no entry:
+the environment of a build names them in `SY_AMD_TOOLS`, inside the ROCm that `setup` installed.
+
+SushiSYCL itself is a module that compiles kernels without the toolchain. Its own fragment pins the two
+archives of CUDA, and `sy setup` fetches the same three files from there.
 
 ## The environment of a build
 

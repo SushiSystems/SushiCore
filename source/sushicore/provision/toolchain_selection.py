@@ -18,10 +18,15 @@ class ToolchainSelection:
     Args:
         toolchains: The names of the SYCL toolchains to install.
         gpu: Whether the detected GPU's toolkit is installed.
+        own_tools: The makers whose toolkit is left out, because every toolchain of the module
+            brings its own tools for their GPUs.
+        adapters: Whether DPC++'s GPU adapters are built.
     """
 
     toolchains: frozenset[str] = frozenset()
     gpu: bool = False
+    own_tools: frozenset[str] = frozenset()
+    adapters: bool = True
 
     def includes(self, name: str) -> bool:
         """Return whether the SYCL toolchain *name* is installed."""

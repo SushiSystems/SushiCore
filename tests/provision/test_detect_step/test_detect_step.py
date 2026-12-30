@@ -11,6 +11,7 @@ import pytest
 from sushicore.console_memory import RecordingConsole
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.detect_step import DetectStep, removal_note
+from sushicore.provision.fragments import Dependency
 from sushicore.provision.fragments_memory import InMemoryDependencySource
 from sushicore.provision.install_context import InstallContext
 from sushicore.provision.processor_stage import ProcessorStage
@@ -37,11 +38,30 @@ def test_each_package_of_the_processors_driver_has_one_row(provision_home):
     source, console = WheelIndex().source(), RecordingConsole()
     step = DetectStep(source, console=console, toolchain_status=lambda cfg, gpu: [],
                       sycl_compiler=lambda cfg, home: (None, ""),
-                      processor=ProcessorStage(source, console, read_processors=lambda: (K_RYZEN,)))
+                      stages=[ProcessorStage(source, console,
+                                             read_processors=lambda: (K_RYZEN,))])
     ctx = InstallContext(cfg=ProvisionSettings(platform="windows"))
     names = [dep.name for dep in source.all()]
     rows = step.inventory_rows(ctx, source.all())
     assert [row[:2] for row in rows if row[0] in names] == [(name, "OK") for name in names]
+
+
+@pytest.mark.medium
+@pytest.mark.parametrize(("toolchain", "expected"), [
+    ("intel-llvm", "MISSING"), ("adaptivecpp", "NOT NEEDED"),
+], ids=["the build uses it", "the build uses another"])
+def test_an_absent_toolchain_is_missing_only_when_the_build_uses_it(toolchain, expected):
+    """Assert another toolchain of the capability does not stand in for the one the settings name."""
+    source = InMemoryDependencySource([
+        Dependency(name=name, provides="sycl-toolchain", owner="sushiruntime")
+        for name in ("intel-llvm", "adaptivecpp")])
+    step = DetectStep(source, console=RecordingConsole(),
+                      toolchain_status=lambda cfg, gpu: [("intel-llvm", False, ""),
+                                                         ("adaptivecpp", True, "")],
+                      sycl_compiler=lambda cfg, home: (None, ""))
+    ctx = InstallContext(cfg=ProvisionSettings(platform="linux", toolchain=toolchain))
+    rows = {row[0]: row[1] for row in step.inventory_rows(ctx, source.all())}
+    assert rows["intel-llvm"] == expected
 
 
 @pytest.mark.small

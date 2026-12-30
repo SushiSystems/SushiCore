@@ -10,14 +10,13 @@ root rights. The tarball's top level is the ROCm root itself; releases sit side 
 from __future__ import annotations
 
 import os
-import posixpath
 import shutil
-import tarfile
 import typing
 import urllib.request
 from pathlib import Path
 
 from .. import home as home_paths
+from ..archive_files import ArchiveError, unpack_archive
 from ..dependency_home import DEFAULT_HOME, DependencyHome
 from ..host import current_host
 from ..system import USER_AGENT
@@ -88,8 +87,8 @@ class RocmTarballInstaller:
         staging = self.base_dir / f".{package.label}"
         _remove_tree(staging)
         try:
-            _extract(archive, _long_path(staging))
-        except (OSError, tarfile.TarError) as error:
+            unpack_archive(archive, _long_path(staging))
+        except (OSError, ArchiveError) as error:
             _remove_tree(staging)
             raise RocmInstallError(f"{archive.name} could not be unpacked: {error}") from error
         if not is_rocm_root(staging):
@@ -120,27 +119,6 @@ class RocmTarballInstaller:
         finally:
             part.unlink(missing_ok=True)
         return dest
-
-
-def _extract(archive: Path, dest: Path) -> None:
-    """Unpack a ``.tar.gz`` into *dest*, refusing members that leave it."""
-    dest.mkdir(parents=True)
-    with tarfile.open(archive) as bundle:
-        if hasattr(tarfile, "data_filter"):
-            bundle.extractall(dest, filter=_plain_member)
-            return
-        members = bundle.getmembers()
-        for member in members:
-            member.name = posixpath.normpath(member.name)
-            if not (dest / member.name).resolve().is_relative_to(dest.resolve()):
-                raise RocmInstallError(f"{archive.name} holds an unsafe path {member.name}")
-        bundle.extractall(dest, [member for member in members if member.name != "."])
-
-
-def _plain_member(member: tarfile.TarInfo, dest: str) -> tarfile.TarInfo | None:
-    """Return *member* checked by ``data_filter`` and without the ``./`` a long path refuses."""
-    name = posixpath.normpath(member.name)
-    return None if name == "." else tarfile.data_filter(member.replace(name=name, deep=False), dest)
 
 
 def _remove_tree(path: Path) -> None:

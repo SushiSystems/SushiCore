@@ -6,19 +6,27 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from sushicore.console_memory import RecordingConsole
 from sushicore.provision.config import ProvisionSettings
+from sushicore.provision.dependency_home import DependencyHome
 from sushicore.provision.fragments import Dependency
 from sushicore.provision.fragments_memory import InMemoryDependencySource
+from sushicore.provision.nvidia_licence import K_CUDA_LICENCE
 from sushicore.provision.gpu_stage import GpuStage
 from sushicore.provision.install_deps_plan import InstallServices
 from sushicore.provision.install_deps_plans.linux import K_LINUX_TOOLCHAIN_APT, LinuxInstallPlan
+from sushicore.provision.licence_consent import Licence
 from sushicore.provision.machine_actions import MachineActions
 from sushicore.provision.packages.base_memory import InMemoryLinuxPackageManager
 from sushicore.provision.install_context import InstallContext
 from sushicore.provision.step_result import StepResult
+from sushicore.provision.toolchain_selection import ToolchainSelection
+
+from tests.devices.sample_devices import GEFORCE, shared
 
 
 def _services(managers, dependencies=()) -> InstallServices:
@@ -35,11 +43,20 @@ def _context(**overrides) -> InstallContext:
     return InstallContext(cfg=ProvisionSettings(platform="linux"), **overrides)
 
 
+K_GPU_LICENCE = Licence("A driver's licence", "https://example.invalid")
+
+
 @pytest.mark.small
-def test_a_linux_run_names_no_licence_of_its_own():
-    """Check that the licences the GPU stage needs come back as they are."""
-    needed = []
-    assert LinuxInstallPlan().licences(_context(), needed, _services([])) is needed
+@pytest.mark.parametrize(("toolchain", "expected"), [
+    ("intel-llvm", [K_GPU_LICENCE]),
+    ("oneapi", [K_GPU_LICENCE]),
+    ("sushisycl", [K_GPU_LICENCE, K_CUDA_LICENCE]),
+])
+def test_a_linux_run_adds_the_licences_of_its_toolchains(toolchain, expected):
+    """Check that NVIDIA's tools ask for theirs and a package of the distribution for none."""
+    ctx = _context(selection=ToolchainSelection(frozenset({toolchain}), gpu=True),
+                   devices=shared(GEFORCE), home=DependencyHome(lambda: Path("/home/none")))
+    assert LinuxInstallPlan().licences(ctx, [K_GPU_LICENCE], _services([])) == expected
 
 
 @pytest.mark.small

@@ -10,7 +10,7 @@ import hashlib
 from pathlib import Path
 from typing import final
 
-from ..sycl_toolchain import EnvironmentScript, SearchFolders
+from ..sycl_toolchain import EnvironmentScript, SearchFolders, setup_command
 from ..toolchain_search import ToolchainSearch
 from .llvm_bundle import bundle_compiler, bundle_root, sanitizer_folders
 from .sanitizer_flags import clang_sanitizer_flags
@@ -80,8 +80,8 @@ class SushiSyclBuilding:
         return bool(self.program(search)) and bundle_root(search) is not None
 
     def install_advice(self, program: str) -> str:
-        """Return the setting that names an installed package; *program* installs none."""
-        return f"sushisycl_root in the cli/config.local.toml of {program}"
+        """Return the setup command of *program*."""
+        return setup_command(program, self.name)
 
     def search_folders(self, search: ToolchainSearch) -> SearchFolders:
         """Return the package's folders, where its library loads its backends from."""

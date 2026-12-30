@@ -68,16 +68,29 @@ def required_groups(source: IDependencySource,
             if required.intersection(members)}
 
 
-def _member_to_install(members: Sequence[str], present: Mapping[str, bool],
-                       chosen: str) -> str | None:
+def _member_to_install(members: Sequence[str], present: Mapping[str, bool], chosen: str,
+                       registry: ToolchainRegistry) -> str | None:
     """Return the toolchain of a group a run installs, or None when the machine has enough.
 
-    A build uses *chosen*, so another member of the group does not stand in for it. A group whose
-    first member is the choice is satisfied by any member, as one without a choice is.
+    A build uses *chosen*, so another member of the group does not stand in for it, and one that
+    renews itself is installed again. A group without the choice is satisfied by any member.
     """
-    if chosen in members and chosen != members[0]:
-        return None if present.get(chosen) else chosen
+    if chosen in members:
+        is_kept = present.get(chosen) and not registry.row(chosen).installer.renews
+        return None if is_kept else chosen
     return None if any(present.get(member) for member in members) else members[0]
+
+
+def _gpu_needs(names: Collection[str], registry: ToolchainRegistry) -> tuple[frozenset[str], bool]:
+    """Return the makers whose toolkit no toolchain of *names* needs, and whether one needs adapters.
+
+    Without a toolchain every toolkit and adapter is needed.
+    """
+    installers = [registry.row(name).installer for name in names]
+    if not installers:
+        return frozenset(), True
+    return (frozenset.intersection(*(frozenset(each.own_tools) for each in installers)),
+            any(each.loads_adapters for each in installers))
 
 
 def derive(source: IDependencySource, present: Mapping[str, bool], *,
@@ -94,7 +107,10 @@ def derive(source: IDependencySource, present: Mapping[str, bool], *,
     """
     for name in requested:
         registry.row(name)
-    wanted = {_member_to_install(members, present, chosen)
-              for members in required_groups(source, registry).values()}
-    return ToolchainSelection(frozenset({name for name in wanted if name} | set(requested)),
-                              any(dep.gpu_only for dep in source.all()))
+    required = required_groups(source, registry).values()
+    wanted = {_member_to_install(members, present, chosen, registry) for members in required}
+    toolchains = frozenset({name for name in wanted if name} | set(requested))
+    in_use = {chosen} if any(chosen in members for members in required) else set()
+    own_tools, adapters = _gpu_needs(toolchains | in_use, registry)
+    return ToolchainSelection(toolchains, any(dep.gpu_only for dep in source.all()),
+                              own_tools, adapters)

@@ -125,24 +125,30 @@ class GpuStage:
         self._provision(ctx, lambda spec: self._install(ctx, spec))
 
     def _chosen(self, ctx: InstallContext) -> Registry:
-        """Return the backends of the makers whose GPUs this run sets the machine up for."""
-        return self._registry.for_makers(ctx.devices.makers() if ctx.gpu else ())
+        """Return the backends of the makers whose GPUs this run sets the machine up for.
+
+        A maker whose tools every toolchain of the run brings itself is left out.
+        """
+        makers = ctx.devices.makers() if ctx.gpu else ()
+        return self._registry.for_makers(
+            tuple(maker for maker in makers if maker not in ctx.selection.own_tools))
 
     def _provision(self, ctx: InstallContext, install: Callable[[GpuBackendSpec], bool]) -> None:
-        """Hand each chosen backend to *install*, and build the adapters when there is one."""
+        """Hand each chosen backend to *install*, and build the adapters a toolchain loads."""
         if not ctx.gpu:
             return
-        chosen = self._chosen(ctx)
-        if not chosen.all():
+        if not ctx.devices.makers():
             self._console.info("No GPU to compile kernels for; the processor runs them.")
             return
+        chosen = self._chosen(ctx)
         for spec in chosen.all():
             if not install(spec):
                 message = (f"The toolkit for the GPUs of '{spec.probe_vendor}' was not installed, "
                            "so no kernel is compiled for them. The lines above say why.")
                 self._console.error(message)
                 ctx.warnings.append(message)
-        self._provision_adapters(ctx, chosen)
+        if ctx.selection.adapters and chosen.all():
+            self._provision_adapters(ctx, chosen)
 
     def _install_packages(self, ctx: InstallContext, spec: GpuBackendSpec,
                           manager: LinuxPackageManager) -> bool:

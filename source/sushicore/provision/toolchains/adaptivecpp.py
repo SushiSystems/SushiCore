@@ -63,6 +63,9 @@ class AdaptiveCppToolchain:
 
     key = "adaptivecpp"
     pinned_on = ("windows",)
+    own_tools: tuple[str, ...] = ()
+    renews = False
+    loads_adapters = False
 
     def __init__(self, *, home: DependencyHome = DEFAULT_HOME) -> None:
         """Bind the home :meth:`locate` reads; :meth:`install` reads the home of its context.

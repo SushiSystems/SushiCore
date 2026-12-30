@@ -43,10 +43,19 @@ class Toolchain(ToolkitFinder, typing.Protocol):
     Attributes:
         key: The toolchain's own name, e.g. ``"intel-llvm"``.
         pinned_on: The platforms whose install downloads a file a fragment pins under ``key``.
+        own_tools: The makers whose GPUs it compiles for with tools its install brings, so that
+            their toolkit is not needed.
+        renews: Whether an install on a machine that has it brings it to the pinned version, so that
+            every setup of a module that builds with it runs the install.
+        loads_adapters: Whether its programs reach a GPU through DPC++'s adapters, which a run
+            then builds.
     """
 
     key: str
     pinned_on: tuple[str, ...]
+    own_tools: tuple[str, ...]
+    renews: bool
+    loads_adapters: bool
 
     def licences(self, ctx: InstallContext) -> list[Licence]:
         """Return the licences installing this toolchain needs for *ctx*; empty when none."""

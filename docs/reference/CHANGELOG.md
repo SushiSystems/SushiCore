@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- 2026-12-30 — provision: Added the install of SushiSYCL to `setup --toolchain sushisycl`: the package of its release, a clang++ 23 and, for an NVIDIA GPU, three files of CUDA (`sushisycl.py`).
+- 2026-12-30 — provision: Changed the `intel-llvm` pin from a nightly to the release v7.2.1, whose clang 23 compiles SushiSYCL's kernels (`base.deps.toml`).
+- 2026-12-30 — provision: Fixed `setup` installing nothing when the machine held another SYCL toolchain than the one the settings choose (`selection.py`).
+- 2026-12-30 — provision: Changed `Toolchain`: a class of it now declares `own_tools`, `renews` and `loads_adapters`, by which a run leaves out GPU toolkits and adapters it does not need (`toolchain.py`).
+- 2026-12-30 — provision: Changed `DetectStep` and `InstallDepsStep`, which take `stages` in place of `processor`, one for each download beside the packages and the toolchains (`download_stage.py`).
+- 2026-12-30 — provision: Added the fetch of NVIDIA's `ptxas`, libdevice and `cuda.h` for a module whose own fragment pins them (`nvidia_tools_stage.py`).
+- 2026-12-30 — provision: Fixed a Linux run not asking for the licences of the toolchains it installs (`install_deps_plans/linux.py`).
+
 - 2026-12-28 — map: Replaced the dots and lines of the window with boxes placed by dependency, a Matrix and a **Focus** button (`assets/`).
 - 2026-12-28 — map: Removed dragging and the buttons **Tests**, **Arrows**, **All links**, **Reset** and depth from the window; the tests are always on the map (`assets/`).
 - 2026-12-28 — map: Added twelve rules to `map problems`, each with its reason and remedy, among them unused libraries, headers only tests include and modules that change together (`rules/`).

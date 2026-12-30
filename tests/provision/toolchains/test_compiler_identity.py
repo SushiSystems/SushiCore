@@ -12,7 +12,7 @@ import pytest
 
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
-from sushicore.provision.toolchains.compiler_identity import read_intel_llvm_commit
+from sushicore.provision.toolchains.compiler_identity import read_clang_major, read_intel_llvm_commit
 
 
 pytestmark = pytest.mark.small
@@ -72,3 +72,9 @@ def test_a_non_intel_clang_reports_no_commit():
 def test_a_failing_run_reports_no_commit(runner):
     """Check that a compiler that cannot start or times out gives None."""
     assert read_intel_llvm_commit(Path("clang++"), runner) is None
+
+
+@pytest.mark.parametrize(("printed", "expected"), [("23.1.1", 23), ("23.0.0git", 23), ("", None)])
+def test_reads_the_major_version_a_clang_prints(printed, expected):
+    """Check a release, a nightly and a program that prints no version."""
+    assert read_clang_major(Path("clang++"), _printing(printed)) == expected
