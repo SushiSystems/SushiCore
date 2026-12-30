@@ -50,7 +50,7 @@ K_INDEXED_SUFFIXES = frozenset(
     {
         "", ".h", ".hh", ".hpp", ".hxx", ".c", ".cc", ".cpp", ".cxx", ".inl", ".inc", ".in",
         ".glsl", ".comp", ".vert", ".frag", ".geom", ".ts", ".tsx", ".js", ".mjs", ".cjs",
-        ".py", ".pyi", ".cs", ".cmake", ".txt", ".toml", ".json", ".yml", ".yaml", ".sh",
+        ".py", ".pyi", ".cs", ".rs", ".cmake", ".txt", ".toml", ".json", ".yml", ".yaml", ".sh",
         ".ps1", ".bat", ".cfg", ".ini", ".md",
     }
 )
@@ -63,11 +63,12 @@ K_LINE_CEILINGS = {
 K_SOURCE_LANGUAGES = frozenset(
     {
         "c", "h", "cc", "cpp", "c++", "cxx", "hpp", "glsl", "python", "py", "typescript", "ts",
-        "tsx", "javascript", "js", "csharp", "cs",
+        "tsx", "javascript", "js", "csharp", "cs", "rust", "rs",
     }
 )
 K_HASH_COMMENT_LANGUAGES = frozenset({"python", "py"})
-K_FOREIGN_NAMESPACES = frozenset({"std", "sycl", "cl", "testing"})
+K_LIFETIME_LANGUAGES = frozenset({"rust", "rs"})
+K_FOREIGN_NAMESPACES = frozenset({"std", "core", "alloc", "sycl", "cl", "testing"})
 K_NAMING_WORDS = frozenset({"snake_case", "kebab_case", "PascalCase", "CamelCase"})
 K_FOREIGN_MACRO_PREFIXES = frozenset({"K", "CMAKE", "CPACK", "EXPECT", "ASSERT", "TEST"})
 K_MACRO_PREFIX_FLOOR = 20
@@ -112,8 +113,10 @@ K_LINE_COMMENT = re.compile(r"//.*$")
 K_HASH_COMMENT = re.compile(r"#.*$")
 K_BLOCK_COMMENT = re.compile(r"/\*.*?\*/")
 K_STRING = re.compile(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'")
+K_LIFETIME = re.compile(r"'[A-Za-z_]\w*\b(?!')")
 K_DECLARED_TYPE = re.compile(
-    r"\b(?:struct|class|enum|union|using|namespace|concept|def|define)\s+([A-Za-z_]\w*)"
+    r"\b(?:struct|class|enum|union|using|namespace|concept|def|define|trait|type|mod|fn"
+    r"|macro_rules!)\s+([A-Za-z_]\w*)"
 )
 K_DECLARED_VALUE = re.compile(
     r"(?:^|[\s(,])(?!(?:return|co_return|co_await|co_yield|throw|new|delete|else|case|await"
@@ -149,6 +152,8 @@ class Fence:
         for line in self.lines:
             if K_INCLUDE.match(line):
                 continue
+            if self.language in K_LIFETIME_LANGUAGES:
+                line = K_LIFETIME.sub(" ", line)
             line = K_BLOCK_COMMENT.sub(" ", K_LINE_COMMENT.sub("", K_STRING.sub('""', line)))
             if self.language in K_HASH_COMMENT_LANGUAGES:
                 line = K_HASH_COMMENT.sub("", line)
