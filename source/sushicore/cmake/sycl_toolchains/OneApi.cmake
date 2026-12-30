@@ -97,6 +97,10 @@ function(sushi_sycl_toolchain_takes_device out device)
     set(${out} "${answer}" PARENT_SCOPE)
 endfunction()
 
+function(sushi_sycl_toolchain_brings_gpu_tools out device)
+    set(${out} FALSE PARENT_SCOPE)
+endfunction()
+
 function(sushi_sycl_toolchain_portable_devices out)
     _sushi_dpcpp_portable_devices(devices)
     set(${out} "${devices}" PARENT_SCOPE)

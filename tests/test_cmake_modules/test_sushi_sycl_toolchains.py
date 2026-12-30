@@ -27,8 +27,8 @@ pytestmark = pytest.mark.medium
 K_CONTRACT = """
 sushi_sycl_require_toolchain()
 foreach(name IN ITEMS find_compiler prepare_project per_source precompiles_kernels takes_driver_options
-        names_cuda_arch links_modules options compile host link_module takes_device portable_devices
-        spell_devices publish_devices runtime)
+        names_cuda_arch links_modules options compile host link_module takes_device brings_gpu_tools
+        portable_devices spell_devices publish_devices runtime)
     if(NOT COMMAND sushi_sycl_toolchain_${name})
         list(APPEND missing ${name})
     endif()

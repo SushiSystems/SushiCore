@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-30 — cmake: Added `sushi_sycl_brings_gpu_tools()`, by which a build on SushiSYCL compiles for an NVIDIA GPU on a machine without the CUDA toolkit (`SushiSyclTarget.cmake`).
+
 ## v0.32.0 — 2026-12-30
 
 - 2026-12-30 — provision: Added the install of SushiSYCL to `setup --toolchain sushisycl`: the package of its release, a clang++ 23 and, for an NVIDIA GPU, three files of CUDA (`sushisycl.py`).

@@ -81,6 +81,16 @@ function(sushi_sycl_takes_device out device)
     set(${out} "${answer}" PARENT_SCOPE)
 endfunction()
 
+# sushi_sycl_brings_gpu_tools(<out> <device>)
+#   Sets <out> to TRUE when the toolchain compiles for <device> with tools of its own, so a build
+#   looks for no toolkit of the GPU's maker. <device> may be the start all devices of a maker share,
+#   such as nvidia_gpu_sm_.
+function(sushi_sycl_brings_gpu_tools out device)
+    sushi_sycl_require_toolchain()
+    sushi_sycl_toolchain_brings_gpu_tools(answer "${device}")
+    set(${out} "${answer}" PARENT_SCOPE)
+endfunction()
+
 # sushi_sycl_portable_devices(<out> [<tuned device>...])
 #   Sets <out> to the devices that reach the GPUs of machines nobody has seen: every GPU the toolchain
 #   supports is served by one of them or by one of the tuned devices, which a project compiles for

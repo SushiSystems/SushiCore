@@ -154,6 +154,10 @@ with the card, so there each card has its own.
 An AMD code object runs on its own ISA alone and has no such fallback. A repository asks
 `sushi_sycl_takes_device()` first and leaves a card out when the compiler does not know its ISA.
 
+A repository that builds for the GPUs whose toolkit it finds asks `sushi_sycl_brings_gpu_tools()` as
+well. SushiSYCL compiles for an NVIDIA GPU with `ptxas` and libdevice, which `setup` fetches, so a
+search for `nvcc` would leave the card out on a machine that has all it needs.
+
 Intel's compiler can take one source at a time as `intel-llvm`'s does: same driver, headers beside it.
 `oneapi` answers no because the CMake package of Intel's compiler puts `-fsycl` on the target every
 library links, so each unit of each consumer compiles for the devices. Phase 5 gives `oneapi` the
