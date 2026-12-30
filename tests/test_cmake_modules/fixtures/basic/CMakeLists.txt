@@ -30,6 +30,10 @@ target_link_libraries(probe PRIVATE basic_sanitizers)
 sushi_check_test_sizes(probe SOURCES ${BASIC_SUITES})
 sushi_test_support(probe)
 
+string(CONCAT basic_compiler
+    "compiler=${CMAKE_CXX_COMPILER_ID} simulates=${CMAKE_CXX_SIMULATE_ID} "
+    "architecture=${CMAKE_CXX_COMPILER_ARCHITECTURE_ID}")
+message(STATUS "sushi-probe ${basic_compiler}")
 message(STATUS "sushi-probe CMAKE_LINKER_TYPE=${CMAKE_LINKER_TYPE}")
 message(STATUS "sushi-probe CMAKE_MSVC_RUNTIME_LIBRARY=${CMAKE_MSVC_RUNTIME_LIBRARY}")
 message(STATUS "sushi-probe CMAKE_MAP_IMPORTED_CONFIG_DEBUG=${CMAKE_MAP_IMPORTED_CONFIG_DEBUG}")
