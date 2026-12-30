@@ -16,6 +16,8 @@ from sushicore.console_memory import RecordingConsole
 from sushicore.loader_errors import ProgramStartError
 from sushicore.ninja_dry_run import K_DRY_RUN_ARGUMENTS
 from sushicore.proc_memory import RecordingRunner
+from sushicore.provision.host import current_host
+from sushicore.provision.links import make_dir_link
 
 K_TREE = Path("tree")
 
@@ -210,6 +212,28 @@ def test_clean_tree_removes_only_that_directory(tmp_path):
     driver = CMakeDriver(RecordingConsole(), _runner())
     driver.clean_tree(build)
     assert sibling.is_dir()
+
+
+@pytest.mark.medium
+def test_clean_tree_removes_a_file_whose_path_is_over_260_characters(tmp_path):
+    """An interrupted build leaves such files, which Windows opens by their long form alone."""
+    build = tmp_path / "build"
+    deep = current_host().long_path(build / ("a" * 120) / ("b" * 120))
+    deep.mkdir(parents=True)
+    (deep / "kernel.obj").write_text("")
+    CMakeDriver(RecordingConsole(), _runner()).clean_tree(build)
+    assert not build.exists()
+
+
+@pytest.mark.medium
+def test_clean_tree_never_empties_the_folder_a_linked_tree_points_to(tmp_path):
+    target = tmp_path / "elsewhere"
+    target.mkdir()
+    (target / "kept.txt").write_text("")
+    make_dir_link(tmp_path / "build", target)
+    with pytest.raises(CleanTreeError):
+        CMakeDriver(RecordingConsole(), _runner()).clean_tree(tmp_path / "build")
+    assert (target / "kept.txt").is_file()
 
 
 @pytest.mark.medium
