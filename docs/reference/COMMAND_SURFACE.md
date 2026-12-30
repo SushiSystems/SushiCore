@@ -60,7 +60,8 @@ them does.
 ## The devices
 
 `devices` is declared once by `register_devices_command`, for a CLI that builds, runs or installs for the
-devices of a machine. `machine_device_chooser` gives the service behind it.
+devices of a machine. `machine_device_chooser` gives the service behind it; `settings=` hands it the
+program's configuration, whose toolchain decides what a GPU needs.
 
 | Command | Does |
 | --- | --- |

@@ -182,8 +182,9 @@ compiles nothing.
 | `DevicePicker` | Port that asks a person for every device at once: in the terminal, and in memory for tests |
 | `DeviceToolkits` | Port that tells what kernels for one maker's GPUs need: a name, the folder of one that serves them, the folder of one that does not, and a cost, as a `MakerToolkit` |
 
-`provision/registered_toolkits.py` answers `DeviceToolkits` from the registry of GPU backends. The chooser
-and the table of `setup` ask the same port, so they cannot name different toolkits.
+`provision/registered_toolkits.py` answers `DeviceToolkits` from the registry of GPU backends, and
+`provision/toolchain_toolkits.py` puts the tools the chosen toolchain brings before them. The chooser,
+the build and the table of `setup` ask the same port, so they cannot name different toolkits.
 
 `provision/machine_devices.py` puts the adapters, the file and the variable together for this machine.
 On the test machine that takes 0.6 s, most of it for the OpenCL drivers, which are asked in a process of

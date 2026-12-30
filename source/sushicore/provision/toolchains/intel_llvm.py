@@ -9,9 +9,11 @@ from __future__ import annotations
 import shutil
 import tempfile
 import typing
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Callable
 
 from sushicore.deps_fragment import Download
@@ -30,7 +32,7 @@ from ..target import target_of
 from .compiler_identity import read_intel_llvm_commit
 from .stamp import (
     has_sanitizer_runtime, read_toolchain_stamp, toolchains_dir, write_toolchain_stamp)
-from .toolchain import ToolchainEnv
+from .toolchain import OwnTools, ToolchainEnv
 from .toolchain_licence import (
     LicenceTextError, bundled_licence, fetch_licence, install_licence, licence_path,
     llvm_licence_url)
@@ -47,7 +49,7 @@ class IntelLlvmToolchain:
 
     key = "intel-llvm"
     pinned_on = ("windows", "linux")
-    own_tools: tuple[str, ...] = ()
+    own_tools: Mapping[str, OwnTools] = MappingProxyType({})
     renews = False
     loads_adapters = True
 

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import typing
+from collections.abc import Mapping
 from pathlib import Path
 
 from ..dependency_home import DEFAULT_HOME, DependencyHome
@@ -15,13 +16,14 @@ from ..install_context import InstallContext
 from ..install_location import ToolkitInstall
 from ..licence_consent import Licence
 from .building.sushi_sycl import package_root
+from .driver_nvidia_tools import DriverNvidiaTools
 from .driver_settings import (
     K_DRIVER_SETTINGS, DriverSettingsError, fill_driver_settings, read_driver_setting)
 from .front_end_bundle import FrontEndBundle
 from .nvidia_tools import K_MAKER, NvidiaTools, tools_root
 from .stamp import read_toolchain_stamp
 from .sushisycl_package import SushiSyclPackage
-from .toolchain import ToolchainEnv
+from .toolchain import OwnTools, ToolchainEnv
 from .toolchain_search import ToolchainSearch
 
 if typing.TYPE_CHECKING:
@@ -36,7 +38,6 @@ class SushiSyclToolchain:
 
     key = "sushisycl"
     pinned_on = ("windows", "linux")
-    own_tools = (K_MAKER,)
     renews = True
     loads_adapters = False
 
@@ -52,6 +53,7 @@ class SushiSyclToolchain:
             nvidia: Provides the tools for NVIDIA GPUs.
         """
         self._home = home
+        self.own_tools: Mapping[str, OwnTools] = {K_MAKER: DriverNvidiaTools(home)}
         self._package = package or SushiSyclPackage()
         self._front_end = front_end or FrontEndBundle()
         self._nvidia = nvidia or NvidiaTools()

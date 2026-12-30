@@ -29,6 +29,9 @@ K_MAKER = "nvidia"
 #: The folder the files are kept in, below the toolchains, laid out like a CUDA toolkit.
 K_FOLDER = "nvidia-tools"
 
+#: What fetching the files takes, as a table says it.
+K_COST = "about 130 MB from NVIDIA, of which 22 MB are kept"
+
 #: The manifest entry that pins NVIDIA's compiler archive, whose version the folder is stamped with.
 K_COMPILER_ENTRY = "cuda-nvcc"
 

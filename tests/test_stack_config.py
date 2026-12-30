@@ -281,6 +281,23 @@ def test_a_gpu_that_no_toolkit_serves_is_named():
     assert ["gfxffff" in line for line in lines] == [True]
 
 
+def test_a_gpu_is_compiled_for_with_the_tools_its_toolchain_brings(tmp_path, monkeypatch):
+    """Check that a build on SushiSYCL needs no CUDA toolkit beside the tools setup fetched."""
+
+    class _Card(_Config):
+        """A module on a machine that compiles for one NVIDIA architecture."""
+
+        def chosen_devices(self, warn=print):
+            """Return the architecture alone."""
+            return DeviceSelection((), (TargetArchitecture("nvidia", "sm_86"),))
+
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin" / "ptxas").write_bytes(b"")
+    monkeypatch.setenv("SY_NVIDIA_TOOLS", str(tmp_path))
+    config = _Card(platform="linux", toolchain="sushisycl")
+    assert config.kernel_targets() == KernelTargets({"nvidia": ("sm_86",)})
+
+
 def test_a_config_that_turns_vcpkg_off_resolves_none_whatever_is_present(provision_home, tmp_path):
     """Check that use_vcpkg False resolves no vcpkg, with a tree present and an explicit root set."""
     (provision_home / "vcpkg").mkdir(parents=True)
