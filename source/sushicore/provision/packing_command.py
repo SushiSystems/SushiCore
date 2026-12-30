@@ -67,7 +67,8 @@ def _parameters(verb: PackingVerb, module: ModuleProvision) -> tuple[CommandPara
 
 def register_packing_command(app: "typer.Typer", module: ModuleProvision, verb: PackingVerb,
                              runner: CommandRunner | None = None,
-                             tree_name: Callable[[ProvisionConfig], str] = plain_name) -> None:
+                             tree_name: Callable[[ProvisionConfig], str] = plain_name,
+                             compiler: Callable[[ProvisionConfig], str] | None = None) -> None:
     """Add *verb* to *app*: install a built tree to a prefix, then archive it with CPack.
 
     The command installs; it does not check what it installs.
@@ -77,11 +78,12 @@ def register_packing_command(app: "typer.Typer", module: ModuleProvision, verb: 
         module: What the CLI hands the shared commands; its config names the cmake executable,
             and its switch gives the command ``--runs-on``.
         runner: Runs cmake and CPack; a runner that exits 127 for a missing executable when ``None``.
-        tree_name: Returns the name of the tree that is packed when ``--build-dir`` names none,
-            before the words of the module's switch.
+        tree_name: Deprecated: the former name of the tree, for a CLI that gives no *compiler*.
+        compiler: Returns the word the name of the tree that is packed starts with when
+            ``--build-dir`` names none: the SYCL toolchain, or the word of the compiler.
     """
     program = module.profile.program
-    tree = PackedTree(module.purpose_switch, tree_name)
+    tree = PackedTree(module.purpose_switch, compiler, tree_name)
     command = f"{program} {verb.name}"
     epilog = "\n".join((
         command,

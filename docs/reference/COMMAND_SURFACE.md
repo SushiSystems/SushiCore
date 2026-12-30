@@ -37,7 +37,7 @@ emit none; their exit code is the installer's.
 | `doctor` | `--for GROUP` | Reports the checks of the module; `GROUP` is `build`, `test`, `infer`, `eval` or a group the module adds, and every check of the group is required. Exits `1` when a required check fails |
 | `link` | `--workspace PATH` | Records the module in a workspace, which must carry its marker, as one operation |
 | `unlink` | `--workspace PATH` | Removes the module's entry and its link |
-| `package` | `--build-dir`, `--prefix`, `--no-archive`, `--force` | Installs a built library to a prefix and archives it with CPack; the tree is `build/default-release` unless `--build-dir` names one |
+| `package` | `--build-dir`, `--prefix`, `--no-archive`, `--force` | Installs a built library to a prefix and archives it with CPack; the tree is the plain Release one, `build/<compiler>-release`, unless `--build-dir` names one |
 | `ship` | `--build-dir`, `--prefix`, `--no-archive`, `--force` | Does the same with the programs of a repository |
 
 Where a CLI builds something else [for any machine](../guides/CLI_INTEGRATION.md#what-a-build-is-made-for),

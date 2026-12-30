@@ -24,23 +24,24 @@ K_VARIANTS = TreeVariants((TreeFeature("distributed", "SX_DISTRIBUTED"),
     ("asan", ("distributed",), "asan-distributed"),
     ("default", ("inference", "distributed"), "distributed-inference"),
 ])
-def test_name_puts_the_enabled_words_after_the_sanitizer_in_declared_order(base, enabled, expected):
-    assert K_VARIANTS.name(base, enabled) == expected
+def test_a_former_name_puts_the_enabled_words_after_the_sanitizer(base, enabled, expected):
+    with pytest.deprecated_call():
+        assert K_VARIANTS.name(base, enabled) == expected
 
 
 @pytest.mark.small
-def test_directory_is_the_tree_of_the_variant_and_the_type():
+def test_a_former_directory_is_the_tree_of_the_variant_and_the_type():
     root = Path("repo")
 
-    found = K_VARIANTS.directory(root, "default", "Release", ("distributed",))
+    with pytest.deprecated_call():
+        found = K_VARIANTS.directory(root, "default", "Release", ("distributed",))
 
     assert found == root / "build" / "distributed-release"
 
 
 @pytest.mark.small
-def test_folder_puts_the_words_before_the_build_type():
-    assert K_VARIANTS.folder("tsan-relwithdebinfo", ("distributed",)) == (
-        "tsan-distributed-relwithdebinfo")
+def test_words_are_in_declared_order_whatever_order_they_are_enabled_in():
+    assert K_VARIANTS.words(["inference", "distributed"]) == ("distributed", "inference")
 
 
 @pytest.mark.small

@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Names a build tree by its build type, and keeps each tree to the type in its name.
+"""Keeps each build tree to the build type in its name, and gives the type of a package.
 
 The reasoning is in docs/architecture/BUILD_TREES.md, section `build_tree`.
 """
@@ -23,7 +23,10 @@ K_RELEASE_PACKAGE_TYPE = "release"
 
 
 def tree_dir(root: Path, name: str, build_type: str) -> Path:
-    """Returns `build/<name>-<type>` under *root*, the one tree of *name* for *build_type*."""
+    """Returns `build/<name>-<type>` under *root*, a tree of the former names.
+
+    :meth:`~sushicore.tree_name.TreeName.directory` gives a tree of the names of today.
+    """
     return Path(root) / "build" / f"{name}-{build_type.lower()}"
 
 

@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Gives a build with another SYCL toolchain than the default a tree of its own.
+"""Tells CMake which SYCL toolchain a tree is built with, and keeps each tree to its own.
 
 The reasoning is in docs/design/SYCL_TOOLCHAINS/README.md, "The key and the tree".
 """
@@ -13,9 +13,9 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .cmake_cache import cached_value
+from .deprecated_name import warn_deprecated
 from .errors import ConfigError
-from .provision.config import K_DEFAULT_TOOLCHAIN
-from .tree_variants import K_PLAIN_NAME
+from .former_tree_name import former_base
 
 #: The CMake cache entry a CLI hands the name of the toolchain in.
 K_TOOLCHAIN_ENTRY = "SUSHI_SYCL_TOOLCHAIN"
@@ -27,20 +27,9 @@ def toolchain_definition(toolchain: str) -> str:
 
 
 def toolchain_base(base: str, toolchain: str) -> str:
-    """Returns the tree name of *base* built with *toolchain*; *base* for the default toolchain.
-
-    The words of a tree's features follow it, as :class:`~sushicore.tree_variants.TreeVariants`
-    appends them.
-    """
-    if toolchain == K_DEFAULT_TOOLCHAIN:
-        return base
-    return toolchain if base == K_PLAIN_NAME else f"{base}-{toolchain}"
-
-
-def toolchain_folder(folder: str, toolchain: str) -> str:
-    """Returns the folder of `build/` that *folder* is with *toolchain*; its name ends in a build type."""
-    base, _, build_type = folder.rpartition("-")
-    return f"{toolchain_base(base, toolchain)}-{build_type}"
+    """Returns the former tree name of *base* with *toolchain*. Deprecated: use `TreeName`."""
+    warn_deprecated("toolchain_tree.toolchain_base", "tree_name.TreeName")
+    return former_base(base, toolchain)
 
 
 def refuse_another_toolchain(build_dir: Path, toolchain: str,

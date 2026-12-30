@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Names a build tree by the features it is built with, and keeps each tree to its name.
+"""Holds the features a CLI builds trees with, and keeps each tree to the ones in its name.
 
 The reasoning is in docs/guides/CLI_INTEGRATION.md.
 """
@@ -17,10 +17,12 @@ from typing import final
 
 from .build_tree import tree_dir
 from .cmake_cache import cached_value
+from .deprecated_name import warn_deprecated
 from .errors import ConfigError
+from .former_tree_name import K_FORMER_PLAIN_NAME, former_name
 
-#: The name of the tree with no sanitizer and no feature.
-K_PLAIN_NAME = "default"
+#: Deprecated: a tree is named by :class:`~sushicore.tree_name.TreeName`, which has no such word.
+K_PLAIN_NAME = K_FORMER_PLAIN_NAME
 
 _K_TRUE_VALUES = frozenset({"ON", "TRUE", "YES", "Y", "1"})
 
@@ -52,26 +54,24 @@ class TreeVariants:
 
     features: tuple[TreeFeature, ...] = ()
 
+    def words(self, enabled: Collection[str] = ()) -> tuple[str, ...]:
+        """Returns the words of *enabled* in the order a tree's name holds them."""
+        return tuple(feature.word for feature in self.features if feature.word in enabled)
+
     def name(self, base: str, enabled: Collection[str] = ()) -> str:
-        """Returns the tree name of *base* with the words of *enabled*; *base* when none is."""
-        words = [feature.word for feature in self.features if feature.word in enabled]
-        if not words:
-            return base
-        return "-".join(words if base == K_PLAIN_NAME else [base, *words])
+        """Returns the former tree name of *base* with *enabled*. Deprecated: use `TreeName`."""
+        warn_deprecated("TreeVariants.name", "tree_name.TreeName")
+        return former_name(base, self.words(enabled))
 
     def directory(self, root: Path, base: str, build_type: str,
                   enabled: Collection[str] = ()) -> Path:
-        """Returns `build/<name>-<type>` under *root* for *base* with *enabled*."""
-        return tree_dir(root, self.name(base, enabled), build_type)
-
-    def folder(self, folder: str, enabled: Collection[str] = ()) -> str:
-        """Returns the variant of *folder*, a folder name that already ends in its build type."""
-        base, _, build_type = folder.rpartition("-")
-        return f"{self.name(base, enabled)}-{build_type}"
+        """Returns the former tree of *base* with *enabled*. Deprecated: use `TreeName.directory`."""
+        warn_deprecated("TreeVariants.directory", "tree_name.TreeName.directory")
+        return tree_dir(root, former_name(base, self.words(enabled)), build_type)
 
     def selections(self) -> list[tuple[str, ...]]:
         """Returns every set of enabled words a tree can have, the empty set first."""
-        words = [feature.word for feature in self.features]
+        words = self.words([feature.word for feature in self.features])
         return [chosen for size in range(len(words) + 1) for chosen in combinations(words, size)]
 
     def defines(self, enabled: Collection[str] = ()) -> list[str]:

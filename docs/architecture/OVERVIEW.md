@@ -21,7 +21,7 @@ and has no application of its own.
 | `module_config` | `ModuleConfig`: a module's project root and its layered config, the linked workspace's `[tool]` table included; `load` takes `root=`, `environment=` and `files=`, so a CLI test runs it with no disk and no process environment |
 | `stack_config` | `StackConfig`: the SYCL toolchain a module chose, the compiler and vcpkg it resolves to, and `locate_sibling` |
 | `nested_build` | What the CLI a build starts from hands down to the library CLIs it runs: the compiler, the chosen toolchain and the GPU architectures, as environment variables and back as settings |
-| `toolchain_chooser`, `toolchain_tree` | `ToolchainChooser`, the service behind `<cli> toolchain`; the name of a toolchain's build tree, the configure argument that names the toolchain, and the refusal of a tree built with another |
+| `toolchain_chooser`, `toolchain_tree` | `ToolchainChooser`, the service behind `<cli> toolchain`; the configure argument that names the toolchain, and the refusal of a tree built with another |
 | `device_chooser`, `machine_device_chooser` | `DeviceChooser`, the service behind `<cli> devices`, and the one of this machine |
 | `device_picker`, `device_picker_memory` | `DevicePicker`, the port that asks a person for every device at once, its terminal form and the one a test passes |
 | `key_reader`, `key_reader_windows`, `key_reader_posix`, `key_reader_memory` | `KeyReader`, the port that reads one key, a form for each platform and the one a test passes |
@@ -74,8 +74,10 @@ files a CLI hands it; the package re-exports it.
 | `run_program` | `run_program`: resolves a program under a build tree through an `ExecutableIndex` and runs it from the project root |
 | `app_window` | `Window` and `AppWindow`: an HTML file shown in a window of its own, for `map` and `hardware_report` |
 | `tree_size` | `tree_size` and `size_text`: the bytes below a folder, and a size as a person reads it |
-| `clean_command` | `register_clean_command`, `select_trees` and `clean_trees`: the `clean` command, which lists the build trees a `--type`, `--sanitize` or tree feature filter selects and removes them only with `--yes` |
-| `build_tree`, `tree_variants` | The tree a build type and its features build in, such as `build/distributed-release`, and the refusal of any other type or feature set in it |
+| `clean_command` | `register_clean_command`, `tree_folders` and `clean_trees`: the `clean` command, which lists the build trees a `--type`, `--sanitize` or tree feature filter selects and removes them only with `--yes` |
+| `tree_name`, `compiler_name`, `former_tree_name` | The folder of a tree from its compiler, build type and flags, such as `build/sushisycl-release-distributed`; the word of a compiler in it; the name earlier releases gave a tree |
+| `tree_catalog`, `former_tree_catalog` | `TreeCatalog`, the kinds of tree one CLI makes and the ones a filter selects, and its reading of the tables `register_clean_command` took before it |
+| `build_tree`, `tree_variants` | The features a tree can be built with, and the refusal of a build type or a feature set that is not the tree's own |
 | `tree_guard`, `tree_reuse` | `refuse_unfit_tree`, the one call that judges a tree before a configure, and the refusal of a tree CMake cannot configure again |
 | `build_admission` | The launcher entries that put a tree's compiles and links behind the gate, and the job count |
 | `build_gate` | The memory gate itself, the script every compile and link of a tree runs through |
@@ -398,17 +400,16 @@ A build tree of a large project costs hours, so the shared command removes nothi
 `--yes`: it says which trees the filter selects would be removed, with their sizes, and exits with code 2, which a script that
 expected them gone cannot mistake for success.
 
-The command knows the trees of the CLI, because the CLI hands it the tree name of each sanitizer
-and the build types it builds. `--type debug` selects the plain `default-debug` tree and no other,
-`--sanitize address` selects the trees of that sanitizer, and with neither every tree is
-selected. A CLI whose `--type` also picks a sanitizer, as `sr build --type asan` does, names
-those types in `type_trees`, so `sr clean --type asan` removes `asan-release`. A CLI that keeps more than trees under `build/`
+The command knows the trees of the CLI, because the CLI hands it a `TreeCatalog`. `--type debug` selects the plain
+`<compiler>-debug` tree and no other, `--sanitize address` selects the trees of that sanitizer, and with neither every tree is
+selected. A CLI whose `--type` also picks a sanitizer, as `sr build --type asan` does, gives
+that type a kind with a sanitizer, so `sr clean --type asan` removes `<toolchain>-release-asan`. A CLI that keeps more than trees under `build/`
 may offer `--all` with `whole_build`, which selects the whole folder and takes no `--type`.
 `with_all` names the folders a clean that no filter narrows removes beside the trees, such as an
 assembled package folder, and `extra` offers one more flag that selects its own folders instead
 of the trees, such as evaluation output that a clean of the build must never take. A CLI whose
-`--type` names a tree and not a build type, as `se clean --type editor` does, hands `named` the
-folders each name selects with the default toolchain. A CLI that builds with several SYCL toolchains hands them over as
+`--type` names a tree and not a build type, as `se clean --type native` does, gives that type one kind for each
+build type. A CLI that builds with several SYCL toolchains hands them over as
 `toolchains`; a filter then selects the trees of the chosen toolchain or of `--toolchain`, and no
 filter those of every one. A tree exists when the driver says so through `tree_exists`, which the
 in-memory driver answers from memory, and otherwise when the disk holds it.

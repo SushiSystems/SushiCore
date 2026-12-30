@@ -16,7 +16,7 @@ for that, and each repository had found a part of the difference on its own:
 | SushiBLAS, SushiAI | `SB_NATIVE_ARCH` and `SA_NATIVE_ARCH`, which tie a binary to this processor and must stay off |
 | SushiDSP | `SUSHIDSP_DISTRIBUTION`, which leaves out the ASIO SDK and the profiler and pins the libraries |
 
-SushiDSP turned its switch on in `build/default-release`, the tree a person works in, and had to turn it
+SushiDSP turned its switch on in the plain Release tree, the one a person works in, and had to turn it
 off again there.
 
 The command that makes the result had the same fault. `package` installs a library that other projects
@@ -32,7 +32,7 @@ override it, and that no CLI is an exception.
 | --- | --- | --- |
 | Meant for | Writing, testing and measuring | What is given away |
 | Taken by | `build`, `test`, `run`, `bench`, `setup` | `package`, `ship`, `report kit` |
-| Tree | `build/default-<type>` | `build/any-machine-<type>` |
+| Tree | `build/<compiler>-<type>` | `build/<compiler>-<type>-any-machine` |
 | Reads a person's own choices | Yes | No, so the same sources give the same result on every machine |
 | Something in it cannot be built | Left out, with one line | Stops the configure |
 
@@ -170,7 +170,7 @@ releases compiled kernels has to take the option. No repository has such a job y
 | --- | --- | --- |
 | 1 | The purpose in sushicore: the two values, the order that overrides them, the switch of a project, the word in the tree's name, the arguments of a library package, and the Release tree for `package`. Done when its tests give the value for every command at every step of the order, and a CLI without a switch shows no option | verified |
 | 2 | The verb `ship` beside sushicore's canonical verbs, as `toolchain` is, and `se ship` and `sd ship` in place of `package`, with SushiEngine's editor, both release workflows and every page. Done when no source of either repository names the old spelling and a game built from the editor ships. Missing: `se ship` | building |
-| 3 | SushiDSP's switch. Done when `sd ship` archives `build/any-machine-release` and `build/default-release` is never reconfigured for it. Missing: an archive made by hand; the tests stand in for the build | built |
+| 3 | SushiDSP's switch. Done when `sd ship` archives `build/<compiler>-release-any-machine` and the plain Release tree is never reconfigured for it. Missing: an archive made by hand; the tests stand in for the build | built |
 | 4 | The switch in sr, sb, sa and se, with the SYCL targets it changes, and setup for it; it needs the device list of DEVICE_SELECTION. Done when a plain sb build names the GeForce of the test machine alone in its compile lines, and one with `--runs-on any-machine` names the whole list, SushiRuntime's package included. Missing: `se`, the purpose of `report kit`, which asks for none, and every configure and build with the option | building |
 
 ## Open questions

@@ -14,8 +14,9 @@ from typer.testing import CliRunner
 
 from sushicore.build_tree import tree_dir
 from sushicore.clean_command import (
-    CleanExtra, ToolchainTrees, clean_trees, register_clean_command, select_trees)
+    CleanExtra, ToolchainTrees, clean_trees, register_clean_command, tree_folders)
 from sushicore.console_memory import RecordingConsole
+from sushicore.tree_catalog import TreeCatalog, TreeKind
 from sushicore.tree_variants import TreeFeature, TreeVariants
 
 
@@ -59,48 +60,24 @@ def _names(root: Path, trees: list[Path]) -> list[str]:
     return sorted(tree.relative_to(root / "build").as_posix() for tree in trees)
 
 
-def test_no_filter_selects_every_tree(target):
-    trees = select_trees(target.root, K_NAMES, K_TYPES)
+def test_a_tree_is_found_under_its_name_and_under_its_former_one(target):
+    (target.root / "build" / "intel-llvm-debug").mkdir()
+    kinds = [TreeKind("debug"), TreeKind("release", "asan"), TreeKind("release", "tsan")]
 
-    assert _names(target.root, trees) == [
-        "asan-release", "default-debug", "default-release", "tsan-debug"]
+    trees = tree_folders(target.root, kinds, ("intel-llvm",))
 
-
-def test_a_type_selects_the_plain_tree_of_that_type_only(target):
-    trees = select_trees(target.root, K_NAMES, K_TYPES, types=("debug",))
-
-    assert _names(target.root, trees) == ["default-debug"]
-
-
-def test_a_sanitizer_selects_its_trees_in_every_type(target):
-    trees = select_trees(target.root, K_NAMES, K_TYPES, sanitizers=("address",))
-
-    assert _names(target.root, trees) == ["asan-release"]
-
-
-def test_a_type_and_a_sanitizer_select_the_tree_of_both(target):
-    trees = select_trees(target.root, K_NAMES, K_TYPES, types=("debug",), sanitizers=("thread",))
-
-    assert _names(target.root, trees) == ["tsan-debug"]
-
-
-def test_a_tree_that_does_not_exist_is_not_selected(target):
-    trees = select_trees(target.root, K_NAMES, K_TYPES, types=("release",), sanitizers=("thread",))
-
-    assert trees == []
+    assert _names(target.root, trees) == ["asan-release", "default-debug", "intel-llvm-debug"]
 
 
 def test_without_yes_nothing_is_removed_and_the_code_says_so(target):
-    trees = select_trees(target.root, K_NAMES, K_TYPES)
-
-    code = clean_trees(target, trees, yes=False)
+    code = clean_trees(target, [tree_dir(target.root, "default", "debug")], yes=False)
 
     assert (code, target.driver.removed) == (2, [])
     assert target.console.texts("error") == ["Nothing was removed. Add --yes to remove them."]
 
 
 def test_with_yes_every_listed_tree_is_removed(target):
-    trees = select_trees(target.root, K_NAMES, K_TYPES, types=("debug",))
+    trees = [tree_dir(target.root, "default", "debug"), tree_dir(target.root, "asan", "release")]
 
     code = clean_trees(target, trees, yes=True)
 
@@ -157,19 +134,6 @@ def test_the_command_takes_the_short_type_flag_and_a_sanitizer(target):
 
 
 K_ASAN_AS_TYPE = {"asan": "asan-release"}
-
-
-def test_a_type_that_names_a_folder_selects_that_folder(target):
-    trees = select_trees(target.root, {None: "default"}, K_TYPES, types=("asan",),
-                         type_trees=K_ASAN_AS_TYPE)
-
-    assert _names(target.root, trees) == ["asan-release"]
-
-
-def test_no_filter_also_selects_the_folders_that_types_name(target):
-    trees = select_trees(target.root, {None: "default"}, K_TYPES, type_trees=K_ASAN_AS_TYPE)
-
-    assert _names(target.root, trees) == ["asan-release", "default-debug", "default-release"]
 
 
 def test_the_command_removes_the_asan_tree_for_type_asan_and_no_other(target):
@@ -358,9 +322,12 @@ def variant_target(target: _Target) -> _Target:
 
 
 def test_no_filter_selects_the_trees_of_every_feature(variant_target):
-    trees = select_trees(variant_target.root, K_NAMES, K_TYPES, variants=K_VARIANTS)
+    app = _app_with(variant_target, variants=K_VARIANTS)
 
-    assert _names(variant_target.root, trees) == [
+    result = CliRunner().invoke(app, ["clean", "--yes"])
+
+    assert result.exit_code == 0, result.output
+    assert _names(variant_target.root, variant_target.driver.removed) == [
         "asan-distributed-release", "asan-release", "default-debug", "default-release",
         "distributed-release", "tsan-debug"]
 
@@ -479,3 +446,43 @@ def test_a_type_that_names_a_tree_selects_it_as_the_toolchain_names_it(
 
     assert result.exit_code == 0, result.output
     assert _names(tmp_path, target.driver.removed) == removed
+
+
+K_CATALOG = TreeCatalog(
+    {**TreeCatalog.of_build_types(K_TYPES), "asan": (TreeKind("release", "asan"),)},
+    {"thread": "tsan"}, K_VARIANTS)
+
+
+@pytest.mark.parametrize("arguments, removed", [
+    (["--type", "debug"], ["sushisycl-debug"]),
+    (["--type", "debug", "--toolchain", "intel-llvm"], ["default-debug", "intel-llvm-debug"]),
+    (["--type", "asan"], ["sushisycl-release-asan"]),
+    (["--sanitize", "thread", "--toolchain", "intel-llvm"], ["tsan-debug"]),
+    (["--distributed"], ["sushisycl-debug-distributed"]),
+    ([], ["asan-release", "default-debug", "default-release", "intel-llvm-debug",
+          "sushisycl-debug", "sushisycl-debug-distributed", "sushisycl-release-asan",
+          "tsan-debug"]),
+])
+def test_a_filter_selects_the_trees_of_the_catalog(target, arguments, removed):
+    """Check a CLI that gives a catalog, on a disk that holds trees of both ways of naming."""
+    for folder in ("intel-llvm-debug", "sushisycl-debug", "sushisycl-release-asan",
+                   "sushisycl-debug-distributed"):
+        (target.root / "build" / folder).mkdir()
+    app = _app_with(target, names=None, build_types=(), catalog=K_CATALOG,
+                    toolchains=ToolchainTrees(("intel-llvm", "sushisycl"),
+                                              lambda _target: "sushisycl"))
+
+    result = CliRunner().invoke(app, ["clean", *arguments, "--yes"])
+
+    assert result.exit_code == 0, result.output
+    assert _names(target.root, target.driver.removed) == removed
+
+
+def test_a_cli_without_toolchains_removes_the_tree_of_any_compiler(target):
+    (target.root / "build" / "msvc-debug").mkdir()
+    app = _app_with(target, names=None, build_types=(), catalog=K_CATALOG)
+
+    result = CliRunner().invoke(app, ["clean", "--type", "debug", "--yes"])
+
+    assert result.exit_code == 0, result.output
+    assert _names(target.root, target.driver.removed) == ["default-debug", "msvc-debug"]

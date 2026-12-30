@@ -14,9 +14,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Optional, Protocol
 
-from .build_tree import tree_dir
-from .provision.config import K_DEFAULT_TOOLCHAIN
-from .toolchain_tree import toolchain_base, toolchain_folder
+from .compiler_name import K_COMPILER_NAMES
+from .deprecated_name import warn_deprecated
+from .former_tree_catalog import former_catalog
+from .tree_catalog import TreeCatalog, TreeKind
+from .tree_name import K_BUILD_FOLDER
 from .tree_size import size_text, tree_size
 from .tree_variants import TreeVariants
 
@@ -85,73 +87,22 @@ class ToolchainTrees:
     chosen: Callable[[CleanTarget], str]
 
 
-def _named_with(named: Mapping[str, Callable[[Path], Sequence[Path]]],
-                toolchain: str) -> dict[str, Callable[[Path], list[Path]]]:
-    """Returns the functions of *named*, each giving its folders as *toolchain* names them."""
-    return {name: lambda root, folders=folders: [
-        folder.with_name(toolchain_folder(folder.name, toolchain)) for folder in folders(root)]
-        for name, folders in named.items()}
+def tree_folders(root: Path, kinds: Sequence[TreeKind], compilers: Sequence[str],
+                 exists: Callable[[Path], bool] = Path.is_dir) -> list[Path]:
+    """Returns the build trees under *root* that are of one of *kinds* and *compilers*.
 
-
-def select_trees(
-    root: Path, names: Mapping[Optional[str], str], build_types: Sequence[str], *,
-    types: Sequence[str] = (), sanitizers: Sequence[str] = (),
-    type_trees: Optional[Mapping[str, str]] = None,
-    named: Optional[Mapping[str, Callable[[Path], Sequence[Path]]]] = None,
-    exists: Callable[[Path], bool] = Path.is_dir,
-    variants: TreeVariants = K_NO_VARIANTS, features: Sequence[str] = (),
-) -> list[Path]:
-    """Returns the existing build trees under *root* that the filters select.
-
-    A tree is `build/<name>-<type>`. *types* picks build types of the plain tree, *sanitizers*
-    picks the trees of those sanitizers in every build type or in *types*, and no filter picks
-    every tree, the trees of every feature of *variants* included. *features* moves each
-    filter to the trees built with those features. A type of *type_trees* names one folder of `build/` outright, and a type of
-    *named* names the folders its function returns.
+    A tree under its former name is found beside the ones of the names of today.
 
     Args:
-        names: The tree name of each sanitizer, ``None`` for the plain tree.
-        build_types: Every build type of the plain tree and the sanitizer trees.
-        types: Types to select; every tree when empty and no sanitizer is given.
-        sanitizers: Sanitizers to select; the plain tree when only *types* is given.
-        type_trees: The folder of `build/` that a type names outright, such as an ASan type that
-            builds in `asan-release`.
-        named: The folders each named type selects, from the checkout's root, for a CLI whose
-            `--type` names a tree and not a build type.
         exists: Tells whether a tree is there; the disk unless the driver knows trees of its own.
-        variants: The features a tree of the CLI can be built with.
-        features: The words of the features to select.
     """
-    type_trees = type_trees or {}
-    named = named or {}
-    lowered = [name.lower() for name in types]
-    candidates: list[Path] = []
-    if sanitizers:
-        chosen = [name for name in lowered if name in build_types] or list(build_types)
-        candidates = [variants.directory(root, names[key], build_type, features)
-                      for key in sanitizers for build_type in chosen]
-    elif lowered:
-        for name in lowered:
-            if name in named:
-                candidates += named[name](root)
-            elif name in type_trees:
-                candidates.append(root / "build" / variants.folder(type_trees[name], features))
-            else:
-                candidates.append(variants.directory(root, names[None], name, features))
-    elif features:
-        candidates = [variants.directory(root, names[None], build_type, features)
-                      for build_type in build_types]
-    else:
-        for chosen_words in variants.selections():
-            candidates += [variants.directory(root, tree, build_type, chosen_words)
-                           for tree in names.values() for build_type in build_types]
-            candidates += [root / "build" / variants.folder(folder, chosen_words)
-                           for folder in type_trees.values()]
-        candidates += [folder for selection in named.values() for folder in selection(root)]
     found: list[Path] = []
-    for tree in candidates:
-        if exists(tree) and tree not in found:
-            found.append(tree)
+    for compiler in compilers:
+        for name in (kind.built_with(compiler) for kind in kinds):
+            for folder in (name.folder, *name.former):
+                tree = root / K_BUILD_FOLDER / folder
+                if tree not in found and exists(tree):
+                    found.append(tree)
     return found
 
 
@@ -161,19 +112,19 @@ def _exists_of(driver: CleanDriver) -> Callable[[Path], bool]:
     return probe if callable(probe) else Path.is_dir
 
 
-def _toolchains_selected(toolchains: Optional[ToolchainTrees], target: CleanTarget,
-                         asked: Optional[str], narrowed: bool) -> list[str]:
-    """Returns the toolchains whose trees one call of the command looks at.
+def _compilers_selected(toolchains: Optional[ToolchainTrees], target: CleanTarget,
+                        asked: Optional[str], narrowed: bool) -> Sequence[str]:
+    """Returns the compilers whose trees one call of the command looks at.
 
     Args:
         asked: The value of ``--toolchain``, or None.
         narrowed: Whether another filter is given, which then stands for the trees ``build`` uses.
     """
     if toolchains is None:
-        return [K_DEFAULT_TOOLCHAIN]
+        return K_COMPILER_NAMES
     if asked is not None:
         return [asked]
-    return [toolchains.chosen(target)] if narrowed else list(toolchains.names)
+    return [toolchains.chosen(target)] if narrowed else toolchains.names
 
 
 def clean_trees(target: CleanTarget, trees: Sequence[Path], *, yes: bool) -> int:
@@ -199,12 +150,13 @@ def clean_trees(target: CleanTarget, trees: Sequence[Path], *, yes: bool) -> int
 
 def register_clean_command(
     app: "typer.Typer", resolve: Callable[["typer.Context"], CleanTarget], *,
-    program: str, panel: str, names: Mapping[Optional[str], str], build_types: Sequence[str],
-    type_trees: Optional[Mapping[str, str]] = None, whole_build: bool = False,
+    program: str, panel: str, catalog: Optional[TreeCatalog] = None, whole_build: bool = False,
     with_all: Optional[Callable[[CleanTarget], Sequence[Path]]] = None,
-    extra: Optional[CleanExtra] = None,
+    extra: Optional[CleanExtra] = None, toolchains: Optional[ToolchainTrees] = None,
+    names: Optional[Mapping[Optional[str], str]] = None, build_types: Sequence[str] = (),
+    type_trees: Optional[Mapping[str, str]] = None,
     named: Optional[Mapping[str, Callable[[Path], Sequence[Path]]]] = None,
-    variants: TreeVariants = K_NO_VARIANTS, toolchains: Optional[ToolchainTrees] = None,
+    variants: TreeVariants = K_NO_VARIANTS,
 ) -> None:
     """Adds ``clean`` to *app*.
 
@@ -213,44 +165,43 @@ def register_clean_command(
         resolve: Returns what the command acts on, from the command's context.
         program: The command the user types, for the examples.
         panel: The help panel the command is listed under.
-        names: The tree name of each sanitizer, ``None`` for the plain tree.
-        build_types: Every build type the CLI builds, such as ``debug`` and ``release``.
-        type_trees: The types that name a folder of `build/` outright, as ``asan`` names
-            ``asan-release`` for a CLI whose ``--type`` also picks a sanitizer.
+        catalog: Every kind of tree the CLI makes. Its types and sanitizers are the choices of
+            ``--type`` and ``--sanitize``, and each of its features is offered as a flag.
         whole_build: Offers ``--all``, which selects the whole `build/` folder: every tree, the
             gate's state and the generated files beside them.
         with_all: Returns the folders a clean that no filter narrows removes beside the trees,
             such as an assembled package folder outside `build/`.
         extra: Offers one more flag, which selects its own folders instead of the trees, such as
             the evaluation output a clean of the build must never take.
-        named: The types that name a tree and not a build type, each with the folders it selects
-            from the checkout's root with the default toolchain, for a CLI whose ``--type`` picks a
-            tree.
-        variants: The features a tree of the CLI can be built with; each is offered as the flag
-            of its word, which selects the trees built with it.
         toolchains: The SYCL toolchains of the CLI, offered as ``--toolchain``. A filter without
             it selects trees of the toolchain the settings choose, as ``build`` does.
+        names: Deprecated with the four after it: tables of the former tree names, which
+            :func:`~sushicore.former_tree_catalog.former_catalog` reads when *catalog* is None.
+        build_types: Deprecated.
+        type_trees: Deprecated.
+        named: Deprecated.
+        variants: Deprecated.
     """
     import enum
 
     import typer
 
-    type_trees = dict(type_trees or {})
-    sanitizers = [key for key in names if key is not None]
+    if catalog is None:
+        warn_deprecated("register_clean_command without catalog=", "passing catalog=")
+        catalog = former_catalog(names or {}, build_types, type_trees or {}, named or {}, variants)
+    sanitizers = list(catalog.sanitizers)
     # Typer offers an enum as a choice, so no click import is needed: `--label` does the same.
-    named = dict(named or {})
-    type_choice = enum.Enum(
-        "BuildTypeChoice", {name: name for name in [*build_types, *type_trees, *named]}, type=str)
+    type_choice = enum.Enum("BuildTypeChoice", {name: name for name in catalog.types}, type=str)
     sanitizer_choice = enum.Enum("SanitizerChoice", {name: name for name in sanitizers}, type=str)
     toolchain_choice = enum.Enum(
         "ToolchainChoice", {name: name for name in (toolchains.names if toolchains else ())},
         type=str)
-    sample = next(iter([*build_types, *type_trees, *named]), None)
+    sample = next(iter(catalog.types), None)
     by_type = (f"\n{program} clean --type {sample} {K_YES_FLAG}  # Remove the {sample} tree only"
                if sample else "")
 
     by_parameter = {f"feature_{index}": feature
-                    for index, feature in enumerate(variants.features)}
+                    for index, feature in enumerate(catalog.variants.features)}
 
     def with_feature_flags(command: Callable[..., None]) -> Callable[..., None]:
         """Declares one flag per feature on *command*, which takes them as keywords."""
@@ -320,19 +271,11 @@ def register_clean_command(
         elif everything:
             trees = [target.root / "build"] if present(target.root / "build") else []
         else:
-            trees = []
-            for built_with in _toolchains_selected(
-                    toolchains, target, toolchain.value if toolchain else None, narrowed):
-                trees += [tree for tree in select_trees(
-                    target.root,
-                    {key: toolchain_base(name, built_with) for key, name in names.items()},
-                    build_types, types=[choice.value for choice in type or ()],
-                    sanitizers=[choice.value for choice in sanitize or ()],
-                    type_trees={key: toolchain_folder(folder, built_with)
-                                for key, folder in type_trees.items()},
-                    named=_named_with(named, built_with), exists=present, variants=variants,
-                    features=chosen_words)
-                    if tree not in trees]
+            kinds = catalog.select([choice.value for choice in type or ()],
+                                   [choice.value for choice in sanitize or ()], chosen_words)
+            compilers = _compilers_selected(
+                toolchains, target, toolchain.value if toolchain else None, narrowed)
+            trees = tree_folders(target.root, kinds, compilers, present)
             if with_all is not None and not narrowed and not toolchain:
                 trees += [folder for folder in with_all(target)
                           if present(folder) and folder not in trees]

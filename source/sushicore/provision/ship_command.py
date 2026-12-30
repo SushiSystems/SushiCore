@@ -24,7 +24,8 @@ K_SHIP = PackingVerb(
 
 def register_ship_command(app: "typer.Typer", module: ModuleProvision,
                           runner: CommandRunner | None = None,
-                          tree_name: Callable[[ProvisionConfig], str] = plain_name) -> None:
+                          tree_name: Callable[[ProvisionConfig], str] = plain_name,
+                          compiler: Callable[[ProvisionConfig], str] | None = None) -> None:
     """Add ``ship`` to *app*, which packs the programs of its repository.
 
     Args:
@@ -32,7 +33,8 @@ def register_ship_command(app: "typer.Typer", module: ModuleProvision,
         module: What the CLI hands the shared commands; its config names the cmake executable,
             and its switch gives the command ``--runs-on``.
         runner: Runs cmake and CPack; a runner that exits 127 for a missing executable when ``None``.
-        tree_name: Returns the name of the tree that is packed when ``--build-dir`` names none,
-            before the words of the module's switch.
+        tree_name: Deprecated: the former name of the tree, for a CLI that gives no *compiler*.
+        compiler: Returns the word the name of the tree that is packed starts with when
+            ``--build-dir`` names none: the SYCL toolchain, or the word of the compiler.
     """
-    register_packing_command(app, module, K_SHIP, runner, tree_name)
+    register_packing_command(app, module, K_SHIP, runner, tree_name, compiler)

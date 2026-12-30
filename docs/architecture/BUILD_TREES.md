@@ -1,14 +1,13 @@
 # Build trees and the memory gate
 
-**Describes:** `source/sushicore/build_tree.py`, `source/sushicore/tree_reuse.py`, `source/sushicore/tree_guard.py`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/edge_memory.py`, `source/sushicore/memory_need.py`, `source/sushicore/memory_reading.py`, `source/sushicore/unit_peaks.py`, `source/sushicore/tree_variants.py`, `source/sushicore/peak_forecast.py`, `source/sushicore/build_report.py`, `source/sushicore/ninja_log.py`, `source/sushicore/build_trace.py`
+**Describes:** `source/sushicore/build_tree.py`, `source/sushicore/tree_reuse.py`, `source/sushicore/tree_guard.py`, `source/sushicore/build_admission.py`, `source/sushicore/build_gate.py`, `source/sushicore/edge_memory.py`, `source/sushicore/memory_need.py`, `source/sushicore/memory_reading.py`, `source/sushicore/unit_peaks.py`, `source/sushicore/tree_variants.py`, `source/sushicore/tree_name.py`, `source/sushicore/tree_catalog.py`, `source/sushicore/compiler_name.py`, `source/sushicore/former_tree_name.py`, `source/sushicore/former_tree_catalog.py`, `source/sushicore/peak_forecast.py`, `source/sushicore/build_report.py`, `source/sushicore/ninja_log.py`, `source/sushicore/build_trace.py`
 
 Why the modules that decide which tree a build uses, and how many compiles it runs at once, are
 shaped as they are. The [overview](OVERVIEW.md) says what every module of the package owns.
 
 ## `build_tree`
 
-Every build type has a tree of its own, `build/<name>-<type>`, and Debug is the type a CLI builds
-unless told otherwise. Switching between Debug and Release then recompiles nothing: each tree
+Every build type has a tree of its own, and Debug is the type a CLI builds unless told otherwise. Switching between Debug and Release then recompiles nothing: each tree
 keeps its objects. `refuse_another_build_type` stops a configure that would give a tree a type
 other than the one its cache holds, and any `-D CMAKE_BUILD_TYPE` passed beside `--type`, since
 either would recompile the whole tree under the other type's flags while its name says otherwise.
@@ -20,6 +19,19 @@ deletes the cache, since CMake keeps the cached path and fails on it otherwise.
 `package_build_type` gives the type of the library packages a consumer links: Release for a
 Debug, MinSizeRel or sanitized consumer, which runs against the release runtime and the Release
 packages beneath it, and RelWithDebInfo for its own kind.
+
+## `tree_name`
+
+`TreeName` holds what tells one tree from another, and its folder is `build/<compiler>-<type>` with the word of the sanitizer
+and those of the features behind it, as in `build/sushisycl-debug-distributed`. The compiler is the SYCL toolchain, or in a
+project that chooses none the word `compiler_name` gives its compiler, such as `clang` or `msvc`. The
+[design](../design/TREE_VARIANTS/README.md) says which flags have a word.
+
+`directory` returns a tree configured under the name an earlier release gave it, such as `build/default-debug`,
+while no tree of the new name is there, because a tree compiles from empty under another path. `former_tree_name` holds the old rule.
+
+`TreeCatalog` lists the kinds of tree a CLI makes by the options that choose them, and `select` gives those a filter of `clean` means.
+`former_tree_catalog` reads the tables `register_clean_command` took before it, for a CLI that has not moved.
 
 ## `tree_reuse`
 

@@ -153,11 +153,11 @@ same for everyone declares none and gets no option.
   `SUSHI_RUNS_ON`, else the `runs_on` config key, else what the command itself is for. `package`, `ship`
   and `report kit` are for any machine, every other command for this one.
 - `switch.feature` goes into the `TreeVariants` of the CLI and `switch.words(purpose)` among the enabled
-  words, which gives the tree `build/any-machine-<type>`, its define and its refusals.
+  words, which gives the tree `build/<compiler>-<type>-any-machine`, its define and its refusals.
 - `PackageRules(switch, ...)` merges `switch.library_options(purpose)` into the `options` of `sushi_packages`.
 - `ModuleProvision(purpose_switch=switch)` gives `setup`, `package` and `ship` the option, and makes the
-  last two pack the tree of their purpose. Where a CLI builds with several toolchains, `tree_name=` of
-  `register_package_command` and `register_ship_command` returns the tree's name from the settings.
+  last two pack the tree of their purpose. `compiler=` of `register_package_command` and
+  `register_ship_command` returns the first word of that tree's name from the settings.
 
 ## The SYCL toolchain
 
@@ -166,9 +166,9 @@ sushicore, so it names no toolchain itself:
 
 - `register_toolchain_command(app, ToolchainChooser(...), program=..., names=...)` adds
   `<cli> toolchain`.
-- `toolchain_tree.toolchain_base(name, cfg.toolchain)` names the build tree, before the words of the
-  tree's features, and `refuse_another_toolchain(build_dir, cfg.toolchain)` stops a configure of a tree
-  that another toolchain built.
+- `cfg.toolchain` is the compiler of the tree's `TreeName`, and
+  `toolchain_tree.refuse_another_toolchain(build_dir, cfg.toolchain)` stops a configure of a tree that
+  another toolchain built.
 - `toolchain_tree.toolchain_definition(cfg.toolchain)` is the configure argument the CMake modules
   read; `cfg.sycl_toolchain().definitions(cfg.toolchain_search(root))` are those the toolchain adds.
 - `StackBuildEnv` is the environment of the build.
@@ -273,15 +273,19 @@ reads a `--sanitize` value the same way the shared command does. `report_option(
 the command that declares it; `build` says what its report holds, and `check` keeps the default.
 
 `clean` is `clean_command.register_clean_command`, which lists the trees a `--type` or `--sanitize`
-filter selects and removes them only with `--yes`; a CLI gives it its tree names and build types.
+filter selects and removes them only with `--yes`; a CLI gives it a `TreeCatalog` of the trees it makes.
+
+`TreeName(compiler, build_type, sanitizer, features).directory(root)` of `sushicore.tree_name` is the tree of
+a build, `build/<compiler>-<type>` with the words of its flags behind it. The compiler is `cfg.toolchain` where the module
+compiles SYCL, and otherwise `compiler_name(cfg.resolved_compiler(root))`.
 
 A flag that changes what a tree contains, such as `--distributed`, gives the tree a name of its
-own: `build/distributed-release`, or `build/asan-distributed-debug` beside a sanitizer. A CLI
+own: `build/sushisycl-release-distributed`, or `build/sushisycl-debug-asan-distributed` beside a sanitizer. A CLI
 declares each as a `TreeFeature`, a word, the CMake variable it sets and, where a person types
 something else than the word, the flag, in one `TreeVariants` of
-`sushicore.tree_variants`. That object answers the tree's directory, the `ON` or `OFF` define of
+`sushicore.tree_variants`. That object answers the words of a tree's name in their order, the `ON` or `OFF` define of
 every feature, and two refusals: a `-D` that sets a feature variable and a tree whose cache
-disagrees with its name. Handed to `register_clean_command` as `variants`, it gives `clean` one
+disagrees with its name. As the `variants` of the catalog it gives `clean` one
 selecting flag per feature. A command without the flag works in the plain tree with the feature
 off; a cached value is never inherited.
 

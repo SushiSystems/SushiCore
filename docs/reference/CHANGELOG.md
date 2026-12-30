@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- 2026-12-31 — trees: Changed the name of a build tree to `<compiler>-<type>` and the words of its flags, with no `default`; a tree configured under its old name is used on (`tree_name.py`).
+- 2026-12-31 — trees: Added `TreeCatalog`, the kinds of tree a CLI makes, which `register_clean_command` takes as `catalog=` in place of its five tables of names, now deprecated (`tree_catalog.py`).
+- 2026-12-31 — trees: Added `compiler=` to `register_package_command` and `register_ship_command`, in place of the deprecated `tree_name=` (`packed_tree.py`).
+- 2026-12-31 — trees: Removed `select_trees`, `toolchain_folder` and `TreeVariants.folder`, a breaking change; the catalog and the tree name replace them (`clean_command.py`).
+
 ## v0.32.4 — 2026-12-30
 
 - 2026-12-30 — deps: Raised the SushiSYCL that `setup` installs to v0.0.4, whose kernels compute with `std::complex` on Linux and Windows (`base.deps.toml`).

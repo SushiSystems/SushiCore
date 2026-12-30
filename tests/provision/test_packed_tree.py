@@ -28,11 +28,15 @@ def test_a_cli_without_a_switch_packs_the_one_tree_it_builds():
 
 
 @pytest.mark.small
-def test_the_tree_carries_the_name_the_cli_gives_it():
-    tree = PackedTree(K_SWITCH, name=lambda cfg: cfg.toolchain)
-    folder = tree.folder(K_ROOT, ShipSettings(toolchain="sushisycl"), "Release",
-                         Purpose.ANY_MACHINE)
-    assert folder == K_ROOT / "build" / "sushisycl-any-machine-release"
+@pytest.mark.parametrize(("tree", "folder"), [
+    (PackedTree(K_SWITCH, compiler=lambda cfg: cfg.toolchain), "sushisycl-release-any-machine"),
+    (PackedTree(K_SWITCH, name=lambda cfg: cfg.toolchain), "sushisycl-any-machine-release"),
+])
+def test_the_tree_is_the_one_build_makes_with_the_settings(tree, folder):
+    """Check a CLI that gives its compiler, and one of an earlier release that gives a name."""
+    found = tree.folder(K_ROOT, ShipSettings(toolchain="sushisycl"), "Release",
+                        Purpose.ANY_MACHINE)
+    assert found == K_ROOT / "build" / folder
 
 
 def _ship(root, *arguments):

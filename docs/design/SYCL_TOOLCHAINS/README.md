@@ -115,8 +115,8 @@ architecture from `SR_AMD_ARCH`. The fragment names such variables in `build_env
 holds the set ones with their values. The key does not read every variable, since the search path of
 one shell would then rebuild the packages of another.
 
-A toolchain other than the default is a word in the tree's name, before the features of
-TREE_VARIANTS: `build/sushisycl-debug`, `build/sushisycl-distributed-debug`. A configure whose cache
+The toolchain is the first word of the tree's name, as [TREE_VARIANTS](../TREE_VARIANTS/README.md) says:
+`build/sushisycl-debug`, `build/intel-llvm-debug-distributed`. A configure whose cache
 holds another toolchain is refused, as one with another build type is.
 
 ### One CMake file per toolchain
