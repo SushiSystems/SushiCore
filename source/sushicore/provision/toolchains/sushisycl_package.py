@@ -48,9 +48,14 @@ class SushiSyclPackage:
         """Return the folder this unit writes to, installed or not."""
         return toolchains_dir(home=ctx.home) / K_FOLDER
 
-    def owns(self, ctx: InstallContext, root: Path) -> bool:
-        """Return whether *root* is the folder this unit writes to, and not one a person named."""
-        return root.resolve() == self.folder(ctx).resolve()
+    def is_ours(self, ctx: InstallContext) -> bool:
+        """Return whether the package of *ctx* is the one of :meth:`folder`, installed or due.
+
+        A package a person named, and one of another dependency root, are not.
+        """
+        search = ToolchainSearch(ctx.cfg, search_roots(home=ctx.home))
+        root = package_root(search) or search.configured(ctx.cfg.sushisycl_root)
+        return root is None or self._owns(ctx, root)
 
     def provide(self, ctx: InstallContext, console: ProvisionConsole) -> Path | None:
         """Return the folder of the package, downloading it when it is missing or outdated.
@@ -64,7 +69,7 @@ class SushiSyclPackage:
         """
         search = ToolchainSearch(ctx.cfg, search_roots(home=ctx.home))
         found, named = package_root(search), search.configured(ctx.cfg.sushisycl_root)
-        if found is None and named is not None and not self.owns(ctx, named):
+        if found is None and named is not None and not self._owns(ctx, named):
             console.error(f"sushisycl_root names {named}, which holds no SushiSYCL. Correct the "
                           "setting, or remove it and run setup again.")
             return None
@@ -84,9 +89,13 @@ class SushiSyclPackage:
         console.success(f"SushiSYCL {pinned.version} installed: {folder}")
         return folder
 
+    def _owns(self, ctx: InstallContext, root: Path) -> bool:
+        """Return whether *root* is the folder this unit writes to."""
+        return root.resolve() == self.folder(ctx).resolve()
+
     def _is_outdated(self, ctx: InstallContext, root: Path) -> bool:
         """Return whether this unit wrote *root* from a release before the pinned one."""
-        return self.owns(ctx, root) and is_older_than(
+        return self._owns(ctx, root) and is_older_than(
             root, pinned_version(K_ENTRY, verifier=ctx.verifier))
 
     def _download(self, ctx: InstallContext, console: ProvisionConsole, pinned: Download) -> None:

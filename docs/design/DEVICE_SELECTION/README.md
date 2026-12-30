@@ -197,7 +197,8 @@ functions that chose a maker from adapter names are gone.
 ### Setup
 
 `setup` installs the toolkit of each maker that has a device at `build` or above, for the architectures
-of those devices. A release is chosen for them and for no other card of the machine, and a toolkit the
+of those devices. A maker whose tools the chosen toolchain brings itself is left out
+([SYCL_TOOLCHAINS](../SYCL_TOOLCHAINS/README.md)). A release is chosen for them and for no other card of the machine, and a toolkit the
 user installed that serves them stays
 ([GPU_TOOLKIT_SELECTION](../GPU_TOOLKIT_SELECTION/README.md#a-toolkit-that-is-already-here)). The table of `setup`
 has a row for each GPU:
@@ -208,8 +209,8 @@ has a row for each GPU:
 | AMD Radeon RX 9060 XT | MISSING | share; needs ROCm, a download of about 5 GB; `sb devices 9060 off` leaves it out |
 | AMD Radeon Graphics | NOT NEEDED | off, inside the processor; `sb devices integrated share` adds it |
 
-A CLI without a `devices` command names none. A module that declares nothing `gpu_only` asks no driver
-and has no such row. An architecture at `build` that no device here has gets the toolkit of its maker,
+A CLI without a `devices` command names none. A module that declares nothing `gpu_only` has no such row,
+and asks no driver unless it pins NVIDIA's tools. An architecture at `build` that no device here has gets the toolkit of its maker,
 and with no driver to set a limit the newest release that compiles for it is taken.
 
 It asks nothing, so an unattended run needs no option. A card whose level falls to `off` keeps its

@@ -33,6 +33,9 @@ gets the toolkit from the build environment. No command has an option for it.
 | AMD | ROCm, the HIP adapter and the device libraries in the toolchain | The display driver; on Linux the kernel's `amdgpu` |
 | Intel | Nothing on Windows; the Level Zero driver packages of the distribution on Linux | The display driver |
 
+The table is that of `intel-llvm`. The other toolchains take no adapter, and `sushisycl` takes no CUDA
+([SYCL_TOOLCHAINS](../SYCL_TOOLCHAINS/README.md)).
+
 [DEVICE_SELECTION](../DEVICE_SELECTION/README.md) holds the levels. Where nobody chose one, every card
 counts, and a GPU inside a processor counts where it is the only GPU.
 
@@ -208,9 +211,9 @@ file is rewritten.
   and the card needs Intel's own packages there.
 - A Linux user outside the groups `render` and `video` cannot open an AMD or Intel card. `setup`
   does not change groups.
-- The CPU is a SYCL device only where an OpenCL driver runs on it. `setup` fetches Intel's from PyPI
-  where none does and a fragment pins `intel-opencl-rt`. Only programs a CLI starts see a fetched
-  driver.
+- On `intel-llvm` and `oneapi` the CPU is a SYCL device only where an OpenCL driver runs on it. `setup`
+  fetches Intel's from PyPI where none does and a fragment pins `intel-opencl-rt`. Only programs a CLI
+  starts see a fetched driver.
 - The choice sees the devices of the machine and the architectures a person added, as
   `sb devices sm_61 build` does. An `SR_CUDA_ARCH` that names another one needs the override.
 - The first run needs the network. Without it the toolkit already in use stays in use, and

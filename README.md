@@ -2,7 +2,7 @@
 
 **Describes:** `pyproject.toml`, `source/sushicore/entry.py`
 
-The shared library under the Sushi developer CLIs (`hub`, `sr`, `se`, `sa`, `sb`, `sd`, `st`):
+The shared library under the Sushi developer CLIs (`hub`, `sr`, `se`, `sa`, `sb`, `sd`, `st`, `sy`):
 workspace lookup, layered TOML configuration, terminal and JSON output, help screens, the cmake
 and ctest driver, and the `setup` and `doctor` provisioning every module CLI registers.
 

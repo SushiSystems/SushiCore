@@ -33,7 +33,7 @@ emit none; their exit code is the installer's.
 
 | Command | Options | Does |
 | --- | --- | --- |
-| `setup` | `--dry-run`, `--yes` or `-y`, `--toolchain` (repeatable), `--accept-licences` | Provisions what the module needs to build, with the toolkit of each maker that has a [device](#the-devices) at `build` or above and, where the chosen toolchain needs one, the processor has none and the module pins it, Intel's OpenCL driver; then runs `doctor` |
+| `setup` | `--dry-run`, `--yes` or `-y`, `--toolchain` (repeatable), `--accept-licences` | Provisions what the module needs to build. For each maker that has a [device](#the-devices) at `build` or above that is its toolkit, or the tools the chosen toolchain brings in its place. Where that toolchain needs an OpenCL driver, the processor has none and the module pins it, that is Intel's as well; then runs `doctor` |
 | `doctor` | `--for GROUP` | Reports the checks of the module; `GROUP` is `build`, `test`, `infer`, `eval` or a group the module adds, and every check of the group is required. Exits `1` when a required check fails |
 | `link` | `--workspace PATH` | Records the module in a workspace, which must carry its marker, as one operation |
 | `unlink` | `--workspace PATH` | Removes the module's entry and its link |
