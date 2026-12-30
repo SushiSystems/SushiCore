@@ -48,8 +48,8 @@ needs. **Advice** names a place where the structure holds and could be better.
 | `test-only-header` | waste | A header that only its own source and its own tests include. |
 | `cheap-cut` | advice | One include whose removal frees its module of five or more others; the fifteen largest. |
 | `hub-module` | advice | A module many use that itself uses many. |
-| `busy-base` | advice | A module eight or more use that ten or more recent commits changed. |
-| `hidden-coupling` | advice | Two modules that eight or more commits changed together, at least 40% of the quieter one's, with no dependency between them. |
+| `busy-base` | advice | A module eight or more use that ten or more recent commits changed, and that is in the top tenth of the modules by both counts. |
+| `hidden-coupling` | advice | Two modules that eight or more commits changed together, at least 40% of the quieter one's, with no dependency between them. A commit that touches more than ten modules is not counted. |
 
 The two rules at the end read the last 2000 commits and find nothing where there is no git history. Vendored code
 and test programs are left out of every rule. A finding is a reason to look, not a verdict: an unused

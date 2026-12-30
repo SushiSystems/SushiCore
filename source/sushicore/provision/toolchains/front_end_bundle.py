@@ -14,10 +14,9 @@ from pathlib import Path
 from ..home import search_roots
 from ..install_context import InstallContext
 from ..target import target_of
-from .building.llvm_bundle import K_BUNDLE_FOLDERS, bundle_root
+from .building.llvm_bundle import bundle_folder, bundle_root
 from .compiler_identity import read_clang_major
 from .intel_llvm import INTEL_LLVM
-from .stamp import toolchains_dir
 from .toolchain import Toolchain, ToolchainEnv
 from .toolchain_search import ToolchainSearch
 
@@ -52,7 +51,7 @@ class FrontEndBundle:
         found = bundle_root(search)
         clang = Path("bin") / target_of(ctx.cfg).clang_executable
         is_named = found is not None and found == search.configured(ctx.cfg.llvm_root) and (
-            found.resolve() != self._own_folder(ctx).resolve())
+            found.resolve() != bundle_folder(ctx.home).resolve())
         is_usable = found is not None and self._is_new_enough(found / clang)
         if found is not None and is_usable and (is_named or not ctx.refresh_toolchains):
             ctx.resolved_paths["llvm_root"] = str(found)
@@ -66,11 +65,6 @@ class FrontEndBundle:
             env.console.info(f"{found} holds no clang {K_FRONT_END_MINIMUM} or later, which "
                              "SushiSYCL needs; the pinned bundle replaces it.")
         return self._install(ctx, env, clang, refresh=found is not None)
-
-    @staticmethod
-    def _own_folder(ctx: InstallContext) -> Path:
-        """Return the folder the bundle's installer writes to."""
-        return toolchains_dir(home=ctx.home) / K_BUNDLE_FOLDERS[0]
 
     def _install(self, ctx: InstallContext, env: ToolchainEnv, clang: Path, *,
                  refresh: bool) -> Path | None:

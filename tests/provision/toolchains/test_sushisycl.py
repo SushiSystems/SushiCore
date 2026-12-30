@@ -97,6 +97,23 @@ def test_the_licence_of_nvidia_is_asked_for_only_when_sushisycl_is_installed(tmp
     assert toolchain.licences(ctx) == []
 
 
+def test_no_licence_is_asked_for_a_package_a_person_named(tmp_path):
+    """Check that setup asks for no consent to a download it does not start."""
+    named = plant_package(tmp_path / "mine")
+    ctx = install_context(tmp_path, _releases(), devices=shared(GEFORCE), sushisycl_root=str(named))
+    assert _toolchain(_releases()).licences(ctx) == []
+
+
+def test_settings_that_lack_the_tools_fail_the_install_and_not_the_licence_step(
+        tmp_path, recording_console):
+    """Check that a damaged settings file is one error of the install, naming the setting."""
+    plant_package(tmp_path / "toolchains" / "sushisycl", "front_end = ''\n")
+    ctx, ok = _install(tmp_path, recording_console)
+    assert _toolchain(_releases()).licences(ctx) == []
+    assert not ok
+    assert "nvidia_tools" in recording_console.texts("error")[-1]
+
+
 def test_a_package_a_person_named_is_recorded_and_not_written(tmp_path, recording_console):
     """Check that the settings file of a build of their own keeps its content."""
     named = plant_package(tmp_path / "mine")

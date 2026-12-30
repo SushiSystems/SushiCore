@@ -21,9 +21,9 @@ nor a person meets such things while working on something else.
 uses, inside the box of its tier and folder. Selecting a module tints its neighbours; choosing a
 finding draws the few lines it is about.
 
-One tree is still read at the depth the zoom allows, from the owner's words: "file ile modules aynı
-ağaçta olsun, aynı eskisi gibi, büyüttükçe bir küçük katmana geçsin, en uzakta en soyut, en yakında
-en atomik düzeyde".
+One tree is still read at the depth the zoom allows, as the owner asked: files and modules stay in one
+tree, zooming in moves to the next smaller layer, the most abstract level is the farthest and the most
+detailed the nearest.
 
 **Rules look at the whole graph and say what they find,** with the line, the reason and the remedy. A
 person sees the findings as marks on the map; an agent reads the same ones as text or JSON. The owner

@@ -29,9 +29,9 @@ from ..licence_consent import Licence
 from ..packages import downloader
 from ..install_context import InstallContext
 from ..target import target_of
+from .building.llvm_bundle import bundle_folder
 from .compiler_identity import read_intel_llvm_commit
-from .stamp import (
-    has_sanitizer_runtime, read_toolchain_stamp, toolchains_dir, write_toolchain_stamp)
+from .stamp import has_sanitizer_runtime, read_toolchain_stamp, write_toolchain_stamp
 from .toolchain import OwnTools, ToolchainEnv
 from .toolchain_licence import (
     LicenceTextError, bundled_licence, fetch_licence, install_licence, licence_path,
@@ -64,7 +64,7 @@ class IntelLlvmToolchain:
 
     def locate(self, cfg: "ProvisionConfig") -> ToolkitInstall | None:
         """Return the bundle under the toolchains folder, or None when its compiler is absent."""
-        root = toolchains_dir(home=self._home) / "llvm-sycl"
+        root = bundle_folder(self._home)
         if not (root / "bin" / target_of(cfg).clang_executable).is_file():
             return None
         return ToolkitInstall(root=root, version=read_toolchain_stamp(root).get("tag"))
@@ -119,7 +119,7 @@ def install_intel_llvm(cfg: "ProvisionConfig", dry_run: bool,
     when no fragment pins the download for this platform.
     """
     console = console_or_default(console, "install_intel_llvm")
-    root = toolchains_dir(home=home) / "llvm-sycl"
+    root = bundle_folder(home)
     clang = root / "bin" / target_of(cfg).clang_executable
     fetch = fetch or downloader(console)
     bundle = _install_bundle(cfg, dry_run, refresh, refresh_command, console=console, root=root,

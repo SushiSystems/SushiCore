@@ -43,12 +43,12 @@ A toolchain also says what it needs of a GPU's toolkit, and the GPU stage leaves
 | `sushisycl` | ROCm for an AMD GPU, no CUDA and no adapters |
 
 With two toolchains in one run a toolkit is left out when neither needs it. The processor is a device of
-`intel-llvm` and `oneapi` through an OpenCL driver, which `setup` fetches where there is none; `sushisycl`
-and `adaptivecpp` run on it without one.
+`intel-llvm` and `oneapi` through an OpenCL driver, which `setup` fetches where there is none and the
+module pins it; `sushisycl` and `adaptivecpp` run on it without one.
 
 ### SushiSYCL
 
-`setup` brings three things for `sushisycl` and names two of them to the compiler:
+`setup` brings three things for `sushisycl`:
 
 1. **A clang++ of version 23 or later**, which reads SushiSYCL's kernels. It is the one of the intel/llvm
    bundle. An older bundle that `setup` installed is replaced; one that `llvm_root` names is an error
@@ -59,12 +59,12 @@ and `adaptivecpp` run on it without one.
    `sushisycl_root` names.
 3. **For an NVIDIA GPU `ptxas`, libdevice and `cuda.h`**, taken out of two archives of CUDA into
    `toolchains/nvidia-tools`. NVIDIA's licence is asked for first. Refused, or without a network, the
-   run ends with a warning and SushiSYCL compiles for the processor alone.
+   run ends with a warning, and SushiSYCL compiles for no NVIDIA GPU unless an older copy is there.
 
-The paths of the first and the third go into the file `sushisycl.toml` beside `sushisycl++`, which
+The compiler has to know the first and the third. Their paths go into the file `sushisycl.toml` beside `sushisycl++`, which
 reads them there. A setting in that file that already names something is left as it is, and an upgrade
 carries it over. A package `sushisycl_root` names is never written to. AMD's tools need no entry:
-the environment of a build names them in `SY_AMD_TOOLS`, inside the ROCm that `setup` installed.
+the environment of a build names them in `SY_AMD_TOOLS`, inside the ROCm the build uses.
 
 SushiSYCL itself is a module that compiles kernels without the toolchain. Its own fragment pins the two
 archives of CUDA, and `sy setup` fetches the same three files from there.

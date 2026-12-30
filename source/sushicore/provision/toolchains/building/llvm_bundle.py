@@ -8,10 +8,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ...dependency_home import DependencyHome
+from ..stamp import toolchains_dir
 from ..toolchain_search import ToolchainSearch
 
 #: The folder names a bundle is installed under, the preferred one first.
 K_BUNDLE_FOLDERS = ("llvm-sycl", "llvm-sycl-nightly")
+
+
+def bundle_folder(home: DependencyHome | None) -> Path:
+    """Return the folder setup installs the bundle in, below *home* or the default home."""
+    return toolchains_dir(home=home) / K_BUNDLE_FOLDERS[0]
 
 
 def clang_name(search: ToolchainSearch) -> str:

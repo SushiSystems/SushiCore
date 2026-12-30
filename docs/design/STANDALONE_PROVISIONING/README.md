@@ -39,7 +39,7 @@ runs after this work (`docs/agent/2026_09_25_HUB_ROOT_MIGRATION/PLAN.md`).
 | Is hub required | No. Every module CLI provisions itself. Hub, when installed, drives the same code for every module at once. |
 | What sushiengine is | The one exception. Users receive a binary through hub and a licence. The owner works from a source checkout, where `se` behaves like `sr`. |
 | A module `depends_on` another | `setup` reads the fragment of every module in the chain whose checkout it can find and installs their third-party dependencies. When a pinned Sushi library has no checkout, it clones the pinned tag. When an unpinned one is missing it stops and names where to put it. |
-| What a bare `setup` installs | Enough to build. A `provides` group that something on the machine already satisfies installs nothing; otherwise its first declared member installs. More comes on request. Hub's `install` follows the same rule. |
+| What a bare `setup` installs | Enough to build: the toolchain the settings choose, when it is missing. Without a choice, a `provides` group that something on the machine satisfies installs nothing, and otherwise its first declared member installs. More comes on request. Hub's `install` follows the same rule. |
 | `se` in a binary install | `doctor` only. `setup`, `link` and `unlink` need a source tree and are absent. The fix it names is `hub install`. |
 | Where shared code lives | sushicore. A module CLI keeps only what is its own: its identity, its checks, where its siblings are. |
 
@@ -60,17 +60,18 @@ Owns which toolchain components a run installs. It holds the component table (ke
 
 ```python
 def derive(source: IDependencySource, present: Mapping[str, bool], *,
-           requested: Sequence[str] = (), gpu: bool = True) -> ToolchainSelection
+           requested: Sequence[str] = (), chosen: str = "",
+           registry: ToolchainRegistry = DEFAULT_REGISTRY) -> ToolchainSelection
 ```
 
 For every `provides` group holding a `required` dependency: when the settings choose a member, that
 one turns on unless it is present, because the build uses it and no other. Without such a choice a
-present member turns nothing on, and otherwise the first declared member turns on. A present choice
-that renews itself (SYCL_TOOLCHAINS) turns on too. Declaration
+present member turns nothing on, and otherwise the first declared member turns on. A choice that is
+present turns on as well when its toolchain declares `renews`: its installer compares the installed
+release with the pin and replaces an older one. Declaration
 order in the fragment decides the default, so the rule names no toolchain. Each key in
-`requested` turns its component on regardless. The GPU component turns on when `gpu` is true
-and some declared dependency is `gpu_only`, so a module that declares none, such as `sd`, never
-installs a GPU toolkit.
+`requested` turns its component on regardless. The GPU component turns on when some declared
+dependency is `gpu_only`, so a module that declares none, such as `sd`, never installs a GPU toolkit.
 
 `present` is a plain mapping, so the rule is a pure function. The caller fills it from
 `toolchain_status.toolchain_presence`, the probe `DetectStep` already uses.

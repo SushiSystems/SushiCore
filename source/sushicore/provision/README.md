@@ -56,7 +56,7 @@ them. The designs are [`docs/design/PROVISION/README.md`](../../../docs/design/P
 | `archive_files.py`, `nvidia_licence.py` | Unpacks a downloaded archive, whole or some of its files; the licence every CUDA download asks for |
 | `glob_search.py`, `vs_locator.py`, `gpu_vendor.py` | The tool glob tables and lookups, the Visual Studio script finder, and what an adapter's name says: its maker, and whether it is inside the processor |
 | `system.py`, `intel_oneapi_repo.py` | The operating-system facts and the bash call, which also answers the deprecated `ensure_intel_oneapi_repo` from `intel_oneapi_repo.py`; the Intel oneAPI apt repository setup |
-| `toolchains/` | The `Toolchain` contract and `ToolchainEnv` in `toolchain.py`, one file per toolchain (intel/llvm, AdaptiveCpp, oneAPI, SushiSYCL) each declaring its `Toolchain`, the parts of SushiSYCL's install in `sushisycl_package.py`, `front_end_bundle.py`, `nvidia_tools.py`, `driver_nvidia_tools.py`, which finds what the driver compiles with, and `driver_settings.py`, `sycl_toolchain.py` with the `SyclToolchain` contract a build asks, `building/` with one class of it per toolchain, `toolchain_search.py`, the reads of the disk and `PATH` those classes make, `registry.py`, the one table that pairs the two for each name in install order, the `.sushi_toolchain.json` stamp, and `toolchain_licence.py`, which installs a component's licence text under `share/licenses/llvm-sycl/`. Every intel/llvm install that returns a root outside a dry run leaves LLVM's text there, fetched at the stamped tag or the commit the compiler names, or warns once why it could not. A new toolchain adds its two classes, one row in `registry.py`, its CMake files with their line in `SushiSyclToolchains.cmake` (`cmake/README.md`) and, when a path of it can be set, a field in `config.py`; the selection, the checks and the download pins read the table |
+| `toolchains/` | The `Toolchain` contract and `ToolchainEnv` in `toolchain.py`, one file per toolchain (intel/llvm, AdaptiveCpp, oneAPI, SushiSYCL) each declaring its `Toolchain`, the parts of SushiSYCL's install in `sushisycl_package.py`, `front_end_bundle.py`, `nvidia_tools.py`, `driver_nvidia_tools.py`, which finds what the driver compiles with, and `driver_settings.py`, the contracts of those parts in `sushisycl_parts.py` and `nvidia_tools_provider.py`, `sycl_toolchain.py` with the `SyclToolchain` contract a build asks, `building/` with one class of it per toolchain, `toolchain_search.py`, the reads of the disk and `PATH` those classes make, `registry.py`, the one table that pairs the two for each name in install order, the `.sushi_toolchain.json` stamp, and `toolchain_licence.py`, which installs a component's licence text under `share/licenses/llvm-sycl/`. Every intel/llvm install that returns a root outside a dry run leaves LLVM's text there, fetched at the stamped tag or the commit the compiler names, or warns once why it could not. A new toolchain adds its two classes, one row in `registry.py`, its CMake files with their line in `SushiSyclToolchains.cmake` (`cmake/README.md`) and, when a path of it can be set, a field in `config.py`; the selection, the checks and the download pins read the table |
 | `gpu/` | The GPU backend registry, the CUDA, ROCm and Level Zero locators, the CUDA and ROCm release selection, `cuda_toolkit.py` and `rocm_toolkit.py`, which read what a toolkit on the disk builds for, the adapter builder, and `ToolchainPart`, what a card needs inside the compiler's folders, such as AMD's device libraries; `toolkit_offer.py` says on which systems a maker needs a toolkit and what it costs; `backend_memory.py` holds the in-memory `ToolkitLocator`. `nvidia_devices.py`, `opencl_devices.py` and `amd_topology_devices.py` list a maker's GPUs through its driver and `adapter_devices.py` through the operating system, over one `MachineReadings` |
 | `pipeline.py` | `InstallPipeline`; it re-exports `Step`, `StepResult`, `InstallContext` and `ToolchainSelection` for the module CLIs that import them from here |
 | `step.py`, `step_result.py`, `install_context.py`, `toolchain_selection.py` | `Step`, `StepResult`, `InstallContext` and `ToolchainSelection`, one file each |
@@ -164,9 +164,15 @@ linked to, before those.
 The SYCL runtime of intel/llvm reaches the processor through OpenCL, so it needs an OpenCL driver
 that runs on it. A module asks for one with a pinned `[intel-opencl-rt]` entry in its fragment, beside
 `[tbb]`, `[tcmlib]` and `[intel-cmplr-lic-rt]`, the packages its wheel needs. `setup` first asks the
-OpenCL drivers of the machine. When none runs on the processor, no driver was fetched before, the
-processor is not `off` and the run does not install oneAPI, it names Intel's two licences, downloads the
-four wheels from PyPI, checks each digest and unpacks them into `<home>/toolchains/intel-opencl-rt/`.
+OpenCL drivers of the machine. It fetches one when all of these hold:
+
+- the toolchain of the run reaches the processor through OpenCL, which its `opencl_processor` says;
+- no driver of the machine runs on the processor, and none was fetched before;
+- the processor is not `off`;
+- the run does not install oneAPI, which brings one.
+
+It then names Intel's two licences, downloads the four wheels from PyPI, checks each digest and unpacks
+them into `<home>/toolchains/intel-opencl-rt/`.
 Deleting that folder removes the driver, and the next `setup` fetches the pinned version.
 
 `StackBuildEnv` hands a fetched driver to every program a CLI starts. Nothing is registered with the
@@ -322,7 +328,7 @@ Two kinds of download are covered: an archive or installer fetched by
 `direct_download.download`, and the oneAPI installer that curl writes to a file on Windows. Each
 of those sites calls `download_verifier.verify_download(name, path)` after the download and
 before it extracts or runs the file. `name` is the fragment entry: `cmake`, `ninja`, `doxygen`,
-`git`, `intel-llvm`, `adaptivecpp` or `oneapi`.
+`git`, `intel-llvm`, `adaptivecpp`, `oneapi`, `sushisycl`, `cuda-nvcc` or `cuda-cudart`.
 
 The CUDA toolkit is not a fragment entry. Its release is chosen per machine, so no fragment can
 pin it. `gpu/cuda_toolkit_installer.py` checks each archive against the SHA-256 that NVIDIA's

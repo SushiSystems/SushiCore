@@ -82,6 +82,23 @@ def test_a_package_a_person_named_is_used_as_it_is(tmp_path, recording_console):
     assert releases.fetched == []
 
 
+def test_the_package_of_setup_is_ours_before_and_after_the_install(tmp_path, recording_console):
+    """Check a machine without a package and one that has it."""
+    releases = _release()
+    package, ctx = SushiSyclPackage(releases.fetch), install_context(tmp_path, releases)
+    before = package.is_ours(ctx)
+    package.provide(ctx, recording_console)
+    assert (before, package.is_ours(ctx)) == (True, True)
+
+
+def test_a_package_a_person_named_is_not_ours(tmp_path):
+    """Check a setting that names a package and one that names none."""
+    named = plant_package(tmp_path / "mine")
+    package = SushiSyclPackage()
+    assert not package.is_ours(install_context(tmp_path / "home", sushisycl_root=str(named)))
+    assert not package.is_ours(install_context(tmp_path, sushisycl_root=str(tmp_path / "typo")))
+
+
 def test_a_setting_that_names_no_package_is_an_error(tmp_path, recording_console):
     """Check that a typo is named and not answered with a download the build would not use."""
     releases = _release()

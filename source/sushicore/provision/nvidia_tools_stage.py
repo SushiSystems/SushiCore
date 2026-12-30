@@ -17,6 +17,7 @@ from .licence_consent import Licence
 from .provision_console import ProvisionConsole
 from .toolchains.nvidia_tools import (
     K_COMPILER_ENTRY, K_COST, K_HEADER_ENTRY, K_MAKER, NvidiaTools, tools_root)
+from .toolchains.nvidia_tools_provider import NvidiaToolsProvider, named_nvidia_tools
 
 
 @final
@@ -33,7 +34,7 @@ class NvidiaToolsStage:
     """
 
     def __init__(self, source: IDependencySource, console: ProvisionConsole,
-                 tools: NvidiaTools | None = None) -> None:
+                 tools: NvidiaToolsProvider | None = None) -> None:
         """Store the collaborators; the fragments are not read yet."""
         self._source = source
         self._console = console
@@ -73,7 +74,7 @@ class NvidiaToolsStage:
     @staticmethod
     def _named(ctx: InstallContext) -> str:
         """Return the folder the module's settings name, or '' when it is setup's own or none."""
-        named = getattr(ctx.cfg, "nvidia_tools", "")
+        named = named_nvidia_tools(ctx.cfg)
         if not named or Path(ctx.cfg.expand(named)).resolve() == tools_root(ctx.home).resolve():
             return ""
         return named

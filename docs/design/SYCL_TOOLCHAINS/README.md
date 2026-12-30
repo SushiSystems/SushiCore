@@ -90,7 +90,7 @@ its own:
 
 | Protocol | Asked by | Answers |
 | --- | --- | --- |
-| `Toolchain` | `setup` | The licences and the installation |
+| `Toolchain` | `setup` | The licences, the installation, and what the toolchain needs of a GPU's toolkit and of an OpenCL driver for the processor |
 | `SyclToolchain` | `build`, `run`, `doctor`, `toolchain` | The compilers, the folders on the search paths, the environment script, the sanitizer flags, the CMake definitions, the settings that name its files, the identity for the package key |
 
 One table, `DEFAULT_REGISTRY` in `provision/toolchains/registry.py`, pairs the two for each name. The
