@@ -27,8 +27,8 @@ unset(_sushi_runtime_policy)
 #   ignores. A Debug consumer of an imported target links its Release build, which shares that
 #   runtime. The MSVC STL compiles with _ITERATOR_DEBUG_LEVEL 0, the level of its release
 #   containers; libstdc++ and libc++ never read it. clang on x64 compiles with -mcx16, the feature
-#   that STL gives the functions of <atomic>: clang 23 inlines none of them into code without it.
-#   Every x64 processor Windows runs on has it.
+#   the MSVC STL gives the functions of <atomic>: clang++ 23 inlines none of them into code without
+#   it. Every x64 processor that Windows 8.1 and later run on has it.
 function(sushi_pin_abi)
     if(ARGN)
         message(FATAL_ERROR "sushi_pin_abi(): it takes no argument; got '${ARGN}'.")
