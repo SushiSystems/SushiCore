@@ -3,7 +3,7 @@
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
 
-# The C runtime and the STL layout every build type of a Sushi C++ tree compiles against, so a
+# The C runtime and the STL every build type of a Sushi C++ tree compiles against, so a
 # Debug tree links what a Release tree links. The Sushi libraries below a repository arrive as
 # Release packages; a debug C runtime or a checked STL above them would put two heaps and two
 # container layouts in one process. Memory errors are the sanitizer tree's job.
@@ -26,7 +26,9 @@ unset(_sushi_runtime_policy)
 #   Every build type takes the release C runtime, MultiThreadedDLL, which an ABI other than MSVC's
 #   ignores. A Debug consumer of an imported target links its Release build, which shares that
 #   runtime. The MSVC STL compiles with _ITERATOR_DEBUG_LEVEL 0, the level of its release
-#   containers; libstdc++ and libc++ never read it.
+#   containers; libstdc++ and libc++ never read it. clang on x64 compiles with -mcx16, the feature
+#   that STL gives the functions of <atomic>: clang 23 inlines none of them into code without it.
+#   Every x64 processor Windows runs on has it.
 function(sushi_pin_abi)
     if(ARGN)
         message(FATAL_ERROR "sushi_pin_abi(): it takes no argument; got '${ARGN}'.")
@@ -35,5 +37,9 @@ function(sushi_pin_abi)
     set(CMAKE_MAP_IMPORTED_CONFIG_DEBUG Release RelWithDebInfo MinSizeRel None "" PARENT_SCOPE)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" OR CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC")
         add_compile_definitions("$<$<COMPILE_LANGUAGE:CXX>:_ITERATOR_DEBUG_LEVEL=0>")
+        if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND
+           CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
+            add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:-mcx16>")
+        endif()
     endif()
 endfunction()
