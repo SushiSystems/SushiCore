@@ -82,9 +82,9 @@ function(sushi_sycl_takes_device out device)
 endfunction()
 
 # sushi_sycl_brings_gpu_tools(<out> <device>)
-#   Sets <out> to TRUE when the toolchain compiles for <device> with tools of its own, so a build
-#   looks for no toolkit of the GPU's maker. <device> may be the start all devices of a maker share,
-#   such as nvidia_gpu_sm_.
+#   Sets <out> to TRUE when the toolchain compiles for <device> with tools `setup` fetches for it, so
+#   a build looks for no toolkit of the GPU's maker. It does not check that they are there. <device>
+#   may be the prefix the names of a maker's devices start with, such as nvidia_gpu_sm_.
 function(sushi_sycl_brings_gpu_tools out device)
     sushi_sycl_require_toolchain()
     sushi_sycl_toolchain_brings_gpu_tools(answer "${device}")
