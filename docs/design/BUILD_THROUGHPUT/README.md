@@ -173,6 +173,10 @@ No recorded build has been timed with the new gate yet.
 and compares no toolchain's name. How each toolchain does it is in the files of SYCL_TOOLCHAINS, which
 also puts the toolchain in the package key.
 
+`sushi_pin_abi()` holds what the MSVC STL needs from every build, an option for one compiler included.
+clang++ 23 inlines no function of that STL's `<atomic>` into code without the processor feature `cx16`,
+so clang on x64 gets `-mcx16`.
+
 ### Alternatives set aside
 
 - **Global `CMAKE_UNITY_BUILD=ON` in `SushiBuildPolicy.cmake`.** Rejected because device units grow
