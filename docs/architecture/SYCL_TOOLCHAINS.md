@@ -40,7 +40,7 @@ A toolchain also says what it needs of a GPU's toolkit, and the GPU stage leaves
 | --- | --- |
 | `intel-llvm` | CUDA for an NVIDIA GPU, ROCm for an AMD one, and the adapters of Unified Runtime |
 | `adaptivecpp`, `oneapi` | The same toolkits, without the adapters |
-| `sushisycl` | ROCm for an AMD GPU, no CUDA and no adapters |
+| `sushisycl` | ROCm for an AMD GPU and no adapters. For an NVIDIA GPU it takes three files of CUDA and no toolkit, as [SushiSYCL](#sushisycl) says |
 
 With two toolchains in one run a toolkit is left out when neither needs it. The processor is a device of
 `intel-llvm` and `oneapi` through an OpenCL driver, which `setup` fetches where there is none and the
