@@ -17,7 +17,10 @@ list the functions a build calls.
 | `sushisycl` | `sushisycl++` of an installed package | `sushisycl_root`, else `toolchains/sushisycl` below a dependency root | Yes |
 
 `sushisycl` is the default: a build whose settings name no toolchain uses it, and `<cli> toolchain intel-llvm`
-keeps DPC++. SushiSYCL is a package and no host compiler: `sushisycl++` compiles the sources that hold kernels, and
+selects DPC++. SushiSYCL compiles for NVIDIA GPUs from `sm_70` (Volta) and AMD GPUs from `gfx10` on; an
+older card needs `intel-llvm`. After the choice changes, `setup` installs what the new one needs.
+
+SushiSYCL is a package and no host compiler: `sushisycl++` compiles the sources that hold kernels, and
 the `clang++` of the intel/llvm bundle every other one. CMake gets the package as `SushiSYCL_DIR`, and
 its `bin` folder goes on `PATH`, where the library loads its backends from.
 

@@ -78,7 +78,7 @@ The workspace layer lets a workspace set one toolchain for every module in it, a
 checkout needs none.
 
 The default is `sushisycl`, by the owner's decision of 2026-12-31, when SushiSYCL v0.1.0 was out. It is
-the first row of the table in Python, and `SUSHI_SYCL_DEFAULT_TOOLCHAIN` in CMake, where a `clang++` with no
+`K_DEFAULT_TOOLCHAIN` in Python, and `SUSHI_SYCL_DEFAULT_TOOLCHAIN` in CMake, where a `clang++` with no
 stated toolchain still means `intel-llvm`: a plain configure with DPC++'s compiler keeps its meaning.
 
 An unknown name stops the command and lists the known ones. Falling back to the default would hide a

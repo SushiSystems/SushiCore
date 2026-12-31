@@ -249,5 +249,4 @@ def _explain_acpp_skip(cfg: "ProvisionConfig", console: Any) -> None:
                  "LLVM development dependency is not available.")
     for note in target_of(cfg).acpp_skip_notes(LLVM_WINDOWS_VERSION):
         console.info(note)
-    console.info("This is non-fatal: the other toolchains are installed without it, so you "
-                 "can build and run now. acpp is the secondary toolchain.")
+    console.info("The other toolchains are not affected.")

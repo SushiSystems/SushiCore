@@ -20,13 +20,25 @@ pytestmark = pytest.mark.small
 
 
 def test_the_table_lists_the_four_toolchains_in_the_order_they_install():
-    """Check that the declared set is SushiSYCL, intel-llvm, AdaptiveCpp, then oneAPI."""
-    assert DEFAULT_REGISTRY.names() == ("sushisycl", "intel-llvm", "adaptivecpp", "oneapi")
+    """Check that the declared set is intel-llvm, AdaptiveCpp, oneAPI, then SushiSYCL."""
+    assert DEFAULT_REGISTRY.names() == ("intel-llvm", "adaptivecpp", "oneapi", "sushisycl")
 
 
-def test_the_first_row_is_the_toolchain_of_settings_that_name_none():
+def test_the_table_and_the_settings_have_one_default():
     """Check that the default setting and the table agree."""
     assert DEFAULT_REGISTRY.default.name == K_DEFAULT_TOOLCHAIN
+
+
+def test_a_default_no_row_has_is_refused():
+    """Check that a table cannot name a toolchain it does not hold."""
+    with pytest.raises(ToolchainTableError, match="dpcpp"):
+        ToolchainRegistry(DEFAULT_REGISTRY.rows(), default="dpcpp")
+
+
+def test_a_shared_compiler_belongs_to_dpcpp_when_another_toolchain_is_chosen():
+    """Check that a `clang++` means what it means to CMake, whichever toolchain is the default."""
+    chosen = DEFAULT_REGISTRY.building("oneapi")
+    assert DEFAULT_REGISTRY.of_compiler("/opt/bin/clang++", chosen).name == "intel-llvm"
 
 
 @pytest.mark.parametrize("row", DEFAULT_REGISTRY.rows(), ids=lambda row: row.name)

@@ -12,7 +12,7 @@ from typing import Protocol
 from ..config_base import ToolConfig
 
 
-#: The toolchain of settings that name none; the first row of toolchains/registry.py.
+#: The toolchain of settings that name none, and the default of toolchains/registry.py.
 K_DEFAULT_TOOLCHAIN = "sushisycl"
 
 

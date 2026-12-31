@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import final
 
 from ...errors import ConfigError
+from ..config import K_DEFAULT_TOOLCHAIN
 from .adaptivecpp import ADAPTIVECPP
 from .building.adaptive_cpp import AdaptiveCppBuilding
 from .building.intel_llvm import IntelLlvmBuilding
@@ -47,16 +48,20 @@ class ToolchainRow:
 
 @final
 class ToolchainRegistry:
-    """The SYCL toolchains in the order they are listed and installed, the default one first.
+    """The SYCL toolchains in the order they are listed and installed.
+
+    A compiler two toolchains share belongs to the first of them.
 
     Args:
         rows: The toolchains.
+        default: The name of the toolchain of a build that names none; the first row when omitted.
 
     Raises:
-        ToolchainTableError: There is no row, two rows share a name, or the halves of a row differ.
+        ToolchainTableError: There is no row, two rows share a name, the halves of a row differ, or
+            no row has the name *default*.
     """
 
-    def __init__(self, rows: tuple[ToolchainRow, ...]) -> None:
+    def __init__(self, rows: tuple[ToolchainRow, ...], default: str = "") -> None:
         """Validate and store *rows*, indexing them by name."""
         if not rows:
             raise ToolchainTableError("A table of toolchains holds at least one.")
@@ -68,6 +73,9 @@ class ToolchainRegistry:
             if row.name in by_name:
                 raise ToolchainTableError(f"Two rows name the toolchain '{row.name}'.")
             by_name[row.name] = row
+        if default and default not in by_name:
+            raise ToolchainTableError(f"No row names the default toolchain '{default}'.")
+        self._default = by_name[default or rows[0].name]
         self._rows = tuple(rows)
         self._by_name = by_name
 
@@ -82,7 +90,7 @@ class ToolchainRegistry:
     @property
     def default(self) -> SyclToolchain:
         """Return the toolchain of a build that names none."""
-        return self._rows[0].building
+        return self._default.building
 
     def row(self, name: str) -> ToolchainRow:
         """Return the row of *name*.
@@ -108,8 +116,8 @@ class ToolchainRegistry:
 
 
 DEFAULT_REGISTRY = ToolchainRegistry((
-    ToolchainRow(SUSHISYCL, SushiSyclBuilding()),
     ToolchainRow(INTEL_LLVM, IntelLlvmBuilding()),
     ToolchainRow(ADAPTIVECPP, AdaptiveCppBuilding()),
     ToolchainRow(ONEAPI, OneApiBuilding()),
-))
+    ToolchainRow(SUSHISYCL, SushiSyclBuilding()),
+), default=K_DEFAULT_TOOLCHAIN)

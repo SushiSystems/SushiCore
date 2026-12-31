@@ -377,8 +377,9 @@ never fetches an unpinned module. The pins are described in
 [`DEPENDENCY_FRAGMENT.md`](../../../docs/reference/DEPENDENCY_FRAGMENT.md).
 
 A bare `setup` installs one member of each toolchain capability a fragment marks `required`.
-When something on the machine already provides `sycl-toolchain`, nothing downloads; otherwise
-the first toolchain the fragment declares for it installs. When a declared
+For `sycl-toolchain` that is the toolchain the settings choose, `sushisycl` when they name none. Where the
+fragment does not declare that one, any declared toolchain on the machine is enough, and with none the
+first declared installs. When a declared
 dependency is `gpu_only`, setup reads the [levels](../devices/README.md) of the machine's devices and
 installs the toolkit of each maker with a device at `build` or above, unless one that serves them is
 here already. A GPU at `off` gets none, and the table names the command that adds it where the CLI has one.

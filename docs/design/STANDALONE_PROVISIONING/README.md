@@ -162,7 +162,7 @@ All six CLIs end with the same registration call and no setup code of their own.
 
 | Module | Change |
 | --- | --- |
-| `sr` | `Config` derives from `ProvisionSettings`; `deps_dir()` is replaced by `home.search_roots()`; registers the four commands. Its fragment does not change: `intel-llvm` is already the first `sycl-toolchain` member. |
+| `sr` | `Config` derives from `ProvisionSettings`; `deps_dir()` is replaced by `home.search_roots()`; registers the four commands. Its fragment does not change. |
 | `sb`, `sa` | `Config` gains the provision fields through `StackConfig`; `standalone_deps_dir` is deleted; `locate` is `sibling_dir`; registers the four commands. |
 | `se`, source | As `sb`. `services/doctor.py` keeps the checks that are the engine's own (the three Python extras, the validation layer, docker, the alias dates, the root marker) as `extra_checks`; cmake, ninja, ctest, doxygen, compiler, vcpkg and the runtime sibling go to the stock checks. The report becomes the shared table. |
 | `se`, binary | `is_binary` reads the release marker the profile already carries. `doctor` runs the runtime checks and the licence check; each fix names `hub install`. |

@@ -5,7 +5,7 @@
 | Base fragment | `sushicore/provision/manifests/base.deps.toml`, the fragment naming what the SYCL modules share; a module asks for it with `ModuleProvision.uses_base` |
 | Binary install | An unpacked release, recognised by `sushi-release.json` at its root; it gets `doctor` alone |
 | Brick | A unit with one responsibility that can be detached, re-attached and rebuilt without touching its neighbours |
-| Capability | What a `provides` key in a fragment names, such as `sycl-toolchain`; any one member that is present satisfies it |
+| Capability | What a `provides` key in a fragment names, such as `sycl-toolchain`; the member the settings choose satisfies it, or any present one when they choose none of them |
 | Check | One named test the doctor runs; it has a group, a `required` flag and a result of `ok`, `warn`, `fail` or `skip` |
 | Checkout | A source tree of a module, recognised by its root marker |
 | Closure | The fragments `setup` reads for one module: its own and, through `depends_on`, those of every module it builds on |
