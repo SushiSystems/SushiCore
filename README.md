@@ -35,11 +35,6 @@ python -m pytest
 
 The tests of the dependency map's page and the hardware report's page also need Node.js 24 on `PATH`.
 
-## Status
-
-Used by the CLIs of all ten Sushi repositories that have one. Planned work is in
-[`docs/backlog/README.md`](docs/backlog/README.md).
-
 ## Documentation
 
 The manual starts at [`docs/README.md`](docs/README.md); installing a checkout in place of the
