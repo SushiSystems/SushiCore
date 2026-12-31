@@ -32,7 +32,8 @@ _K_SPELLINGS = (
 )
 
 
-def compiler_name(compiler: str, *, is_windows: bool = sys.platform == "win32",
+def compiler_name(compiler: str, *, generator: str | None = None,
+                  is_windows: bool = sys.platform == "win32",
                   which: Callable[[str], str | None] = shutil.which,
                   resolve: Callable[[str], str] = os.path.realpath) -> str:
     """Returns the word of `K_COMPILER_NAMES` for the program *compiler*.
@@ -40,11 +41,13 @@ def compiler_name(compiler: str, *, is_windows: bool = sys.platform == "win32",
     Args:
         compiler: The path or the bare name of the C++ compiler; empty when CMake picks one, which
             is MSVC on Windows and the `c++` of the path elsewhere.
+        generator: The CMake generator, empty for the default one. Visual Studio, the default on
+            Windows, builds with MSVC whatever *compiler* is; None when that cannot be.
         is_windows: Whether the build runs on Windows.
         which: Finds a program on the path.
         resolve: Follows the links of a path, since `c++` is a link to a compiler with a name.
     """
-    if not compiler and is_windows:
+    if is_windows and (not compiler or _is_visual_studio(generator)):
         return _K_MSVC
     chosen = compiler or which("c++") or ""
     for spelling in (chosen, resolve(chosen) if chosen else ""):
@@ -52,3 +55,8 @@ def compiler_name(compiler: str, *, is_windows: bool = sys.platform == "win32",
             if pattern.search(re.split(r"[\\/]", spelling)[-1].lower()):
                 return word
     return _K_OTHER
+
+
+def _is_visual_studio(generator: str | None) -> bool:
+    """Tells whether *generator*, a choice made on Windows, is Visual Studio."""
+    return generator == "" or (generator or "").startswith("Visual Studio")

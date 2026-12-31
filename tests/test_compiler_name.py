@@ -33,6 +33,13 @@ def test_without_a_compiler_windows_builds_with_msvc():
     assert compiler_name("", is_windows=True) == "msvc"
 
 
+@pytest.mark.parametrize("generator, is_windows, word", [
+    ("", True, "msvc"), ("Visual Studio 18 2026", True, "msvc"),
+    ("Ninja", True, "clang"), ("", False, "clang")])
+def test_visual_studio_builds_with_msvc_whatever_compiler_is_found(generator, is_windows, word):
+    assert compiler_name("clang++", generator=generator, is_windows=is_windows) == word
+
+
 @pytest.mark.parametrize("target, word", [
     ("/usr/bin/x86_64-linux-gnu-g++-13", "gcc"), ("/usr/lib/llvm-21/bin/clang", "clang")])
 def test_without_a_compiler_another_system_builds_with_what_cxx_links_to(target, word):

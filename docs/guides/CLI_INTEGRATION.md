@@ -277,7 +277,8 @@ filter selects and removes them only with `--yes`; a CLI gives it a `TreeCatalog
 
 `TreeName(compiler, build_type, sanitizer, features).directory(root)` of `sushicore.tree_name` is the tree of
 a build, `build/<compiler>-<type>` with the words of its flags behind it. The compiler is `cfg.toolchain` where the module
-compiles SYCL, and otherwise `compiler_name(cfg.resolved_compiler(root))`.
+compiles SYCL, and otherwise `compiler_name(cfg.resolved_compiler(root))`. Pass `generator=`
+where a build may use Visual Studio, which compiles with MSVC whatever compiler is found.
 
 A flag that changes what a tree contains, such as `--distributed`, gives the tree a name of its
 own: `build/sushisycl-release-distributed`, or `build/sushisycl-debug-asan-distributed` beside a sanitizer. A CLI
