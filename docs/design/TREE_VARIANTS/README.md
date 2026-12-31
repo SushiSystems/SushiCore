@@ -1,6 +1,6 @@
 # Tree variants
 
-**Status:** Open — phases 7 and 8 to be verified
+**Status:** Open — phases 7, 8 to be verified
 **About:** What a build tree is called: its compiler, its build type and the flags that change what it holds
 **Modules:** `source/sushicore/build_tree.py`, `source/sushicore/tree_name.py`, `source/sushicore/tree_catalog.py`, `source/sushicore/compiler_name.py`
 
@@ -108,7 +108,7 @@ raises its `sushicore` floor to the release that carries what it calls.
 | 3 | sb commands name the distributed tree under --distributed; checked by the CLI's unit tests, with no build | verified |
 | 4 | sa commands name the distributed tree under --distributed; checked by the CLI's unit tests, with no build | verified |
 | 5 | st commands name the inference tree; checked by the CLI's unit tests, with no build | verified |
-| 6 | `TreeName`, `TreeCatalog` and `compiler_name`, with the trees of the former names used on, clean and the packing commands on them; checked by sushicore's unit tests | built |
+| 6 | `TreeName`, `TreeCatalog` and `compiler_name`, with the trees of the former names used on, clean and the packing commands on them; checked by sushicore's unit tests | verified |
 | 7 | sl, sp, sy, sr, sb, sa, sd and st name their trees through `TreeName`; checked by each CLI's unit tests, with no build | planned |
 | 8 | se names its trees through `TreeName`, and `--sanitize` gets a tree of its own; checked by its unit tests, with no build | planned |
 
