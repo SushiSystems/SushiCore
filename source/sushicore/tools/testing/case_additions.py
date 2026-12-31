@@ -67,11 +67,11 @@ def changed_test_files(commit: Commit) -> list[Path]:
     return under_test_folders(listing.split("\0"))
 
 
-def texts_at(commit: Commit, revision: str, paths: Sequence[Path]) -> dict[Path, str]:
-    """Returns the text of each path at a revision; a path the revision lacks is left out."""
+def texts_at(root: Path, revision: str, paths: Sequence[Path]) -> dict[Path, str]:
+    """Returns the text of each path at a revision, "" being the index; a path the revision lacks is left out."""
     texts: dict[Path, str] = {}
     for path in paths:
-        text = git(commit.root, "show", f"{revision}:{path.as_posix()}")
+        text = git(root, "show", f"{revision}:{path.as_posix()}")
         if text is not None:
             texts[path] = text
     return texts
@@ -80,4 +80,4 @@ def texts_at(commit: Commit, revision: str, paths: Sequence[Path]) -> dict[Path,
 def added_cases(commit: Commit) -> list[str]:
     """Returns the sorted names of the cases a commit adds."""
     paths = changed_test_files(commit)
-    return new_case_names(texts_at(commit, commit.parent, paths), texts_at(commit, commit.sha, paths))
+    return new_case_names(texts_at(commit.root, commit.parent, paths), texts_at(commit.root, commit.sha, paths))

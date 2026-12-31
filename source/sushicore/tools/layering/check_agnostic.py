@@ -35,6 +35,8 @@ K_ALLOW = "allow"
 K_TERM_LINE = re.compile(r"^(\w+):\s*(.+?)\s*$")
 K_MACHINE_PATH = re.compile(r"(?<![\w/])[A-Za-z]:[\\/]\w+[\\/]|(?<!\w)/(?:Users|home)/\w")
 K_ALLOW_MARK = "agnostic: allow"
+#: A character no pattern holds on purpose; `\b` typed through a shell arrives as the first of them.
+K_CONTROL_CHARACTER = re.compile(r"[\x00-\x1f\x7f]")
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,6 +71,8 @@ def parse_terms(path: Path, text: str | None) -> Terms:
         parsed = K_TERM_LINE.match(line)
         if parsed is None or parsed.group(1) not in (*K_CATEGORIES, K_ALLOW):
             return Terms(path, {}, (), f"{path.name}:{number}: not '<category>: <pattern>'")
+        if K_CONTROL_CHARACTER.search(parsed.group(2)):
+            return Terms(path, {}, (), f"{path.name}:{number}: a control character in the pattern, which matches no text")
         try:
             pattern = re.compile(parsed.group(2))
         except re.error as error:

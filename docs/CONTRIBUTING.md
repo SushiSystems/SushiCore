@@ -48,6 +48,9 @@ The checkers run through `python -m sushicore.tools check .` and in CI. The one 
 changes with the date, the backlog's age limits and the grace of closed work, is reported and fails
 nothing: `python -m sushicore.backlog check --report` and `check_docs_layout.py --report` print them.
 
+A line that opens with `note:` comes from a rule that can be wrong, and fails nothing. Read it before
+you commit: it may name code the change copied.
+
 `check_changelog.py`, `check_docs_layout.py` and `check_source_comments.py` print nothing when the
 repository is clean, and a change adds no finding to them. A claim that a check passed carries the
 command and its output.

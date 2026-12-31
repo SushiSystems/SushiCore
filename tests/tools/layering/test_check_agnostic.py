@@ -172,6 +172,11 @@ class TermsFileTest(unittest.TestCase):
                          [("terms.txt", 1)])
         self.assertIn("terms.txt:2", terms.error)
 
+    def test_a_control_character_in_a_pattern_is_reported(self) -> None:
+        """A backspace where `\\b` was meant compiles and matches nothing, so the checker would stay silent."""
+        self.assertIn("terms.txt:2", parse_terms(K_ROOT / "terms.txt", "product: ok\ntechnology: \bGadget\b\n").error)
+        self.assertEqual(parse_terms(K_ROOT / "terms.txt", "technology: \\bGadget\\b\n").error, "")
+
     def test_a_pattern_that_does_not_compile_is_reported(self) -> None:
         self.assertIn("terms.txt:1", parse_terms(K_ROOT / "terms.txt", "product: (\n").error)
 

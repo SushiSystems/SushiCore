@@ -7,7 +7,6 @@
 from __future__ import annotations
 
 import contextlib
-import dataclasses
 import io
 import sys
 import tempfile
@@ -27,7 +26,6 @@ from sushicore.tools.testing.check_test_mirror import (  # noqa: E402
     rule_orphan_test,
     rule_private_include,
     rule_unit_file_and_folder,
-    rule_untested_unit,
 )
 
 K_ROOT = Path("repo")
@@ -82,9 +80,9 @@ def expected_tests(mirror: Mirror) -> list[str]:
 
 
 def findings(mirror: Mirror) -> list[tuple[str, str]]:
-    """Returns the rule and the file name of each issue the three tree rules yield, in rule order."""
+    """Returns the rule and the file name of each issue the two tree rules yield, in rule order."""
     return [(rule.__name__, issue.path.name)
-            for rule in (rule_untested_unit, rule_orphan_test, rule_mirror_folders)
+            for rule in (rule_orphan_test, rule_mirror_folders)
             for issue in rule(mirror)]
 
 
@@ -97,8 +95,9 @@ class TestMultiModule(unittest.TestCase):
     """Covers modules/<tier>/<module>/ mirrored to tests/<tier>/<module>/."""
     K_TEST_SIZE = "small"
 
-    def test_a_header_without_its_test_is_reported(self) -> None:
-        self.assertEqual(names(rule_untested_unit(mirror_of(K_MULTI_MODULE))), ["contact_solver.hpp"])
+    def test_a_header_without_a_test_file_is_no_finding(self) -> None:
+        """Its promises decide whether a test exists, and no tool reads them."""
+        self.assertEqual(findings(mirror_of(K_MULTI_MODULE)), [])
 
     def test_a_test_with_no_header_is_reported(self) -> None:
         mirror = mirror_of((*K_MULTI_MODULE, "tests/physics/rigid_body/test_old_solver.cpp"))
@@ -111,8 +110,7 @@ class TestMultiModule(unittest.TestCase):
     def test_an_include_path_with_the_tier_mirrors_like_one_without(self) -> None:
         mirror = mirror_of((*K_MULTI_MODULE, "modules/vision/training/include/Acme/vision/training/trainer.hpp",
                             "tests/vision/training/test_trainer.cpp"))
-        self.assertEqual(names(rule_untested_unit(mirror)), ["contact_solver.hpp"])
-        self.assertEqual(list(rule_orphan_test(mirror)), [])
+        self.assertEqual(findings(mirror), [])
 
     def test_a_folder_of_aspect_files_stands_for_the_unit_test(self) -> None:
         mirror = mirror_of((*K_MULTI_MODULE, "tests/physics/rigid_body/test_contact_solver/test_friction.cpp",
@@ -128,7 +126,7 @@ class TestMultiModule(unittest.TestCase):
         self.assertEqual(list(rule_mirror_folders(mirror)), [])
         self.assertEqual(list(rule_orphan_test(mirror)), [])
 
-    def test_a_compile_check_stands_for_the_unit_test_of_a_header_with_no_runtime_promise(self) -> None:
+    def test_a_compile_check_beside_the_tests_is_no_finding(self) -> None:
         mirror = mirror_of((*K_MULTI_MODULE, "tests/physics/rigid_body/compile_contact_solver.cpp"))
         self.assertEqual(findings(mirror), [])
 
@@ -187,12 +185,15 @@ class TestLanguagesAndApplications(unittest.TestCase):
         self.assertEqual(expected_tests(mirror), ["tests/applications/kernel/test_report.rs",
                                                   "tests/kernel/frames/area/test_frame.rs"])
 
-    def test_a_rust_test_of_a_file_no_test_can_reach_is_reported(self) -> None:
-        files = ("modules/kernel/frames/source/frame.rs", "modules/kernel/frames/source/wire.rs",
-                 "tests/kernel/frames/main.rs", "tests/kernel/frames/test_frame.rs", "tests/kernel/frames/test_wire.rs")
-        hidden = frozenset({K_ROOT / "modules/kernel/frames/source/wire.rs"})
-        mirror = mirrors_of(dataclasses.replace(entries_of(files), unreachable=hidden))[0]
-        self.assertEqual(findings(mirror), [("rule_orphan_test", "test_wire.rs")])
+    def test_the_integration_tests_of_a_rust_crate_at_the_root_are_allowed(self) -> None:
+        mirror = mirror_of(("src/lib.rs", "src/area/frame.rs", "tests/integration/main.rs",
+                            "tests/integration/reads_a_frame.rs"))
+        self.assertEqual(findings(mirror), [])
+
+    def test_a_mirrored_test_beside_a_rust_crate_in_src_is_reported(self) -> None:
+        """A unit test of `src/` is in the file it tests, so a file for it under tests/ has no unit."""
+        mirror = mirror_of(("src/lib.rs", "src/area/frame.rs", "tests/area/test_frame.rs"))
+        self.assertEqual(findings(mirror), [("rule_orphan_test", "test_frame.rs"), ("rule_mirror_folders", "area")])
 
     def test_an_application_mirrors_to_tests_applications(self) -> None:
         mirror = mirror_of(("include/Acme/acme.hpp", "applications/editor/panels/outliner.hpp",
@@ -208,8 +209,8 @@ class TestUnity(unittest.TestCase):
         """Returns the rule and the file name of every finding over each product of a Unity project."""
         return [finding for mirror in mirrors_of(entries_of(files)) for finding in findings(mirror)]
 
-    def test_an_untested_script_is_reported_and_legacy_and_vendors_are_not(self) -> None:
-        self.assertEqual(self.unity_findings(K_UNITY), [("rule_untested_unit", "ProjectileFlight.cs")])
+    def test_a_script_without_a_test_is_no_finding(self) -> None:
+        self.assertEqual(self.unity_findings(K_UNITY), [])
 
     def test_a_kind_folder_and_its_test_are_reported(self) -> None:
         files = (*K_UNITY, "Assets/MobileRTS/Tests/Features/Ballistics/Simulation/ProjectileFlightTests.cs",
@@ -227,11 +228,10 @@ class TestSingleModule(unittest.TestCase):
     def test_a_mirrored_tree_is_clean(self) -> None:
         self.assertEqual(findings(mirror_of(K_SINGLE_MODULE)), [])
 
-    def test_a_test_in_the_wrong_area_gives_three_findings(self) -> None:
+    def test_a_test_in_the_wrong_area_gives_two_findings(self) -> None:
         files = [name for name in K_SINGLE_MODULE if name != "tests/collision/test_broad_phase.cpp"]
         files.append("tests/integration/test_broad_phase.cpp")
         self.assertEqual(findings(mirror_of(files)), [
-            ("rule_untested_unit", "broad_phase.hpp"),
             ("rule_orphan_test", "test_broad_phase.cpp"),
             ("rule_mirror_folders", "integration"),
         ])
@@ -267,8 +267,6 @@ class TestMirrorCommand(unittest.TestCase):
             "tests/unit/test_physics_world.cpp": "",
         })
         self.assertEqual((code, lines), (1, [
-            "modules/physics/rigid_body/include/Acme/rigid_body/contact_solver.hpp:1: rule_untested_unit: "
-            "no test file; expected tests/physics/rigid_body/test_contact_solver.cpp",
             "tests/physics/rigid_body/test_old_solver.cpp:1: rule_orphan_test: "
             "mirrors no header or source file; rename it or move it to its unit's mirror",
             "tests/physics/rigid_body/test_physics_world.cpp:1: rule_private_include: "
@@ -278,17 +276,9 @@ class TestMirrorCommand(unittest.TestCase):
             "mirrors no header or source file; rename it or move it to its unit's mirror",
         ]))
 
-    def test_command_reads_which_rust_files_a_test_can_reach(self) -> None:
-        code, lines = self.command({
-            "modules/kernel/frames/source/lib.rs": "mod frame;\nmod wire;\npub use frame::A;\n",
-            "modules/kernel/frames/source/frame.rs": "pub struct A;\nimpl A {\n    pub fn new() -> A {\n        A\n    }\n}\n",
-            "modules/kernel/frames/source/wire.rs": "pub fn read() {}\n",
-            "tests/kernel/frames/main.rs": "",
-        })
-        self.assertEqual((code, lines), (1, [
-            "modules/kernel/frames/source/frame.rs:1: rule_untested_unit: "
-            "no test file; expected tests/kernel/frames/test_frame.rs",
-        ]))
+    def test_command_reads_the_src_folder_of_a_rust_crate(self) -> None:
+        code, lines = self.command({"src/lib.rs": "", "tests/integration/main.rs": ""})
+        self.assertEqual((code, lines), (0, []))
 
     def test_command_skips_pycache_folders_outside_git(self) -> None:
         code, lines = self.command({

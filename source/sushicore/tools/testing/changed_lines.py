@@ -23,6 +23,8 @@ from sushicore.tools.commits.history import git  # noqa: E402
 K_FILE = re.compile(r"^\+\+\+ b/(.+?)\t?$")
 K_HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 K_QUIET = ("-c", "core.quotepath=off")
+#: Where the remote's copy of the work is, the nearest first.
+K_PUBLISHED = ("@{upstream}", "origin/HEAD", "origin/main")
 
 
 def changed_lines_of(root: Path, since: str, diff: str | None,
@@ -58,6 +60,16 @@ def changed_lines(root: Path, since: str) -> dict[Path, frozenset[int]]:
     diff = git(root, *K_QUIET, "diff", "-U0", "--no-color", "--no-ext-diff", since, "--")
     untracked = {root / name: _line_count(root / name) for name in _untracked_names(root)}
     return changed_lines_of(root, since, diff, untracked)
+
+
+def unpublished_base(root: Path) -> str | None:
+    """Returns the last commit of HEAD the remote holds, HEAD itself with no remote, or None with no commit."""
+    for published in K_PUBLISHED:
+        base = git(root, "merge-base", "HEAD", published)
+        if base:
+            return base.strip()
+    head = git(root, "rev-parse", "--verify", "--quiet", "HEAD")
+    return head.strip() if head else None
 
 
 def _untracked_names(root: Path) -> list[str]:

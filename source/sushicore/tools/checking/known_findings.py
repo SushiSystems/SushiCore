@@ -28,6 +28,8 @@ K_ID_PATTERN: str = getattr(settings, "K_BACKLOG_ID_PATTERN", r"(?:B|RW|KI)-[0-9
 K_BASELINE_FILE = "tools/known_findings.toml"
 K_FINDING_LINE = re.compile(r"^(?P<path>[^\s:][^:]*):(?P<line>\d+): (?P<rule>\w+): (?P<message>.*)$")
 K_COVERABLE_CODES = (0, 1)
+#: The checker and name of each rule that is gone; an entry for one covers nothing and fails nothing.
+K_RETIRED_RULES = frozenset({("testing/check_test_mirror.py", "rule_untested_unit")})
 K_EXIT_CLEAN = 0
 K_EXIT_FAILED = 1
 K_EXIT_USAGE = 2
@@ -125,6 +127,13 @@ def apply_baseline(checker: str, code: int, output: str, entries: Sequence[Entry
                             f"allowed {entry.count}; lower the count")
     lines += problems
     return (K_EXIT_FAILED if lines else K_EXIT_CLEAN), _joined(lines)
+
+
+def split_retired(entries: Sequence[Entry]) -> tuple[list[Entry], list[str]]:
+    """Returns the entries whose rule still exists, and a line for each entry whose rule is gone."""
+    kept = [entry for entry in entries if (entry.checker, entry.rule) not in K_RETIRED_RULES]
+    return kept, [f"known finding of a rule that is gone: {entry.label()}; remove the entry"
+                  for entry in entries if entry not in kept]
 
 
 def orphan_lines(entries: Sequence[Entry], names: Sequence[str]) -> list[str]:

@@ -6,8 +6,8 @@
 
 Usage: python -m sushicore.tools.hooks.commit_msg MESSAGE_FILE
 
-Git runs it as the commit-msg hook. An accepted commit lists the records it leaves as they were.
-An amend is judged against the parent of the commit it replaces, since HEAD is that commit.
+Git runs it as the commit-msg hook. An accepted commit lists the records it leaves as they were and,
+for a fix or a feature, what it takes from the tests. An amend is judged against HEAD's parent.
 """
 
 from __future__ import annotations
@@ -24,6 +24,8 @@ from sushicore.tools.commits.history import git  # noqa: E402
 from sushicore.tools.documentation import docs_follow  # noqa: E402
 from sushicore.tools.documentation.docs_follow import Follow  # noqa: E402
 from sushicore.tools.hooks.record_reminder import RecordsError, read_reminders, reminder_lines  # noqa: E402
+from sushicore.tools.testing.case_additions import texts_at, under_test_folders  # noqa: E402
+from sushicore.tools.testing.weakened_tests import weakenings  # noqa: E402
 
 K_EXIT_CLEAN = 0
 K_EXIT_REFUSED = 1
@@ -32,6 +34,8 @@ K_MERGE = "Merge "
 K_PARENT = "HEAD"
 K_AMENDED_PARENT = "HEAD^"
 K_AMEND_MIN_AGE_S = 2
+K_WEAKENED = "the commit passes; the tests hold less than before, which only a changed promise allows:"
+K_INDEX = ""
 K_REMINDER = "the commit passes; it touches records it does not update:"
 
 
@@ -92,6 +96,16 @@ def record_lines(root: Path, parent: str) -> list[str]:
     return [K_REMINDER, *reminder_lines(reminders)] if reminders else []
 
 
+def weakened_lines(root: Path, message: str, parent: str) -> list[str]:
+    """Returns the lines about what a staged fix or feature takes away from the tests of *parent*."""
+    if tests_trailer.tested_type(message) is None:
+        return []
+    listing = git(root, "diff", "--cached", "--name-only", "--no-renames", "-z", parent) or ""
+    paths = under_test_folders(listing.split("\0"))
+    found = weakenings(texts_at(root, parent, paths), texts_at(root, K_INDEX, paths))
+    return [K_WEAKENED, *(f"  {line}" for line in found)] if found else []
+
+
 def main(argv: list[str] | None = None) -> int:
     """Returns 1 and prints each fault when the message in the given file breaks the rule."""
     arguments = sys.argv[1:] if argv is None else argv
@@ -107,7 +121,7 @@ def main(argv: list[str] | None = None) -> int:
     if tests_trailer.K_TESTS_LINE:
         staged = (git(root, "diff", "--cached", "--name-only") or "").splitlines()
         problems += tests_trailer.tests_problems(message, staged)
-    for line in refusal_lines(problems) or record_lines(root, parent):
+    for line in refusal_lines(problems) or [*weakened_lines(root, message, parent), *record_lines(root, parent)]:
         print(line, file=sys.stderr)
     return K_EXIT_REFUSED if problems else K_EXIT_CLEAN
 

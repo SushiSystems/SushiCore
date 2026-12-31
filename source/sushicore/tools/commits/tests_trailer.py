@@ -33,14 +33,20 @@ def is_test_path(path: str) -> bool:
     return any(part in K_TEST_FOLDERS for part in pure.parts[:-1]) or bool(K_TEST_NAME.match(pure.name))
 
 
-def tests_problems(message: str, staged: Iterable[str]) -> list[str]:
-    """Returns the problem with a fix or feature commit that stages no test and says no reason; else empty."""
+def tested_type(message: str) -> str | None:
+    """Returns the type of a commit that changes behaviour, a fix or a feature, or None for another."""
     subject = message.lstrip().splitlines()[0] if message.strip() else ""
     match = K_SUBJECT.match(subject)
-    if match is None or match.group("type") not in K_TESTED_TYPES:
+    return match.group("type") if match is not None and match.group("type") in K_TESTED_TYPES else None
+
+
+def tests_problems(message: str, staged: Iterable[str]) -> list[str]:
+    """Returns the problem with a fix or feature commit that stages no test and says no reason; else empty."""
+    kind = tested_type(message)
+    if kind is None:
         return []
     if any(is_test_path(path) for path in staged) or K_NONE_LINE.search(message):
         return []
     return [
-        f"a '{match.group('type')}' commit stages no test; add one, or write 'Tests: none (<reason>)'"
+        f"a '{kind}' commit stages no test; add one, or write 'Tests: none (<reason>)'"
     ]

@@ -62,7 +62,7 @@ K_DAY = datetime.date(2026, 12, 1)
 K_PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 K_CHANGELOG = "docs/reference/CHANGELOG.md"
 K_MIRROR = "testing/check_test_mirror.py"
-K_UNTESTED = "rule_untested_unit"
+K_ORPHAN = "rule_orphan_test"
 K_TOPIC = (
     "# {name}\n\n**Status:** Open\n**Modules:** `modules/sky`\n\n## Problem\n\nP.\n\n"
     "## Solution\n\nD.\n\n## Literature review\n\nNone.\n\n## Design\n\nD.\n\n## Phases\n\nNone.\n\n"
@@ -117,7 +117,7 @@ def _budget_findings(seconds: tuple[float, float, float]) -> int:
 
 def _baseline_code(output: str, open_backlog: frozenset[str] | None) -> int:
     """Returns the exit code the known findings give the test mirror checker for *output*."""
-    allowed = [Entry(K_MIRROR, K_UNTESTED, "a.py", 1, "B-1")]
+    allowed = [Entry(K_MIRROR, K_ORPHAN, "a.py", 1, "B-1")]
     return apply_baseline(K_MIRROR, 1 if output else 0, output, allowed, K_ID_PATTERN,
                           open_backlog)[0]
 
@@ -273,9 +273,9 @@ def test_c16_test_budget_fails_a_test_just_over_its_tier_budget_and_passes_one_u
 
 
 @pytest.mark.medium
-def test_c17_test_mirror_fails_a_source_file_without_its_test_file(tmp_path, capsys):
-    root = _write(tmp_path, {"source/sushi/a.py": K_HELD, "tests/__init__.py": ""})
-    assert _exit_code(check_test_mirror.K_CHECKER, root, K_UNTESTED) == 1
+def test_c17_test_mirror_fails_a_test_file_without_its_source_file(tmp_path, capsys):
+    root = _write(tmp_path, {"source/sushi/a.py": K_HELD, "tests/test_b.py": ""})
+    assert _exit_code(check_test_mirror.K_CHECKER, root, K_ORPHAN) == 1
 
 
 @pytest.mark.medium
@@ -316,8 +316,8 @@ def test_c22_module_install_fails_a_module_without_its_install_elements():
 
 @pytest.mark.small
 def test_c23_known_findings_fail_a_new_finding_a_shrunk_group_and_a_closed_entry():
-    finding = f"a.py:1: {K_UNTESTED}: no test file\n"
-    grown = finding + f"b.py:1: {K_UNTESTED}: no test file\n"
+    finding = f"a.py:1: {K_ORPHAN}: mirrors no unit\n"
+    grown = finding + f"b.py:1: {K_ORPHAN}: mirrors no unit\n"
     assert (_baseline_code(grown, None), _baseline_code("", None),
             _baseline_code(finding, frozenset({"B-2"})), _baseline_code(finding, None)) == (
         1, 1, 1, 0)

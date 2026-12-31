@@ -44,7 +44,7 @@ def new_program_files(before: Mapping[Path, str], after: Mapping[Path, str]) -> 
 def added_programs(commit: Commit) -> list[Path]:
     """Returns the build files of a commit that end with a second test program or more, having gained one."""
     paths = changed_test_files(commit)
-    return new_program_files(texts_at(commit, commit.parent, paths), texts_at(commit, commit.sha, paths))
+    return new_program_files(texts_at(commit.root, commit.parent, paths), texts_at(commit.root, commit.sha, paths))
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -62,6 +62,23 @@ def walk_files(root: Path) -> list[Path]:
     return sorted(found)
 
 
+def owned_files(root: Path) -> list[Path]:
+    """Returns every file below root that git does not ignore, in one git call; all files outside a repository."""
+    output = _git(root, ["ls-files", "-z", "--cached", "--others", "--exclude-standard"])
+    if output is None:
+        return walk_files(root)
+    return [path for path in (root / name for name in sorted(set(output.split("\0"))) if name) if path.is_file()]
+
+
+def files_matching(root: Path, pattern: str) -> list[Path] | None:
+    """Returns the text files git does not ignore with a line that matches an extended regular expression.
+
+    Returns None outside a repository. Git reads the files, tracked or not, so few of them are opened here.
+    """
+    output = _git(root, ["grep", "--untracked", "--no-color", "-I", "-l", "-z", "-E", "-e", pattern])
+    return None if output is None else [root / name for name in output.split("\0") if name]
+
+
 def folders_of(files: Iterable[Path], root: Path) -> set[Path]:
     """Returns every folder strictly below root that holds one of the files, directly or deeper."""
     folders: set[Path] = set()

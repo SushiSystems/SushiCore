@@ -30,6 +30,7 @@ from sushicore.tools.checking.known_findings import (  # noqa: E402
     parse_output,
     read_baseline,
     render_baseline,
+    split_retired,
     summary,
     write_baseline,
 )
@@ -321,6 +322,19 @@ class CommandArgumentsTest(unittest.TestCase):
     def test_the_writer_rejects_a_backlog_id_that_does_not_match(self) -> None:
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(known_findings.main(["x", "--write", "--backlog", "nope"]), 2)
+
+
+
+class RetiredRuleTest(unittest.TestCase):
+    """Tests that a baseline which still names a rule that is gone breaks no repository."""
+    K_TEST_SIZE = "small"
+
+    def test_an_entry_of_a_retired_rule_is_set_aside_with_a_line_that_names_it(self) -> None:
+        old = Entry(K_CHECKER, "rule_untested_unit", "a.cs", 1, "B-1")
+        kept = Entry(K_CHECKER, "rule_orphan_test", "a.cs", 1, "B-1")
+        entries, lines = split_retired([old, kept])
+        self.assertEqual(entries, [kept])
+        self.assertEqual(lines, [f"known finding of a rule that is gone: {old.label()}; remove the entry"])
 
 
 if __name__ == "__main__":

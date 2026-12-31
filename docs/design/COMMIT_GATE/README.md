@@ -172,9 +172,9 @@ its rules:
 
 | Checker | Class |
 | --- | --- |
-| `check_source_comments`, `check_logging`, `check_test_sizes`, `check_test_value`, `check_workflows`, `check_changelog`, `check_design_format`, `check_agnostic`, `check_benchmark_page` | file |
+| `check_source_comments`, `check_logging`, `check_test_sizes`, `check_test_value`, `check_workflows`, `check_changelog`, `check_design_format`, `check_agnostic`, `check_benchmark_page`, `check_secrets` | file |
 | `check_layering`, `check_umbrella`, `check_test_mirror`, `check_package_layers`, `check_config_reads` | ratchet |
-| `check_docs_truth`, `check_docs_facts`, `check_design_topics`, `check_docs_layout`, `check_backlog`, `check_module_install`, `check_test_odr`, `check_probes`, `check_sushicore_pin` | tree |
+| `check_docs_truth`, `check_docs_facts`, `check_design_topics`, `check_docs_layout`, `check_backlog`, `check_module_install`, `check_test_odr`, `check_probes`, `check_sushicore_pin`, `check_agent_files`, `check_duplication` | tree |
 | `check_docs_follow` | tree (history); its per-commit half stays in `commit-msg` |
 
 In SushiEngine, `check_export_macros` is file and `check_design_citations` is tree. The other 14
@@ -191,6 +191,25 @@ staged change (`docs_follow.page_problems`), and the tests trailer when `K_TESTS
 reads only the message and the staged change. `python -m sushicore.tools install-hooks .` points
 `core.hooksPath` at `tools/hooks`, which holds `commit-msg`, and deletes a `pre-commit` file in
 `tools/hooks` or in the git folder's `hooks` whose text runs `sushicore.tools.hooks.pre_commit`.
+
+### What a change takes from the tests
+
+The hook compares the staged test files of a `fix` or a `feat` with their parent and prints the cases
+that are gone, the cases that assert less and the new skips (`testing/weakened_tests.py`). It refuses
+nothing: a promise that changed changes its test, and only a reader can tell the two apart.
+
+### Notes
+
+A checker's `advice` table holds the rules that can be wrong about a line. `check` prints what they
+find as `note: ...` and passes. `check_duplication` has no other rule, and `check_agent_files` uses it
+for a repository whose `AGENTS.md` has no `Packs:` line.
+
+### One process per checker
+
+Measured on 2026-12-31 with 24 checkers, eight at once, warm disk cache. One process per checker took
+4.1 s in this repository and 1.2 s in sushiskills; every checker in turn inside one process took
+12.6 s and 3.2 s. Eight worker processes that each ran several checkers took 4.0 s and 1.0 s. The time is the
+checkers' own reading and matching, so each keeps its process.
 
 ### Records a change touches
 
@@ -257,6 +276,7 @@ which also removes the need to move `check_all`'s plan into its own module.
 | 6 | The CI list of commits that bypassed the hook; acceptance: a commit made with `--no-verify` that breaks a file rule appears by hash in the CI job's output, and the job passes | withdrawn |
 | 7 | Every Sushi repository with `tools/hooks/` carries `commit-msg` as its only hook, and CI runs the full check, at the SushiCore release that ships this topic; acceptance: the release train's walk ends with each repository's pin at that release, `tools/hooks/` holding `commit-msg` alone, and its CI workflow running `python -m sushicore.tools check .` | planned |
 | 8 | The commit-msg hook names the backlog entries and design topics a change touches, and does not refuse; acceptance: the tests of tests/tools/hooks pass | verified |
+| 9 | The hook prints what a fix or a feature takes from the tests, and `check` prints the notes of the rules that can be wrong; acceptance: the tests of tests/tools pass and `check` in a repository with a copied function prints a note and exits 0 | built |
 
 Phase 7 covers the 18 repositories under the owner's workspace that held `tools/hooks/pre-commit`;
 that file is removed from each of them. Each needs its pin moved and its baseline written for the

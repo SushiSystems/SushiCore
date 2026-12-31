@@ -2,8 +2,8 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Checks that tests/ mirrors the source: one test file per header or source file, no other folder,
-and no test that includes a private header from a source/ folder.
+"""Checks that tests/ mirrors the source: each test file has a unit, no other folder is there, and no
+test includes a private header from a source/ folder. A unit without a test file is no finding.
 
 The rules read values only; collect() reads the disk into Entries.
 
@@ -24,7 +24,6 @@ from pathlib import Path
 from sushicore.tools.checking.checker import Checker, Issue, run  # noqa: E402
 from sushicore.tools.checking.ignored_paths import folders_of, walk_files  # noqa: E402
 from sushicore.tools.checking.source_file import SourceFile, read_files  # noqa: E402
-from sushicore.tools.testing.rust_units import reachable_files  # noqa: E402
 
 K_DATA_FOLDERS = frozenset({"fixtures", "goldens", "Fixtures", "Goldens"})
 K_GENERATED_FOLDERS = frozenset({"__pycache__"})
@@ -37,12 +36,14 @@ K_UNITY_NOT_PRODUCTS = frozenset({
 })
 K_PACKAGE_FOLDER = "package"
 K_SUPPORT_FOLDER = "support"
+#: Where a Rust crate at the root keeps the tests that see it from outside; its unit tests are in `src/`.
+K_RUST_INTEGRATION_FOLDER = "integration"
+K_RUST_ROOTS = (Path("src") / "lib.rs", Path("src") / "main.rs")
 K_APPLICATIONS_FOLDER = "applications"
 K_PRIVATE_FOLDER = "source"
-K_TREE_FOLDERS = ("tests", "modules", K_APPLICATIONS_FOLDER, "include", K_PRIVATE_FOLDER, "Assets",
+K_TREE_FOLDERS = ("tests", "modules", K_APPLICATIONS_FOLDER, "include", K_PRIVATE_FOLDER, "src", "Assets",
                   K_UNITY_MARKER)
 K_CPP_TEST_SUFFIXES = frozenset({".cpp", ".h", ".hpp"})
-K_RUST_SUFFIX = ".rs"
 K_INCLUDE = re.compile(r'^\s*#\s*include\s*([<"])([^>"]+)[>"]')
 
 
@@ -57,7 +58,6 @@ class Language:
     skipped_names: frozenset[str]
     has_project_folder: bool
     entry_names: frozenset[str] = frozenset()
-    compile_prefix: str = ""
 
     def test_name(self, unit: Path) -> str:
         """Returns the name of the test file of a unit; a package entry such as `__main__` drops its underscores."""
@@ -68,29 +68,25 @@ class Language:
         return name.startswith(self.test_prefix) and name.endswith(self.test_suffix)
 
 
-K_CPP = Language("include", frozenset({".h", ".hpp"}), "test_", ".cpp", frozenset(), True, compile_prefix="compile_")
+K_CPP = Language("include", frozenset({".h", ".hpp"}), "test_", ".cpp", frozenset(), True)
 #: The languages whose units lie in a `source/` folder, an application's too.
 K_SOURCE_LANGUAGES = (
     Language("source", frozenset({".py"}), "test_", ".py", frozenset({"__init__.py"}), True,
              frozenset({"__main__.py"})),
     Language("source", frozenset({".ts", ".tsx"}), "", ".test.ts", frozenset({"index.ts"}), False),
-    Language("source", frozenset({K_RUST_SUFFIX}), "test_", ".rs", frozenset({"lib.rs", "main.rs"}), False),
+    Language("source", frozenset({".rs"}), "test_", ".rs", frozenset({"lib.rs", "main.rs"}), False),
 )
 K_LANGUAGES = (K_CPP, *K_SOURCE_LANGUAGES)
 
 
 @dataclass(frozen=True, slots=True)
 class Entries:
-    """Holds what a repository holds below its test, source and product folders, as values.
-
-    `unreachable` names the source files that no test reaches by themselves, so that none is asked for.
-    """
+    """Holds what a repository holds below its test, source and product folders, as values."""
 
     root: Path
     files: frozenset[Path]
     folders: frozenset[Path]
     sources: tuple[SourceFile, ...]
-    unreachable: frozenset[Path] = frozenset()
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,14 +122,6 @@ def unit_folder(test: Path) -> Path:
         if language.is_test(name) and name.endswith(language.test_suffix):
             return test.parent / name[: len(name) - len(language.test_suffix)]
     return test.parent / test.stem
-
-
-def compile_check(test: Path) -> Path | None:
-    """Returns the compile-only file that stands for a unit's test file when the unit has no runtime promise."""
-    for language in K_LANGUAGES:
-        if language.compile_prefix and language.is_test(test.name):
-            return test.parent / f"{language.compile_prefix}{test.name[len(language.test_prefix):]}"
-    return None
 
 
 def _subfolders(folders: frozenset[Path], parent: Path) -> list[Path]:
@@ -219,11 +207,14 @@ def _private_headers(entries: Entries, below: dict[Path, list[Path]]) -> frozens
 def _walked(tests: Path, entries: Entries) -> tuple[Path, ...]:
     """Returns the entries below tests/ that the rules judge, in the order a walk visits them.
 
-    A data folder, the package test, the shared test support folder and an entry git ignores are left
-    out, with what sits below them.
+    A data folder, the package test, the shared test support folder, the integration tests of a Rust crate
+    at the root and an entry git ignores are left out, with what sits below them.
     """
     if tests not in entries.folders:
         return ()
+    apart = {tests / K_PACKAGE_FOLDER, tests / K_SUPPORT_FOLDER}
+    if any(entries.root / name in entries.files for name in K_RUST_ROOTS):
+        apart.add(tests / K_RUST_INTEGRATION_FOLDER)
     children: dict[Path, list[Path]] = defaultdict(list)
     for path in entries.files | entries.folders:
         children[path.parent].append(path)
@@ -232,7 +223,7 @@ def _walked(tests: Path, entries: Entries) -> tuple[Path, ...]:
     while pending:
         for entry in sorted(children.get(pending.pop(), [])):
             is_folder = entry in entries.folders
-            if is_folder and (entry.name in K_DATA_FOLDERS or entry in (tests / K_PACKAGE_FOLDER, tests / K_SUPPORT_FOLDER)):
+            if is_folder and (entry.name in K_DATA_FOLDERS or entry in apart):
                 continue
             walked.append(entry)
             if is_folder:
@@ -258,7 +249,7 @@ def _layered(entries: Entries) -> TestMirror:
     expected: dict[Path, Path] = {}
     owners: set[Path] = set()
     modules = root / "modules"
-    below = _files_below(entries.files - entries.unreachable)
+    below = _files_below(entries.files)
     if modules in entries.folders:
         for tier in _subfolders(entries.folders, modules):
             for module in _subfolders(entries.folders, tier):
@@ -311,15 +302,6 @@ def _generated(path: Path, top: Path) -> bool:
     return any(part in K_GENERATED_FOLDERS for part in path.relative_to(top).parts)
 
 
-def _unreachable_rust(files: Iterable[Path], tests: Path) -> frozenset[Path]:
-    """Reads the Rust files outside tests/ and returns those no test reaches by themselves."""
-    rust = read_files(
-        sorted(path for path in files if path.suffix == K_RUST_SUFFIX and not path.is_relative_to(tests)),
-        _every)
-    texts = {source.path: source.text for source in rust}
-    return frozenset(texts) - reachable_files(texts)
-
-
 def _entries_of(root: Path) -> Entries:
     """Reads the files and folders a mirror is built from, and the texts the rules need."""
     found: set[Path] = set()
@@ -334,7 +316,7 @@ def _entries_of(root: Path) -> Entries:
     folders = frozenset(path for path in found if path.is_dir())
     tests = root / "tests"
     headers = sorted(path for path in files if path.is_relative_to(tests) and path.suffix in K_CPP_TEST_SUFFIXES)
-    return Entries(root, files, folders, read_files(headers, _every), _unreachable_rust(files, tests))
+    return Entries(root, files, folders, read_files(headers, _every))
 
 
 def collect(paths: list[Path]) -> Iterable[TestMirror]:
@@ -344,16 +326,6 @@ def collect(paths: list[Path]) -> Iterable[TestMirror]:
         if path.is_dir():
             mirrors.extend(mirrors_of(_entries_of(path)))
     return mirrors
-
-
-def rule_untested_unit(mirror: TestMirror) -> Iterator[Issue]:
-    """Yields an issue for each header or source file with neither a test file nor a compile-only check."""
-    for test, header in sorted(mirror.expected.items(), key=lambda item: str(item[1])):
-        if test in mirror.files or compile_check(test) in mirror.files:
-            continue
-        if not _aspect_files(mirror.aspects, unit_folder(test)):
-            shown = test.relative_to(mirror.root).as_posix()
-            yield Issue(header, 1, f"no test file; expected {shown}")
 
 
 def rule_orphan_test(mirror: TestMirror) -> Iterator[Issue]:
@@ -406,7 +378,6 @@ K_CHECKER = Checker(
     description="Checks that tests/ mirrors the source of the repository.",
     collect=collect,
     rules={
-        "rule_untested_unit": rule_untested_unit,
         "rule_orphan_test": rule_orphan_test,
         "rule_mirror_folders": rule_mirror_folders,
         "rule_unit_file_and_folder": rule_unit_file_and_folder,

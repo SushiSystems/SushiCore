@@ -2,7 +2,7 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""Runs every checker and the checker tests over a repository; prints only what failed.
+"""Runs every checker and the checker tests over a repository; prints what failed, and the notes.
 
 The shared checkers run first, then the repository's own `tools/<area>/check_<what>.py`. A root
 holding `source/sushicore` is checked by that package, not by an installed release.
@@ -22,6 +22,7 @@ from pathlib import Path, PurePosixPath
 
 
 from sushicore.tools import repo_settings as settings  # noqa: E402
+from sushicore.tools.checking.checker import K_NOTE  # noqa: E402
 from sushicore.tools.checking.known_findings import (  # noqa: E402
     K_BASELINE_FILE,
     K_ID_PATTERN,
@@ -30,6 +31,7 @@ from sushicore.tools.checking.known_findings import (  # noqa: E402
     apply_baseline,
     orphan_lines,
     read_baseline,
+    split_retired,
     summary,
 )
 from sushicore.tools.commits.backlog_ids import open_ids  # noqa: E402
@@ -67,6 +69,7 @@ K_CHECKERS = (
     "documentation/check_docs_truth.py",
     "documentation/check_docs_follow.py",
     "documentation/check_docs_facts.py",
+    "documentation/check_agent_files.py",
     "layering/check_layering.py",
     "layering/check_agnostic.py",
     "layering/check_umbrella.py",
@@ -79,6 +82,8 @@ K_CHECKERS = (
     "logs/check_logging.py",
     "ci/check_workflows.py",
     "checking/check_sushicore_pin.py",
+    "security/check_secrets.py",
+    "duplication/check_duplication.py",
     "unlinked/check_unlinked.py",
 )
 
@@ -126,6 +131,19 @@ def plan_checks(root: Path, tools: Path, interpreter: str, own: Sequence[str],
     return [*shared, *owned, *suites]
 
 
+def take_notes(checks: Sequence[Check], results: Sequence[tuple[int, str]],
+               ) -> tuple[list[tuple[int, str]], list[str]]:
+    """Returns the results without the notes of the checkers, and the notes; a test suite has none."""
+    kept: list[tuple[int, str]] = []
+    notes: list[str] = []
+    for check, (code, output) in zip(checks, results):
+        lines = output.splitlines(keepends=True)
+        found = [] if check.is_suite else [line for line in lines if line.startswith(K_NOTE)]
+        notes += [line.rstrip() for line in found]
+        kept.append((code, "".join(line for line in lines if line not in found)))
+    return kept, notes
+
+
 def report(checks: Sequence[Check], results: Sequence[tuple[int, str]], known: str = "",
            orphans: Sequence[str] = ()) -> tuple[list[str], int]:
     """Returns the lines to print for the failed checks, and the exit code.
@@ -165,15 +183,16 @@ def main(argv: list[str] | None = None,
         return relaunch(source, "sushicore.tools.check_all", arguments)
     os.environ[K_ROOT_VARIABLE] = str(root.resolve())
     try:
-        entries = read_baseline(root)
+        entries, retired = split_retired(read_baseline(root))
     except KnownFindingsError as error:
         print(error)
         return 1
     checks, results = run_plan(root, run)
+    results, notes = take_notes(checks, results)
     names = [check.name for check in checks if not check.is_suite]
     lines, code = report(checks, _judged(root, checks, results, entries),
                          summary(entries), orphan_lines(entries, names))
-    for line in lines:
+    for line in (*(f"{K_NOTE}{line}" for line in retired), *notes, *lines):
         print(line)
     if code == 0:
         write_verified_stamp(root)

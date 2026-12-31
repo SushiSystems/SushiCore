@@ -14,7 +14,7 @@ import argparse
 import posixpath
 import re
 import sys
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
 from enum import Enum
 from pathlib import Path, PurePosixPath
@@ -525,8 +525,11 @@ def _cited(page: Page) -> Iterator[tuple[int, str]]:
                     yield fence.first + offset, token
 
 
-def _repository_path(manual: Manual, token: str) -> str | None:
-    """Returns a token as a repository path when it reads as one, or None."""
+def repository_path(token: str, top_level: Collection[str]) -> str | None:
+    """Returns a token as a repository path when it reads as one, or None.
+
+    *top_level* names the entries of the repository's root; a path that starts with one needs no file ending.
+    """
     if K_PLACEHOLDER_TAIL.search(token):
         return None
     path = K_PATH_TRIM.sub("", K_PATH_TRIM.sub("", token)).replace("\\", "/")
@@ -536,7 +539,7 @@ def _repository_path(manual: Manual, token: str) -> str | None:
     parts = path.split("/")
     if not all(parts) or parts[0] in K_BUILD_FOLDERS | K_OUTPUT_FOLDERS:
         return None
-    known_folder = parts[0] in manual.top_level
+    known_folder = parts[0] in top_level
     return path if known_folder or K_FILE_NAME.match(parts[-1]) else None
 
 
@@ -561,7 +564,7 @@ def rule_cited_paths(manual: Manual) -> Iterator[Issue]:
             continue
         beside = posixpath.dirname(page.path.relative_to(manual.root).as_posix()) or "."
         for number, token in _cited(page):
-            path = _repository_path(manual, token)
+            path = repository_path(token, manual.top_level)
             if path is None or path == K_ALLOW_LIST.as_posix() or manual.is_allowed(path):
                 continue
             from_page = posixpath.normpath(posixpath.join(beside, path))
@@ -656,7 +659,7 @@ def rule_allow_list(manual: Manual) -> Iterator[Issue]:
     named |= {part for name in set(named) for part in name.split("::")}
     for page in manual.pages:
         named |= {
-            path for path in (_repository_path(manual, token) for _, token in _cited(page))
+            path for path in (repository_path(token, manual.top_level) for _, token in _cited(page))
             if path is not None
         }
     for entry in manual.allow_list:

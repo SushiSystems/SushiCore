@@ -301,5 +301,15 @@ class ShellTest(unittest.TestCase):
             self.assertEqual(list(Path(folder).iterdir()), [])
 
 
+class NotesTest(unittest.TestCase):
+    """Tests that the notes of a checker leave its result alone."""
+    K_TEST_SIZE = "small"
+
+    def test_notes_are_taken_out_of_a_checker_and_left_in_a_suite(self) -> None:
+        checks = [check_all.Check("a.py", (), False), check_all.Check("tests", (), True)]
+        kept, notes = check_all.take_notes(checks, [(1, "a:1: rule_x: bad\nnote: a:2: advice_y: look\n"), (1, "note: x\n")])
+        self.assertEqual((kept, notes), ([(1, "a:1: rule_x: bad\n"), (1, "note: x\n")], ["note: a:2: advice_y: look"]))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,7 @@ files and its own checker tests, when it has them, run after them.
 
 | Path | Checks | Takes |
 | --- | --- | --- |
-| `check_all.py` | Nothing itself; runs every checker in `K_CHECKERS`, then the repository's own `<area>/check_<what>.py` files and the tests, and prints only what failed | Repository root |
+| `check_all.py` | Nothing itself; runs every checker in `K_CHECKERS`, then the repository's own `<area>/check_<what>.py` files and the tests, and prints only what failed and the notes | Repository root |
 | `checking/checker.py` | Nothing itself; runs a checker's rule table and prints findings | |
 | `repo_settings.py` | Nothing itself; loads the checked repository's `tools/settings.py` | |
 | `__main__.py` | Nothing itself; runs `check` or `install-hooks` | Repository root |
@@ -29,10 +29,13 @@ files and its own checker tests, when it has them, run after them.
 | `layering/check_umbrella.py` | The umbrella-header rule: no module header, source or test includes an umbrella, an umbrella holds no excluded header and no other umbrella, and every public header that is not excluded is in at least one umbrella; nothing while no umbrella is listed | Repository root |
 | `layering/check_package_layers.py` | SushiCore's own: the layer tables of the packages in `K_LAYERED`, the imports they forbid, and the shape of every `ui` component | Repository root |
 | `provision/check_config_reads.py` | SushiCore's own: every `cfg.<name>` the `provision` package reads is declared by `ProvisionConfig` | Repository root |
-| `testing/check_test_mirror.py` | `tests/` mirrors the source: one `test_<name>` file per header or source file (`<name>.test.ts` in TypeScript; of a Rust crate, per file `rust_units.py` finds), no test without a unit, no folder without a counterpart, no test that includes a header under `source/`; in a Unity repository, `Assets/<Product>/Tests/` with `<Name>Tests.cs` | Repository root |
-| `testing/rust_units.py` | Nothing itself; finds the files of a Rust crate a test reaches by themselves: those with a function body, which the crate makes public or which belong to a program | |
+| `testing/check_test_mirror.py` | `tests/` mirrors the source: no test file without its header or source file, no folder without a counterpart, no test that includes a header under `source/`. A unit without a test file is no finding: `testing` says which promises need one. A Rust crate in `src/` tests its units in the file, and the `integration` folder of its tests is free of the mirror; in a Unity repository, `Assets/<Product>/Tests/` holds `<Name>Tests.cs` | Repository root |
 | `testing/check_test_sizes.py` | Every test names its size in its source: a `Small_`, `Medium_` or `Large_` C++ suite, a size mark on a pytest file, class or function, a `small:` TypeScript `describe` | Repository root |
 | `testing/check_probes.py` | Folders named as probes or benchmarks outside `applications/probes/` and `applications/benchmarks/`, such a program using a test framework or added to the test runner, one named after another of its kind, one its README does not list | Repository root |
+| `testing/weakened_tests.py` | Nothing itself; lists the cases a change removes, the assertions a case loses and the new skips, which the commit-msg hook prints for a `fix` or a `feat` | |
+| `documentation/check_agent_files.py` | `AGENTS.md` and `CLAUDE.md`: size, the place and the three reason fields of each trap, no skill map, no long block of source, no section twice; prints the traps of a file above 80% of its limit by age. A repository is held to it once its `AGENTS.md` has a `Packs:` line, and gets a note before that | Repository root |
+| `security/check_secrets.py` | Private keys, and tokens with their issuer's own prefix, in every file git does not ignore, vendored folders apart | Repository root |
+| `duplication/check_duplication.py` | Nothing it fails; prints the runs of 100 tokens or more that lines changed since the remote's last commit share with another place, at most ten, found by `clones.py` | Repository root |
 | `logs/check_logging.py` | Console writes outside the paths `settings.py` allows, empty `catch` and `except: pass`, C++ log calls without their module's category, a logging module without `<module>_log_category.hpp`, Python root-logger, named-logger and f-string records | Repository root |
 | `licensing/write_license_block.py` | Nothing; writes the license block of `source-comments` into every tracked source file, or lists the files that lack it with `--report` | Repository root, `--project` |
 | `routing/summarize_dispatches.py` | Nothing; sums the dispatch lines of the commit messages and of every `REPORT.md` per model and effort, for `model-routing` | Repository root |
@@ -56,6 +59,9 @@ rules. A source example in a manual page is followed within three lines by
 ``Source: `<file>` `` or `Source: not compiled`, and `--report` ends with the count of the
 second kind. `docs/.docs_truth_allow` holds one regular expression per line with ` # reason`
 after it, for names and paths the source cannot hold.
+
+A finding of a checker's `advice` table is a note: it is printed as `note: ...`, by `check` too, and
+fails nothing. A rule goes there when it can be wrong about a line.
 
 Every checker takes `--report` and `--rule NAME`, exits 1 on findings, 0 when clean or
 reporting, 2 on a bad path. A rule in a checker's `reports` table reads the date: it runs only under

@@ -160,6 +160,16 @@ class HookTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("B-7 Split a", errors)
 
+    def test_the_hook_accepts_a_fix_and_lists_what_it_takes_from_the_tests(self) -> None:
+        self.repo.write("tests/test_a.py", "def test_one():\n    assert 1 < 2\n    assert 2 < 3\n")
+        self.repo.commit("second")
+        self.repo.write("tests/test_a.py", "def test_one():\n    assert 1 < 2\n")
+        self.repo.git("add", "-A")
+        code, errors = self._run("fix(a): change a\n")
+        self.assertEqual(code, 0)
+        self.assertIn("test_one had 2 assertions and has 1", errors)
+        self.assertNotIn("test_one", self._run("test(a): change a\n")[1])
+
     def test_the_hook_accepts_a_merge(self) -> None:
         self.assertEqual(self._run("Merge branch 'x'\n"), (0, ""))
 

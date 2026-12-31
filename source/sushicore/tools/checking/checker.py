@@ -21,6 +21,8 @@ from typing import Generic, TypeVar
 K_EXIT_CLEAN = 0
 K_EXIT_FINDINGS = 1
 K_EXIT_USAGE = 2
+#: What opens the line of an advice finding, which `check_all` prints and which never fails a run.
+K_NOTE = "note: "
 
 Subject = TypeVar("Subject")
 
@@ -65,16 +67,18 @@ Rule = Callable[[Subject], Iterator[Issue]]
 
 @dataclass(frozen=True, slots=True)
 class Checker(Generic[Subject]):
-    """Describes one checker: its purpose, how it finds subjects, its rule table and its report table.
+    """Describes one checker: its purpose, how it finds subjects and its tables of rules.
 
-    A report rule is one whose result changes with the date and no change to the tree; `--report`
-    prints its findings and they never fail the checker.
+    A rule fails the checker and has no known false positive. An advice rule can be wrong: each of its
+    findings is a note, and the checker passes. A report rule is one whose result changes with the date
+    and no change to the tree; `--report` prints its findings and they never fail the checker.
     """
 
     description: str
     collect: Callable[[list[Path]], Iterable[Subject]]
     rules: Mapping[str, Rule]
     reports: Mapping[str, Rule] = field(default_factory=dict)
+    advice: Mapping[str, Rule] = field(default_factory=dict)
 
 
 def _parse_arguments(checker: Checker[Subject], argv: list[str]) -> argparse.Namespace:
@@ -128,4 +132,7 @@ def run(checker: Checker[Subject], argv: list[str] | None = None) -> int:
 
     for finding in findings:
         print(finding.format(root))
+    if not arguments.rule:
+        for finding in _collect_findings(subjects, checker.advice, list(checker.advice)):
+            print(f"{K_NOTE}{finding.format(root)}")
     return K_EXIT_FINDINGS if findings else K_EXIT_CLEAN
