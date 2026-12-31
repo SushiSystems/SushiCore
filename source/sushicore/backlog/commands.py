@@ -51,8 +51,8 @@ def register_backlog_commands(
         history: Returns what git recorded of the backlog, or None when git cannot read it.
         topics: Returns, for a root, what tells the design topic a path belongs to; the
             repository's design topics by default.
-        owner_allows: Asks whether a P2 or P3 entry of a root may be opened; a window on the
-            owner's screen by default, whichever harness runs the command.
+        owner_allows: Asks whether a P2 or P3 entry of a root may be opened, when the command
+            carries no permission; a question at the terminal by default, and no without one.
     """
     import typer
 

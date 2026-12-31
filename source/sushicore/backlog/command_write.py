@@ -24,6 +24,13 @@ def _because_option() -> str:
     return typer.Option("", "--because", help=f"Why it is P0 or P1: {', '.join(K_URGENT_REASONS)}.")
 
 
+def _approved_option() -> str:
+    """Returns the option that carries the owner's permission for a P2 or P3 entry."""
+    import typer
+
+    return typer.Option("", "--approved", help="The owner's own words, when they allowed a P2 or P3 entry.")
+
+
 def _priority_option() -> str:
     """Returns the option that states an entry's priority; it has no default."""
     import typer
@@ -47,6 +54,7 @@ def register_add_work(group: "typer.Typer", context: CommandContext) -> None:
         title: str = typer.Option(..., "--title", help="An imperative sentence, at most 90 characters."),
         done_when: str = typer.Option(..., "--done-when", help="One acceptance criterion, at most 160 characters."),
         source: str = typer.Option("", "--source", help="A path from the root, with an optional §<n>."),
+        approved: str = _approved_option(),
         blocked_by: str = typer.Option("", "--blocked-by", help="IDs, or 'external: <reason>'; makes the entry blocked."),
         decision: bool = typer.Option(False, "--decision", help="The entry waits for the owner's ruling."),
         as_json: bool = json_option(),
@@ -54,7 +62,7 @@ def register_add_work(group: "typer.Typer", context: CommandContext) -> None:
         """Add an entry of work and print its ID."""
         entry = context.editor().add_work(
             area=area, priority=priority, title=title, done_when=done_when, source=source,
-            blocked_by=blocked_by, state="decision" if decision else None, because=because,
+            blocked_by=blocked_by, state="decision" if decision else None, because=because, approved=approved,
         )
         context.emit({"id": entry.ident}, [entry.ident], as_json)
 
@@ -80,6 +88,7 @@ def register_add_issue(group: "typer.Typer", context: CommandContext) -> None:
         priority: str = _priority_option(),
         because: str = _because_option(),
         source: str = typer.Option("", "--source", help="A path from the root, with an optional §<n>."),
+        approved: str = _approved_option(),
         blocked_by: str = typer.Option(
             "", "--blocked-by", help="IDs, or 'external: <reason>'; an origin not own blocks on itself by default."),
         as_json: bool = json_option(),
@@ -88,6 +97,7 @@ def register_add_issue(group: "typer.Typer", context: CommandContext) -> None:
         entry = context.editor().add_issue(
             area=area, title=title, done_when=done_when, symptom=symptom, workaround=workaround,
             origin=origin, priority=priority, source=source, blocked_by=blocked_by, because=because,
+            approved=approved,
         )
         context.emit({"id": entry.ident}, [entry.ident], as_json)
 
@@ -98,6 +108,7 @@ def register_set(group: "typer.Typer", context: CommandContext) -> None:
 
     @group.command(
         "set", epilog=f"{context.invocation} set B-12 Pri P0 --because data-loss\n"
+                      f"{context.invocation} set B-12 Pri P3 --approved \"lower it\"\n"
                       f"{context.invocation} set B-12 State open",
     )
     def set_command(
@@ -105,9 +116,10 @@ def register_set(group: "typer.Typer", context: CommandContext) -> None:
         column: str = typer.Argument(..., help="The column, as the table heads it."),
         value: str = typer.Argument(..., help="The new value; an empty string clears it."),
         because: str = _because_option(),
+        approved: str = _approved_option(),
     ) -> None:
         """Change one column of an entry."""
-        entry = context.editor().set_value(ident, column, value, because=because)
+        entry = context.editor().set_value(ident, column, value, because=because, approved=approved)
         context.report(" | ".join(entry.cells()))
 
 

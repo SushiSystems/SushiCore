@@ -53,60 +53,72 @@ class BacklogEditor:
     """Makes the changes of the backlog commands on one store."""
 
     def __init__(self, store: BacklogStore, *, owner_allows: Callable[[Entry], bool]) -> None:
-        """Keeps the store the changes are made on and who is asked about a P2 or P3 entry."""
+        """Keeps the store the changes are made on and who is asked about a P2 or P3 entry with no permission."""
         self.store = store
         self._owner_allows = owner_allows
 
     def add_work(
         self, *, area: str, priority: str, title: str, done_when: str, source: str = "",
         blocked_by: str = "", state: str | None = None, origin: str = "", because: str = "",
+        approved: str = "",
     ) -> Entry:
         """Adds an entry and returns it with its new ID.
 
-        @throws RefusedChangeError When a value breaks a rule, the area is unknown, or a P0 or P1
-            entry names no reason.
+        Args:
+            approved: The words the owner allowed a P2 or P3 entry with; they are kept in its detail file,
+                and nobody is asked.
+
+        @throws RefusedChangeError When a value breaks a rule, the area is unknown, a P0 or P1 entry
+            names no reason, or a P2 or P3 entry has no permission.
         """
         _refuse_reason(priority, because)
+        _refuse_approval(priority, approved)
         entry = self._add_row(
             area=area, priority=priority, title=title, done_when=done_when, source=source,
-            blocked_by=blocked_by, state=state, origin=origin,
+            blocked_by=blocked_by, state=state, origin=origin, approved=approved,
         )
-        if because:
-            self._write_detail(entry, [("Because", because)])
+        facts = _grounds(because, approved)
+        if facts:
+            self._write_detail(entry, facts)
         return entry
 
     def add_issue(
         self, *, area: str, priority: str, title: str, done_when: str, symptom: str,
         workaround: str, origin: str = "", source: str = "", blocked_by: str = "", because: str = "",
+        approved: str = "",
     ) -> Entry:
         """Adds an entry for a condition a reader meets, with its symptom and workaround in its detail file.
 
         An entry whose origin is not the repository's own waits on the fix from where it comes
-        from, so without a block given it is blocked by that origin.
+        from, so without a block given it is blocked by that origin. *approved* is as in `add_work`.
 
-        @throws RefusedChangeError When a value breaks a rule, the area is unknown, or a P0 or P1
-            entry names no reason.
+        @throws RefusedChangeError When a value breaks a rule, the area is unknown, a P0 or P1 entry
+            names no reason, or a P2 or P3 entry has no permission.
         """
         _refuse_reason(priority, because)
+        _refuse_approval(priority, approved)
         written = normal_origin(origin)
         entry = self._add_row(
             area=area, priority=priority, title=title, done_when=done_when, source=source,
-            blocked_by=blocked_by or _origin_block(written), state=None, origin=written,
+            blocked_by=blocked_by or _origin_block(written), state=None, origin=written, approved=approved,
         )
         facts = [("Symptom", symptom), ("Workaround", workaround)]
-        self._write_detail(entry, facts + ([("Because", because)] if because else []))
+        self._write_detail(entry, facts + _grounds(because, approved))
         return entry
 
-    def set_value(self, ident: str, column: str, value: str, *, because: str = "") -> Entry:
+    def set_value(
+        self, ident: str, column: str, value: str, *, because: str = "", approved: str = "",
+    ) -> Entry:
         """Changes one column of an entry and returns it.
 
         A state other than ``blocked`` also clears Blocked by, so an entry can leave a block in one change.
 
         @throws RefusedChangeError When the new value breaks a rule, an entry is raised to P0 or P1
-            with no reason, or a reason is given with another column.
+            with no reason or lowered to P2 or P3 with no permission, or a reason or a permission is
+            given with another column.
         """
-        if because and column != "Pri":
-            raise RefusedChangeError("--because goes with Pri")
+        if (because or approved) and column != "Pri":
+            raise RefusedChangeError("--because and --approved go with Pri")
         located = self.store.find(ident)
         changed = located.entry.with_value(column, self._cell(column, value))
         if column == "State" and value != "blocked":
@@ -115,14 +127,16 @@ class BacklogEditor:
         raised = changed.priority != located.entry.priority
         if column == "Pri" and (raised or because):
             _refuse_reason(changed.priority, because)
+        if column == "Pri":
+            _refuse_approval(changed.priority, approved)
         if raised:
-            self._require_owner(changed)
+            self._require_owner(changed, approved)
         area = self.store.read_area(located.area)
         area.put(changed)
         self._save(area)
-        if because:
+        for name, words in _grounds(because, approved):
             text = self.store.read_detail(changed.ident) or render_detail(changed.ident, changed.title, [])
-            self.store.write_detail(changed.ident, with_fact(text, "Because", because))
+            self.store.write_detail(changed.ident, with_fact(text, name, words))
         return changed
 
     def close(self, ident: str, *, commit: str | None = None) -> Closed:
@@ -246,7 +260,7 @@ class BacklogEditor:
 
     def _add_row(
         self, *, area: str, priority: str, title: str, done_when: str, source: str, blocked_by: str,
-        state: str | None, origin: str,
+        state: str | None, origin: str, approved: str,
     ) -> Entry:
         """Adds the row of a new entry, blocked when something blocks it, and returns it."""
         blocks = self._current_ids(blocked_by)
@@ -254,31 +268,33 @@ class BacklogEditor:
         return self._add(area, lambda ident: Entry(
             ident, priority, chosen, title, done_when, blocks, _source(source), normal_origin(origin),
             self.store.today(),
-        ))
+        ), approved)
 
     def _write_detail(self, entry: Entry, facts: list[tuple[str, str]]) -> None:
         """Writes the detail file of an entry."""
         self.store.write_detail(entry.ident, render_detail(entry.ident, entry.title, facts))
 
-    def _add(self, area: str, build: Callable[[str], Entry]) -> Entry:
+    def _add(self, area: str, build: Callable[[str], Entry], approved: str) -> Entry:
         """Takes the next ID, builds the entry, refuses it on a problem and writes it."""
         self._known_area(area)
         ledger = self.store.ledger()
         entry = build(ledger.take())
         _refuse_problems(entry)
-        self._require_owner(entry)
+        self._require_owner(entry, approved)
         parsed = self.store.read_area(area)
         parsed.put(entry)
         self.store.write_ledger(ledger)
         self._save(parsed)
         return entry
 
-    def _require_owner(self, entry: Entry) -> None:
-        """Raises when the entry has an owner's priority and the owner does not allow it."""
-        if entry.priority in K_OWNER_PRIORITIES and not self._owner_allows(entry):
+    def _require_owner(self, entry: Entry, approved: str) -> None:
+        """Raises the proposal when the entry has an owner's priority and the owner has not allowed it."""
+        if entry.priority in K_OWNER_PRIORITIES and not approved and not self._owner_allows(entry):
             raise RefusedChangeError(
-                f"a {entry.priority} entry needs the owner's permission and none was given; "
-                "finish it in the change, or say it in your reply")
+                f"a {entry.priority} entry needs the owner's permission, and nothing was written. "
+                f"Proposal: \"{entry.title}\", done when: {entry.done_when}. "
+                "Finish it in the change, or ask the owner and run the command again with "
+                "--approved \"<their words>\"")
 
     def _cell(self, column: str, value: str) -> str:
         """Returns the cell a given value is written as in its column."""
@@ -317,6 +333,19 @@ def _refuse_reason(priority: str, because: str) -> None:
     if because not in K_URGENT_REASONS and (because or priority in K_URGENT_PRIORITIES):
         reasons = ", ".join(K_URGENT_REASONS)
         raise RefusedChangeError(f"{priority} says why with --because: {reasons}")
+
+
+def _refuse_approval(priority: str, approved: str) -> None:
+    """Raises when a permission is given for an entry that needs none, or runs over one line."""
+    if approved and priority not in K_OWNER_PRIORITIES:
+        raise RefusedChangeError(f"--approved goes with {' and '.join(K_OWNER_PRIORITIES)}; {priority} needs none")
+    if len(approved.splitlines()) > 1:
+        raise RefusedChangeError("--approved is one line")
+
+
+def _grounds(because: str, approved: str) -> list[tuple[str, str]]:
+    """Returns the facts of a detail file that say why an entry is urgent or who allowed it."""
+    return [(name, words) for name, words in (("Because", because), ("Approved", approved)) if words]
 
 
 def _origin_block(origin: str) -> str:

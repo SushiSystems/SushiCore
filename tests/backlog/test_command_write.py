@@ -58,6 +58,26 @@ def test_add_work_the_owner_refuses_writes_nothing(store, invoke, priority):
     assert store.entries() == []
 
 
+@pytest.mark.parametrize("kind, extra", [
+    ("work", ()), ("issue", ("--symptom", "it is untidy", "--workaround", "none")),
+])
+def test_add_with_approved_opens_the_entry_without_asking(store, invoke, kind, extra):
+    """An agent records the answer the owner gave in the conversation."""
+    code, lines = invoke(store.root, "add", kind, "--area", "BUILD", "--priority", "P3", "--title", "Tidy",
+                         "--done-when", "it is tidy", "--approved", "go ahead", *extra,
+                         owner=lambda _entry, _root: False)
+    assert (code, lines) == (0, ["B-1"])
+    assert "- Approved: go ahead" in store.detail_path("B-1").read_text(encoding="utf-8")
+
+
+def test_set_with_approved_lowers_the_priority_without_asking(editor, store, invoke):
+    """`set` takes the permission the same way."""
+    editor.add_work(area="BUILD", priority="P1", because="blocks-work", title="Fix the gate", done_when="it passes")
+    code, _ = invoke(store.root, "set", "B-1", "Pri", "P2", "--approved", "it can wait",
+                     owner=lambda _entry, _root: False)
+    assert (code, store.find("B-1").entry.priority) == (0, "P2")
+
+
 def test_add_asks_the_owner_about_the_entry_and_its_repository(store, invoke):
     """The owner is shown which entry is asked for and where."""
     asked = []

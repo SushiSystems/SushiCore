@@ -53,10 +53,12 @@ The merges of thirteen repositories show one in a hundred touching the backlog o
 neither pays for itself yet.
 
 `BacklogEditor` refuses a `P0` or `P1` entry that names no reason, and asks `owner_allows` about a
-`P2` or `P3` one before it writes. The commands pass it `ask_owner`, a window on the owner's screen
-with a 55 second limit. Set aside: a permission rule of Claude Code, which only Claude Code reads; a
-flag on the command, which the agent would write itself; and a question on the terminal, which an
-agent with a pseudo-terminal can answer.
+`P2` or `P3` one before it writes. The commands pass it `ask_owner`, a question at the terminal, and
+take `--approved` with the owner's words, which the entry's detail file keeps. Without a terminal and
+without the words the command prints the proposal and writes nothing. The owner ruled on 2026-12-31
+that no window opens: it failed unseen over SSH, in CI and when the owner was away from the screen.
+An agent can write words the owner never said, and the kept line is what shows it. Set aside: a
+permission rule of Claude Code, which only Claude Code reads.
 
 ## Phases
 
@@ -67,6 +69,7 @@ agent with a pseudo-terminal can answer.
 | 3 | The brick: renumber.py holds renumber alone and importer.py held the import alone | built |
 | 4 | The removal: backlog import and the check for the retired files are gone | built |
 | 5 | The gate: P0 and P1 name their reason, and P2 and P3 open only when the owner allows them in a window the command raises; acceptance: the tests of tests/backlog pass and the window answers when its buttons are pressed | verified |
+| 6 | The question: a `P2` or `P3` entry is asked for at the terminal, or opened with the owner's words, and no window opens; acceptance: the tests of tests/backlog pass, and without a terminal the command writes nothing and prints the proposal | built |
 
 ## Open questions
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-31 — backlog: Changed the request for a `P2` or `P3` entry from a window to a question at the terminal, and added `--approved` with the owner's words (`owner_dialog.py`, `editor.py`).
 - 2026-12-31 — trees: Changed the name of a build tree to `<compiler>-<type>` and the words of its flags, with no `default`; a tree configured under its old name is used on (`tree_name.py`).
 - 2026-12-31 — trees: Added `TreeCatalog`, the kinds of tree a CLI makes, which `register_clean_command` takes as `catalog=` in place of its five tables of names, now deprecated (`tree_catalog.py`).
 - 2026-12-31 — trees: Added `compiler=` to `register_package_command` and `register_ship_command`, in place of the deprecated `tree_name=` (`packed_tree.py`).

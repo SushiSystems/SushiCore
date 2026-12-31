@@ -92,6 +92,41 @@ def test_add_the_owner_refuses_takes_no_id_and_writes_no_detail(memory_editor, m
 
 
 @pytest.mark.small
+def test_add_without_a_permission_names_the_proposal(memory_store):
+    """The refusal is what an agent passes on to the owner."""
+    with pytest.raises(RefusedChangeError, match="Fix the step.*it passes.*--approved"):
+        _work(_refusing(memory_store), priority="P3")
+
+
+@pytest.mark.small
+def test_add_with_the_owners_words_asks_nobody_and_keeps_them(memory_store):
+    """The words stay with the entry, for the owner to check."""
+    entry = _work(_refusing(memory_store), priority="P3", approved="yes, open it")
+    detail = memory_store.files.read_text(memory_store.detail_path(entry.ident))
+    assert detail == "# B-1 Fix the step\n\n- Approved: yes, open it\n"
+
+
+@pytest.mark.parametrize("values, message", [
+    (dict(priority="P1", because="blocks-work", approved="yes"), "P1 needs none"),
+    (dict(priority="P2", approved="yes\n- Because: security"), "one line"),
+])
+@pytest.mark.small
+def test_add_refuses_a_permission_that_is_not_needed_or_not_one_line(memory_editor, values, message):
+    """A second line would write a fact the owner never gave."""
+    with pytest.raises(RefusedChangeError, match=message):
+        _work(memory_editor, **values)
+
+
+@pytest.mark.small
+def test_set_with_the_owners_words_lowers_the_entry_and_keeps_them(memory_editor, memory_store):
+    """A lowered entry says who allowed it."""
+    entry = _work(memory_editor, priority="P1", because="blocks-work")
+    changed = _refusing(memory_store).set_value(entry.ident, "Pri", "P3", approved="lower it")
+    detail = memory_store.files.read_text(memory_store.detail_path(entry.ident))
+    assert (changed.priority, detail.splitlines()[-1]) == ("P3", "- Approved: lower it")
+
+
+@pytest.mark.small
 def test_add_of_an_urgent_entry_does_not_ask_the_owner(memory_store):
     """P0 and P1 are the agent's to open."""
     assert _work(_refusing(memory_store), priority="P1", because="blocks-work").ident == "B-1"
@@ -355,9 +390,10 @@ def test_set_writes_the_reason_into_the_detail_file_in_place_of_the_old_one(memo
     assert detail.count("- Because:") == 1
 
 
+@pytest.mark.parametrize("grounds", [dict(because="regression"), dict(approved="yes")])
 @pytest.mark.small
-def test_set_refuses_a_reason_with_another_column(memory_editor):
-    """A reason belongs to a priority."""
+def test_set_refuses_a_reason_or_a_permission_with_another_column(memory_editor, grounds):
+    """Both belong to a priority."""
     entry = _work(memory_editor)
-    with pytest.raises(RefusedChangeError, match="goes with Pri"):
-        memory_editor.set_value(entry.ident, "Title", "Tidy it", because="regression")
+    with pytest.raises(RefusedChangeError, match="go with Pri"):
+        memory_editor.set_value(entry.ident, "Title", "Tidy it", **grounds)
