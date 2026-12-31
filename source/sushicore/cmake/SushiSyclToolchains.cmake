@@ -64,8 +64,12 @@ endfunction()
 _sushi_sycl_declare_toolchain(intel-llvm IntelLlvm "^clang[+][+]")
 _sushi_sycl_declare_toolchain(adaptivecpp AdaptiveCpp "^(acpp|syclcc)")
 _sushi_sycl_declare_toolchain(oneapi OneApi "^(icpx|icx)")
-# After intel-llvm: a clang++ alone is DPC++'s, and SushiSYCL is always stated.
+# After intel-llvm: a clang++ nobody stated a toolchain for is DPC++'s.
 _sushi_sycl_declare_toolchain(sushisycl SushiSycl "^clang[+][+]")
+
+# The toolchain of a configure that states none and whose compiler belongs to none. It equals
+# K_DEFAULT_TOOLCHAIN of provision/config.py.
+set_property(GLOBAL PROPERTY SUSHI_SYCL_DEFAULT_TOOLCHAIN sushisycl)
 
 # The folder of the files; a function's own folder is that of the file that defines it.
 set_property(GLOBAL PROPERTY SUSHI_SYCL_TOOLCHAIN_FOLDER "${CMAKE_CURRENT_LIST_DIR}/sycl_toolchains")
@@ -117,7 +121,7 @@ endfunction()
 
 # _sushi_sycl_infer_toolchain(<packages>)
 #   Writes SUSHI_SYCL_TOOLCHAIN for a configure that states none: the toolchain of the first
-#   package, else the one the compiler belongs to, else the first of the table.
+#   package, else the one the compiler belongs to, else the default one.
 function(_sushi_sycl_infer_toolchain packages)
     set(chosen "")
     if(packages)
@@ -128,7 +132,7 @@ function(_sushi_sycl_infer_toolchain packages)
     endif()
     get_property(names GLOBAL PROPERTY SUSHI_SYCL_TOOLCHAINS)
     if(NOT chosen)
-        list(GET names 0 chosen)
+        get_property(chosen GLOBAL PROPERTY SUSHI_SYCL_DEFAULT_TOOLCHAIN)
     endif()
     list(JOIN names ", " known)
     set(SUSHI_SYCL_TOOLCHAIN "${chosen}" CACHE STRING "The SYCL toolchain: ${known}" FORCE)

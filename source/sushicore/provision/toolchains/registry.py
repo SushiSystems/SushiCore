@@ -108,8 +108,8 @@ class ToolchainRegistry:
 
 
 DEFAULT_REGISTRY = ToolchainRegistry((
+    ToolchainRow(SUSHISYCL, SushiSyclBuilding()),
     ToolchainRow(INTEL_LLVM, IntelLlvmBuilding()),
     ToolchainRow(ADAPTIVECPP, AdaptiveCppBuilding()),
     ToolchainRow(ONEAPI, OneApiBuilding()),
-    ToolchainRow(SUSHISYCL, SushiSyclBuilding()),
 ))

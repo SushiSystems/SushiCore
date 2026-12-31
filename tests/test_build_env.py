@@ -205,7 +205,7 @@ def test_prepend_path_puts_the_directories_first_in_a_case_insensitive_variable(
     {"platform": "linux"},
     {"vs_vcvars": "C:/VS2/vcvars64.bat"},
     {"core_dir": "D:/elsewhere"},
-    {"toolchain": "sushisycl"},
+    {"toolchain": "intel-llvm"},
 ])
 def test_the_cache_key_changes_with_what_the_environment_is_made_of(changed):
     build_env = StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST", siblings=("core",)),
@@ -269,7 +269,8 @@ def test_the_folders_of_the_chosen_toolchain_lead_the_search_paths(tmp_path, pla
         (tmp_path / name).mkdir()
     for name in ("clang++", "clang++.exe"):
         (tmp_path / "bin" / name).write_text("", encoding="utf-8")
-    cfg = _SiblingConfig(platform=platform, llvm_root=str(tmp_path), use_vcpkg=False)
+    cfg = _SiblingConfig(platform=platform, toolchain="intel-llvm", llvm_root=str(tmp_path),
+                         use_vcpkg=False)
     environment = {"PATH": "/usr/bin", "LD_LIBRARY_PATH": "/old"}
     StackBuildEnv(profile=ModuleProfile("SushiTest", "st", "ST"), console=None,
                   find_root=lambda: tmp_path).inject_toolchain(cfg, environment)

@@ -52,7 +52,7 @@ option too: with `any-machine` it also installs the toolkits of the makers no GP
 | Command | Argument | Does |
 | --- | --- | --- |
 | `toolchain` | none | Lists the toolchains, marks the chosen one and names what installs each missing one |
-| `toolchain NAME` | `intel-llvm`, `adaptivecpp`, `oneapi` or `sushisycl` | Writes the choice to `cli/config.local.toml`; every later build of this module, and of the libraries it builds, uses it. An unknown name exits `1` and lists the known ones |
+| `toolchain NAME` | `sushisycl`, `intel-llvm`, `adaptivecpp` or `oneapi` | Writes the choice to `cli/config.local.toml`; every later build of this module, and of the libraries it builds, uses it. An unknown name exits `1` and lists the known ones |
 
 An environment variable such as `SB_SYCL_TOOLCHAIN` and the setting `cxx` outrank the file. The command says so when one of
 them does.

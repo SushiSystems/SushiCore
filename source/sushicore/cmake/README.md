@@ -122,7 +122,8 @@ On any other compiler the flags are passed as they are.
 one file in `sycl_toolchains/`, which answers the questions listed at the top of
 `SushiSyclToolchains.cmake`, and one in `sycl_toolchains/package/`, which a library installs for its
 consumers. No other file compares a toolchain's name. A configure without the variable follows the
-packages it found, so find the package that brings SYCL before the first `sushi_sycl_target`.
+packages it found, else its compiler, where a `clang++` counts as `intel-llvm`, and else takes
+`sushisycl`, so find the package that brings SYCL before the first `sushi_sycl_target`.
 A consumer compiles its kernels for the devices of the library it found, unless it names others.
 AdaptiveCpp's package compiles every unit for the devices it was found with, so a device stated after
 that stops the configure, which names the `-DACPP_TARGETS` to pass. A build that calls

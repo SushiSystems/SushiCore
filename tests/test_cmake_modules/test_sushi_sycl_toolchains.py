@@ -18,6 +18,7 @@ import pytest
 
 from sushicore import build_admission, build_gate
 from sushicore.cmake_modules import K_CMAKE_MODULES
+from sushicore.provision.config import K_DEFAULT_TOOLCHAIN
 from sushicore.provision.toolchains.registry import DEFAULT_REGISTRY
 from tests.test_cmake_modules.sycl_tree import K_COMPILERS, SyclTree, reported, said
 
@@ -125,10 +126,11 @@ def test_an_unknown_toolchain_is_refused_with_the_known_ones(tree):
 
 
 @pytest.mark.parametrize("compiler, toolchain", [
-    ("clang++", "intel-llvm"), ("acpp", "adaptivecpp"), ("icpx", "oneapi"), ("g++", "intel-llvm"),
+    ("clang++", "intel-llvm"), ("acpp", "adaptivecpp"), ("icpx", "oneapi"),
+    ("g++", K_DEFAULT_TOOLCHAIN),
 ])
 def test_a_configure_that_states_no_toolchain_follows_its_compiler(tree, compiler, toolchain):
-    """A plain configure with one compiler needs no second option."""
+    """A plain configure with one compiler needs no second option; any other compiler means the default."""
     result = tree.configure("sushi_sycl_require_toolchain()\nreport(chosen ${SUSHI_SYCL_TOOLCHAIN})",
                             compiler)
 

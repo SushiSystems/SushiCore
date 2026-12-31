@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2026-12-31 — toolchains: Changed the default SYCL toolchain from `intel-llvm` to `sushisycl`, a breaking change; the `toolchain` command keeps the former one (`config.py`).
 - 2026-12-31 — toolchains: Upgraded the SushiSYCL that `setup` installs from v0.0.4 to v0.1.0 (`base.deps.toml`).
 
 ## v0.33.0 — 2026-12-31

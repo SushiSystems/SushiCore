@@ -37,7 +37,7 @@ sb toolchain sushisycl       # writes [tool] toolchain in cli/config.local.toml
 sb build                     # builds SushiRuntime and SushiBLAS on SushiSYCL, in build/sushisycl-debug
 ```
 
-`sa`, `se` and `sr` take the same command. `intel-llvm` stays the default.
+`sa`, `se` and `sr` take the same command. `sushisycl` is the default.
 
 ## Literature review
 
@@ -76,6 +76,10 @@ SushiBLAS's. `nested_build` holds both directions, the variables and the fields 
 
 The workspace layer lets a workspace set one toolchain for every module in it, and a standalone
 checkout needs none.
+
+The default is `sushisycl`, by the owner's decision of 2026-12-31, when SushiSYCL v0.1.0 was out. It is
+the first row of the table in Python, and `SUSHI_SYCL_DEFAULT_TOOLCHAIN` in CMake, where a `clang++` with no
+stated toolchain still means `intel-llvm`: a plain configure with DPC++'s compiler keeps its meaning.
 
 An unknown name stops the command and lists the known ones. Falling back to the default would hide a
 typing error behind a build on another SYCL runtime.
@@ -257,6 +261,4 @@ many kernels (SushiSYCL's COMPILE_SPEED). v7.2.1 holds clang 23, the oldest Sush
 
 - **Does SushiHub get `hub toolchain <name>`?** The workspace layer would carry it to every module.
   One command fewer to run in each repository, against a second way to set the same value.
-- **When does the default move from `intel-llvm` to `sushisycl`?** Not before SushiSYCL's
-  FIRST_RELEASE criteria hold in every consumer, and then by the owner's decision.
 

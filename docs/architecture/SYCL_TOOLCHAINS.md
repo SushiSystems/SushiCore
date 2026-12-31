@@ -16,7 +16,8 @@ list the functions a build calls.
 | `oneapi` | `icpx`, on Windows `icx-cl` | `icx_compiler`, else the installer's folder or `PATH`; `oneapi_root` names the folder of its setvars script | Yes |
 | `sushisycl` | `sushisycl++` of an installed package | `sushisycl_root`, else `toolchains/sushisycl` below a dependency root | Yes |
 
-SushiSYCL is a package and no host compiler: `sushisycl++` compiles the sources that hold kernels, and
+`sushisycl` is the default: a build whose settings name no toolchain uses it, and `<cli> toolchain intel-llvm`
+keeps DPC++. SushiSYCL is a package and no host compiler: `sushisycl++` compiles the sources that hold kernels, and
 the `clang++` of the intel/llvm bundle every other one. CMake gets the package as `SushiSYCL_DIR`, and
 its `bin` folder goes on `PATH`, where the library loads its backends from.
 

@@ -13,7 +13,7 @@ from ..config_base import ToolConfig
 
 
 #: The toolchain of settings that name none; the first row of toolchains/registry.py.
-K_DEFAULT_TOOLCHAIN = "intel-llvm"
+K_DEFAULT_TOOLCHAIN = "sushisycl"
 
 
 class ProvisionConfig(Protocol):

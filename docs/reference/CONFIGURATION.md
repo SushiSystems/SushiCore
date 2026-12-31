@@ -64,7 +64,7 @@ A module that compiles SYCL reads these too. `<cli> toolchain` writes the first 
 
 | Key | Effect |
 | --- | --- |
-| `toolchain` | The SYCL toolchain: `intel-llvm` (the default), `adaptivecpp`, `oneapi` or `sushisycl`; another value stops the command with the list |
+| `toolchain` | The SYCL toolchain: `sushisycl` (the default), `intel-llvm`, `adaptivecpp` or `oneapi`; another value stops the command with the list |
 | `llvm_root`, `acpp_exe`, `icx_compiler`, `oneapi_root`, `sushisycl_root` | The path of a toolchain's folder or compiler, read before the installed ones |
 | `package_keep` | How many built packages of one Sushi library the store keeps, 3 by default |
 

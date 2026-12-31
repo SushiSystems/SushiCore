@@ -20,8 +20,8 @@ pytestmark = pytest.mark.small
 
 
 def test_the_table_lists_the_four_toolchains_in_the_order_they_install():
-    """Check that the declared set is intel-llvm, AdaptiveCpp, oneAPI, then SushiSYCL."""
-    assert DEFAULT_REGISTRY.names() == ("intel-llvm", "adaptivecpp", "oneapi", "sushisycl")
+    """Check that the declared set is SushiSYCL, intel-llvm, AdaptiveCpp, then oneAPI."""
+    assert DEFAULT_REGISTRY.names() == ("sushisycl", "intel-llvm", "adaptivecpp", "oneapi")
 
 
 def test_the_first_row_is_the_toolchain_of_settings_that_name_none():

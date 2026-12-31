@@ -355,6 +355,6 @@ def test_a_toolchain_no_row_has_is_an_error_and_not_the_default(tmp_path):
 def test_the_choice_handed_to_the_packages_names_the_files_of_the_toolchain(provision_home, tmp_path):
     """Check that a library below finds the install this module found."""
     exe = _clang(provision_home)
-    choice = _Config(platform="linux").toolchain_choice(tmp_path)
+    choice = _Config(platform="linux", toolchain="intel-llvm").toolchain_choice(tmp_path)
     assert (choice.name, choice.compiler) == ("intel-llvm", str(exe))
     assert choice.settings == {"llvm_root": str(exe.parent.parent)}

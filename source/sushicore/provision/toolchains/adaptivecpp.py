@@ -222,12 +222,12 @@ def install_adaptivecpp(cfg: "ProvisionConfig", mgr: "LinuxPackageManager | None
             cfg_cmd, dry_run)
         if not configure_ok:
             console.warn("AdaptiveCpp configure failed; skipping. "
-                         "intel-llvm is installed and selected.")
+                         "The other toolchains are not affected.")
             return None
         if run_step([cmake, "--build", str(build), "--target", "install"],
                 dry_run, check=True) != 0:
             console.warn("AdaptiveCpp build failed; skipping. "
-                         "intel-llvm is installed and selected.")
+                         "The other toolchains are not affected.")
             return None
 
     result = next((c for c in (acpp, acpp_exe) if c.is_file()), None)
@@ -249,5 +249,5 @@ def _explain_acpp_skip(cfg: "ProvisionConfig", console: Any) -> None:
                  "LLVM development dependency is not available.")
     for note in target_of(cfg).acpp_skip_notes(LLVM_WINDOWS_VERSION):
         console.info(note)
-    console.info("This is non-fatal: intel-llvm is installed and selected, so you "
+    console.info("This is non-fatal: the other toolchains are installed without it, so you "
                  "can build and run now. acpp is the secondary toolchain.")
