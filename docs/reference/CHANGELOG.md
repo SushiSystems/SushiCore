@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 2026-12-31 — toolchains: Upgraded the SushiSYCL that `setup` installs from v0.0.4 to v0.1.0 (`base.deps.toml`).
+
 ## v0.33.0 — 2026-12-31
 
 - 2026-12-31 — backlog: Changed the request for a `P2` or `P3` entry from a window to a question at the terminal, and added `--approved` with the owner's words (`owner_dialog.py`, `editor.py`).
