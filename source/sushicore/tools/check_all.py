@@ -80,6 +80,7 @@ K_CHECKERS = (
     "testing/check_test_odr.py",
     "testing/check_probes.py",
     "logs/check_logging.py",
+    "naming/check_acronyms.py",
     "ci/check_workflows.py",
     "checking/check_sushicore_pin.py",
     "security/check_secrets.py",

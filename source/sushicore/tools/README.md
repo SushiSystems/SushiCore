@@ -29,6 +29,10 @@ files and its own checker tests, when it has them, run after them.
 | `layering/check_umbrella.py` | The umbrella-header rule: no module header, source or test includes an umbrella, an umbrella holds no excluded header and no other umbrella, and every public header that is not excluded is in at least one umbrella; nothing while no umbrella is listed | Repository root |
 | `layering/check_package_layers.py` | SushiCore's own: the layer tables of the packages in `K_LAYERED`, the imports they forbid, and the shape of every `ui` component | Repository root |
 | `provision/check_config_reads.py` | SushiCore's own: every `cfg.<name>` the `provision` package reads is declared by `ProvisionConfig` | Repository root |
+| `naming/check_acronyms.py` | Declared names of Python, C++, CMake, Rust, TypeScript and C# that spell an acronym as a word, such as `BodyId` for `BodyID` | Repository root |
+| `naming/acronym_table.py` | Nothing itself; lists the acronyms held to capitals, and those left alone because they are also words | |
+| `naming/declared_names.py` | Nothing itself; finds the names a file declares | |
+| `naming/speller.py` | Nothing itself; finds the words of a name that spell an acronym in mixed case | |
 | `testing/check_test_mirror.py` | `tests/` mirrors the source: no test file without its header or source file, no folder without a counterpart, no test that includes a header under `source/`. A unit without a test file is no finding: `testing` says which promises need one. A Rust crate in `src/` tests its units in the file, and the `integration` folder of its tests is free of the mirror; in a Unity repository, `Assets/<Product>/Tests/` holds `<Name>Tests.cs` | Repository root |
 | `testing/check_test_sizes.py` | Every test names its size in its source: a `Small_`, `Medium_` or `Large_` C++ suite, a size mark on a pytest file, class or function, a `small:` TypeScript `describe` | Repository root |
 | `testing/check_probes.py` | Folders named as probes or benchmarks outside `applications/probes/` and `applications/benchmarks/`, such a program using a test framework or added to the test runner, one named after another of its kind, one its README does not list | Repository root |
@@ -95,6 +99,9 @@ it fails to load when the file leaves it out.
 | `K_AGNOSTIC_TERMS` | `""` | `check_agnostic.py` | The file that lists those names |
 | `K_TECHNOLOGY_EXEMPT` | `()` | `check_agnostic.py` | The folders exempt from the technology rules |
 | `K_MACRO_PREFIXES` | none | `check_docs_truth.py` | The macro prefixes of the repository; empty means they are read from the source |
+| `K_ACRONYMS` | `()` | `check_acronyms.py` | The repository's own acronyms, beside the shared table |
+| `K_ACRONYM_ALLOWED_NAMES` | `()` | `check_acronyms.py` | Names that keep their spelling, such as a field of an outside service |
+| `K_ACRONYM_SKIPPED_PATHS` | `()` | `check_acronyms.py` | Paths the checker does not read |
 | `K_LOG_PREFIX` | none | `check_logging.py` | The prefix of the C++ log macros, `<prefix>_LOG_<LEVEL>`; empty turns the log-call rules off |
 | `K_CONSOLE_PATHS` | none | `check_logging.py` | The files and folders allowed to write to the console |
 | `K_LOGGER_MACRO_PREFIX`, `K_LOGGER_NAMESPACE`, `K_LOGGER_C_PREFIX` | `""` | `check_logging.py` | The macro prefix, the C++ namespace and the C prefix of the shared logger |
