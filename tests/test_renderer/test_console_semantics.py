@@ -11,7 +11,7 @@ import pytest
 
 from sushicore.console import Console
 from sushicore.icons import IconSet
-from sushicore.renderer import JsonRenderer, PlainRenderer, RichRenderer
+from sushicore.renderer import JSONRenderer, PlainRenderer, RichRenderer
 from sushicore.theme import Theme
 
 
@@ -61,7 +61,7 @@ def _rich_renderer(out):
 
 def _json_console(input_text=""):
     out = io.StringIO()
-    renderer = JsonRenderer(
+    renderer = JSONRenderer(
         stream=out, error_stream=io.StringIO(), input_stream=io.StringIO(input_text),
     )
     return Console(renderer, Theme(), IconSet()), out
@@ -132,7 +132,7 @@ def test_console_prompt_numbers_prompts_per_instance():
     ("make_renderer", "expected"),
     [
         (lambda: _rich_renderer(io.StringIO()), False),
-        (lambda: JsonRenderer(stream=io.StringIO()), True),
+        (lambda: JSONRenderer(stream=io.StringIO()), True),
     ],
     ids=["rich", "json"],
 )

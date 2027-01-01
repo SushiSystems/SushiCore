@@ -10,13 +10,13 @@ import typing
 
 from ...devices import DeviceKind, MachineDevice
 from .amd_opencl_hardware import K_ISA
-from .opencl_gpu import OpenClGpu, read_opencl_gpus
+from .opencl_gpu import OpenClGPU, read_opencl_gpus
 
 #: The number of each maker on the bus.
 K_VENDOR_IDS = {"nvidia": 0x10DE, "amd": 0x1002, "intel": 0x8086}
 
 
-def _device(gpu: OpenClGpu, maker: str) -> MachineDevice:
+def _device(gpu: OpenClGPU, maker: str) -> MachineDevice:
     """Return *gpu* as a device of *maker*."""
     isa = K_ISA.match(gpu.name)
     return MachineDevice(DeviceKind.INTEGRATED if gpu.shares_memory else DeviceKind.CARD,
@@ -34,7 +34,7 @@ class OpenClDevices:
     """
 
     def __init__(self, maker: str,
-                 read: typing.Callable[[], tuple[OpenClGpu, ...]] = read_opencl_gpus) -> None:
+                 read: typing.Callable[[], tuple[OpenClGPU, ...]] = read_opencl_gpus) -> None:
         """Store the maker and what reads the drivers."""
         self._maker = maker
         self._read = read

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from .base import IHost
 from .current import current_host
-from .posix import PosixHost
+from .posix import POSIXHost
 from .windows import WindowsHost
 
-__all__ = ["IHost", "PosixHost", "WindowsHost", "current_host"]
+__all__ = ["IHost", "POSIXHost", "WindowsHost", "current_host"]

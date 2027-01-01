@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from sushicore.provision.gpu.rocm_package import RocmPackage
-from sushicore.provision.gpu.rocm_tarball_index import RocmIndexError, RocmTarballIndex
+from sushicore.provision.gpu.rocm_package import ROCmPackage
+from sushicore.provision.gpu.rocm_tarball_index import ROCmIndexError, ROCmTarballIndex
 
 
 pytestmark = pytest.mark.small
@@ -26,22 +26,22 @@ K_LISTING = (
 
 def test_packages_lists_one_platform_newest_first_without_duplicates():
     """Check the filter, the order and that a name met twice counts once."""
-    packages = RocmTarballIndex(lambda url: K_LISTING, K_ROOT).packages("linux")
+    packages = ROCmTarballIndex(lambda url: K_LISTING, K_ROOT).packages("linux")
 
     assert packages == [
-        RocmPackage((7, 13, 0), "gfx1151", f"{K_ROOT}therock-dist-linux-gfx1151-7.13.0.tar.gz"),
-        RocmPackage((7, 13, 0), "gfx110X-all",
+        ROCmPackage((7, 13, 0), "gfx1151", f"{K_ROOT}therock-dist-linux-gfx1151-7.13.0.tar.gz"),
+        ROCmPackage((7, 13, 0), "gfx110X-all",
                     f"{K_ROOT}therock-dist-linux-gfx110X-all-7.13.0.tar.gz"),
-        RocmPackage((7, 12, 0), "gfx110X-all",
+        ROCmPackage((7, 12, 0), "gfx110X-all",
                     f"{K_ROOT}therock-dist-linux-gfx110X-all-7.12.0.tar.gz"),
     ]
 
 
 def test_an_unreachable_listing_raises():
-    """Check that a transport failure is a RocmIndexError."""
+    """Check that a transport failure is a ROCmIndexError."""
     def fail(url):
         """Fail as an unreachable host does."""
         raise OSError("no route")
 
-    with pytest.raises(RocmIndexError):
-        RocmTarballIndex(fail, K_ROOT).packages("linux")
+    with pytest.raises(ROCmIndexError):
+        ROCmTarballIndex(fail, K_ROOT).packages("linux")

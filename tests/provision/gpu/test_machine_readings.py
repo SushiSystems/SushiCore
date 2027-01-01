@@ -11,7 +11,7 @@ import pytest
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
 from sushicore.provision.gpu.machine_readings import MachineReadings
-from sushicore.provision.gpu.opencl_gpu import OpenClGpu
+from sushicore.provision.gpu.opencl_gpu import OpenClGPU
 
 pytestmark = pytest.mark.small
 
@@ -19,7 +19,7 @@ pytestmark = pytest.mark.small
 def test_each_thing_is_read_when_first_asked_for_and_then_kept():
     """Counts the readings of two askers."""
     asked: list[str] = []
-    gpu = OpenClGpu("gfx1200", 32)
+    gpu = OpenClGPU("gfx1200", 32)
     machine = MachineReadings(
         "windows", runner=RecordingRunner(RecordingConsole()),
         adapters=lambda: asked.append("adapters") or "AMD Radeon",
@@ -33,4 +33,4 @@ def test_each_thing_is_read_when_first_asked_for_and_then_kept():
 def test_the_drivers_are_asked_through_the_runner():
     """Starts no program of its own."""
     runner = RecordingRunner(RecordingConsole()).script(0, ('{"name": "gfx1200", "compute_units": 32}',))
-    assert MachineReadings("linux", runner=runner).opencl_gpus() == (OpenClGpu("gfx1200", 32),)
+    assert MachineReadings("linux", runner=runner).opencl_gpus() == (OpenClGPU("gfx1200", 32),)

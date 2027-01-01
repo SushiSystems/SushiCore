@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Callable, final
 
 from ..files import Files
-from .api_reference import ApiSource, stage_api
+from .api_reference import APISource, stage_api
 from .bundle_archive import write_archive
 from .bundle_manifest import K_API_ROOT, K_PAGES_DIR, BundleIdentity, build_manifest
 from .errors import ReleaseError
@@ -36,7 +36,7 @@ class BundleRequest:
     repository_root: Path
     release: str
     output_dir: Path
-    api: ApiSource | None = None
+    api: APISource | None = None
 
 
 @final

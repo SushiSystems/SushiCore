@@ -32,7 +32,7 @@ from ..licence_consent import Licence
 from ..pinned_checkout import checkout_pinned
 from ..process_run import provision_runner, run
 from ..source_pins import base_git_pin
-from ..llvm_plan import LLVM_PLANS, LlvmRequest
+from ..llvm_plan import LLVM_PLANS, LLVMRequest
 from ..install_context import InstallContext
 from ..target import target_of
 from ._process import _run_quiet
@@ -179,7 +179,7 @@ def install_adaptivecpp(cfg: "ProvisionConfig", mgr: "LinuxPackageManager | None
         return str(acpp_exe)
 
     llvm_dir, clang_prefix = LLVM_PLANS.plan_for(target, home=home, verifier=verifier).resolve(
-        LlvmRequest(mgr=mgr, vcpkg=vcpkg, winget=winget, assume_yes=assume_yes,
+        LLVMRequest(mgr=mgr, vcpkg=vcpkg, winget=winget, assume_yes=assume_yes,
                     llvm_bases=llvm_bases, console=console))
     if llvm_dir is None:
         _explain_acpp_skip(cfg, console)

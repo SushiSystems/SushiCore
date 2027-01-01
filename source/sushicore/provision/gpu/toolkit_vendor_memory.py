@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence, final
 
-from .gpu_hardware import GpuHardware
+from .gpu_hardware import GPUHardware
 from .toolkit_vendor import ToolkitSourceError
 
 
@@ -53,7 +53,7 @@ class InMemoryToolkitVendor:
     def __init__(self, base: Path, *, labels: Mapping[str, str] | None = None,
                  published: Iterable[str] = (), toolkit_roots: Iterable[Path] = (),
                  unfit_roots: Iterable[Path] = (),
-                 system_toolkit: Path | None = None, hardware: GpuHardware | None = None,
+                 system_toolkit: Path | None = None, hardware: GPUHardware | None = None,
                  name: str = "Fake", root_variable: str = "FAKE_TOOLKIT_PATH",
                  override_variable: str = "FAKE_TOOLKIT_RELEASE",
                  platform_key: str = "linux-x86_64") -> None:
@@ -79,21 +79,21 @@ class InMemoryToolkitVendor:
         """Return the base folder."""
         return self._base
 
-    def query_hardware(self) -> GpuHardware | None:
+    def query_hardware(self) -> GPUHardware | None:
         """Return the fixed hardware."""
         return self.hardware
 
-    def hardware_for(self, architectures: Sequence[str]) -> GpuHardware | None:
+    def hardware_for(self, architectures: Sequence[str]) -> GPUHardware | None:
         """Return hardware named after *architectures*, or the fixed one when there are none."""
         return FixedHardware(",".join(architectures)) if architectures else self.hardware
 
-    def choose(self, hardware: GpuHardware, console: Any) -> str | None:
+    def choose(self, hardware: GPUHardware, console: Any) -> str | None:
         """Return the release the hardware's fingerprint maps to, or raise when offline."""
         self._reach_index()
         self.chosen.append(hardware.fingerprint())
         return self._labels.get(hardware.fingerprint())
 
-    def resolve_override(self, text: str, hardware: GpuHardware) -> str:
+    def resolve_override(self, text: str, hardware: GPUHardware) -> str:
         """Return *text* when it is a published release, else raise."""
         self._reach_index()
         if text not in self._published:
@@ -123,7 +123,7 @@ class InMemoryToolkitVendor:
         """Report whether *root* holds an installed or preset toolkit."""
         return root in self._roots
 
-    def serves(self, root: Path, hardware: GpuHardware) -> bool:
+    def serves(self, root: Path, hardware: GPUHardware) -> bool:
         """Report whether *root* is none of the unfit ones."""
         return root not in self._unfit
 

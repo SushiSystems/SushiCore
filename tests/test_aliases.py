@@ -25,7 +25,7 @@ K_SWITCH_OFF = {"SX_NO_DEPRECATION_NOTICE": "1"}
 
 
 
-class _Tty(io.StringIO):
+class _TTY(io.StringIO):
     """A text stream that reports itself as a terminal."""
 
     def isatty(self) -> bool:
@@ -66,7 +66,7 @@ def test_alias_notice_names_both_spellings_and_the_date():
 def test_alias_announces_once_to_a_terminal_only():
     """The notice is printed once per table, and never to a stream that is not a terminal."""
     table = _table()
-    pipe, terminal = io.StringIO(), _Tty()
+    pipe, terminal = io.StringIO(), _TTY()
     table.announce(table.alias_for("sx doxygen"), stream=pipe, environ={})
     table.announce(table.alias_for("sx doxygen"), stream=terminal, environ={})
     table.announce(table.alias_for("sx doxygen"), stream=terminal, environ={})
@@ -79,7 +79,7 @@ def test_alias_announces_once_to_a_terminal_only():
 def test_alias_stays_silent_for_a_permanent_alias():
     """A permanent alias prints nothing."""
     table = _table()
-    terminal = _Tty()
+    terminal = _TTY()
     table.announce(table.alias_for("sx b"), stream=terminal, environ={})
     assert terminal.getvalue() == ""
 
@@ -89,7 +89,7 @@ def test_alias_stays_silent_for_a_permanent_alias():
 def test_alias_stays_silent_when_the_switch_is_on():
     """The environment switch silences a dated alias."""
     table = _table()
-    terminal = _Tty()
+    terminal = _TTY()
     table.announce(table.alias_for("sx doxygen"), stream=terminal, environ=K_SWITCH_OFF)
     assert terminal.getvalue() == ""
 
@@ -109,7 +109,7 @@ def test_alias_command_runs_the_new_command():
 @pytest.mark.medium
 def test_deprecated_announces_the_alias_once_and_calls_the_callback_unchanged(monkeypatch):
     """The wrapper prints the notice on the first call only and returns the callback's result."""
-    terminal = _Tty()
+    terminal = _TTY()
     monkeypatch.setattr(sys, "stderr", terminal)
     monkeypatch.delenv("SX_NO_DEPRECATION_NOTICE", raising=False)
     table = _table()
@@ -122,7 +122,7 @@ def test_deprecated_announces_the_alias_once_and_calls_the_callback_unchanged(mo
 @pytest.mark.medium
 def test_flag_announcer_announces_the_old_flag_only_when_it_was_given(monkeypatch):
     """The callback prints the notice for a given flag, returns the flag, and is silent otherwise."""
-    terminal = _Tty()
+    terminal = _TTY()
     monkeypatch.setattr(sys, "stderr", terminal)
     monkeypatch.delenv("SX_NO_DEPRECATION_NOTICE", raising=False)
     table = _table()
@@ -159,7 +159,7 @@ def test_alias_table_lists_the_rows_past_their_date_as_expired():
 
 @pytest.mark.small
 def test_a_table_built_with_a_stream_announces_there_through_deprecated():
-    stream = _Tty()
+    stream = _TTY()
     alias = Alias("sx doxygen", "sx docs", K_REMOVED)
     table = AliasTable("sx", (alias,), stream=stream, environ={})
     assert table.deprecated(lambda: 7, "sx doxygen")() == 7

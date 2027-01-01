@@ -12,17 +12,17 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.provision.gpu.rocm_package import RocmPackage
+from sushicore.provision.gpu.rocm_package import ROCmPackage
 from sushicore.provision.gpu.rocm_toolkit_installer import (
-    RocmInstallError,
-    RocmTarballInstaller,
+    ROCmInstallError,
+    ROCmTarballInstaller,
     is_rocm_root,
 )
 
 
 pytestmark = pytest.mark.medium
 
-K_PACKAGE = RocmPackage((7, 13, 0), "gfx110X-all", "https://example.invalid/rocm.tar.gz")
+K_PACKAGE = ROCmPackage((7, 13, 0), "gfx110X-all", "https://example.invalid/rocm.tar.gz")
 
 
 def _tarball(files: dict[str, bytes]) -> bytes:
@@ -56,7 +56,7 @@ class _Server:
 def test_install_unpacks_the_tarball_as_the_root(tmp_path, recording_console):
     """Check that the tarball's top level becomes the release folder, and nothing is kept."""
     server = _Server(_tarball({"include/hip/hip_runtime.h": b"", "bin/hipcc": b"x"}))
-    installer = RocmTarballInstaller(tmp_path, server.download)
+    installer = ROCmTarballInstaller(tmp_path, server.download)
 
     root = installer.install(K_PACKAGE, recording_console)
 
@@ -69,7 +69,7 @@ def test_install_unpacks_the_tarball_as_the_root(tmp_path, recording_console):
 def test_an_installed_release_is_not_downloaded_again(tmp_path, recording_console):
     """Check that a second install is free."""
     server = _Server(_tarball({"include/hip/hip_runtime.h": b""}))
-    installer = RocmTarballInstaller(tmp_path, server.download)
+    installer = ROCmTarballInstaller(tmp_path, server.download)
     installer.install(K_PACKAGE, recording_console)
 
     installer.install(K_PACKAGE, recording_console)
@@ -79,19 +79,19 @@ def test_an_installed_release_is_not_downloaded_again(tmp_path, recording_consol
 
 def test_a_tarball_without_hip_headers_installs_nothing(tmp_path, recording_console):
     """Check that something that is not a ROCm root is refused."""
-    installer = RocmTarballInstaller(tmp_path, _Server(_tarball({"README": b""})).download)
+    installer = ROCmTarballInstaller(tmp_path, _Server(_tarball({"README": b""})).download)
 
-    with pytest.raises(RocmInstallError):
+    with pytest.raises(ROCmInstallError):
         installer.install(K_PACKAGE, recording_console)
 
     assert not installer.is_installed(K_PACKAGE.label)
 
 
 def test_a_corrupt_tarball_installs_nothing(tmp_path, recording_console):
-    """Check that a body that is not a tarball is a RocmInstallError."""
-    installer = RocmTarballInstaller(tmp_path, _Server(b"not a tarball").download)
+    """Check that a body that is not a tarball is a ROCmInstallError."""
+    installer = ROCmTarballInstaller(tmp_path, _Server(b"not a tarball").download)
 
-    with pytest.raises(RocmInstallError):
+    with pytest.raises(ROCmInstallError):
         installer.install(K_PACKAGE, recording_console)
 
     assert not installer.is_installed(K_PACKAGE.label)
@@ -104,8 +104,8 @@ def test_a_failed_download_installs_nothing(tmp_path, recording_console):
         dest.write_bytes(b"half")
         raise OSError("connection reset")
 
-    with pytest.raises(RocmInstallError):
-        RocmTarballInstaller(tmp_path, fail).install(K_PACKAGE, recording_console)
+    with pytest.raises(ROCmInstallError):
+        ROCmTarballInstaller(tmp_path, fail).install(K_PACKAGE, recording_console)
 
     assert not (tmp_path / "downloads" / "rocm.tar.gz").exists()
     assert not (tmp_path / "downloads" / "rocm.tar.gz.part").exists()

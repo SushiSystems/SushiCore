@@ -13,7 +13,7 @@ import pytest
 from sushicore.provision.fragments import (
     Dependency,
     IDependencySource,
-    TomlDependencySource,
+    TOMLDependencySource,
 )
 from sushicore.provision.fragments_memory import InMemoryDependencySource
 
@@ -86,11 +86,11 @@ class TestInMemoryDependencySourceKeepsTheDependencySourceContract(DependencySou
 
 
 @pytest.mark.medium
-class TestTomlDependencySourceKeepsTheDependencySourceContract(DependencySourceContract):
+class TestTOMLDependencySourceKeepsTheDependencySourceContract(DependencySourceContract):
     """The source that reads a fragment file from a folder."""
 
     @pytest.fixture
     def source(self, tmp_path, recording_console) -> IDependencySource:
         path = tmp_path / "sushistack.deps.toml"
         path.write_text(_fragment_text(K_DEPENDENCIES, ["sushilog"]), encoding="utf-8")
-        return TomlDependencySource([(path, K_OWNER)], console=recording_console)
+        return TOMLDependencySource([(path, K_OWNER)], console=recording_console)

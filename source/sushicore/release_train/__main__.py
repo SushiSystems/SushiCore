@@ -20,7 +20,7 @@ from ..errors import SushiCoreError
 from ..files import DiskFiles
 from ..quiet_runner import quiet_runner
 from .gh_forge import GhForge
-from .git_cli import GitCli
+from .git_cli import GitCLI
 from .pypi_index import PyPiIndex
 from .release_train import ReleaseTrain
 
@@ -36,7 +36,7 @@ def _say(line: str) -> None:
 def _train(workspace: Path) -> ReleaseTrain:
     """Return the train of *workspace* over git, GitHub and PyPI."""
     runner = quiet_runner()
-    return ReleaseTrain(workspace, DiskFiles(), GitCli(runner), GhForge(runner, time.sleep), PyPiIndex(time.sleep),
+    return ReleaseTrain(workspace, DiskFiles(), GitCLI(runner), GhForge(runner, time.sleep), PyPiIndex(time.sleep),
                         _say, datetime.date.today().isoformat())
 
 

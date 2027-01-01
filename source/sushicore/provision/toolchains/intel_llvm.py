@@ -40,11 +40,11 @@ from .toolchain_licence import (
 if typing.TYPE_CHECKING:
     from ..config import ProvisionConfig
 
-__all__ = ["INTEL_LLVM", "IntelLlvmToolchain", "install_intel_llvm"]
+__all__ = ["INTEL_LLVM", "IntelLLVMToolchain", "install_intel_llvm"]
 
 
 @typing.final
-class IntelLlvmToolchain:
+class IntelLLVMToolchain:
     """The intel/llvm SYCL bundle, whose clang++ compiles SushiSYCL's sources as well."""
 
     key = "intel-llvm"
@@ -91,7 +91,7 @@ class IntelLlvmToolchain:
         return True
 
 
-INTEL_LLVM = IntelLlvmToolchain()
+INTEL_LLVM = IntelLLVMToolchain()
 
 
 def install_intel_llvm(cfg: "ProvisionConfig", dry_run: bool,

@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """The CUDA backend: the release chosen for this machine's cards, and its adapter build.
 
-No CUDA version is written here; :class:`CudaVendor` chooses it from the hardware. The reasoning
+No CUDA version is written here; :class:`CUDAVendor` chooses it from the hardware. The reasoning
 is in docs/design/GPU_TOOLKIT_SELECTION/README.md.
 """
 
@@ -14,10 +14,10 @@ import typing
 
 from ...devices import FirstSource
 from .adapter_devices import AdapterDevices
-from .backend import GpuBackendSpec, PlatformLocator, ToolkitInstall
+from .backend import GPUBackendSpec, PlatformLocator, ToolkitInstall
 from .chosen_toolkit_locator import ChosenToolkitLocator
 from ..nvidia_licence import K_CUDA_LICENCE
-from .cuda_vendor import CudaVendor
+from .cuda_vendor import CUDAVendor
 from .machine_readings import MachineReadings
 from .nvidia_devices import NvidiaDevices
 from .toolkit_offer import ToolkitOffer
@@ -35,17 +35,17 @@ def _devices(machine: MachineReadings) -> FirstSource:
 
 
 def cuda_spec(vendor: ToolkitVendor | None = None, *,
-              process_environment: typing.MutableMapping[str, str] | None = None) -> GpuBackendSpec:
+              process_environment: typing.MutableMapping[str, str] | None = None) -> GPUBackendSpec:
     """Return the CUDA backend spec.
 
     Args:
-        vendor: Answers the vendor questions; a :class:`CudaVendor` when None.
+        vendor: Answers the vendor questions; a :class:`CUDAVendor` when None.
         process_environment: The variables of this process the locator reads and writes;
             :data:`os.environ` when None.
     """
-    answers = vendor or CudaVendor()
+    answers = vendor or CUDAVendor()
     chosen = ChosenToolkitLocator(answers, process_environment=process_environment)
-    return GpuBackendSpec(
+    return GPUBackendSpec(
         vendor="cuda",
         probe_vendor="nvidia",
         locator=PlatformLocator("CUDA", dict.fromkeys(("linux", "windows"), chosen)),

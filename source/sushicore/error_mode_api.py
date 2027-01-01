@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Protocol
 
 
-class ErrorModeApi(Protocol):
+class ErrorModeAPI(Protocol):
     """The two kernel32 calls :func:`sushicore.loader_errors.keep_loader_windows_closed` makes."""
 
     def GetErrorMode(self) -> int:  # noqa: N802

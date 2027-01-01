@@ -9,14 +9,14 @@ from __future__ import annotations
 import pytest
 
 from sushicore.provision.llvm_plan import LLVM_PLANS
-from sushicore.provision.llvm_plans.linux import LinuxLlvmPlan
-from sushicore.provision.llvm_plans.windows import WindowsLlvmPlan
+from sushicore.provision.llvm_plans.linux import LinuxLLVMPlan
+from sushicore.provision.llvm_plans.windows import WindowsLLVMPlan
 from sushicore.provision.target import LinuxTarget, WindowsTarget
 
 
 @pytest.mark.small
 @pytest.mark.parametrize(("target", "plan"), [
-    (WindowsTarget(), WindowsLlvmPlan), (LinuxTarget(), LinuxLlvmPlan),
+    (WindowsTarget(), WindowsLLVMPlan), (LinuxTarget(), LinuxLLVMPlan),
 ], ids=["windows", "linux"])
 def test_each_target_supplies_llvm_through_its_own_plan(target, plan):
     """Check that the registry hands each target the LLVM plan of its own module."""

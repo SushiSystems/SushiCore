@@ -21,7 +21,7 @@ from .store import (
     K_IDS,
     AreaFile,
     BacklogStore,
-    IdLedger,
+    IDLedger,
     parse_area,
     parse_ranges,
 )
@@ -98,10 +98,10 @@ class BacklogRenumberer:
                 found.update({entry.ident: entry.cells() for entry in parsed.entries()})
         return found
 
-    def _merged_ledger(self) -> IdLedger:
+    def _merged_ledger(self) -> IDLedger:
         """Returns the counters with every side of a conflict in `ids.toml` taken at its highest."""
         path = self.store.folder / K_IDS
-        ledger = IdLedger()
+        ledger = IDLedger()
         for line in path.read_text(encoding="utf-8").splitlines() if path.is_file() else []:
             name, _, value = (part.strip() for part in line.partition("="))
             if name == "next":

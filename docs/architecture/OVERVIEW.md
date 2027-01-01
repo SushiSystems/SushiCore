@@ -40,13 +40,13 @@ and has no application of its own.
 | `icons` | `IconSet`, the prefix printed before a line, and the presets `text`, `emoji`, `minimal` and `none` |
 | `theme_registry` | `ThemeRegistry`, the named themes a console builder chooses from; `build_console` takes one as `theme_registry=` |
 | `icon_registry` | `IconRegistry`, the named icon sets a console builder chooses from; `build_console` takes one as `icon_registry=` |
-| `renderer` | The `Renderer` protocol and its three backends: `RichRenderer`, `PlainRenderer`, `JsonRenderer`; `TerminalMemoryRenderer` is the in-memory terminal tests use |
-| `events` | The event kinds `JsonRenderer` writes and `event_line`, their one serialisation |
+| `renderer` | The `Renderer` protocol and its three backends: `RichRenderer`, `PlainRenderer`, `JSONRenderer`; `TerminalMemoryRenderer` is the in-memory terminal tests use |
+| `events` | The event kinds `JSONRenderer` writes and `event_line`, their one serialisation |
 | `console`, `console_memory` | `Console`, the facade a CLI calls: `info`, `success`, `warn`, `error`, `command`, `header`, `fail_panel`, `table`, `progress`, `result`, `prompt`; `RecordingConsole`, which records every call in order |
 | `cli_console` | `LazyConsole`, which builds the console on first use so `--help` runs outside a checkout |
 | `markup` | `escape_unknown_tags`, which keeps a bracket as text unless it names a style |
 | `terminal_background` | `is_dark_background`, decided from the `background` setting and `COLORFGBG` |
-| `windows_console`, `console_api` | `enable_virtual_terminal` for a classic Windows console; `ConsoleApi`, the three kernel32 calls it makes |
+| `windows_console`, `console_api` | `enable_virtual_terminal` for a classic Windows console; `ConsoleAPI`, the three kernel32 calls it makes |
 | `brand` | The Sushi Systems mark and wordmark as palettes and pixel grids |
 | [`ui`](../../source/sushicore/ui/README.md) | One file per terminal element, each drawn from a `Theme` |
 | [`help`](../../source/sushicore/help/README.md) | A help screen as data and the page that lays it out |
@@ -103,7 +103,7 @@ files a CLI hands it; the package re-exports it.
 | `diag`, `diag_memory`, `diag_commands` | `Diagnostics` and the `config` and `env` commands registered from it; `InMemoryConfigModule`, the config module it reads in a test |
 | `aliases` | `AliasTable`: old spellings that still run, hidden, and name their replacement |
 | `entry` | `run`, the entry point that turns a `SushiCoreError` into one line and exit code 1 |
-| `loader_errors`, `error_mode_api` | `keep_loader_windows_closed`, which `entry.run` calls so that Windows ends a program the CLI starts with an exit code, and shows no window, when a library of it is missing; `require_started`, which turns the two exit codes of a missing library and of one of another version into a `ProgramStartError`; `ErrorModeApi`, the two Windows calls behind the first |
+| `loader_errors`, `error_mode_api` | `keep_loader_windows_closed`, which `entry.run` calls so that Windows ends a program the CLI starts with an exit code, and shows no window, when a library of it is missing; `require_started`, which turns the two exit codes of a missing library and of one of another version into a `ProgramStartError`; `ErrorModeAPI`, the two Windows calls behind the first |
 | [`provision`](../../source/sushicore/provision/README.md) | The dependency root, the registry, the doctor and the commands `setup`, `doctor`, `link`, `unlink` |
 | [`build_purpose`](../../source/sushicore/build_purpose/README.md) | Whether a build is made for this machine or for any machine: the order that decides, the option `--runs-on` and the switch a project reads |
 | [`devices`](../../source/sushicore/devices/README.md) | The choice of a machine's devices: the levels, the names, the automatic rule and the file `devices.txt` |
@@ -122,7 +122,7 @@ files a CLI hands it; the package re-exports it.
 - `Console` talks to the `Renderer` protocol. A renderer is any object with the protocol's eight
   methods (`line`, `command`, `header`, `panel`, `table`, `progress`, `result`, `prompt`) and its
   `raw` property, which `Console.console` hands out as the Rich console. `Console.is_machine` asks
-  whether the renderer is a `JsonRenderer`.
+  whether the renderer is a `JSONRenderer`.
 - `Theme` and `IconSet` are data. A new preset is registered on a `ThemeRegistry` or
   `IconRegistry` the caller passes to `build_console`; no other module changes. `register_theme` and
   `register_icon_set` stay one release as deprecated shims over the default registries.
@@ -483,7 +483,7 @@ found the right file.
 `Renderer` is the seam the rest of the package depends on: the `Console` facade talks to this
 protocol and never to Rich. Any object that implements its eight methods is a drop-in renderer.
 Three ship in the file: `RichRenderer` for a terminal, `PlainRenderer` for text without markup,
-and `JsonRenderer` for one event per line on stdout, the shape that section 7 of SushiStack's
+and `JSONRenderer` for one event per line on stdout, the shape that section 7 of SushiStack's
 `docs/design/HUB.md` fixes. `RichRenderer` takes the stream it writes to and the call that
 switches on virtual terminal processing, and `force_utf8` switches given streams to UTF-8 and
 records a stream that refuses; their defaults keep stdout and the Windows console switch.

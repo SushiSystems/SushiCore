@@ -28,7 +28,7 @@ K_PROGRAM = "sushicore.provision.gpu.opencl_gpu_program"
 
 @typing.final
 @dataclasses.dataclass(frozen=True, slots=True)
-class OpenClGpu:
+class OpenClGPU:
     """One GPU as its OpenCL driver describes it.
 
     Args:
@@ -51,7 +51,7 @@ class OpenClGpu:
     pci: str = ""
 
 
-def parse_gpus(text: str) -> tuple[OpenClGpu, ...]:
+def parse_gpus(text: str) -> tuple[OpenClGPU, ...]:
     """Return the GPUs *text* lists, one JSON object per line; other lines are left out."""
     gpus = []
     for line in text.splitlines():
@@ -59,7 +59,7 @@ def parse_gpus(text: str) -> tuple[OpenClGpu, ...]:
             continue
         try:
             entry = json.loads(line)
-            gpus.append(OpenClGpu(
+            gpus.append(OpenClGPU(
                 str(entry["name"]), int(entry["compute_units"]), int(entry.get("platform", 0)),
                 int(entry.get("vendor_id", 0)), str(entry.get("board_name", "")),
                 int(entry.get("memory_bytes", 0)), bool(entry.get("shares_memory", False)),
@@ -69,7 +69,7 @@ def parse_gpus(text: str) -> tuple[OpenClGpu, ...]:
     return tuple(gpus)
 
 
-def read_opencl_gpus(runner: CommandRunner | None = None) -> tuple[OpenClGpu, ...]:
+def read_opencl_gpus(runner: CommandRunner | None = None) -> tuple[OpenClGPU, ...]:
     """Return the GPUs of this machine; empty without an OpenCL driver.
 
     Args:

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.provision.gpu.cuda_toolkit import K_PARTS, CudaToolkit, read_toolkit
+from sushicore.provision.gpu.cuda_toolkit import K_PARTS, CUDAToolkit, read_toolkit
 
 pytestmark = pytest.mark.small
 
@@ -41,7 +41,7 @@ class _Nvcc:
 
 def test_the_release_and_the_architectures_are_read():
     """Check both against the text of a real nvcc 12.6."""
-    assert read_toolkit(K_ROOT, _Nvcc(), lambda path: True) == CudaToolkit(
+    assert read_toolkit(K_ROOT, _Nvcc(), lambda path: True) == CUDAToolkit(
         (12, 6, 20), frozenset({"86", "89"}))
 
 

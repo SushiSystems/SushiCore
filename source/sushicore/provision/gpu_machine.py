@@ -21,7 +21,7 @@ class ConfigResolver(Protocol):
         ...
 
 
-class GpuMachine(Protocol):
+class GPUMachine(Protocol):
     """What the GPU stage reads off the machine, replaceable by a test."""
 
     @property

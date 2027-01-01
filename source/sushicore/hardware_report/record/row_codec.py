@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..errors import ReportFormatError
-from .json_fields import JsonFields
+from .json_fields import JSONFields
 from .model import Characteristic, Cost, Device, Fact, Measurement, RowName, Skip
 
 K_ROW_NAME_KEYS = ("operation", "dtype", "size")
@@ -28,7 +28,7 @@ def row_name_to_json(name: RowName) -> dict[str, Any]:
     return {"operation": name.operation, "dtype": name.dtype, "size": name.size}
 
 
-def row_name_from_json(fields: JsonFields) -> RowName:
+def row_name_from_json(fields: JSONFields) -> RowName:
     """Returns the row the members name."""
     return RowName(fields.text("operation"), fields.text("dtype"), fields.whole("size"))
 
@@ -56,7 +56,7 @@ def measurement_to_json(row: Measurement) -> dict[str, Any]:
     }
 
 
-def measurement_from_json(fields: JsonFields) -> Measurement:
+def measurement_from_json(fields: JSONFields) -> Measurement:
     """Returns the row an object holds; without `matrix_unit` it used none, and without
     `full_speed` nobody looked whether the device slowed down.
 
@@ -91,7 +91,7 @@ def skip_to_json(skip: Skip) -> dict[str, Any]:
     return {"operation": skip.operation, "dtype": skip.dtype, "reason": skip.reason}
 
 
-def skip_from_json(fields: JsonFields) -> Skip:
+def skip_from_json(fields: JSONFields) -> Skip:
     """Returns the skipped row an object holds."""
     return Skip(*(fields.text(key) for key in K_SKIP_KEYS))
 
@@ -108,7 +108,7 @@ def characteristic_to_json(measured: Characteristic) -> dict[str, Any]:
     }
 
 
-def characteristic_from_json(fields: JsonFields) -> Characteristic:
+def characteristic_from_json(fields: JSONFields) -> Characteristic:
     """Returns the measured property an object holds."""
     return Characteristic(
         name=fields.text("name"),
@@ -128,7 +128,7 @@ def device_to_json(device: Device) -> dict[str, Any]:
             "selection": dict(device.selection), "facts": facts}
 
 
-def device_from_json(fields: JsonFields) -> Device:
+def device_from_json(fields: JSONFields) -> Device:
     """Returns the device an object holds.
 
     Raises:

@@ -10,7 +10,7 @@ import ctypes
 import sys
 from pathlib import Path
 
-from .error_mode_api import ErrorModeApi
+from .error_mode_api import ErrorModeAPI
 from .errors import SushiCoreError
 
 #: Windows hands a critical error to the program in place of showing a window about it.
@@ -27,7 +27,7 @@ class ProgramStartError(SushiCoreError):
     """Reports a program that Windows could not start because of a library it loads."""
 
 
-def keep_loader_windows_closed(kernel32: ErrorModeApi | None = None,
+def keep_loader_windows_closed(kernel32: ErrorModeAPI | None = None,
                                platform: str | None = None) -> bool:
     """Let a program that cannot load a library end with an exit code, and report whether it does.
 

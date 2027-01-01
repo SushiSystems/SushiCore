@@ -21,7 +21,7 @@ pytestmark = pytest.mark.medium
 K_REMOVED = date(2027, 3, 25)
 
 
-class _Tty(io.StringIO):
+class _TTY(io.StringIO):
     """A text stream that reports itself as a terminal."""
 
     def isatty(self) -> bool:
@@ -69,7 +69,7 @@ def test_the_old_flag_still_picks_and_is_left_out_of_the_help():
 
 
 def test_the_old_flag_announces_its_replacement_once_to_a_terminal(monkeypatch):
-    terminal = _Tty()
+    terminal = _TTY()
     monkeypatch.delenv("SX_NO_DEPRECATION_NOTICE", raising=False)
     table = _table(terminal)
 

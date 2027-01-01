@@ -12,13 +12,13 @@ from typing import Callable, final
 
 from .default_console import console_or_default
 from .gpu.adapter_builder import AdapterBuilder, SubprocessBuildStepExecutor
-from .gpu.backend import GpuBackendSpec
+from .gpu.backend import GPUBackendSpec
 from .gpu.provisioning import provision_gpu_adapters
 from .gpu.registry import DEFAULT_REGISTRY, Registry
 from .adapter_provisioner import AdapterProvisioner
 from .config import ProvisionConfig
 from .dependency_home import DEFAULT_HOME, DependencyHome
-from .gpu_machine import GpuMachine
+from .gpu_machine import GPUMachine
 from .licence_consent import Licence, is_accepted
 from .package_lists import dedup
 from .packages import LinuxPackageManager
@@ -39,7 +39,7 @@ def _subprocess_builder(cfg: ProvisionConfig, console: ProvisionConsole, *,
 
 def provision_adapters_for_run(
         ctx: InstallContext, *, console: ProvisionConsole | None = None,
-        actions: GpuMachine,
+        actions: GPUMachine,
         make_builder: Callable[[ProvisionConfig, ProvisionConsole], AdapterBuilder] | None = None,
         build_adapters: AdapterProvisioner | None = None,
         registry: Registry = DEFAULT_REGISTRY) -> None:
@@ -71,14 +71,14 @@ def provision_adapters_for_run(
                    console=console)
 
 
-def _toolkit_present(ctx: InstallContext, spec: GpuBackendSpec) -> bool:
+def _toolkit_present(ctx: InstallContext, spec: GPUBackendSpec) -> bool:
     """Return whether this machine holds a toolkit of *spec* that serves the run's GPUs."""
     wanted = ctx.devices.architectures(spec.probe_vendor)
     return spec.locator.locate_for(ctx.cfg, wanted) is not None
 
 
 @final
-class GpuStage:
+class GPUStage:
     """The GPU part of an install run: the toolkit of each maker kernels are compiled for, then
     the adapter builds.
 
@@ -93,13 +93,13 @@ class GpuStage:
             registry when omitted.
     """
 
-    def __init__(self, *, console: ProvisionConsole | None = None, actions: GpuMachine,
-                 install_toolkit: Callable[[InstallContext, GpuBackendSpec], bool] | None = None,
+    def __init__(self, *, console: ProvisionConsole | None = None, actions: GPUMachine,
+                 install_toolkit: Callable[[InstallContext, GPUBackendSpec], bool] | None = None,
                  provision_adapters: Callable[[InstallContext, Registry], None] | None = None,
-                 toolkit_present: Callable[[InstallContext, GpuBackendSpec], bool] | None = None,
+                 toolkit_present: Callable[[InstallContext, GPUBackendSpec], bool] | None = None,
                  registry: Registry = DEFAULT_REGISTRY) -> None:
         """Wire the console, the machine calls and the GPU actions."""
-        self._console = console_or_default(console, "GpuStage")
+        self._console = console_or_default(console, "GPUStage")
         self._registry = registry
         self._toolkit_present = toolkit_present or _toolkit_present
         self._install_toolkit = install_toolkit or (
@@ -133,7 +133,7 @@ class GpuStage:
         return self._registry.for_makers(
             tuple(maker for maker in makers if maker not in ctx.selection.own_tools))
 
-    def _provision(self, ctx: InstallContext, install: Callable[[GpuBackendSpec], bool]) -> None:
+    def _provision(self, ctx: InstallContext, install: Callable[[GPUBackendSpec], bool]) -> None:
         """Hand each chosen backend to *install*, and build the adapters a toolchain loads."""
         if not ctx.gpu:
             return
@@ -150,7 +150,7 @@ class GpuStage:
         if ctx.selection.adapters and chosen.all():
             self._provision_adapters(ctx, chosen)
 
-    def _install_packages(self, ctx: InstallContext, spec: GpuBackendSpec,
+    def _install_packages(self, ctx: InstallContext, spec: GPUBackendSpec,
                           manager: LinuxPackageManager) -> bool:
         """Install the packages the driver of *spec* needs from the distribution."""
         packages = dedup(manager.translate_apt(list(spec.linux_packages)))
@@ -161,13 +161,13 @@ class GpuStage:
                            "them.")
         return False
 
-    def _missing_licence(self, ctx: InstallContext, spec: GpuBackendSpec) -> Licence | None:
+    def _missing_licence(self, ctx: InstallContext, spec: GPUBackendSpec) -> Licence | None:
         """Return the licence the toolkit of *spec* needs; None when it is there or needs none."""
         if spec.licence is None or self._toolkit_present(ctx, spec):
             return None
         return spec.licence
 
-    def _install(self, ctx: InstallContext, spec: GpuBackendSpec) -> bool:
+    def _install(self, ctx: InstallContext, spec: GPUBackendSpec) -> bool:
         """Install the toolkit of *spec*, unless the user did not consent to its licence."""
         licence = None if ctx.dry_run else self._missing_licence(ctx, spec)
         if licence is not None and not is_accepted(ctx.consent, licence):

@@ -15,7 +15,7 @@ from sushicore.proc import CommandRunner
 from ...quiet_runner import quiet_runner
 from .build_tree import BuildTree
 from .compiler_check import CompilerCheck
-from .library_cli import ILibraryCliFinder, LibraryCli
+from .library_cli import ILibraryCLIFinder, LibraryCLI
 from .package_environment import PackageEnvironment
 from .package_error import PackageError
 from .package_key import PackageKey
@@ -142,11 +142,11 @@ class RecordingBuilder:
 
 
 @final
-class CliPackageBuilder:
+class CLIPackageBuilder:
     """Runs ``<cli> build`` then ``<cli> package`` in the library's checkout."""
 
     def __init__(self, run: Run, check: CompilerCheck, environment: PackageEnvironment,
-                 finder: ILibraryCliFinder) -> None:
+                 finder: ILibraryCLIFinder) -> None:
         """Bind the builder to what touches the machine.
 
         Args:
@@ -182,7 +182,7 @@ class CliPackageBuilder:
         self._step(cli, ["package", "--build-dir", relative, "--prefix", str(request.prefix),
                          "--no-archive", "--force"], request, env)
 
-    def _step(self, cli: LibraryCli, arguments: list[str], request: BuildRequest,
+    def _step(self, cli: LibraryCLI, arguments: list[str], request: BuildRequest,
               env: Mapping[str, str]) -> None:
         """Run *cli* once with *arguments*; raise when it exits non-zero."""
         code = self._run([*cli.command, *arguments], request.checkout, env)

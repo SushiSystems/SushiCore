@@ -15,7 +15,7 @@ from .sanitizer_flags import clang_sanitizer_flags
 
 
 @final
-class IntelLlvmBuilding:
+class IntelLLVMBuilding:
     """Answers for the intel/llvm bundle."""
 
     name = "intel-llvm"

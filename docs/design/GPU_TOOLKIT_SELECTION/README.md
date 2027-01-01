@@ -129,7 +129,7 @@ else.
 | Install | `gpu/cuda_toolkit_installer.py` | Downloads `cuda_nvcc`, `cuda_cudart` and `cuda_nvml_dev`, plus `cuda_crt`, `libnvvm` and `cuda_cccl` when the release publishes them, checks each one's SHA-256 and merges them into `<home>/cuda/<release>` |
 | Toolkit on the disk | `gpu/cuda_toolkit.py` | Asks an nvcc for its release and what it builds for |
 | Vendor | `gpu/cuda_vendor.py` | Answers the `ToolkitVendor` protocol with the modules above |
-| Spec | `gpu/cuda.py` | The backend spec, with a `ChosenToolkitLocator` over `CudaVendor` |
+| Spec | `gpu/cuda.py` | The backend spec, with a `ChosenToolkitLocator` over `CUDAVendor` |
 
 Only the newest release of each major is asked, because NVIDIA removes an architecture only in
 a major release. A minor release can deprecate one but does not remove it. Each question
@@ -164,7 +164,7 @@ Runtime loader looks for `ur_adapter_hip.dll` in its own folder, so the adapter 
 
 ### What a backend spec states
 
-Everything a maker needs is in its `GpuBackendSpec`, and the steps loop over the specs.
+Everything a maker needs is in its `GPUBackendSpec`, and the steps loop over the specs.
 
 | Field | Read by |
 | --- | --- |

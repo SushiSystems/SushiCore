@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from sushicore.provision.gpu.backend import (
-    GpuBackendSpec,
+    GPUBackendSpec,
     NotProvided,
     PlatformLocator,
     ToolkitInstall,
@@ -30,9 +30,9 @@ def _locator(root: str) -> InMemoryToolkitLocator:
 
 
 def _fake_spec(vendor: str = "fake", probe_vendor: str = "fakevendor",
-               locator=None) -> GpuBackendSpec:
-    """Build one GpuBackendSpec whose fields carry no real toolkit behaviour."""
-    return GpuBackendSpec(
+               locator=None) -> GPUBackendSpec:
+    """Build one GPUBackendSpec whose fields carry no real toolkit behaviour."""
+    return GPUBackendSpec(
         vendor=vendor,
         probe_vendor=probe_vendor,
         locator=locator or _locator("/opt/fake"),

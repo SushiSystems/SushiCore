@@ -18,7 +18,7 @@ from .cuda_hardware import NvidiaHardware, query_hardware, served_hardware
 from .cuda_redist import RedistError, RedistIndex
 from .cuda_release import Version, format_version, parse_version
 from .cuda_selection import is_fitting, select_release
-from .cuda_toolkit import CudaToolkit, read_toolkit
+from .cuda_toolkit import CUDAToolkit, read_toolkit
 from .cuda_toolkit_installer import (
     RedistToolkitInstaller,
     ToolkitInstallError,
@@ -26,7 +26,7 @@ from .cuda_toolkit_installer import (
 )
 
 @typing.final
-class CudaVendor:
+class CUDAVendor:
     """Chooses and installs CUDA releases.
 
     Args:
@@ -43,7 +43,7 @@ class CudaVendor:
                  index: RedistIndex | None = None,
                  installer: RedistToolkitInstaller | None = None, *,
                  home: DependencyHome = DEFAULT_HOME,
-                 read: typing.Callable[[Path], CudaToolkit | None] = read_toolkit) -> None:
+                 read: typing.Callable[[Path], CUDAToolkit | None] = read_toolkit) -> None:
         """Store the collaborators, defaulting to the real ones."""
         self._read = read
         self._hardware = hardware

@@ -15,8 +15,8 @@ from sushicore.backlog import BacklogEditor, BacklogError, BacklogStore
 from sushicore.backlog.errors import EntryNotFoundError
 from sushicore.backlog.store import (
     AreaFile,
-    IdLedger,
-    IdMap,
+    IDLedger,
+    IDMap,
     conflict_lines,
     format_ranges,
     parse_area,
@@ -108,13 +108,13 @@ def test_conflict_lines_numbers_the_marker_lines_and_no_table_row():
 
 def test_ledger_takes_numbers_in_order():
     """One counter gives every entry its number, from 1."""
-    ledger = IdLedger()
+    ledger = IDLedger()
     assert [ledger.take(), ledger.take(), ledger.take()] == ["B-1", "B-2", "B-3"]
 
 
 def test_ledger_remembers_a_closed_number():
     """A closed number is reported closed and an open one is not."""
-    ledger = IdLedger()
+    ledger = IDLedger()
     ledger.close("B-1")
     assert (ledger.is_closed("B-1"), ledger.is_closed("B-2")) == (True, False)
 
@@ -144,13 +144,13 @@ def test_ledger_of_rw_and_ki_counters_asks_for_migrate(memory_store):
 )
 def test_id_map_resolves_an_old_id_to_the_entry_it_became(ident, expected):
     """An RW keeps its number unless the map says otherwise; a KI is read only through the map."""
-    id_map = IdMap({"RW-9": "B-30", "KI-2": "B-31"})
+    id_map = IDMap({"RW-9": "B-30", "KI-2": "B-31"})
     assert id_map.resolve(ident) == expected
 
 
 def test_id_map_round_trips_through_its_file(memory_store):
     """`ID_MAP.md` is a table of old and new IDs, read back as written."""
-    memory_store.write_id_map(IdMap({"KI-2": "B-31", "RW-10": "B-10", "RW-9": "B-9"}))
+    memory_store.write_id_map(IDMap({"KI-2": "B-31", "RW-10": "B-10", "RW-9": "B-9"}))
     text = memory_store.files.read_text(memory_store.folder / "ID_MAP.md")
     assert text.splitlines()[-3:] == ["| KI-2 | B-31 |", "| RW-9 | B-9 |", "| RW-10 | B-10 |"]
     assert parse_id_map(text) == memory_store.id_map()
@@ -199,7 +199,7 @@ def test_find_names_the_area(memory_editor, memory_store):
 def test_find_reads_an_old_id_through_the_map(memory_editor, memory_store):
     """An ID from before B-<n> finds the entry it became."""
     memory_editor.add_work(area="BUILD", priority="P2", title="Fix the gate", done_when="the gate passes")
-    memory_store.write_id_map(IdMap({"KI-3": "B-1"}))
+    memory_store.write_id_map(IDMap({"KI-3": "B-1"}))
     assert memory_store.find("KI-3").entry.ident == "B-1"
 
 

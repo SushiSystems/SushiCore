@@ -9,10 +9,10 @@ from __future__ import annotations
 import os
 
 from .base import IHost
-from .posix import PosixHost
+from .posix import POSIXHost
 from .windows import WindowsHost
 
 
 def current_host() -> IHost:
     """Return the host of the running operating system."""
-    return WindowsHost() if os.name == "nt" else PosixHost()
+    return WindowsHost() if os.name == "nt" else POSIXHost()

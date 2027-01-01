@@ -32,7 +32,7 @@ K_ENTRY = "sushisycl"
 
 
 @typing.final
-class SushiSyclPackage:
+class SushiSYCLPackage:
     """Finds the installed package, or downloads the pinned one below the toolchains.
 
     Args:

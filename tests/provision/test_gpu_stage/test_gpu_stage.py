@@ -18,7 +18,7 @@ from sushicore.devices import (
 from sushicore.proc_memory import RecordingRunner
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.gpu.adapter_builder_memory import InMemoryAdapterBuilder
-from sushicore.provision.gpu.backend import GpuBackendSpec, ToolkitInstall
+from sushicore.provision.gpu.backend import GPUBackendSpec, ToolkitInstall
 from sushicore.provision.gpu.backend_memory import InMemoryToolkitLocator
 from sushicore.provision.nvidia_licence import K_CUDA_LICENCE
 from sushicore.provision.gpu.registry import Registry
@@ -27,12 +27,12 @@ from sushicore.provision.packages import (
     AptManager, DnfManager, PacmanManager, ZypperManager)
 from sushicore.provision.install_context import InstallContext
 from sushicore.provision.toolchain_selection import ToolchainSelection
-from sushicore.provision.gpu_stage import GpuStage, provision_adapters_for_run
+from sushicore.provision.gpu_stage import GPUStage, provision_adapters_for_run
 from sushicore.provision.machine_actions import MachineActions
 
 from tests.devices.sample_devices import ARC, GEFORCE, PROCESSOR, RADEON, shared
 
-from .recorded_gpu_stage import RecordedGpuStage
+from .recorded_gpu_stage import RecordedGPUStage
 
 
 def _actions(**overrides) -> MachineActions:
@@ -135,7 +135,7 @@ def test_provision_adapters_for_run_hands_the_builder_it_made_to_the_build():
 @pytest.mark.small
 def test_the_windows_gpu_stage_installs_the_toolkit_and_builds_the_adapters():
     """Check that a card gets its toolkit and then its adapter on Windows."""
-    recorded = RecordedGpuStage()
+    recorded = RecordedGPUStage()
     ctx = _windows_context(GEFORCE)
 
     recorded.stage().provision_windows(ctx)
@@ -146,7 +146,7 @@ def test_the_windows_gpu_stage_installs_the_toolkit_and_builds_the_adapters():
 @pytest.mark.small
 def test_the_linux_gpu_stage_installs_the_toolkit_and_builds_the_adapters(recording_console):
     """Check that a card gets its toolkit and then its adapter through apt."""
-    recorded = RecordedGpuStage()
+    recorded = RecordedGPUStage()
     ctx = _linux_gpu_context(GEFORCE)
 
     recorded.stage().provision_linux(ctx, AptManager(console=recording_console))
@@ -160,7 +160,7 @@ def test_the_linux_gpu_stage_installs_the_toolkit_and_builds_the_adapters(record
 ], ids=["the run serves no gpu", "a processor alone", "an empty machine"])
 def test_the_gpu_stage_does_nothing_without_a_gpu_to_serve(ctx, recording_console):
     """Check that neither platform installs a toolkit or builds an adapter."""
-    recorded = RecordedGpuStage()
+    recorded = RecordedGPUStage()
 
     recorded.stage().provision_windows(ctx)
     recorded.stage().provision_linux(ctx, AptManager(console=recording_console))
@@ -171,7 +171,7 @@ def test_the_gpu_stage_does_nothing_without_a_gpu_to_serve(ctx, recording_consol
 @pytest.mark.small
 def test_a_card_at_off_gets_no_toolkit_and_no_adapter():
     """Check that the second maker of a machine is left out once its card is off."""
-    recorded = RecordedGpuStage()
+    recorded = RecordedGPUStage()
     ctx = _windows_context(GEFORCE, RADEON)
     ctx.devices = ChosenRule(DeviceChoice((ChosenDevice(RADEON, DeviceLevel.OFF),))).select(
         (GEFORCE, RADEON))
@@ -184,7 +184,7 @@ def test_a_card_at_off_gets_no_toolkit_and_no_adapter():
 @pytest.mark.small
 def test_a_maker_whose_tools_the_toolchain_brings_gets_no_toolkit():
     """Check that SushiSYCL on a machine with two makers' GPUs asks for AMD's toolkit alone."""
-    recorded = RecordedGpuStage()
+    recorded = RecordedGPUStage()
     ctx = _windows_context(GEFORCE, RADEON)
     ctx.selection = ToolchainSelection(gpu=True, own_tools=frozenset({"nvidia"}))
 
@@ -197,7 +197,7 @@ def test_a_maker_whose_tools_the_toolchain_brings_gets_no_toolkit():
 @pytest.mark.small
 def test_a_toolchain_that_loads_no_adapter_gets_none_built():
     """Check that the toolkits are installed and the adapter build is left out."""
-    recorded = RecordedGpuStage()
+    recorded = RecordedGPUStage()
     ctx = _windows_context(GEFORCE)
     ctx.selection = ToolchainSelection(gpu=True, adapters=False)
 
@@ -209,7 +209,7 @@ def test_a_toolchain_that_loads_no_adapter_gets_none_built():
 @pytest.mark.small
 def test_an_architecture_without_a_card_gets_the_toolkit_of_its_maker():
     """Check that a machine can be set up to compile for a card it does not have."""
-    recorded = RecordedGpuStage()
+    recorded = RecordedGPUStage()
     ctx = _windows_context(PROCESSOR)
     ctx.devices = replace(ctx.devices, targets=(TargetArchitecture("amd", "gfx1200"),))
 
@@ -222,8 +222,8 @@ def test_an_architecture_without_a_card_gets_the_toolkit_of_its_maker():
 def test_a_toolkit_is_chosen_for_the_architectures_of_its_maker():
     """Check that the locator of each backend learns what its kernels are compiled for."""
     locator = InMemoryToolkitLocator()
-    spec = GpuBackendSpec("rocm", "amd", locator, "", lambda install: {}, "", ())
-    stage = GpuStage(console=RecordingConsole(), actions=_actions(), registry=Registry((spec,)),
+    spec = GPUBackendSpec("rocm", "amd", locator, "", lambda install: {}, "", ())
+    stage = GPUStage(console=RecordingConsole(), actions=_actions(), registry=Registry((spec,)),
                      provision_adapters=lambda ctx, chosen: None)
 
     stage.provision_windows(_windows_context(GEFORCE, RADEON))
@@ -236,7 +236,7 @@ def test_the_gpu_stage_declares_the_licence_of_every_toolkit_it_installs():
     """Check that CUDA's licence is asked for whichever maker comes first."""
     ctx = _windows_context(RADEON, GEFORCE)
 
-    assert RecordedGpuStage().stage().toolkit_licences(ctx) == [K_CUDA_LICENCE]
+    assert RecordedGPUStage().stage().toolkit_licences(ctx) == [K_CUDA_LICENCE]
 
 
 @pytest.mark.small
@@ -246,7 +246,7 @@ def test_the_gpu_stage_declares_the_licence_of_every_toolkit_it_installs():
 ], ids=["gpu not selected", "another maker", "no gpu", "toolkit already installed"])
 def test_the_gpu_stage_declares_no_licence_when_it_installs_no_toolkit(ctx, present):
     """Check that a run the stage installs no CUDA toolkit for declares no licence."""
-    assert RecordedGpuStage(toolkit_present=present).stage().toolkit_licences(ctx) == []
+    assert RecordedGPUStage(toolkit_present=present).stage().toolkit_licences(ctx) == []
 
 
 @pytest.mark.small
@@ -254,9 +254,9 @@ def test_the_gpu_stage_declares_no_licence_when_it_installs_no_toolkit(ctx, pres
 def test_the_licence_is_asked_for_a_toolkit_that_replaces_an_unfit_one(is_fitting, asked):
     """Check that a toolkit that is here and does not serve the card is no consent to a new one."""
     install = ToolkitInstall(Path("/opt/cuda"), None)
-    spec = GpuBackendSpec("cuda", "nvidia", InMemoryToolkitLocator(install, is_fitting=is_fitting),
+    spec = GPUBackendSpec("cuda", "nvidia", InMemoryToolkitLocator(install, is_fitting=is_fitting),
                           "", lambda found: {}, "", (), licence=K_CUDA_LICENCE)
-    stage = GpuStage(console=RecordingConsole(), actions=_actions(), registry=Registry((spec,)),
+    stage = GPUStage(console=RecordingConsole(), actions=_actions(), registry=Registry((spec,)),
                      provision_adapters=lambda ctx, chosen: None)
 
     assert stage.toolkit_licences(_windows_context(GEFORCE)) == asked
@@ -265,7 +265,7 @@ def test_the_licence_is_asked_for_a_toolkit_that_replaces_an_unfit_one(is_fittin
 @pytest.mark.small
 def test_a_toolkit_without_consent_is_left_out_and_the_others_are_installed(recording_console):
     """Check that CUDA is not installed behind the user's back, on either platform."""
-    windows, linux = RecordedGpuStage(), RecordedGpuStage()
+    windows, linux = RecordedGPUStage(), RecordedGPUStage()
     refused = _windows_context(GEFORCE, RADEON)
     refused.consent = None
 
@@ -282,7 +282,7 @@ def test_a_toolkit_without_consent_is_left_out_and_the_others_are_installed(reco
 def test_the_linux_gpu_stage_installs_the_toolkit_on_every_distribution(
         manager_class, recording_console):
     """Check that the package manager does not decide whether an AMD card gets its toolkit."""
-    recorded = RecordedGpuStage()
+    recorded = RecordedGPUStage()
     ctx = _linux_gpu_context(RADEON)
 
     recorded.stage().provision_linux(ctx, manager_class(console=recording_console))
@@ -297,7 +297,7 @@ def test_the_linux_gpu_stage_installs_the_driver_packages_of_the_maker(
         exit_code, toolkits, recording_console):
     """Check that an Intel GPU gets its driver from the distribution, each package once."""
     runner = RecordingRunner(recording_console).script(exit_code)
-    recorded = RecordedGpuStage()
+    recorded = RecordedGPUStage()
     ctx = _linux_gpu_context(ARC)
 
     recorded.stage().provision_linux(ctx, PacmanManager(runner, console=recording_console))

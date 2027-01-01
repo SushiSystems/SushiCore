@@ -32,7 +32,7 @@ class EnvironmentScript:
 
 
 @runtime_checkable
-class SyclToolchain(Protocol):
+class SYCLToolchain(Protocol):
     """Answers what a build, a run and the toolchain command ask about one SYCL toolchain.
 
     Attributes:

@@ -19,7 +19,7 @@ from typing import final
 from .admission import covers
 from .git_runner import run_git
 from .model import K_ID, K_LEGACY_ID, K_PREFIX, Entry, split_row
-from .store import K_FOLDER, BacklogStore, IdMap
+from .store import K_FOLDER, BacklogStore, IDMap
 
 K_RECORD = "\x1e"
 K_DATED_FORMAT = f"--format={K_RECORD}%ad"
@@ -62,14 +62,14 @@ class Recorded:
     changes: list[PathChange] = field(default_factory=list)
 
 
-def parse_backlog_log(log: str, id_map: IdMap | None = None) -> list[EntryLife]:
+def parse_backlog_log(log: str, id_map: IDMap | None = None) -> list[EntryLife]:
     """Returns each entry's life from `git log --reverse -p --unified=0` of the backlog folder.
 
     The log uses the format `K_DATED_FORMAT` with `--date=short`. A row removed and written again
     in one commit was edited or moved, so it stays open; a row removed alone was closed. An ID from
     before `B-<n>` is read through *id_map*, so the commit that moved a row to its new ID moved it.
     """
-    names = id_map if id_map is not None else IdMap()
+    names = id_map if id_map is not None else IDMap()
     lives: dict[str, EntryLife] = {}
     for record in log.split(K_RECORD)[1:]:
         date_text, _, body = record.partition("\n")

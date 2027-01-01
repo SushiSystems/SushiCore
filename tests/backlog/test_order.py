@@ -11,7 +11,7 @@ import datetime
 import pytest
 
 from sushicore.backlog import Entry, decisions, is_late, next_work
-from sushicore.backlog.store import IdMap
+from sushicore.backlog.store import IDMap
 
 pytestmark = pytest.mark.small
 
@@ -81,7 +81,7 @@ def test_a_block_outside_the_repository_holds_the_work(blocked_by):
 def test_a_block_by_an_old_id_holds_the_work_while_its_entry_is_open():
     """A block written as KI-4 is read as the entry it became, which is open."""
     entries = [_work("B-2"), _work("B-3", state="blocked", blocked_by="KI-4")]
-    resolve = IdMap({"KI-4": "B-2"}).resolved
+    resolve = IDMap({"KI-4": "B-2"}).resolved
     assert [e.ident for e in next_work(entries, (), K_TODAY, resolve=resolve)] == ["B-2"]
 
 

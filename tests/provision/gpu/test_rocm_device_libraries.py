@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.provision.gpu.rocm_device_libraries import DeviceLibraryError, RocmDeviceLibraries
+from sushicore.provision.gpu.rocm_device_libraries import DeviceLibraryError, ROCmDeviceLibraries
 from sushicore.provision.gpu.rocm_device_library_index import DeviceLibraryPackage
 from sushicore.provision.toolchains.toolchain_licence import licence_path
 
@@ -49,11 +49,11 @@ def toolchain(tmp_path) -> Path:
     return tmp_path
 
 
-def _part(files: dict[str, bytes] = K_FILES, sha256: str | None = None) -> RocmDeviceLibraries:
+def _part(files: dict[str, bytes] = K_FILES, sha256: str | None = None) -> ROCmDeviceLibraries:
     """Returns the part over a package of *files*, whose stated digest *sha256* replaces."""
     content = debian_package(files)
     digest = sha256 or hashlib.sha256(content).hexdigest()
-    return RocmDeviceLibraries(_Index(DeviceLibraryPackage("7.1.1", K_URL, digest)),
+    return ROCmDeviceLibraries(_Index(DeviceLibraryPackage("7.1.1", K_URL, digest)),
                                lambda url: {K_URL: content}[url])
 
 
@@ -87,7 +87,7 @@ def test_an_older_install_is_replaced_whole(toolchain):
     (_part(sha256="0" * 64), "AMD states 0000"),
     (_part({name: data for name, data in K_FILES.items() if "LICENSE" not in name}), "licence"),
     (_part({name: data for name, data in K_FILES.items() if "ockl" not in name}), "ockl.bc"),
-    (RocmDeviceLibraries(_Index(None)), "none that LLVM 21 reads"),
+    (ROCmDeviceLibraries(_Index(None)), "none that LLVM 21 reads"),
 ], ids=["another digest", "no licence", "no library", "no release"])
 def test_a_package_that_does_not_hold_what_it_should_installs_nothing(toolchain, part, message):
     """Says why, and leaves the compiler as it was."""
@@ -103,6 +103,6 @@ def test_a_folder_without_a_compiler_is_refused(tmp_path):
     index = _Index(None)
 
     with pytest.raises(DeviceLibraryError, match="no clang resource folder"):
-        RocmDeviceLibraries(index).install(tmp_path)
+        ROCmDeviceLibraries(index).install(tmp_path)
 
     assert index.asked == []

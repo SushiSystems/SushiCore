@@ -12,7 +12,7 @@ import typing
 from ...proc import CommandRunner
 from ...quiet_runner import quiet_runner
 from ..host import current_host
-from .opencl_gpu import OpenClGpu, read_opencl_gpus
+from .opencl_gpu import OpenClGPU, read_opencl_gpus
 
 
 @typing.final
@@ -29,7 +29,7 @@ class MachineReadings:
 
     def __init__(self, platform: str, *, runner: CommandRunner | None = None,
                  adapters: typing.Callable[[], str] | None = None,
-                 opencl_gpus: typing.Callable[[], tuple[OpenClGpu, ...]] | None = None) -> None:
+                 opencl_gpus: typing.Callable[[], tuple[OpenClGPU, ...]] | None = None) -> None:
         """Store the platform and what reads each thing; nothing is read yet."""
         self.platform = platform
         self.runner = runner or quiet_runner()

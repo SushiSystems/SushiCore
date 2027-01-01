@@ -11,7 +11,7 @@ from typing import final
 
 from ...devices import TargetArchitecture
 from ...errors import SushiCoreError
-from .backend import GpuBackendSpec
+from .backend import GPUBackendSpec
 from .cuda import CUDA
 from .level_zero import LEVEL_ZERO
 from .rocm import ROCM
@@ -23,7 +23,7 @@ class DuplicateBackendError(SushiCoreError, ValueError):
 
 @final
 class Registry:
-    """An ordered, duplicate-free set of :class:`GpuBackendSpec`.
+    """An ordered, duplicate-free set of :class:`GPUBackendSpec`.
 
     Args:
         specs: The backends to register, in report order.
@@ -32,10 +32,10 @@ class Registry:
         DuplicateBackendError: When two specs share a vendor name or a probe key.
     """
 
-    def __init__(self, specs: tuple[GpuBackendSpec, ...]) -> None:
+    def __init__(self, specs: tuple[GPUBackendSpec, ...]) -> None:
         """Validate and store *specs*, indexing them by vendor and probe key."""
-        by_vendor: dict[str, GpuBackendSpec] = {}
-        by_probe: dict[str, GpuBackendSpec] = {}
+        by_vendor: dict[str, GPUBackendSpec] = {}
+        by_probe: dict[str, GPUBackendSpec] = {}
         for spec in specs:
             if spec.vendor in by_vendor:
                 raise DuplicateBackendError(f"Duplicate GPU backend vendor: '{spec.vendor}'")
@@ -47,7 +47,7 @@ class Registry:
         self._by_vendor = by_vendor
         self._by_probe = by_probe
 
-    def all(self) -> tuple[GpuBackendSpec, ...]:
+    def all(self) -> tuple[GPUBackendSpec, ...]:
         """Return every registered backend, in report order."""
         return self._specs
 
@@ -64,15 +64,15 @@ class Registry:
                      for spec in self._specs if spec.any_machine
                      and spec.toolkit is not None and platform in spec.toolkit.platforms)
 
-    def for_probe_vendor(self, key: str) -> GpuBackendSpec | None:
+    def for_probe_vendor(self, key: str) -> GPUBackendSpec | None:
         """Return the backend whose probe key is *key*, or None."""
         return self._by_probe.get(key)
 
-    def for_vendor(self, name: str) -> GpuBackendSpec | None:
+    def for_vendor(self, name: str) -> GPUBackendSpec | None:
         """Return the backend whose own vendor name is *name*, or None."""
         return self._by_vendor.get(name)
 
 
-BACKENDS: tuple[GpuBackendSpec, ...] = (CUDA, ROCM, LEVEL_ZERO)
+BACKENDS: tuple[GPUBackendSpec, ...] = (CUDA, ROCM, LEVEL_ZERO)
 
 DEFAULT_REGISTRY = Registry(BACKENDS)

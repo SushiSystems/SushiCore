@@ -32,7 +32,7 @@ K_WINDOWS_COMPILER = "icx-cl"
 
 
 @final
-class OneApiBuilding:
+class OneAPIBuilding:
     """Answers for Intel oneAPI."""
 
     name = "oneapi"

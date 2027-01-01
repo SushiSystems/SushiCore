@@ -12,7 +12,7 @@ import typing
 from ...devices import DeviceSource
 from ..install_location import ToolkitFinder, ToolkitInstall
 from ..licence_consent import Licence
-from .gpu_hardware import GpuHardware
+from .gpu_hardware import GPUHardware
 from .machine_readings import MachineReadings
 from .toolchain_part import ToolchainPart
 from .toolkit_environment import ToolkitEnvironment
@@ -22,7 +22,7 @@ if typing.TYPE_CHECKING:
     from ..config import ProvisionConfig
 
 __all__ = [
-    "GpuBackendSpec",
+    "GPUBackendSpec",
     "NotProvided",
     "PlatformLocator",
     "ToolkitInstall",
@@ -127,7 +127,7 @@ class PlatformLocator:
 
 @typing.final
 @dataclasses.dataclass(frozen=True)
-class GpuBackendSpec:
+class GPUBackendSpec:
     """One vendor's complete answer to the GPU backend contract.
 
     Args:

@@ -14,14 +14,14 @@ from typing import Callable, final
 from xml.etree import ElementTree
 
 from ..files import DiskFiles, Files
-from .errors import ApiReferenceError
+from .errors import APIReferenceError
 
 K_INDEX = "index.xml"
 
 
 @final
 @dataclass(frozen=True, slots=True)
-class ApiSource:
+class APISource:
     """Holds how a repository builds its API reference and where the XML lands."""
 
     build: Callable[[], int]
@@ -29,7 +29,7 @@ class ApiSource:
 
 
 @final
-class RecordingApiBuild:
+class RecordingAPIBuild:
     """An API build that counts its calls, returns a set exit code and writes the XML given."""
 
     def __init__(
@@ -64,13 +64,13 @@ def _named_files(index: Path, text: str) -> list[str]:
     try:
         root = ElementTree.fromstring(text)
     except ElementTree.ParseError as error:
-        raise ApiReferenceError(f"{index} is not valid XML: {error}") from error
+        raise APIReferenceError(f"{index} is not valid XML: {error}") from error
     refids = sorted({compound.get("refid", "") for compound in root.iter("compound")})
     return [K_INDEX, *(f"{refid}.xml" for refid in refids if refid)]
 
 
 def stage_api(
-    source: ApiSource | None, destination: Path, *, files: Files | None = None,
+    source: APISource | None, destination: Path, *, files: Files | None = None,
 ) -> None:
     """Builds the API reference and copies the XML its index names into *destination*.
 
@@ -79,25 +79,25 @@ def stage_api(
         files: The file system the index is looked up in; the disk when None.
 
     Raises:
-        ApiReferenceError: No source, a failed build, no XML, or a file the index names is missing.
+        APIReferenceError: No source, a failed build, no XML, or a file the index names is missing.
     """
     if source is None:
-        raise ApiReferenceError(
+        raise APIReferenceError(
             "docs/publish.toml sets api = true, and this command builds no API reference."
         )
     code = source.build()
     if code != 0:
-        raise ApiReferenceError(f"The API reference build exited with code {code}.")
+        raise APIReferenceError(f"The API reference build exited with code {code}.")
     files = files if files is not None else DiskFiles()
     index = source.xml_dir / K_INDEX
     if not files.is_file(index):
-        raise ApiReferenceError(
+        raise APIReferenceError(
             f"{index} does not exist; set GENERATE_XML = YES in the Doxyfile."
         )
     names = _named_files(index, files.read_text(index))
     for name in names:
         if not files.is_file(source.xml_dir / name):
-            raise ApiReferenceError(f"{index} names {name}, which is missing.")
+            raise APIReferenceError(f"{index} names {name}, which is missing.")
     destination.mkdir(parents=True, exist_ok=True)
     for name in names:
         shutil.copyfile(source.xml_dir / name, destination / name)

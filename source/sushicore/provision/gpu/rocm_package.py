@@ -17,7 +17,7 @@ K_WILDCARD = "X"
 
 @typing.final
 @dataclasses.dataclass(frozen=True, slots=True)
-class RocmPackage:
+class ROCmPackage:
     """A tarball AMD publishes.
 
     Args:

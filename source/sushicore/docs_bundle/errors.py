@@ -29,7 +29,7 @@ class PageError(DocsBundleError):
         self.line = line
 
 
-class ApiReferenceError(DocsBundleError):
+class APIReferenceError(DocsBundleError):
     """Reports an API reference that could not be built or found."""
 
 

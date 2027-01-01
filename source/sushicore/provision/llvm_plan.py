@@ -17,7 +17,7 @@ from .target_plans import TargetPlans
 
 @final
 @dataclass(frozen=True, slots=True)
-class LlvmRequest:
+class LLVMRequest:
     """What a plan may use to supply the LLVM dependency of the acpp build.
 
     Args:
@@ -36,13 +36,13 @@ class LlvmRequest:
     console: Any
 
 
-class ILlvmPlan(ABC):
+class ILLVMPlan(ABC):
     """Installs and locates the LLVM development files one target builds acpp against."""
 
     @abstractmethod
-    def resolve(self, request: LlvmRequest) -> tuple[str | None, str | None]:
+    def resolve(self, request: LLVMRequest) -> tuple[str | None, str | None]:
         """Install what the build needs and return ``(LLVM_DIR, clang_prefix)``, or ``(None, None)``."""
 
 
 #: The LLVM plan of each target, or its factory, registered by the modules of ``llvm_plans``.
-LLVM_PLANS: TargetPlans[ILlvmPlan] = TargetPlans("sushicore.provision.llvm_plans")
+LLVM_PLANS: TargetPlans[ILLVMPlan] = TargetPlans("sushicore.provision.llvm_plans")

@@ -21,7 +21,7 @@ from sushicore.backlog.check import (
     rule_references,
     rule_sorted,
 )
-from sushicore.backlog.store import AreaFile, BacklogConfig, IdLedger, IdMap, Located
+from sushicore.backlog.store import AreaFile, BacklogConfig, IDLedger, IDMap, Located
 
 K_DAY = datetime.date(2026, 10, 28)
 K_ROOT = Path("repo")
@@ -125,7 +125,7 @@ def test_an_unreadable_configuration_is_the_only_fault(memory_editor, memory_sto
 def test_a_duplicate_id_is_a_fault(memory_store):
     """Two branches that took one number are sent to `renumber`."""
     found = _faults(
-        rule_ids, memory_store, ledger=IdLedger(3),
+        rule_ids, memory_store, ledger=IDLedger(3),
         located=_located(_entry("B-1"), _entry("B-1")),
     )
     assert found == ["B-1: the ID is used twice; run `backlog renumber`"]
@@ -135,7 +135,7 @@ def test_a_duplicate_id_is_a_fault(memory_store):
 def test_an_id_at_or_past_the_counter_is_a_fault(memory_store):
     """An entry numbered past `ids.toml` was written by a branch that never took the number."""
     found = _faults(
-        rule_ids, memory_store, ledger=IdLedger(2),
+        rule_ids, memory_store, ledger=IDLedger(2),
         located=_located(_entry("B-7")),
     )
     assert found == ["B-7: at or past the counter in ids.toml; run `backlog renumber`"]
@@ -146,7 +146,7 @@ def test_an_id_that_was_closed_is_a_fault(memory_store):
     """A closed number is never reused."""
     found = _faults(
         rule_ids, memory_store,
-        ledger=IdLedger(5, {2}),
+        ledger=IDLedger(5, {2}),
         located=_located(_entry("B-2")),
     )
     assert found == ["B-2: the ID was closed and is never reused"]
@@ -181,7 +181,7 @@ def test_a_reference_to_no_open_entry_is_a_fault(memory_store):
 def test_a_reference_by_an_old_id_is_read_through_the_map(memory_store):
     """A block written with an ID from before B-<n> names the entry it became, so it is no fault."""
     found = _faults(
-        rule_references, memory_store, id_map=IdMap({"KI-4": "B-7"}),
+        rule_references, memory_store, id_map=IDMap({"KI-4": "B-7"}),
         located=_located(_entry("B-2", state="blocked", blocked_by="KI-4, RW-1"), _entry("B-7"), _entry("B-1")),
     )
     assert found == []
@@ -276,7 +276,7 @@ def test_check_backlog_warns_when_given_open_designs(memory_store):
 @pytest.mark.medium
 def test_the_id_map_is_a_file_of_the_store(editor, store):
     """`ID_MAP.md` is written by `backlog migrate` and known to the check."""
-    store.write_id_map(IdMap({"KI-1": "B-1"}))
+    store.write_id_map(IDMap({"KI-1": "B-1"}))
     assert _messages(store) == []
 
 

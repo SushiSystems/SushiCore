@@ -11,7 +11,7 @@ import pytest
 from sushicore.devices import MakerToolkit
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.dependency_home import DependencyHome
-from sushicore.provision.gpu.backend import GpuBackendSpec, ToolkitInstall
+from sushicore.provision.gpu.backend import GPUBackendSpec, ToolkitInstall
 from sushicore.provision.gpu.backend_memory import InMemoryToolkitLocator
 from sushicore.provision.gpu.registry import Registry
 from sushicore.provision.gpu.toolkit_offer import ToolkitOffer
@@ -27,7 +27,7 @@ def _toolkits(folder: Path | None, platform: str = "linux",
     """Return a machine whose one backend serves ``amd`` on Linux, installed in *folder*."""
     locator = InMemoryToolkitLocator(folder and ToolkitInstall(folder, None),
                                      is_fitting=is_fitting)
-    spec = GpuBackendSpec("rocm", "amd", locator, "", lambda install: {}, "", (),
+    spec = GPUBackendSpec("rocm", "amd", locator, "", lambda install: {}, "", (),
                           toolkit=ToolkitOffer("ROCm", ("linux",), "a long download"))
     return RegisteredToolkits(ProvisionSettings(platform=platform), Registry((spec,)),
                               dependency_home=DependencyHome(lambda: K_HOME))

@@ -10,7 +10,7 @@ import warnings
 
 from .configure_step import ConfigureStep
 from .detect_step import DetectStep
-from .gpu_stage import GpuStage
+from .gpu_stage import GPUStage
 from .install_deps_step import InstallDepsStep
 from .machine_actions import MachineActions
 from .packages import refresh_windows_path
@@ -18,14 +18,14 @@ from .uninstall_step import UninstallStep
 
 warnings.warn(
     "sushicore.provision.steps is deprecated; import DetectStep, InstallDepsStep, ConfigureStep, "
-    "UninstallStep, GpuStage and MachineActions from the module named after each, "
+    "UninstallStep, GPUStage and MachineActions from the module named after each, "
     "and refresh_windows_path from sushicore.provision.packages",
     DeprecationWarning, stacklevel=2)
 
 __all__ = [
     "ConfigureStep",
     "DetectStep",
-    "GpuStage",
+    "GPUStage",
     "InstallDepsStep",
     "MachineActions",
     "UninstallStep",

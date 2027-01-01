@@ -13,7 +13,7 @@ import pytest
 from sushicore.errors import DigestMismatchError
 from sushicore.provision.toolchains.driver_settings import read_driver_setting
 from sushicore.provision.toolchains.stamp import read_toolchain_stamp
-from sushicore.provision.toolchains.sushisycl_package import SushiSyclPackage
+from sushicore.provision.toolchains.sushisycl_package import SushiSYCLPackage
 
 from .sushisycl_fakes import K_PACKAGE, K_SETTINGS, Releases, install_context, plant_package
 
@@ -27,7 +27,7 @@ def _release(version: str = "v0.0.2", files=K_PACKAGE) -> Releases:
 
 def _provide(home, console, releases, **options) -> Path | None:
     """Provide the package to a run over *home*."""
-    return SushiSyclPackage(releases.fetch).provide(
+    return SushiSYCLPackage(releases.fetch).provide(
         install_context(home, releases, **options), console)
 
 
@@ -85,7 +85,7 @@ def test_a_package_a_person_named_is_used_as_it_is(tmp_path, recording_console):
 def test_the_package_of_setup_is_ours_before_and_after_the_install(tmp_path, recording_console):
     """Check a machine without a package and one that has it."""
     releases = _release()
-    package, ctx = SushiSyclPackage(releases.fetch), install_context(tmp_path, releases)
+    package, ctx = SushiSYCLPackage(releases.fetch), install_context(tmp_path, releases)
     before = package.is_ours(ctx)
     package.provide(ctx, recording_console)
     assert (before, package.is_ours(ctx)) == (True, True)
@@ -94,7 +94,7 @@ def test_the_package_of_setup_is_ours_before_and_after_the_install(tmp_path, rec
 def test_a_package_a_person_named_is_not_ours(tmp_path):
     """Check a setting that names a package and one that names none."""
     named = plant_package(tmp_path / "mine")
-    package = SushiSyclPackage()
+    package = SushiSYCLPackage()
     assert not package.is_ours(install_context(tmp_path / "home", sushisycl_root=str(named)))
     assert not package.is_ours(install_context(tmp_path, sushisycl_root=str(tmp_path / "typo")))
 

@@ -11,7 +11,7 @@ import pytest
 from sushicore.console_memory import RecordingConsole
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.fragments_memory import InMemoryDependencySource
-from sushicore.provision.gpu_stage import GpuStage
+from sushicore.provision.gpu_stage import GPUStage
 from sushicore.provision.install_deps_plan import InstallServices
 from sushicore.provision.machine_actions import MachineActions
 from sushicore.provision.install_context import InstallContext
@@ -30,7 +30,7 @@ def _services() -> InstallServices:
     console = RecordingConsole()
     actions = MachineActions(refresh_path=lambda: None)
     return InstallServices(source=InMemoryDependencySource([]), managers=[], console=console,
-                           actions=actions, gpu=GpuStage(console=console, actions=actions))
+                           actions=actions, gpu=GPUStage(console=console, actions=actions))
 
 
 def test_install_toolchains_installs_only_the_selected_ones_in_registry_order():

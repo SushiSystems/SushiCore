@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
-from .provision.toolchains.sycl_toolchain import SyclToolchain
+from .provision.toolchains.sycl_toolchain import SYCLToolchain
 from .provision.toolchains.toolchain_search import ToolchainSearch
 
 
@@ -44,7 +44,7 @@ class StackBuildConfig(Protocol):
         """Expand ``~`` and environment variables in a path value."""
         ...
 
-    def sycl_toolchain(self) -> SyclToolchain:
+    def sycl_toolchain(self) -> SYCLToolchain:
         """Return the SYCL toolchain the build uses."""
         ...
 

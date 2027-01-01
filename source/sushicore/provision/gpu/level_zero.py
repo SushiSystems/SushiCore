@@ -12,7 +12,7 @@ import typing
 
 from ...devices import FirstSource
 from .adapter_devices import AdapterDevices
-from .backend import GpuBackendSpec, PlatformLocator, ToolkitInstall
+from .backend import GPUBackendSpec, PlatformLocator, ToolkitInstall
 from .machine_readings import MachineReadings
 from .opencl_devices import OpenClDevices
 from .toolkit_offer import ToolkitOffer
@@ -89,7 +89,7 @@ def _devices(machine: MachineReadings) -> FirstSource:
                         AdapterDevices("intel", machine.adapters)))
 
 
-LEVEL_ZERO = GpuBackendSpec(
+LEVEL_ZERO = GPUBackendSpec(
     vendor="level_zero",
     probe_vendor="intel",
     locator=PlatformLocator("Level Zero", {

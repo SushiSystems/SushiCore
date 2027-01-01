@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from sushicore.provision.fragments import Dependency, TomlDependencySource
+from sushicore.provision.fragments import Dependency, TOMLDependencySource
 
 
 pytestmark = pytest.mark.medium
@@ -24,7 +24,7 @@ def _merged(tmp_path, *declarations: tuple[str, str], console) -> Dependency:
         path = tmp_path / f"{owner}.deps.toml"
         path.write_text(f"[sdl2]\n{body}", encoding="utf-8")
         sources.append((path, owner))
-    (dependency,) = TomlDependencySource(sources, console=console).all()
+    (dependency,) = TOMLDependencySource(sources, console=console).all()
     return dependency
 
 

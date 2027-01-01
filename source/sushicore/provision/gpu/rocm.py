@@ -17,12 +17,12 @@ from .adapter_devices import AdapterDevices
 from .amd_hardware import AmdHardware, query_hardware
 from .amd_opencl_hardware import query_opencl_hardware
 from .amd_topology_devices import AmdTopologyDevices
-from .backend import GpuBackendSpec, PlatformLocator, ToolkitInstall
+from .backend import GPUBackendSpec, PlatformLocator, ToolkitInstall
 from .chosen_toolkit_locator import ChosenToolkitLocator
 from .machine_readings import MachineReadings
 from .opencl_devices import OpenClDevices
-from .rocm_device_libraries import RocmDeviceLibraries
-from .rocm_vendor import K_ROOT_VARIABLE, RocmVendor
+from .rocm_device_libraries import ROCmDeviceLibraries
+from .rocm_vendor import K_ROOT_VARIABLE, ROCmVendor
 from .toolkit_environment import ToolkitEnvironment
 from .toolkit_offer import ToolkitOffer
 from .toolkit_vendor import ToolkitVendor
@@ -62,20 +62,20 @@ def _devices(machine: MachineReadings) -> FirstSource:
 
 
 def rocm_spec(vendor: ToolkitVendor | None = None, *,
-              process_environment: typing.MutableMapping[str, str] | None = None) -> GpuBackendSpec:
+              process_environment: typing.MutableMapping[str, str] | None = None) -> GPUBackendSpec:
     """Return the ROCm backend spec.
 
     Args:
-        vendor: Answers the vendor questions on every platform; a :class:`RocmVendor` of each
+        vendor: Answers the vendor questions on every platform; a :class:`ROCmVendor` of each
             when None.
         process_environment: The variables of this process the locator reads and writes;
             :data:`os.environ` when None.
     """
-    vendors = {platform: vendor or RocmVendor(hardware, platform=platform)
+    vendors = {platform: vendor or ROCmVendor(hardware, platform=platform)
                for platform, hardware in K_HARDWARE.items()}
     chosen = {platform: ChosenToolkitLocator(answers, process_environment=process_environment)
               for platform, answers in vendors.items()}
-    return GpuBackendSpec(
+    return GPUBackendSpec(
         vendor="rocm",
         probe_vendor="amd",
         locator=PlatformLocator("ROCm", chosen),
@@ -83,7 +83,7 @@ def rocm_spec(vendor: ToolkitVendor | None = None, *,
         adapter_definitions=_adapter_definitions,
         adapter_target="ur_adapter_hip",
         adapter_binaries=("ur_adapter_hip", "umf"),
-        toolchain_parts=(RocmDeviceLibraries(),),
+        toolchain_parts=(ROCmDeviceLibraries(),),
         environment=_environment,
         devices=_devices,
         toolkit=ToolkitOffer("ROCm", tuple(K_HARDWARE), "a download of about 5 GB"),

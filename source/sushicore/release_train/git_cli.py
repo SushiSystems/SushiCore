@@ -15,7 +15,7 @@ from .version import Version, K_PATTERN
 
 
 @final
-class GitCli:
+class GitCLI:
     """Runs git in a repository and raises ReleaseTrainError when a command fails."""
 
     def __init__(self, runner: CommandRunner) -> None:

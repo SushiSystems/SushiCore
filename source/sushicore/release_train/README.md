@@ -12,7 +12,7 @@ with that pin moved.
 | `close_changelog` | `changelog_section.py` | Turn the Unreleased section into the section of a release and drop older ones |
 | `pin_in_deps`, `pin_in_workflow` | `pin_text.py` | Point a library's pin at a new tag in the pins file and in a workflow |
 | `IGit`, `IForge`, `IPackageIndex` | `ports.py` | The seams to git, to the forge that runs CI and to the package index |
-| `GitCli` | `git_cli.py` | The git operations through the git command |
+| `GitCLI` | `git_cli.py` | The git operations through the git command |
 | `GhForge` | `gh_forge.py` | Wait for the CI and release workflows of a commit through the gh command |
 | `PyPiIndex` | `pypi_index.py` | Wait for a version of a package on PyPI |
 | `ReleaseTrain` | `release_train.py` | Walk the train: pin what moved below, bump the version files, close the changelog, wait for CI, tag, wait for the release and the index |

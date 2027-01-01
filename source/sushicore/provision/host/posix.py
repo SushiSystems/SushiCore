@@ -23,7 +23,7 @@ _DISPLAY_CONTROLLERS = ("vga compatible controller", "3d controller", "display c
 
 
 @final
-class PosixHost(IHost):
+class POSIXHost(IHost):
     """Links with symlinks, locks with ``flock`` and reads ``lspci``."""
 
     def make_dir_link(self, link: Path, target: Path) -> None:

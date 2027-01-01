@@ -15,10 +15,10 @@ from sushicore.provision.default_console import (DEFAULT_CONSOLE, DefaultConsole
                                                  console_or_default)
 from sushicore.provision.configure_step import ConfigureStep
 from sushicore.provision.detect_step import DetectStep
-from sushicore.provision.fragments import TomlDependencySource
+from sushicore.provision.fragments import TOMLDependencySource
 from sushicore.provision.git_client import GitClient
 from sushicore.provision.gpu.adapter_builder import AdapterBuilder, SubprocessBuildStepExecutor
-from sushicore.provision.gpu_stage import GpuStage
+from sushicore.provision.gpu_stage import GPUStage
 from sushicore.provision.install_deps_step import InstallDepsStep
 from sushicore.provision.module_provision import ModuleProvision
 from sushicore.provision.packages.direct_download import DirectDownloadWindowsManager, downloader
@@ -123,11 +123,11 @@ def test_using_a_default_nothing_has_bound_raises_the_named_error():
 K_BUILDERS = {
     "ConfigureStep": lambda **kw: ConfigureStep(object(), **kw),
     "DetectStep": lambda **kw: DetectStep(object(), **kw),
-    "TomlDependencySource": lambda **kw: TomlDependencySource([], **kw),
+    "TOMLDependencySource": lambda **kw: TOMLDependencySource([], **kw),
     "GitClient": lambda **kw: GitClient(**kw),
     "SubprocessBuildStepExecutor": lambda **kw: SubprocessBuildStepExecutor(**kw),
     "AdapterBuilder": lambda **kw: AdapterBuilder(object(), object(), **kw),
-    "GpuStage": lambda **kw: GpuStage(actions=object(), **kw),
+    "GPUStage": lambda **kw: GPUStage(actions=object(), **kw),
     "InstallDepsStep": lambda **kw: InstallDepsStep(object(), [], **kw),
     "DirectDownloadWindowsManager": lambda **kw: DirectDownloadWindowsManager(**kw),
     "downloader": lambda **kw: downloader(**kw),

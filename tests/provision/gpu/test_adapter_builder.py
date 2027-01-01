@@ -42,7 +42,7 @@ class _ToolkitInstall:
 
 
 @dataclasses.dataclass(frozen=True)
-class _GpuBackendSpec:
+class _GPUBackendSpec:
     """One vendor's build inputs, as the adapter builder reads them."""
 
     vendor: str
@@ -105,9 +105,9 @@ class _Scene:
 
 
 def _fake_spec(binary_bases: tuple[str, ...] = ("ur_adapter_fake",),
-               patches: tuple[str, ...] = ()) -> _GpuBackendSpec:
+               patches: tuple[str, ...] = ()) -> _GPUBackendSpec:
     """Return one backend spec whose fields exercise the adapter builder's plumbing."""
-    return _GpuBackendSpec(
+    return _GPUBackendSpec(
         vendor="fake",
         adapter_option="UR_BUILD_ADAPTER_FAKE",
         adapter_definitions=lambda install: {"FAKE_ROOT": str(install.root)},
@@ -206,7 +206,7 @@ def _builder(tmp_path: Path, work_root: Path, *, console, cfg: ProvisionSettings
     return _Scene(False, chosen, builder, toolchain_root, work_root, install)
 
 
-def _run(scene: _Scene, spec: _GpuBackendSpec | None = None, *, dry_run: bool = False,
+def _run(scene: _Scene, spec: _GPUBackendSpec | None = None, *, dry_run: bool = False,
          commit: str = _COMMIT) -> _Scene:
     """Build once in *scene* at *commit* and record the result in it."""
     scene.result = scene.builder.build(spec or _fake_spec(), scene.install, scene.toolchain_root,
@@ -534,7 +534,7 @@ def _patched_scene(tmp_path: Path, work_root: Path, console, runner: InMemoryBui
                     patches_dir=patches)
 
 
-def _patched_spec() -> _GpuBackendSpec:
+def _patched_spec() -> _GPUBackendSpec:
     """Return a backend spec that names ``fix.patch``."""
     return _fake_spec(patches=("fix.patch",))
 

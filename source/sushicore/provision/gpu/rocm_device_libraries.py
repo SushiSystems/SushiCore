@@ -19,7 +19,7 @@ from pathlib import Path, PurePosixPath
 from ..toolchains.toolchain_licence import licence_path
 from .deb_archive import DebArchiveError, read_deb_files
 from .rocm_device_library_index import (
-    DeviceLibraryPackage, RocmDeviceLibraryIndex, fetch_bytes)
+    DeviceLibraryPackage, ROCmDeviceLibraryIndex, fetch_bytes)
 from .toolkit_vendor import ToolkitSourceError
 
 #: Where ``clang`` looks for the libraries, below its resource folder.
@@ -47,7 +47,7 @@ class IDeviceLibraryIndex(typing.Protocol):
 
 
 @typing.final
-class RocmDeviceLibraries:
+class ROCmDeviceLibraries:
     """The :class:`ToolchainPart` that lets a compiler build kernels for AMD cards.
 
     Args:
@@ -58,7 +58,7 @@ class RocmDeviceLibraries:
     def __init__(self, index: IDeviceLibraryIndex | None = None,
                  fetch: typing.Callable[[str], bytes] = fetch_bytes) -> None:
         """Store the index and the fetcher."""
-        self._index = index or RocmDeviceLibraryIndex()
+        self._index = index or ROCmDeviceLibraryIndex()
         self._fetch = fetch
 
     @property

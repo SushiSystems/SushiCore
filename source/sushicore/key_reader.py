@@ -38,6 +38,6 @@ def current_key_reader() -> KeyReader:
         from .key_reader_windows import WindowsKeyReader
 
         return WindowsKeyReader()
-    from .key_reader_posix import PosixKeyReader
+    from .key_reader_posix import POSIXKeyReader
 
-    return PosixKeyReader()
+    return POSIXKeyReader()

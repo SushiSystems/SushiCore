@@ -12,8 +12,8 @@ import pytest
 
 from sushicore.provision.gpu.cuda_hardware import NvidiaHardware
 from sushicore.provision.gpu.cuda_redist import RedistError
-from sushicore.provision.gpu.cuda_toolkit import CudaToolkit
-from sushicore.provision.gpu.cuda_vendor import CudaVendor
+from sushicore.provision.gpu.cuda_toolkit import CUDAToolkit
+from sushicore.provision.gpu.cuda_vendor import CUDAVendor
 from sushicore.provision.gpu.cuda_vendor_memory import (
     InMemoryRedistIndex,
     InMemoryRedistInstaller,
@@ -27,10 +27,10 @@ K_ARCHITECTURES = {13: frozenset({"75", "89"}), 12: frozenset({"61", "89"})}
 K_CARD = NvidiaHardware(("89",), (13, 4))
 
 
-def _vendor(**installer_options) -> tuple[CudaVendor, InMemoryRedistInstaller]:
+def _vendor(**installer_options) -> tuple[CUDAVendor, InMemoryRedistInstaller]:
     """Return a CUDA vendor over the in-memory index and installer, and the installer."""
     installer = InMemoryRedistInstaller(K_ARCHITECTURES, **installer_options)
-    return CudaVendor(lambda: None, InMemoryRedistIndex(K_VERSIONS), installer), installer
+    return CUDAVendor(lambda: None, InMemoryRedistIndex(K_VERSIONS), installer), installer
 
 
 @pytest.mark.small
@@ -109,14 +109,14 @@ def test_the_vendor_serves_an_architecture_without_a_driver():
 
 @pytest.mark.small
 @pytest.mark.parametrize(("toolkit", "serves"), [
-    (CudaToolkit((12, 6, 20), frozenset({"61", "89"})), True),
-    (CudaToolkit((13, 5, 0), frozenset({"89"})), False),
-    (CudaToolkit((12, 6, 20), frozenset({"61"})), False),
+    (CUDAToolkit((12, 6, 20), frozenset({"61", "89"})), True),
+    (CUDAToolkit((13, 5, 0), frozenset({"89"})), False),
+    (CUDAToolkit((12, 6, 20), frozenset({"61"})), False),
     (None, False),
 ], ids=["fits", "too-new-for-the-driver", "does-not-know-the-card", "does-not-answer"])
 def test_a_toolkit_on_the_disk_serves_by_the_rule_of_the_choice(toolkit, serves):
     """Check an RTX 40 card whose driver runs CUDA 13.4."""
-    vendor = CudaVendor(lambda: None, InMemoryRedistIndex(K_VERSIONS),
+    vendor = CUDAVendor(lambda: None, InMemoryRedistIndex(K_VERSIONS),
                         InMemoryRedistInstaller(K_ARCHITECTURES), read=lambda root: toolkit)
 
     assert vendor.serves(Path("cuda"), K_CARD) is serves

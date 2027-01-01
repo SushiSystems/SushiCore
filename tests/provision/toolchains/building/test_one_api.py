@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.provision.toolchains.building.one_api import OneApiBuilding
+from sushicore.provision.toolchains.building.one_api import OneAPIBuilding
 
 from ..invented_toolchain import memory_search
 
@@ -30,18 +30,18 @@ def test_the_compiler_is_the_first_one_found(files, glob, on_path, expected):
     """Check the order of the setting, the install folders and PATH."""
     search = memory_search(files, glob=glob, on_path=on_path, platform="windows",
                            icx_compiler="C:/pinned/icx-cl.exe")
-    found = OneApiBuilding().program(search)
+    found = OneAPIBuilding().program(search)
     assert (Path(found) if found else found) == (Path(expected) if expected else "")
 
 
 def test_the_root_of_a_found_compiler_is_recorded_beside_it():
     """Check that setup writes both settings when the installer left the compiler off PATH."""
     search = memory_search({f"{K_ROOT}/setvars.bat"}, glob=K_COMPILER, platform="windows")
-    found = OneApiBuilding().settings(search)
+    found = OneAPIBuilding().settings(search)
     assert found == {"icx_compiler": K_COMPILER, "oneapi_root": str(Path(K_ROOT))}
 
 
 def test_a_root_without_its_script_is_not_recorded():
     """Check that a folder that is not a oneAPI install leaves the setting alone."""
     search = memory_search(glob=K_COMPILER, platform="windows", oneapi_root="C:/elsewhere")
-    assert OneApiBuilding().settings(search) == {"icx_compiler": K_COMPILER}
+    assert OneAPIBuilding().settings(search) == {"icx_compiler": K_COMPILER}

@@ -11,9 +11,9 @@ from pathlib import Path
 import pytest
 
 from sushicore.provision.gpu.amd_hardware import AmdHardware
-from sushicore.provision.gpu.rocm_package import RocmPackage
-from sushicore.provision.gpu.rocm_tarball_index import RocmIndexError
-from sushicore.provision.gpu.rocm_vendor import RocmVendor
+from sushicore.provision.gpu.rocm_package import ROCmPackage
+from sushicore.provision.gpu.rocm_tarball_index import ROCmIndexError
+from sushicore.provision.gpu.rocm_vendor import ROCmVendor
 from sushicore.provision.gpu.rocm_vendor_memory import (
     InMemoryTarballIndex,
     InMemoryTarballInstaller,
@@ -22,9 +22,9 @@ from sushicore.provision.gpu.rocm_vendor_memory import (
 pytestmark = pytest.mark.small
 
 
-def _p(version: tuple[int, ...], family: str) -> RocmPackage:
+def _p(version: tuple[int, ...], family: str) -> ROCmPackage:
     """Return a tarball of *family* at *version*."""
-    return RocmPackage(version, family, f"https://example.invalid/{family}")
+    return ROCmPackage(version, family, f"https://example.invalid/{family}")
 
 
 K_PACKAGES = [_p((7, 13, 0), "gfx110X-all"), _p((7, 13, 0), "gfx103X-all"),
@@ -37,7 +37,7 @@ K_CARD = AmdHardware(("gfx1103",))
 def parts():
     """Return a ROCm vendor for one RDNA3 card, and the installer it installs through."""
     installer = InMemoryTarballInstaller()
-    vendor = RocmVendor(lambda: K_CARD, InMemoryTarballIndex(K_PACKAGES),
+    vendor = ROCmVendor(lambda: K_CARD, InMemoryTarballIndex(K_PACKAGES),
                         installer)
     return vendor, installer
 
@@ -60,7 +60,7 @@ def test_an_override_that_is_not_a_release_raises(parts):
     """Check that a word is refused with the vendor's own error."""
     vendor, _installer = parts
 
-    with pytest.raises(RocmIndexError):
+    with pytest.raises(ROCmIndexError):
         vendor.resolve_override("latest", K_CARD)
 
 
@@ -77,7 +77,7 @@ def test_a_label_no_longer_listed_raises(parts, recording_console):
     """Check that a release AMD withdrew is reported."""
     vendor, _installer = parts
 
-    with pytest.raises(RocmIndexError):
+    with pytest.raises(ROCmIndexError):
         vendor.install("6.0.0-gfx110X-all", recording_console)
 
 
@@ -90,7 +90,7 @@ def test_a_label_no_longer_listed_raises(parts, recording_console):
 ], ids=["one family", "two families", "no family"])
 def test_a_card_the_chosen_tarball_leaves_out_is_named(targets, label, warnings, recording_console):
     """Check that a machine with cards of two families gets one tarball and is told what it lacks."""
-    vendor = RocmVendor(lambda: None, InMemoryTarballIndex(K_PACKAGES), InMemoryTarballInstaller(),
+    vendor = ROCmVendor(lambda: None, InMemoryTarballIndex(K_PACKAGES), InMemoryTarballInstaller(),
                         platform="windows")
 
     assert vendor.choose(AmdHardware(targets), recording_console) == label
@@ -109,7 +109,7 @@ def test_the_vendor_serves_the_architectures_it_is_given(parts):
 ])
 def test_a_toolkit_on_the_disk_serves_the_cards_it_has_libraries_of(targets, serves):
     """Check a toolkit that builds for gfx1036 and gfx1103."""
-    vendor = RocmVendor(lambda: K_CARD, InMemoryTarballIndex(K_PACKAGES),
+    vendor = ROCmVendor(lambda: K_CARD, InMemoryTarballIndex(K_PACKAGES),
                         InMemoryTarballInstaller(),
                         built=lambda root: frozenset({"gfx1036", "gfx1103"}))
 

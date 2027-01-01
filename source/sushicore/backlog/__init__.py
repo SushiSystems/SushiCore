@@ -17,7 +17,7 @@ from .migrate import BacklogMigrator, MigrateResult
 from .model import Entry
 from .order import decisions, is_late, next_work
 from .renumber import BacklogRenumberer, RenumberResult
-from .store import BacklogConfig, BacklogStore, Fault, IdLedger, IdMap
+from .store import BacklogConfig, BacklogStore, Fault, IDLedger, IDMap
 from .triage import StaleWork, stale_work
 
 __all__ = [
@@ -33,8 +33,8 @@ __all__ = [
     "Fault",
     "Flow",
     "GitHistory",
-    "IdLedger",
-    "IdMap",
+    "IDLedger",
+    "IDMap",
     "MigrateResult",
     "Recorded",
     "RefusedChangeError",

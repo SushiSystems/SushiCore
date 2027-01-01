@@ -11,7 +11,7 @@ import gzip
 import pytest
 
 from sushicore.provision.gpu.rocm_device_library_index import (
-    DeviceLibraryIndexError, DeviceLibraryPackage, RocmDeviceLibraryIndex)
+    DeviceLibraryIndexError, DeviceLibraryPackage, ROCmDeviceLibraryIndex)
 
 pytestmark = pytest.mark.small
 
@@ -26,7 +26,7 @@ def _packages(llvm: str, sha256: str) -> bytes:
         f"SHA256: {sha256}\n".encode())
 
 
-def _index(**overrides: bytes | None) -> RocmDeviceLibraryIndex:
+def _index(**overrides: bytes | None) -> ROCmDeviceLibraryIndex:
     """Returns the index of a repository with 7.1.1 of LLVM 20 and 7.10 of LLVM 22."""
     pages = {
         "": b'<a href="7.1.1/">7.1.1/</a><a href="7.10/">7.10/</a><a href="7.11_rc1/">rc</a>'
@@ -43,7 +43,7 @@ def _index(**overrides: bytes | None) -> RocmDeviceLibraryIndex:
             raise OSError(f"404 {url}")
         return page
 
-    return RocmDeviceLibraryIndex(fetch, K_ROOT)
+    return ROCmDeviceLibraryIndex(fetch, K_ROOT)
 
 
 @pytest.mark.parametrize(("llvm", "package"), [

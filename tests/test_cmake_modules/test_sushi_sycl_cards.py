@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_cmake_modules.sycl_tree import K_COMPILERS, SyclTree, reported, said
+from tests.test_cmake_modules.sycl_tree import K_COMPILERS, SYCLTree, reported, said
 
 pytestmark = pytest.mark.medium
 
@@ -22,12 +22,12 @@ K_UNNAMED = ("sm_100", "sm_101", "sm_103", "sm_110", "sm_120", "gfx1250")
 
 
 @pytest.fixture
-def tree(tmp_path: Path, cmake_program: str) -> SyclTree:
+def tree(tmp_path: Path, cmake_program: str) -> SYCLTree:
     """Return a project in a temporary folder."""
-    return SyclTree(tmp_path, cmake_program)
+    return SYCLTree(tmp_path, cmake_program)
 
 
-def _spelled(tree: SyclTree, toolchain: str, devices: str) -> str:
+def _spelled(tree: SYCLTree, toolchain: str, devices: str) -> str:
     """Return the devices as *toolchain* compiles for them."""
     driver = tree.add_compiler(K_COMPILERS[toolchain], K_UNNAMED)
     return reported(tree.configure(f"sushi_sycl_spell_devices(spelled {devices})\n"
@@ -103,7 +103,7 @@ def test_a_toolchain_says_which_cards_it_brings_the_tools_for(tree, toolchain, d
     assert reported(result)["brought"] == brought
 
 
-def _portable(tree: SyclTree, toolchain: str, tuned: str = "") -> list[str]:
+def _portable(tree: SYCLTree, toolchain: str, tuned: str = "") -> list[str]:
     """Return the devices *toolchain* adds to the *tuned* ones for machines nobody has seen."""
     driver = tree.add_compiler(K_COMPILERS[toolchain], K_UNNAMED)
     return reported(tree.configure(f"sushi_sycl_portable_devices(portable {tuned})\n"

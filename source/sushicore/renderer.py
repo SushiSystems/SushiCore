@@ -325,7 +325,7 @@ class TerminalMemoryRenderer(PlainRenderer):
 
 
 @final
-class JsonRenderer:
+class JSONRenderer:
     """Write one JSON event per line to stdout and route every stray Rich print to stderr."""
 
     def __init__(self, stream: TextIO | None = None, error_stream: TextIO | None = None,

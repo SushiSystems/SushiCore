@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from sushicore.key_reader import Key
-from sushicore.key_reader_posix import PosixKeyReader
+from sushicore.key_reader_posix import POSIXKeyReader
 
 pytestmark = pytest.mark.small
 
@@ -21,10 +21,10 @@ pytestmark = pytest.mark.small
 ])
 def test_what_a_key_sends_is_one_key(sent, key):
     """Tells the escape key from the arrows, which start with the same byte."""
-    assert PosixKeyReader(lambda: sent).read() == key
+    assert POSIXKeyReader(lambda: sent).read() == key
 
 
 def test_control_c_stops_the_program():
     """Raises what Python raises for it elsewhere, since a raw terminal sends no signal."""
     with pytest.raises(KeyboardInterrupt):
-        PosixKeyReader(lambda: b"\x03").read()
+        POSIXKeyReader(lambda: b"\x03").read()

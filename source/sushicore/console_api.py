@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Protocol
 
 
-class ConsoleApi(Protocol):
+class ConsoleAPI(Protocol):
     """The three kernel32 calls :func:`sushicore.windows_console.enable_virtual_terminal` makes."""
 
     def GetStdHandle(self, which: int, /) -> int | None:  # noqa: N802

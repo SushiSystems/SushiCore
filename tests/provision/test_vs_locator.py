@@ -13,14 +13,14 @@ import pytest
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
 from sushicore.provision import vs_locator
-from sushicore.provision.host import PosixHost, WindowsHost
+from sushicore.provision.host import POSIXHost, WindowsHost
 from sushicore.provision.vs_locator import find_vcvars
 
 
 @pytest.mark.small
 def test_find_vcvars_is_none_off_windows():
     """Check that no Visual Studio script is looked for off Windows."""
-    assert find_vcvars(host=PosixHost(), vswhere=lambda: Path("never")) is None
+    assert find_vcvars(host=POSIXHost(), vswhere=lambda: Path("never")) is None
 
 
 def _vs_tree(root, year, edition):

@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, final
 
 from .icons import IconSet
-from .renderer import JsonRenderer, Renderer
+from .renderer import JSONRenderer, Renderer
 from .theme import Theme
 
 if TYPE_CHECKING:
@@ -66,7 +66,7 @@ class Console:
 
     def is_machine(self) -> bool:
         """Return whether this console renders JSON events instead of terminal output."""
-        return isinstance(self._renderer, JsonRenderer)
+        return isinstance(self._renderer, JSONRenderer)
 
     def info(self, msg: str) -> None:
         """Print an informational line."""

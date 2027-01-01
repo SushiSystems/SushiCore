@@ -15,7 +15,7 @@ import typing
 import urllib.request
 
 from ..system import USER_AGENT
-from .rocm_package import RocmPackage
+from .rocm_package import ROCmPackage
 from .toolkit_vendor import ToolkitSourceError
 
 #: The page AMD serves the tarballs from.
@@ -26,12 +26,12 @@ K_TARBALL_NAME = re.compile(
     r"(?P<version>\d+(?:\.\d+)+)\.tar\.gz")
 
 
-class RocmIndexError(ToolkitSourceError):
+class ROCmIndexError(ToolkitSourceError):
     """The tarball listing could not be read."""
 
 
 @typing.final
-class RocmTarballIndex:
+class ROCmTarballIndex:
     """AMD's tarball listing, read through an injected text fetcher.
 
     Args:
@@ -45,18 +45,18 @@ class RocmTarballIndex:
         self._fetch_text = fetch_text or _fetch_text
         self._root = root
 
-    def packages(self, platform: str) -> list[RocmPackage]:
+    def packages(self, platform: str) -> list[ROCmPackage]:
         """Return every tarball for *platform*, such as ``linux``, newest release first.
 
         Raises:
-            RocmIndexError: The listing could not be read.
+            ROCmIndexError: The listing could not be read.
         """
         try:
             listing = self._fetch_text(self._root)
         except OSError as error:
-            raise RocmIndexError(f"{self._root} could not be read: {error}") from error
+            raise ROCmIndexError(f"{self._root} could not be read: {error}") from error
         found = {
-            RocmPackage(tuple(int(p) for p in m.group("version").split(".")),
+            ROCmPackage(tuple(int(p) for p in m.group("version").split(".")),
                         m.group("family"), self._root + m.group(0))
             for m in K_TARBALL_NAME.finditer(listing) if m.group("platform") == platform
         }

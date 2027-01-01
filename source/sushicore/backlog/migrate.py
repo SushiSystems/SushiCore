@@ -31,8 +31,8 @@ from .store import (
     AreaFile,
     BacklogConfig,
     BacklogStore,
-    IdLedger,
-    IdMap,
+    IDLedger,
+    IDMap,
     parse_ranges,
     render_detail,
 )
@@ -89,7 +89,7 @@ class BacklogMigrator:
         config = self.store.config()
         legacy = [self._read(area) for area in config.areas]
         ledger = _ledger(counters, legacy)
-        id_map = IdMap(_renames(legacy, ledger))
+        id_map = IDMap(_renames(legacy, ledger))
         open_ids = frozenset(id_map.renames.values())
         for area in legacy:
             moved = AreaFile(area.area)
@@ -156,15 +156,15 @@ class BacklogMigrator:
             self.store.write_detail(entry.ident, render_detail(entry.ident, entry.title, facts))
 
 
-def _ledger(counters: dict, legacy: list[_LegacyArea]) -> IdLedger:
+def _ledger(counters: dict, legacy: list[_LegacyArea]) -> IDLedger:
     """Returns the one counter: past every RW number ever taken, with the closed RW numbers."""
     work = counters.get(K_WORK_TABLE, {})
     highest = max((_number(row["ID"]) for area in legacy for row in area.work), default=0)
-    return IdLedger(
+    return IDLedger(
         max(int(work.get("next", 1)), highest + 1), parse_ranges(str(work.get("closed", ""))))
 
 
-def _renames(legacy: list[_LegacyArea], ledger: IdLedger) -> dict[str, str]:
+def _renames(legacy: list[_LegacyArea], ledger: IDLedger) -> dict[str, str]:
     """Returns each open RW with its own number and each open KI with the next free one, KI in number order."""
     renames = {row["ID"]: f"B-{_number(row['ID'])}" for area in legacy for row in area.work}
     issues = sorted((row["ID"] for area in legacy for row in area.issues), key=_number)
@@ -173,7 +173,7 @@ def _renames(legacy: list[_LegacyArea], ledger: IdLedger) -> dict[str, str]:
     return renames
 
 
-def _work_entry(row: Row, id_map: IdMap) -> Entry:
+def _work_entry(row: Row, id_map: IDMap) -> Entry:
     """Returns a row of remaining work as an entry of its own origin, its local blocks renamed."""
     return Entry(
         id_map.resolved(row["ID"]), row["Pri"], row["State"], row["Title"], row["Done when"],
@@ -181,7 +181,7 @@ def _work_entry(row: Row, id_map: IdMap) -> Entry:
     )
 
 
-def _issue_entry(row: Row, id_map: IdMap, open_ids: frozenset[str]) -> Entry:
+def _issue_entry(row: Row, id_map: IDMap, open_ids: frozenset[str]) -> Entry:
     """Returns a known issue as an entry: its symptom the title, blocked on its fix or its origin."""
     origin = normal_origin(row["Origin"])
     priority = K_WITH_WORKAROUND if row["Workaround"] != K_NO_WORKAROUND else K_WITHOUT_WORKAROUND
@@ -208,7 +208,7 @@ def _issue_facts(row: Row) -> list[tuple[str, str]]:
     return facts + ([("Fix", row["Fix"])] if row["Fix"] else [])
 
 
-def _renamed_blocks(blocked_by: str, id_map: IdMap) -> str:
+def _renamed_blocks(blocked_by: str, id_map: IDMap) -> str:
     """Returns a Blocked by cell with each local ID written as the ID it took."""
     items = []
     for item in split_references(blocked_by):

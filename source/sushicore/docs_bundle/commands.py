@@ -12,7 +12,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Callable, Optional
 
-from .api_reference import ApiSource
+from .api_reference import APISource
 from .producer import K_DEFAULT_OUTPUT, BundleProducer, BundleRequest
 
 if TYPE_CHECKING:
@@ -28,7 +28,7 @@ def register_docs_commands(
     program: str,
     panel: str,
     project_root: Callable[[], Path],
-    api: Callable[[], ApiSource] | None = None,
+    api: Callable[[], APISource] | None = None,
     report: Callable[[str], None] = print,
     group_cls: type | None = None,
     producer: BundleProducer | None = None,

@@ -14,8 +14,8 @@ from sushicore.provision.nvidia_licence import K_CUDA_LICENCE
 from sushicore.provision.toolchains.driver_settings import read_driver_setting
 from sushicore.provision.toolchains.front_end_bundle import FrontEndBundle
 from sushicore.provision.toolchains.nvidia_tools import NvidiaTools
-from sushicore.provision.toolchains.sushisycl import SushiSyclToolchain
-from sushicore.provision.toolchains.sushisycl_package import SushiSyclPackage
+from sushicore.provision.toolchains.sushisycl import SushiSYCLToolchain
+from sushicore.provision.toolchains.sushisycl_package import SushiSYCLPackage
 
 from tests.devices.sample_devices import GEFORCE, RADEON, shared
 
@@ -32,10 +32,10 @@ def _releases() -> Releases:
             .publish("cuda-nvcc", "12.9.86", K_NVCC).publish("cuda-cudart", "12.9.79", K_CUDART))
 
 
-def _toolchain(releases: Releases, clang_major: int = 23) -> SushiSyclToolchain:
+def _toolchain(releases: Releases, clang_major: int = 23) -> SushiSYCLToolchain:
     """Return the installer over *releases* and a clang of *clang_major*."""
-    return SushiSyclToolchain(
-        package=SushiSyclPackage(releases.fetch), nvidia=NvidiaTools(releases.fetch),
+    return SushiSYCLToolchain(
+        package=SushiSYCLPackage(releases.fetch), nvidia=NvidiaTools(releases.fetch),
         front_end=FrontEndBundle(clang_major=lambda _path: clang_major))
 
 

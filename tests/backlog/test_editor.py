@@ -10,7 +10,7 @@ import pytest
 
 from sushicore.backlog import BacklogEditor, RefusedChangeError
 from sushicore.backlog.errors import EntryNotFoundError
-from sushicore.backlog.store import K_PIN_CEILING, IdMap
+from sushicore.backlog.store import K_PIN_CEILING, IDMap
 
 
 def _work(editor, area: str = "PHYSICS", **changes):
@@ -163,7 +163,7 @@ def test_add_issue_of_another_origin_blocks_on_that_origin(memory_editor, origin
 def test_add_reads_an_old_block_through_the_map(memory_editor, memory_store):
     """A block given with an ID from before B-<n> is written as the ID it took."""
     _work(memory_editor)
-    memory_store.write_id_map(IdMap({"KI-7": "B-1"}))
+    memory_store.write_id_map(IDMap({"KI-7": "B-1"}))
     assert _work(memory_editor, blocked_by="KI-7").blocked_by == "B-1"
 
 
@@ -223,7 +223,7 @@ def test_set_state_away_from_blocked_lets_go_of_the_blocker(memory_editor, memor
 def test_close_reads_an_old_id_through_the_map(memory_editor, memory_store):
     """Closing by an ID from before B-<n> closes the entry it became and names the new ID."""
     _work(memory_editor)
-    memory_store.write_id_map(IdMap({"KI-3": "B-1"}))
+    memory_store.write_id_map(IDMap({"KI-3": "B-1"}))
     closed = memory_editor.close("KI-3")
     assert closed.changelog_line == "- 2026-10-28 — physics: Fix the step (B-1)."
 

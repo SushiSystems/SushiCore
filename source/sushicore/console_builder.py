@@ -16,7 +16,7 @@ from .environment import Environment, ProcessEnvironment
 from .files import Files
 from .icon_registry import IconRegistry
 from .icons import DEFAULT_ICON_REGISTRY
-from .renderer import JsonRenderer, Renderer, RichRenderer
+from .renderer import JSONRenderer, Renderer, RichRenderer
 from .terminal_background import is_dark_background
 from .theme import DEFAULT_THEME_REGISTRY
 from .theme_registry import ThemeRegistry
@@ -40,7 +40,7 @@ def build_console(config_paths: Sequence[Path] = (), *, machine: bool = False,
 
     Args:
         config_paths: The TOML files of the build config, low to high precedence.
-        machine: When true, render through :class:`JsonRenderer`, one JSON event per line.
+        machine: When true, render through :class:`JSONRenderer`, one JSON event per line.
         environment: The variables the appearance is read from; the process's when None.
         files: The file system the config files are read through; the disk when None.
         theme_registry: The themes a config may name; the default registry when None.
@@ -55,7 +55,7 @@ def build_console(config_paths: Sequence[Path] = (), *, machine: bool = False,
     apply_typer_theme(theme)
     renderer: Renderer
     if machine:
-        renderer = JsonRenderer()
+        renderer = JSONRenderer()
     else:
         renderer = RichRenderer(theme, no_color=not _use_color(spec.color))
     console = Console(renderer, theme, icons, is_dark_background(spec.background, environment))

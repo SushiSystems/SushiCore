@@ -12,11 +12,11 @@ from __future__ import annotations
 import typing
 
 from .amd_hardware import AmdHardware
-from .rocm_package import RocmPackage
+from .rocm_package import ROCmPackage
 
 
 def select_package(hardware: AmdHardware,
-                   packages: typing.Iterable[RocmPackage]) -> RocmPackage | None:
+                   packages: typing.Iterable[ROCmPackage]) -> ROCmPackage | None:
     """Return the tarball that covers the most cards from the strongest on, or None without one.
 
     Of the families that cover them the newest release wins, then the leanest family.

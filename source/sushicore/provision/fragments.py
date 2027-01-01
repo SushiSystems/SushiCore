@@ -149,12 +149,12 @@ def _parse_manifest(path: Path, owner: str) -> tuple[list[Dependency], list[str]
 
 
 @final
-class TomlDependencySource(IDependencySource):
+class TOMLDependencySource(IDependencySource):
     """Aggregates dependency fragments from an explicit list of ``(path, owner)`` pairs."""
 
     def __init__(self, sources: list[tuple[Path, str]], *, console: Any = None) -> None:
         """Store the given fragment files and the console; nothing is read until :meth:`all`."""
-        console = console_or_default(console, "TomlDependencySource")
+        console = console_or_default(console, "TOMLDependencySource")
         self._console = console
         self._sources = sources
         self._depends_on: dict[str, list[str]] = {}

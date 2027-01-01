@@ -14,7 +14,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any, final
 
 from ..errors import SuiteError
-from ..record.json_fields import JsonFields
+from ..record.json_fields import JSONFields
 from ..record.model import SuiteIdentity
 
 K_SUITE_FORMAT = "sushi.bench_suite"
@@ -106,7 +106,7 @@ def suite_from_json(text: str, root: Path, environment: Mapping[str, str]) -> Be
     if document.get("format_version") != K_SUITE_VERSION:
         raise SuiteError(f"the suite is version {document.get('format_version')}, "
                          f"and this collector reads {K_SUITE_VERSION}")
-    fields = JsonFields(document, "suite", K_SUITE_KEYS)
+    fields = JSONFields(document, "suite", K_SUITE_KEYS)
     device = fields.child("device_program", K_DEVICE_PROGRAM_KEYS)
     return BenchSuite(
         identity=SuiteIdentity(fields.text("project"), fields.text("version"),

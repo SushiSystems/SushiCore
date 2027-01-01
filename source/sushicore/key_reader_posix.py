@@ -26,7 +26,7 @@ K_LONGEST_KEY = 16
 
 
 @final
-class PosixKeyReader:
+class POSIXKeyReader:
     """Reads what one key sends, which a terminal hands over in one piece.
 
     Args:

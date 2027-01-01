@@ -36,8 +36,8 @@ from .store import (
     BacklogConfig,
     BacklogStore,
     Fault,
-    IdLedger,
-    IdMap,
+    IDLedger,
+    IDMap,
     Located,
     conflict_lines,
     is_area_name,
@@ -55,8 +55,8 @@ class BacklogCheck:
 
     store: BacklogStore
     config: BacklogConfig | None = None
-    ledger: IdLedger | None = None
-    id_map: IdMap = field(default_factory=IdMap)
+    ledger: IDLedger | None = None
+    id_map: IDMap = field(default_factory=IDMap)
     areas: list[AreaFile] = field(default_factory=list)
     located: list[Located] = field(default_factory=list)
     faults: list[Fault] = field(default_factory=list)

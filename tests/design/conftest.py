@@ -20,7 +20,7 @@ from sushicore.files_memory import MemoryFiles
 K_TODAY = datetime.date(2026, 10, 28)
 
 
-class DesignCli:
+class DesignCLI:
     """An application named `sx` with the design group on an in-memory repository."""
 
     def __init__(self, store) -> None:
@@ -69,12 +69,12 @@ def memory_store() -> DesignStore:
 
 
 @pytest.fixture
-def cli(memory_store) -> DesignCli:
+def cli(memory_store) -> DesignCLI:
     """Returns the CLI of the in-memory repository."""
-    return DesignCli(memory_store)
+    return DesignCLI(memory_store)
 
 
 @pytest.fixture
-def disk_cli(store) -> DesignCli:
+def disk_cli(store) -> DesignCLI:
     """Returns the CLI of the repository on disk."""
-    return DesignCli(store)
+    return DesignCLI(store)

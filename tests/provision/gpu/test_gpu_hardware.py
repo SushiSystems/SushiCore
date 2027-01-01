@@ -6,7 +6,7 @@
 
 import pytest
 
-from sushicore.provision.gpu.gpu_hardware import GpuHardware
+from sushicore.provision.gpu.gpu_hardware import GPUHardware
 
 pytestmark = pytest.mark.small
 
@@ -28,8 +28,8 @@ class _Half:
 
 
 def test_an_object_with_every_method_is_gpu_hardware():
-    assert isinstance(_Cards(), GpuHardware)
+    assert isinstance(_Cards(), GPUHardware)
 
 
 def test_an_object_without_describe_is_not():
-    assert not isinstance(_Half(), GpuHardware)
+    assert not isinstance(_Half(), GPUHardware)

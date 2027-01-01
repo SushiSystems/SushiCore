@@ -11,7 +11,7 @@ import pytest
 from sushicore.provision.config import K_DEFAULT_TOOLCHAIN
 from sushicore.provision.toolchains.registry import (
     DEFAULT_REGISTRY, ToolchainRegistry, ToolchainRow, ToolchainTableError, UnknownToolchainError)
-from sushicore.provision.toolchains.sycl_toolchain import SyclToolchain
+from sushicore.provision.toolchains.sycl_toolchain import SYCLToolchain
 from sushicore.provision.toolchains.toolchain import Toolchain
 
 from ..invented_toolchain import InventedBuilding, InventedInstaller, invented_row
@@ -45,7 +45,7 @@ def test_a_shared_compiler_belongs_to_dpcpp_when_another_toolchain_is_chosen():
 def test_each_row_answers_setup_and_the_build(row):
     """Check that the two halves of each row satisfy the two protocols."""
     assert isinstance(row.installer, Toolchain)
-    assert isinstance(row.building, SyclToolchain)
+    assert isinstance(row.building, SYCLToolchain)
 
 
 def test_a_name_no_row_has_is_refused_with_the_known_ones():

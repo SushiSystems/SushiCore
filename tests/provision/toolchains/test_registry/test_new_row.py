@@ -14,7 +14,7 @@ from sushicore.provision.checks import digest_check
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.fragments import Dependency
 from sushicore.provision.fragments_memory import InMemoryDependencySource
-from sushicore.provision.gpu_stage import GpuStage
+from sushicore.provision.gpu_stage import GPUStage
 from sushicore.provision.install_context import InstallContext
 from sushicore.provision.install_deps_plan import InstallServices
 from sushicore.provision.machine_actions import MachineActions
@@ -52,7 +52,7 @@ def test_setup_installs_it():
     console = RecordingConsole()
     actions = MachineActions(refresh_path=lambda: None)
     services = InstallServices(source=K_SOURCE, managers=[], console=console, actions=actions,
-                               gpu=GpuStage(console=console, actions=actions))
+                               gpu=GPUStage(console=console, actions=actions))
     ctx = InstallContext(cfg=ProvisionSettings(platform="linux"),
                          selection=ToolchainSelection(frozenset({"invented"})))
 

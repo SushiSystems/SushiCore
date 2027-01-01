@@ -15,7 +15,7 @@ from .download_stage import DownloadStage
 from .download_stages import download_stages
 from .download_verifier import DEFAULT_VERIFIER_SLOT, DownloadVerifier
 from .fragments import IDependencySource
-from .gpu_stage import GpuStage
+from .gpu_stage import GPUStage
 from .install_deps_plan import INSTALL_PLANS, InstallServices
 from .licence_consent import Licence
 from .machine_actions import MachineActions
@@ -34,7 +34,7 @@ class InstallDepsStep(Step):
 
     def __init__(self, source: IDependencySource, managers: list[IPackageManager],
                  *, console: Any = None, actions: MachineActions | None = None,
-                 gpu: GpuStage | None = None,
+                 gpu: GPUStage | None = None,
                  stages: Sequence[DownloadStage] | None = None,
                  verifier: DownloadChecking | None = None) -> None:
         """Wire the dependency source, the package managers and the machine.
@@ -54,7 +54,7 @@ class InstallDepsStep(Step):
         actions = actions or MachineActions()
         self._services = InstallServices(
             source=source, managers=managers, console=console, actions=actions,
-            gpu=gpu or GpuStage(console=console, actions=actions))
+            gpu=gpu or GPUStage(console=console, actions=actions))
         self._stages = (download_stages(source, console, actions) if stages is None
                         else tuple(stages))
 

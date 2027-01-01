@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.provision.gpu.cuda_vendor import CudaVendor
-from sushicore.provision.gpu.rocm_vendor import RocmVendor
+from sushicore.provision.gpu.cuda_vendor import CUDAVendor
+from sushicore.provision.gpu.rocm_vendor import ROCmVendor
 from sushicore.provision.gpu.toolkit_vendor import ToolkitVendor
 from sushicore.provision.gpu.toolkit_vendor_memory import InMemoryToolkitVendor
 
@@ -26,7 +26,7 @@ def test_the_protocol_names_every_member_a_vendor_needs():
 
 
 @pytest.mark.parametrize("member", K_MEMBERS)
-@pytest.mark.parametrize("vendor", [CudaVendor, RocmVendor], ids=["cuda", "rocm"])
+@pytest.mark.parametrize("vendor", [CUDAVendor, ROCmVendor], ids=["cuda", "rocm"])
 def test_every_vendor_defines_every_member_of_the_protocol(vendor, member):
     """Check that each real vendor class defines the member."""
     assert hasattr(vendor, member)

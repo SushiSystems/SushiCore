@@ -14,7 +14,7 @@ from sushicore.console_memory import RecordingConsole
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.fragments_memory import InMemoryDependencySource
 from sushicore.provision.nvidia_licence import K_CUDA_LICENCE
-from sushicore.provision.gpu_stage import GpuStage
+from sushicore.provision.gpu_stage import GPUStage
 from sushicore.provision.install_deps_step import InstallDepsStep
 from sushicore.provision.licence_consent import Licence
 from sushicore.provision.licence_consent_memory import granted_consent
@@ -26,7 +26,7 @@ from sushicore.provision.machine_actions import MachineActions
 
 from tests.devices.sample_devices import GEFORCE, shared
 
-from ..test_gpu_stage.recorded_gpu_stage import RecordedGpuStage
+from ..test_gpu_stage.recorded_gpu_stage import RecordedGPUStage
 
 
 def _actions(**overrides) -> MachineActions:
@@ -43,7 +43,7 @@ def _windows_context(*, gpu: bool) -> InstallContext:
 @pytest.mark.medium
 def test_a_windows_run_hands_the_gpu_stage_the_context_when_gpu_is_selected():
     """Check that a Windows install run reaches its GPU stage with the run's context."""
-    recorded = RecordedGpuStage()
+    recorded = RecordedGPUStage()
     ctx = _windows_context(gpu=True)
     step = InstallDepsStep(
         InMemoryDependencySource([]), managers=[], console=RecordingConsole(),
@@ -59,7 +59,7 @@ def test_a_windows_run_hands_the_gpu_stage_the_context_when_gpu_is_selected():
 @pytest.mark.medium
 def test_a_windows_run_without_gpu_leaves_the_gpu_stage_with_nothing_to_install():
     """Check that a Windows install run without the GPU installs and builds no GPU part."""
-    recorded = RecordedGpuStage()
+    recorded = RecordedGPUStage()
     step = InstallDepsStep(
         InMemoryDependencySource([]), managers=[], console=RecordingConsole(),
         actions=_actions(which=lambda name: "/bin/" + name, find_vcvars=lambda: Path("vcvars64.bat"),
@@ -82,7 +82,7 @@ def test_vs_build_tools_are_not_installed_when_a_visual_studio_has_the_cpp_tools
                          find_vcvars=lambda: Path("vcvars64.bat"),
                          run_command=lambda command, console: ran.append(command),
                          install_oneapi=lambda run, console: True),
-        gpu=RecordedGpuStage().stage())
+        gpu=RecordedGPUStage().stage())
 
     result = step.run(_windows_context(gpu=False))
 
@@ -108,7 +108,7 @@ def _ran(ran: list, command: list[str]) -> int:
     return 0
 
 
-def _vs_missing_step(ran: list, gpu: GpuStage | None = None) -> InstallDepsStep:
+def _vs_missing_step(ran: list, gpu: GPUStage | None = None) -> InstallDepsStep:
     """Build a Windows step whose machine has no Visual Studio C++ tools and records commands."""
     return InstallDepsStep(
         InMemoryDependencySource([]), managers=[_Winget(name="winget")],
@@ -116,7 +116,7 @@ def _vs_missing_step(ran: list, gpu: GpuStage | None = None) -> InstallDepsStep:
         actions=_actions(which=lambda name: "/bin/" + name, find_vcvars=lambda: None,
                          run_command=lambda command, console: _ran(ran, command),
                          install_oneapi=lambda run, console: True),
-        gpu=gpu or RecordedGpuStage().stage())
+        gpu=gpu or RecordedGPUStage().stage())
 
 
 @pytest.mark.medium
@@ -154,7 +154,7 @@ def test_the_step_declares_every_licence_its_windows_run_needs():
 @pytest.mark.medium
 def test_the_step_declares_no_cuda_licence_when_the_release_is_already_installed():
     """Check that an NVIDIA run whose toolkit is on the machine declares no CUDA licence."""
-    step = _vs_missing_step([], gpu=RecordedGpuStage(toolkit_present=True).stage())
+    step = _vs_missing_step([], gpu=RecordedGPUStage(toolkit_present=True).stage())
 
     needed = step.licences(_windows_context(gpu=True))
 

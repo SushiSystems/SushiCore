@@ -23,7 +23,7 @@ from .front_end_bundle import FrontEndBundle
 from .nvidia_tools import K_MAKER, NvidiaTools, tools_root
 from .nvidia_tools_provider import NvidiaToolsProvider
 from .stamp import read_toolchain_stamp
-from .sushisycl_package import SushiSyclPackage
+from .sushisycl_package import SushiSYCLPackage
 from .sushisycl_parts import FrontEndProvider, PackageProvider
 from .toolchain import OwnTools, ToolchainEnv
 from .toolchain_search import ToolchainSearch
@@ -31,11 +31,11 @@ from .toolchain_search import ToolchainSearch
 if typing.TYPE_CHECKING:
     from ..config import ProvisionConfig
 
-__all__ = ["SUSHISYCL", "SushiSyclToolchain"]
+__all__ = ["SUSHISYCL", "SushiSYCLToolchain"]
 
 
 @typing.final
-class SushiSyclToolchain:
+class SushiSYCLToolchain:
     """The company's own SYCL implementation, installed from the package of its release."""
 
     key = "sushisycl"
@@ -60,7 +60,7 @@ class SushiSyclToolchain:
         """
         self._home = home
         self.own_tools = own_tools or {K_MAKER: DriverNvidiaTools(home)}
-        self._package = package or SushiSyclPackage()
+        self._package = package or SushiSYCLPackage()
         self._front_end = front_end or FrontEndBundle()
         self._nvidia = nvidia or NvidiaTools()
 
@@ -135,4 +135,4 @@ class SushiSyclToolchain:
         return not named or Path(named).resolve() == tools_root(ctx.home).resolve()
 
 
-SUSHISYCL = SushiSyclToolchain()
+SUSHISYCL = SushiSYCLToolchain()

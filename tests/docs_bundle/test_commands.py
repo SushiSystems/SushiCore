@@ -17,8 +17,8 @@ from typer.testing import CliRunner
 import pytest
 
 from sushicore.describe import catalogue
-from sushicore.docs_bundle import ApiSource, PublishListError, register_docs_commands
-from sushicore.docs_bundle.api_reference import RecordingApiBuild
+from sushicore.docs_bundle import APISource, PublishListError, register_docs_commands
+from sushicore.docs_bundle.api_reference import RecordingAPIBuild
 from sushicore.docs_bundle.producer import BundleProducer
 from sushicore.docs_bundle.source_revision import FixedCommit
 from sushicore.files_memory import MemoryFiles
@@ -30,7 +30,7 @@ K_RELEASE_ARGUMENTS = ["docs", "bundle", "--release", "1.2.3"]
 def _app(
     project_root: Path,
     reported: list[str],
-    api: Callable[[], ApiSource] | None = None,
+    api: Callable[[], APISource] | None = None,
     producer: BundleProducer | None = None,
 ) -> typer.Typer:
     """Returns an application named `sx` with one command and the docs group."""
@@ -47,9 +47,9 @@ def _app(
     return app
 
 
-def _source(build: RecordingApiBuild) -> ApiSource:
+def _source(build: RecordingAPIBuild) -> APISource:
     """Returns an API source built by *build*."""
-    return ApiSource(build=build, xml_dir=K_ROOT / "xml")
+    return APISource(build=build, xml_dir=K_ROOT / "xml")
 
 
 def _producer() -> BundleProducer:
@@ -60,7 +60,7 @@ def _producer() -> BundleProducer:
 @pytest.mark.small
 def test_bare_docs_builds_the_api_and_returns_its_code():
     """`sx docs` runs the API build once and exits with what it returns."""
-    build = RecordingApiBuild(code=4)
+    build = RecordingAPIBuild(code=4)
     source = _source(build)
     result = CliRunner().invoke(_app(K_ROOT, [], api=lambda: source), ["docs"])
     assert (result.exit_code, build.calls) == (4, 1)
@@ -70,7 +70,7 @@ def test_bare_docs_builds_the_api_and_returns_its_code():
 def test_the_group_works_where_click_is_not_installed(monkeypatch):
     """Registers and runs with Typer alone, as a Typer that carries its own Click requires."""
     monkeypatch.setitem(sys.modules, "click", None)
-    source = _source(RecordingApiBuild(code=4))
+    source = _source(RecordingAPIBuild(code=4))
     result = CliRunner().invoke(_app(K_ROOT, [], api=lambda: source), ["docs"])
     assert result.exit_code == 4
 
@@ -126,7 +126,7 @@ def test_bundle_lets_a_bundle_error_reach_the_entry_point():
 @pytest.mark.small
 def test_the_catalogue_holds_docs_only_when_it_runs_bare():
     """`--describe` lists `docs` for a CLI with an API and `docs bundle` for every CLI."""
-    source = _source(RecordingApiBuild())
+    source = _source(RecordingAPIBuild())
     with_api = catalogue(_app(K_ROOT, [], api=lambda: source), distribution="sushicore")
     without = catalogue(_app(K_ROOT, []), distribution="sushicore")
     assert [c["name"] for c in with_api["commands"]] == ["build", "docs", "docs bundle"]

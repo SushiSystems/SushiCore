@@ -20,8 +20,8 @@ from sushicore.environment_memory import MemoryEnvironment
 from sushicore.nested_build import take_choices
 from sushicore.provision.sushi_packages.closure_walk import ClosureWalk
 from sushicore.provision.sushi_packages.compiler_check import CompilerCheck
-from sushicore.provision.sushi_packages.library_cli import LibraryCli
-from sushicore.provision.sushi_packages.package_builder import BuildRequest, CliPackageBuilder
+from sushicore.provision.sushi_packages.library_cli import LibraryCLI
+from sushicore.provision.sushi_packages.package_builder import BuildRequest, CLIPackageBuilder
 from sushicore.provision.sushi_packages.package_environment import PackageEnvironment
 from sushicore.provision.sushi_packages.package_request import PackageRequest
 from sushicore.provision.sushi_packages.source_locator import SushiSourceLocator
@@ -71,7 +71,7 @@ class _Chain:
                 self.build(below, settings.toolchain_choice(cwd), env)
             return 0
 
-        CliPackageBuilder(run, CompilerCheck(), PackageEnvironment(parent),
+        CLIPackageBuilder(run, CompilerCheck(), PackageEnvironment(parent),
                           _Finder()).build(
             BuildRequest(make_key(name), self.root / name, "x", self.root / "prefix" / name,
                          choice.compiler, toolchain=choice))
@@ -80,9 +80,9 @@ class _Chain:
 class _Finder:
     """Finds a CLI in every checkout."""
 
-    def find(self, checkout: Path, name: str) -> LibraryCli:
+    def find(self, checkout: Path, name: str) -> LibraryCLI:
         """Return the stand-in command."""
-        return LibraryCli(name, (name,), checkout / "cli")
+        return LibraryCLI(name, (name,), checkout / "cli")
 
 
 @pytest.mark.parametrize("chosen, compiler", [

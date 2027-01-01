@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any, final
 
 from .fragments import IDependencySource
-from .gpu_stage import GpuStage
+from .gpu_stage import GPUStage
 from .licence_consent import Licence
 from .machine_actions import MachineActions
 from .packages import IPackageManager
@@ -37,7 +37,7 @@ class InstallServices:
     managers: list[IPackageManager]
     console: Any
     actions: MachineActions
-    gpu: GpuStage
+    gpu: GPUStage
 
 
 class IInstallPlan(ABC):

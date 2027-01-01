@@ -14,7 +14,7 @@ import pytest
 from sushicore.console import Console
 from sushicore.console_memory import RecordingConsole
 from sushicore.icons import IconSet
-from sushicore.renderer import JsonRenderer, PlainRenderer
+from sushicore.renderer import JSONRenderer, PlainRenderer
 from sushicore.theme import Theme
 
 pytestmark = pytest.mark.small
@@ -32,7 +32,7 @@ def _plain_console(theme: Theme | None = None, *,
 def _json_console(answers: str = "") -> tuple[Console, io.StringIO]:
     """Return a console over the JSON renderer, reading *answers*, and the stream of its events."""
     events = io.StringIO()
-    renderer = JsonRenderer(events, io.StringIO(), io.StringIO(answers))
+    renderer = JSONRenderer(events, io.StringIO(), io.StringIO(answers))
     return Console(renderer, Theme(), K_ICONS), events
 
 

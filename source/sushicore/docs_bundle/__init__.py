@@ -6,11 +6,12 @@
 
 from __future__ import annotations
 
-from .api_reference import ApiSource
+from ..deprecated_name import warn_deprecated
+from .api_reference import APISource
 from .bundle_manifest import K_SCHEMA_VERSION
 from .commands import register_docs_commands
 from .errors import (
-    ApiReferenceError,
+    APIReferenceError,
     DocsBundleError,
     PageError,
     PublishListError,
@@ -19,8 +20,8 @@ from .errors import (
 from .producer import K_DEFAULT_OUTPUT, BundleProducer, BundleRequest, BundleResult
 
 __all__ = [
-    "ApiReferenceError",
-    "ApiSource",
+    "APIReferenceError",
+    "APISource",
     "BundleProducer",
     "BundleRequest",
     "BundleResult",
@@ -32,3 +33,14 @@ __all__ = [
     "ReleaseError",
     "register_docs_commands",
 ]
+
+#: Names kept for one release beside the spelling that replaced them.
+K_OLD_NAMES = {"ApiReferenceError": "APIReferenceError", "ApiSource": "APISource"}
+
+
+def __getattr__(name: str) -> object:
+    """Returns the object an old name stood for and warns that the name is deprecated."""
+    if name not in K_OLD_NAMES:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    warn_deprecated(name, K_OLD_NAMES[name])
+    return globals()[K_OLD_NAMES[name]]

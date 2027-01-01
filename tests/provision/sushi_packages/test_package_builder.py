@@ -15,11 +15,11 @@ import pytest
 
 from sushicore.provision.sushi_packages.build_tree import BuildTree
 from sushicore.provision.sushi_packages.compiler_check import CompilerCheck
-from sushicore.provision.sushi_packages.library_cli import CheckoutCliFinder, MemoryCliFinder
+from sushicore.provision.sushi_packages.library_cli import CheckoutCLIFinder, MemoryCLIFinder
 from sushicore.provision.sushi_packages.lines_memory import RecordedLines
 from sushicore.provision.sushi_packages.package_builder import (
     BuildRequest,
-    CliPackageBuilder,
+    CLIPackageBuilder,
     MemoryRun,
     run_process,
 )
@@ -42,8 +42,8 @@ K_TREE = BuildTree("release", ("--distributed",), "tc").folder
 def _builder(run):
     """Return a builder over *run*, whose probe finds another compiler than the key's."""
     check = CompilerCheck(MemoryProbe({K_OTHER: (0, "version b")}), RecordedLines())
-    return CliPackageBuilder(run, check, PackageEnvironment({"PATH": "p"}),
-                             MemoryCliFinder({"sr": ("python", "-c", "sr")}))
+    return CLIPackageBuilder(run, check, PackageEnvironment({"PATH": "p"}),
+                             MemoryCLIFinder({"sr": ("python", "-c", "sr")}))
 
 
 def _request(tmp_path):
@@ -126,8 +126,8 @@ def test_a_library_whose_cli_nobody_installed_is_built(tmp_path):
         "import sys\n\n\ndef main():\n"
         "    with open('calls.txt', 'a', encoding='utf-8') as calls:\n"
         "        calls.write(' '.join(sys.argv[:2]) + '\\n')\n", encoding="utf-8")
-    CliPackageBuilder(run_process, CompilerCheck(MemoryProbe({}), RecordedLines()),
-                      PackageEnvironment(os.environ), CheckoutCliFinder()).build(_request(tmp_path))
+    CLIPackageBuilder(run_process, CompilerCheck(MemoryProbe({}), RecordedLines()),
+                      PackageEnvironment(os.environ), CheckoutCLIFinder()).build(_request(tmp_path))
     assert (tmp_path / "calls.txt").read_text(encoding="utf-8") == "sr build\nsr package\n"
 
 

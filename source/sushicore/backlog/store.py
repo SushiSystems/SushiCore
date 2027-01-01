@@ -106,7 +106,7 @@ class BacklogConfig:
 
 @final
 @dataclass(slots=True)
-class IdLedger:
+class IDLedger:
     """The next number and every number ever closed, from `ids.toml`."""
 
     next: int = 1
@@ -129,7 +129,7 @@ class IdLedger:
 
 @final
 @dataclass(frozen=True, slots=True)
-class IdMap:
+class IDMap:
     """Each ID from before `B-<n>` and the ID it took, from `ID_MAP.md`."""
 
     renames: dict[str, str] = field(default_factory=dict)
@@ -166,7 +166,7 @@ class IdMap:
         return "\n".join(lines + _table(K_MAP_COLUMNS, rows)) + "\n"
 
 
-def parse_id_map(text: str) -> IdMap:
+def parse_id_map(text: str) -> IDMap:
     """Returns the map `ID_MAP.md` holds; a line that is not a row of an old ID and a new one is passed over."""
     renames: dict[str, str] = {}
     for line in text.splitlines():
@@ -178,7 +178,7 @@ def parse_id_map(text: str) -> IdMap:
             continue
         if len(cells) == 2 and K_LEGACY_ID.match(cells[0]) and K_ID.match(cells[1]):
             renames[cells[0]] = cells[1]
-    return IdMap(renames)
+    return IDMap(renames)
 
 
 def conflict_lines(text: str) -> list[int]:
@@ -301,7 +301,7 @@ class BacklogStore:
         )
         self._write(self.folder / K_CONFIG, text)
 
-    def ledger(self) -> IdLedger:
+    def ledger(self) -> IDLedger:
         """Returns the counter and the closed IDs.
 
         @throws BacklogError When `ids.toml` is not valid, or still holds the counters of RW and KI.
@@ -309,19 +309,19 @@ class BacklogStore:
         data = self.read_toml(self.folder / K_IDS)
         if any(name in data for name in K_LEGACY_TABLES):
             raise BacklogError(f"{self.folder / K_IDS} holds the counters of RW and KI; {K_MIGRATE}")
-        return IdLedger(int(data.get("next", 1)), parse_ranges(str(data.get("closed", ""))))
+        return IDLedger(int(data.get("next", 1)), parse_ranges(str(data.get("closed", ""))))
 
-    def write_ledger(self, ledger: IdLedger) -> None:
+    def write_ledger(self, ledger: IDLedger) -> None:
         """Writes `ids.toml`, one line per value, so two branches conflict on one line."""
         text = f"next = {ledger.next}\nclosed = \"{format_ranges(ledger.closed)}\"\n"
         self._write(self.folder / K_IDS, text)
 
-    def id_map(self) -> IdMap:
+    def id_map(self) -> IDMap:
         """Returns the IDs from before `B-<n>` and the IDs they took; empty when there is no map."""
         path = self.folder / K_ID_MAP
-        return parse_id_map(self.files.read_text(path)) if self.files.is_file(path) else IdMap()
+        return parse_id_map(self.files.read_text(path)) if self.files.is_file(path) else IDMap()
 
-    def write_id_map(self, id_map: IdMap) -> None:
+    def write_id_map(self, id_map: IDMap) -> None:
         """Writes `ID_MAP.md` and the index, which links it."""
         self._write(self.folder / K_ID_MAP, id_map.render())
         self.write_index()

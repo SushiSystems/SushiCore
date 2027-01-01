@@ -14,16 +14,16 @@ from sushicore.console_memory import RecordingConsole
 from sushicore.devices import AutomaticRule, DeviceKind
 from sushicore.proc_memory import RecordingRunner
 from sushicore.provision.gpu.machine_readings import MachineReadings
-from sushicore.provision.gpu.opencl_gpu import OpenClGpu
+from sushicore.provision.gpu.opencl_gpu import OpenClGPU
 from sushicore.provision.machine_devices import choice_store, machine_devices
 
 pytestmark = pytest.mark.small
 
 K_SMI_ROW = "NVIDIA GeForce RTX 3080, 8.6, GPU-11111111-2222-3333-4444-555555555555, 00000000:01:00.0, 10240"
-K_RADEON = OpenClGpu("gfx1200", 32, 1, 0x1002, "AMD Radeon RX 9060 XT", 16 << 30)
+K_RADEON = OpenClGPU("gfx1200", 32, 1, 0x1002, "AMD Radeon RX 9060 XT", 16 << 30)
 
 
-def _readings(runner: RecordingRunner, *gpus: OpenClGpu) -> MachineReadings:
+def _readings(runner: RecordingRunner, *gpus: OpenClGPU) -> MachineReadings:
     """Return a Windows machine with the display adapters of three makers."""
     return MachineReadings("windows", runner=runner, opencl_gpus=lambda: gpus, adapters=lambda: (
         "NVIDIA GeForce RTX 3080\nAMD Radeon RX 9060 XT\nIntel(R) UHD Graphics 770"))

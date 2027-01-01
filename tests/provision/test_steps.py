@@ -13,7 +13,7 @@ import pytest
 
 from sushicore.provision.configure_step import ConfigureStep
 from sushicore.provision.detect_step import DetectStep
-from sushicore.provision.gpu_stage import GpuStage
+from sushicore.provision.gpu_stage import GPUStage
 from sushicore.provision.install_deps_step import InstallDepsStep
 from sushicore.provision.machine_actions import MachineActions
 from sushicore.provision.packages import refresh_windows_path
@@ -43,13 +43,13 @@ def test_importing_the_module_warns_at_the_importer_and_names_what_replaces_it()
 def test_the_module_still_exports_each_step_and_helper_consumers_imported(steps):
     """Check that every name the consumers import is the object its own module holds."""
     assert (steps.DetectStep, steps.InstallDepsStep, steps.ConfigureStep, steps.UninstallStep,
-            steps.MachineActions, steps.GpuStage, steps.refresh_windows_path) == (
-        DetectStep, InstallDepsStep, ConfigureStep, UninstallStep, MachineActions, GpuStage,
+            steps.MachineActions, steps.GPUStage, steps.refresh_windows_path) == (
+        DetectStep, InstallDepsStep, ConfigureStep, UninstallStep, MachineActions, GPUStage,
         refresh_windows_path)
 
 
 def test_the_module_lists_exactly_the_names_it_re_exports(steps):
     """Check that the star import brings the same seven names."""
     assert sorted(steps.__all__) == sorted([
-        "ConfigureStep", "DetectStep", "GpuStage", "InstallDepsStep", "MachineActions",
+        "ConfigureStep", "DetectStep", "GPUStage", "InstallDepsStep", "MachineActions",
         "UninstallStep", "refresh_windows_path"])

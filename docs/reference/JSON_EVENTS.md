@@ -8,7 +8,7 @@ depends on the keys below.
 
 ## Turning it on
 
-`build_console(paths, machine=True)` selects `JsonRenderer`. `LazyConsole.machine = True` does
+`build_console(paths, machine=True)` selects `JSONRenderer`. `LazyConsole.machine = True` does
 the same for a console built on first use, so a CLI sets it while parsing its command line,
 before anything prints. Theme and icons are still loaded.
 

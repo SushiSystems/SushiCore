@@ -95,14 +95,14 @@ its own:
 | Protocol | Asked by | Answers |
 | --- | --- | --- |
 | `Toolchain` | `setup` | The licences, the installation, and what the toolchain needs of a GPU's toolkit and of an OpenCL driver for the processor |
-| `SyclToolchain` | `build`, `run`, `doctor`, `toolchain` | The compilers, the folders on the search paths, the environment script, the sanitizer flags, the CMake definitions, the settings that name its files, the identity for the package key |
+| `SYCLToolchain` | `build`, `run`, `doctor`, `toolchain` | The compilers, the folders on the search paths, the environment script, the sanitizer flags, the CMake definitions, the settings that name its files, the identity for the package key |
 
 One table, `DEFAULT_REGISTRY` in `provision/toolchains/registry.py`, pairs the two for each name. The
 components of `setup`, the probe, the checks, the download pins and the selection read it. A fifth
 toolchain is its two classes, one row and its CMake files; `tests/provision/toolchains/test_registry/test_new_row.py`
 adds an invented one that way.
 
-A `SyclToolchain` reads the disk, `PATH` and the settings through the `ToolchainSearch` it is handed, so
+A `SYCLToolchain` reads the disk, `PATH` and the settings through the `ToolchainSearch` it is handed, so
 its rules are tested without an installed compiler.
 
 ### The key and the tree

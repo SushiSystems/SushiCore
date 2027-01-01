@@ -18,7 +18,7 @@ import typing
 
 from ..user_environment import UserEnvironment, read_user_variable, write_user_variable
 from .backend import ToolkitInstall
-from .gpu_hardware import GpuHardware
+from .gpu_hardware import GPUHardware
 from .toolkit_choice import ToolkitChoice
 from .toolkit_choice_file import ToolkitChoiceFile
 from .toolkit_vendor import ToolkitSourceError, ToolkitVendor
@@ -109,7 +109,7 @@ class ChosenToolkitLocator:
         console.success(f"{name} toolkit at {root}; {variable} points to it.")
         return True
 
-    def _keeps_own(self, cfg: "ProvisionConfig", hardware: GpuHardware,
+    def _keeps_own(self, cfg: "ProvisionConfig", hardware: GPUHardware,
                    console: typing.Any) -> bool:
         """Report whether a toolkit the user installed stays in use, and say why or why not."""
         found = self.locate(cfg)
@@ -131,7 +131,7 @@ class ChosenToolkitLocator:
         """Return the release the override variable asks for; empty when it asks for none."""
         return self._process.get(self._vendor.override_variable, "").strip()
 
-    def _provide(self, hardware: GpuHardware, console: typing.Any) -> pathlib.Path | None:
+    def _provide(self, hardware: GPUHardware, console: typing.Any) -> pathlib.Path | None:
         """Return the root of the release to use, installing it when needed."""
         vendor = self._vendor
         override = self._override()
@@ -155,7 +155,7 @@ class ChosenToolkitLocator:
         self._choice_file().write(ToolkitChoice(hardware.fingerprint(), vendor.platform_key, label))
         return root
 
-    def _recorded_release(self, hardware: GpuHardware) -> str | None:
+    def _recorded_release(self, hardware: GPUHardware) -> str | None:
         """Return the release chosen for *hardware* before when it is still in place."""
         recorded = self._choice_file().read()
         if (recorded is not None and recorded.fingerprint == hardware.fingerprint()
@@ -176,7 +176,7 @@ class ChosenToolkitLocator:
         console.info(f"Installing {vendor.name} {label} under {vendor.root_of(label)}.")
         return vendor.install(label, console)
 
-    def _falls_back(self, cfg: "ProvisionConfig", hardware: GpuHardware, reason: str,
+    def _falls_back(self, cfg: "ProvisionConfig", hardware: GPUHardware, reason: str,
                     console: typing.Any) -> bool:
         """Say why no release was installed and what the build uses instead; return whether that
         serves *hardware*."""

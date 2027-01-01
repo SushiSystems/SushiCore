@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.docs_bundle.api_reference import ApiSource, RecordingApiBuild
-from sushicore.docs_bundle.errors import ApiReferenceError, ReleaseError
+from sushicore.docs_bundle.api_reference import APISource, RecordingAPIBuild
+from sushicore.docs_bundle.errors import APIReferenceError, ReleaseError
 from sushicore.docs_bundle.producer import BundleProducer, BundleRequest, BundleResult
 from sushicore.docs_bundle.source_revision import FixedCommit, read_head_commit
 
@@ -24,7 +24,7 @@ K_COMMIT = "c0ffee"
 
 
 def _produce(
-    repository: Path, out: Path, release: str = "1.2.3", api: ApiSource | None = None,
+    repository: Path, out: Path, release: str = "1.2.3", api: APISource | None = None,
 ) -> BundleResult:
     """Produces the repository's bundle into *out* with a fixed commit."""
     producer = BundleProducer(read_commit=FixedCommit(K_COMMIT))
@@ -106,8 +106,8 @@ def test_produce_carries_the_api_when_the_list_asks_for_it(repository, tmp_path)
     """Packs api/xml and names it in the manifest when publish.toml sets api = true."""
     write_file(repository, "docs/publish.toml", K_PUBLISH + "api = true\n")
     xml_dir = tmp_path / "xml"
-    build = RecordingApiBuild(written={xml_dir / "index.xml": "<doxygenindex/>\n"})
-    result = _produce(repository, tmp_path / "out", api=ApiSource(build, xml_dir))
+    build = RecordingAPIBuild(written={xml_dir / "index.xml": "<doxygenindex/>\n"})
+    result = _produce(repository, tmp_path / "out", api=APISource(build, xml_dir))
     assert "api/xml/index.xml" in _names(result.archive)
     assert _manifest(result.archive)["api"] == {"format": "doxygen-xml", "root": "api/xml"}
 
@@ -116,7 +116,7 @@ def test_produce_carries_the_api_when_the_list_asks_for_it(repository, tmp_path)
 def test_produce_stops_when_the_list_asks_for_an_api_nobody_builds(repository, tmp_path):
     """Fails before writing an archive when api = true and no source was given."""
     write_file(repository, "docs/publish.toml", K_PUBLISH + "api = true\n")
-    with pytest.raises(ApiReferenceError):
+    with pytest.raises(APIReferenceError):
         _produce(repository, tmp_path / "out")
     assert not (tmp_path / "out" / "docs-bundle-1.2.3.tar.gz").exists()
 

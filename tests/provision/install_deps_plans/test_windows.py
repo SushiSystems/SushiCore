@@ -14,7 +14,7 @@ from sushicore.console_memory import RecordingConsole
 from sushicore.provision.config import ProvisionSettings
 from sushicore.provision.fragments import Dependency
 from sushicore.provision.fragments_memory import InMemoryDependencySource
-from sushicore.provision.gpu_stage import GpuStage
+from sushicore.provision.gpu_stage import GPUStage
 from sushicore.provision.install_deps_plan import InstallServices
 from sushicore.provision.install_deps_plans.windows import WindowsInstallPlan
 from sushicore.provision.machine_actions import MachineActions
@@ -25,7 +25,7 @@ from sushicore.provision.toolchain_selection import ToolchainSelection
 
 from tests.devices.sample_devices import GEFORCE, PROCESSOR, shared
 
-from ..test_gpu_stage.recorded_gpu_stage import RecordedGpuStage
+from ..test_gpu_stage.recorded_gpu_stage import RecordedGPUStage
 
 
 def _services(managers, dependencies=(), gpu=None) -> InstallServices:
@@ -35,7 +35,7 @@ def _services(managers, dependencies=(), gpu=None) -> InstallServices:
                              which=lambda name: f"/bin/{name}", find_vcvars=lambda: Path("vcvars64.bat"))
     return InstallServices(source=InMemoryDependencySource(list(dependencies)), managers=managers,
                            console=console, actions=actions,
-                           gpu=gpu or GpuStage(console=console, actions=actions))
+                           gpu=gpu or GPUStage(console=console, actions=actions))
 
 
 def _context(**overrides) -> InstallContext:
@@ -70,7 +70,7 @@ def test_a_port_for_gpus_is_installed_when_one_is_compiled_for(device, installs)
     dependency = Dependency(name="kernels", gpu_only=True, windows_vcpkg=["kernels"])
     context = _context(selection=ToolchainSelection(gpu=True), devices=shared(device), dry_run=True)
 
-    services = _services([vcpkg], [dependency], gpu=RecordedGpuStage().stage())
+    services = _services([vcpkg], [dependency], gpu=RecordedGPUStage().stage())
     WindowsInstallPlan().run(context, services)
 
     assert vcpkg.installs == installs

@@ -27,7 +27,7 @@ K_CALL = ("import sys; from importlib import import_module; sys.argv[0] = {name!
 
 @final
 @dataclass(frozen=True, slots=True)
-class LibraryCli:
+class LibraryCLI:
     """The command of a library, run from its checkout."""
 
     #: The name a person types, such as ``sl``.
@@ -38,15 +38,15 @@ class LibraryCli:
     source: Path
 
 
-class ILibraryCliFinder(Protocol):
+class ILibraryCLIFinder(Protocol):
     """Finds the command of a library."""
 
-    def find(self, checkout: Path, name: str) -> LibraryCli:
+    def find(self, checkout: Path, name: str) -> LibraryCLI:
         """Return the command *name* of *checkout*; raise :class:`PackageError` without one."""
 
 
 @final
-class CheckoutCliFinder:
+class CheckoutCLIFinder:
     """Reads the entry point from ``cli/pyproject.toml`` of the checkout.
 
     The command runs in this interpreter, so the library's CLI needs no install and is always the
@@ -57,7 +57,7 @@ class CheckoutCliFinder:
         """Bind the finder to the *interpreter* that runs the commands."""
         self._interpreter = interpreter
 
-    def find(self, checkout: Path, name: str) -> LibraryCli:
+    def find(self, checkout: Path, name: str) -> LibraryCLI:
         """Return the command *name* declared in the checkout.
 
         Raises:
@@ -67,7 +67,7 @@ class CheckoutCliFinder:
         module, function = self._entry_point(source / K_PROJECT_FILE, name)
         call = K_CALL.format(name=name, module=module, function=function)
         # -P keeps the folder the command runs in out of the import path.
-        return LibraryCli(name, (self._interpreter, "-P", "-c", call), source)
+        return LibraryCLI(name, (self._interpreter, "-P", "-c", call), source)
 
     @staticmethod
     def _entry_point(project: Path, name: str) -> tuple[str, str]:
@@ -85,7 +85,7 @@ class CheckoutCliFinder:
 
 
 @final
-class MemoryCliFinder:
+class MemoryCLIFinder:
     """Finds nothing on disk: it answers from a table of commands, and with the name itself.
 
     Args:
@@ -96,6 +96,6 @@ class MemoryCliFinder:
         """Keep the *commands*."""
         self._commands = dict(commands or {})
 
-    def find(self, checkout: Path, name: str) -> LibraryCli:
+    def find(self, checkout: Path, name: str) -> LibraryCLI:
         """Return the command *name*, imported from the ``cli`` folder of *checkout*."""
-        return LibraryCli(name, self._commands.get(name, (name,)), checkout / K_CLI_FOLDER)
+        return LibraryCLI(name, self._commands.get(name, (name,)), checkout / K_CLI_FOLDER)

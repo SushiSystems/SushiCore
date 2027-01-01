@@ -16,7 +16,7 @@ class ToolkitChoice:
     """One recorded choice.
 
     Args:
-        fingerprint: :meth:`GpuHardware.fingerprint` of the hardware it was made for.
+        fingerprint: :meth:`GPUHardware.fingerprint` of the hardware it was made for.
         platform: The redistributable platform key, such as ``linux-x86_64``.
         release: The chosen release, such as ``13.1.2``.
     """

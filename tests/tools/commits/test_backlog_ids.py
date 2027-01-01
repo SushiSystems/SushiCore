@@ -17,7 +17,7 @@ K_TABLE = "| ID | Pri |\n| --- | --- |\n| B-1 | P1 |\n| RW-22 | P2 |\n| TASK-3 |
 K_KNOWN = frozenset({"B-1", "RW-22"})
 
 
-class IdsInTest(unittest.TestCase):
+class IDsInTest(unittest.TestCase):
     """Reads the IDs of one backlog file held in memory."""
     K_TEST_SIZE = "small"
 
@@ -25,7 +25,7 @@ class IdsInTest(unittest.TestCase):
         self.assertEqual(ids_in(K_TABLE), K_KNOWN)
 
 
-class OpenIdsTest(unittest.TestCase):
+class OpenIDsTest(unittest.TestCase):
     """Reads the IDs of the backlog of a git repository that has no tools/settings.py."""
     K_TEST_SIZE = "medium"
 

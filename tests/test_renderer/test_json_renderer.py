@@ -10,7 +10,7 @@ import logging
 
 import pytest
 
-from sushicore.renderer import JsonRenderer, force_utf8
+from sushicore.renderer import JSONRenderer, force_utf8
 
 
 pytestmark = pytest.mark.small
@@ -18,7 +18,7 @@ pytestmark = pytest.mark.small
 
 def _renderer(stdin_text=""):
     out, err = io.StringIO(), io.StringIO()
-    r = JsonRenderer(stream=out, error_stream=err, input_stream=io.StringIO(stdin_text))
+    r = JSONRenderer(stream=out, error_stream=err, input_stream=io.StringIO(stdin_text))
     return r, out, err
 
 

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.provision.gpu.rocm_package import RocmPackage
+from sushicore.provision.gpu.rocm_package import ROCmPackage
 from sushicore.provision.gpu.rocm_vendor_memory import (
     InMemoryTarballIndex,
     InMemoryTarballInstaller,
@@ -18,8 +18,8 @@ from sushicore.provision.gpu.rocm_vendor_memory import (
 
 pytestmark = pytest.mark.small
 
-K_PACKAGES = [RocmPackage((7, 13, 0), "gfx110X-all", "https://example.invalid/a"),
-              RocmPackage((7, 12, 0), "gfx110X-all", "https://example.invalid/b")]
+K_PACKAGES = [ROCmPackage((7, 13, 0), "gfx110X-all", "https://example.invalid/a"),
+              ROCmPackage((7, 12, 0), "gfx110X-all", "https://example.invalid/b")]
 
 
 @pytest.mark.parametrize("platform", ["linux", "windows"])

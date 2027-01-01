@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import pytest
 
-from sushicore.provision.host import PosixHost, WindowsHost, current_host
+from sushicore.provision.host import POSIXHost, WindowsHost, current_host
 from sushicore.provision.host import current as current_module
 
 
 @pytest.mark.small
-@pytest.mark.parametrize(("name", "expected"), [("nt", WindowsHost), ("posix", PosixHost)])
+@pytest.mark.parametrize(("name", "expected"), [("nt", WindowsHost), ("posix", POSIXHost)])
 def test_current_host_follows_the_operating_system_name(monkeypatch, name, expected):
     """Check that the one selection point answers the host of the operating system's name."""
     monkeypatch.setattr(current_module.os, "name", name)

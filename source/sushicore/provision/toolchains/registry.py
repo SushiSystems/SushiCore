@@ -14,13 +14,13 @@ from ...errors import ConfigError
 from ..config import K_DEFAULT_TOOLCHAIN
 from .adaptivecpp import ADAPTIVECPP
 from .building.adaptive_cpp import AdaptiveCppBuilding
-from .building.intel_llvm import IntelLlvmBuilding
-from .building.one_api import OneApiBuilding
-from .building.sushi_sycl import SushiSyclBuilding
+from .building.intel_llvm import IntelLLVMBuilding
+from .building.one_api import OneAPIBuilding
+from .building.sushi_sycl import SushiSYCLBuilding
 from .intel_llvm import INTEL_LLVM
 from .oneapi import ONEAPI
 from .sushisycl import SUSHISYCL
-from .sycl_toolchain import SyclToolchain
+from .sycl_toolchain import SYCLToolchain
 from .toolchain import Toolchain
 
 
@@ -38,7 +38,7 @@ class ToolchainRow:
     """One SYCL toolchain: what ``setup`` asks of it and what a build does."""
 
     installer: Toolchain
-    building: SyclToolchain
+    building: SYCLToolchain
 
     @property
     def name(self) -> str:
@@ -88,7 +88,7 @@ class ToolchainRegistry:
         return tuple(self._by_name)
 
     @property
-    def default(self) -> SyclToolchain:
+    def default(self) -> SYCLToolchain:
         """Return the toolchain of a build that names none."""
         return self._default.building
 
@@ -104,11 +104,11 @@ class ToolchainRegistry:
                 f"Unknown toolchain '{name}'; choose one of: {', '.join(self.names())}.")
         return found
 
-    def building(self, name: str) -> SyclToolchain:
+    def building(self, name: str) -> SYCLToolchain:
         """Return what a build asks of the toolchain *name*; raises as :meth:`row` does."""
         return self.row(name).building
 
-    def of_compiler(self, compiler: str, chosen: SyclToolchain) -> SyclToolchain:
+    def of_compiler(self, compiler: str, chosen: SYCLToolchain) -> SYCLToolchain:
         """Return the toolchain whose C++ compiler *compiler* is; *chosen* when it is, or none is."""
         name = Path(compiler).stem
         return next((toolchain for toolchain in (chosen, *(row.building for row in self._rows))
@@ -116,8 +116,8 @@ class ToolchainRegistry:
 
 
 DEFAULT_REGISTRY = ToolchainRegistry((
-    ToolchainRow(INTEL_LLVM, IntelLlvmBuilding()),
+    ToolchainRow(INTEL_LLVM, IntelLLVMBuilding()),
     ToolchainRow(ADAPTIVECPP, AdaptiveCppBuilding()),
-    ToolchainRow(ONEAPI, OneApiBuilding()),
-    ToolchainRow(SUSHISYCL, SushiSyclBuilding()),
+    ToolchainRow(ONEAPI, OneAPIBuilding()),
+    ToolchainRow(SUSHISYCL, SushiSYCLBuilding()),
 ), default=K_DEFAULT_TOOLCHAIN)

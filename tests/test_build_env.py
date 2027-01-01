@@ -19,7 +19,7 @@ from sushicore.config_base import ToolConfig
 from sushicore.console_memory import RecordingConsole
 from sushicore.proc_memory import RecordingRunner
 from sushicore.profile import ModuleProfile
-from sushicore.provision.gpu.backend import GpuBackendSpec
+from sushicore.provision.gpu.backend import GPUBackendSpec
 from sushicore.provision.gpu.registry import Registry
 from sushicore.provision.gpu.toolkit_environment import ToolkitEnvironment
 from sushicore.provision.install_location import ToolkitInstall
@@ -310,8 +310,8 @@ class _Toolkit:
 
 def _with_toolkit(root: Path | None, folders: Path) -> Registry:
     """Return a registry of one backend located at *root* and one that states no environment."""
-    def spec(vendor: str, environment) -> GpuBackendSpec:
-        return GpuBackendSpec(vendor, vendor, _Toolkit(root), "", lambda install: {}, "", (),
+    def spec(vendor: str, environment) -> GPUBackendSpec:
+        return GPUBackendSpec(vendor, vendor, _Toolkit(root), "", lambda install: {}, "", (),
                               environment=environment)
 
     return Registry((spec("silent", None), spec("amd", lambda install: ToolkitEnvironment(

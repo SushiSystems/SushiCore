@@ -53,7 +53,7 @@ def package_root(search: ToolchainSearch) -> Path | None:
 
 
 @final
-class SushiSyclBuilding:
+class SushiSYCLBuilding:
     """Answers for SushiSYCL, whose sushisycl++ runs in front of a clang++ for the host."""
 
     name = "sushisycl"

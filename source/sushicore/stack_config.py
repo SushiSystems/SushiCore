@@ -31,7 +31,7 @@ from .provision.config import ProvisionSettings
 from .provision.toolchain_toolkits import ToolchainToolkits
 from .provision.toolchains.building.llvm_bundle import bundle_root
 from .provision.toolchains.registry import DEFAULT_REGISTRY, ToolchainRegistry
-from .provision.toolchains.sycl_toolchain import SyclToolchain
+from .provision.toolchains.sycl_toolchain import SYCLToolchain
 from .provision.toolchains.toolchain_search import ToolchainSearch
 
 
@@ -230,7 +230,7 @@ class StackConfig(ProvisionSettings):
         """Return the first of :meth:`dependency_roots`."""
         return self.dependency_roots(root)[0]
 
-    def sycl_toolchain(self) -> SyclToolchain:
+    def sycl_toolchain(self) -> SYCLToolchain:
         """Return the toolchain the setting ``toolchain`` chooses.
 
         Raises:

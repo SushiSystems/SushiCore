@@ -171,7 +171,7 @@ compiles nothing.
 | Part | Does |
 | --- | --- |
 | `MachineDevice` | One device: maker, kind, name, architecture, memory, ids |
-| `DeviceSource` | Port that lists the devices of the machine. One adapter per maker, beside its `GpuBackendSpec`; it asks the driver, and the display adapters where the driver is missing |
+| `DeviceSource` | Port that lists the devices of the machine. One adapter per maker, beside its `GPUBackendSpec`; it asks the driver, and the display adapters where the driver is missing |
 | `DeviceName` | Fits a word a person typed to devices |
 | `SelectionRule` | Gives each device its level and the main one: the automatic rule, the choice over it, the names of one run, or every device |
 | `ChoiceStore` | Port that reads and writes the choice: the file, and an in-memory one for tests |

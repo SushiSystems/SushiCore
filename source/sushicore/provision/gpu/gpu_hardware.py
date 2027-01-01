@@ -10,7 +10,7 @@ import typing
 
 
 @typing.runtime_checkable
-class GpuHardware(typing.Protocol):
+class GPUHardware(typing.Protocol):
     """The cards of one vendor in a machine, as its driver reports them."""
 
     def fingerprint(self) -> str:

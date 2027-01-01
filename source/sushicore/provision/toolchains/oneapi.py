@@ -30,7 +30,7 @@ if typing.TYPE_CHECKING:
 __all__ = [
     "K_ONEAPI_LICENCE",
     "ONEAPI",
-    "OneApiToolchain",
+    "OneAPIToolchain",
     "download_oneapi_installer",
     "install_oneapi",
     "oneapi_licences",
@@ -54,7 +54,7 @@ _ELEVATION_REQUIRED = 740
 
 
 @typing.final
-class OneApiToolchain:
+class OneAPIToolchain:
     """Intel oneAPI DPC++, the opt-in heavy toolchain: an offline installer, or the distro's apt repository."""
 
     key = "oneapi"
@@ -99,7 +99,7 @@ class OneApiToolchain:
         return True
 
 
-ONEAPI = OneApiToolchain()
+ONEAPI = OneAPIToolchain()
 
 
 def install_oneapi(ctx: "InstallContext", *, console: Any = None,
@@ -131,8 +131,8 @@ def install_oneapi(ctx: "InstallContext", *, console: Any = None,
 
 def oneapi_licences(ctx: "InstallContext") -> list[Licence]:
     """Returns the licences :func:`install_oneapi` needs for *ctx*; empty when it installs nothing."""
-    needed = (ctx.selection.includes(OneApiToolchain.key)
-              and not ctx.detected.get(OneApiToolchain.key, False))
+    needed = (ctx.selection.includes(OneAPIToolchain.key)
+              and not ctx.detected.get(OneAPIToolchain.key, False))
     return [K_ONEAPI_LICENCE] if needed else []
 
 

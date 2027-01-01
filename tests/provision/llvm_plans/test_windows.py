@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.provision.llvm_plan import LlvmRequest
-from sushicore.provision.llvm_plans.windows import WindowsLlvmPlan, find_windows_llvm, llvm_missing
+from sushicore.provision.llvm_plan import LLVMRequest
+from sushicore.provision.llvm_plans.windows import WindowsLLVMPlan, find_windows_llvm, llvm_missing
 from sushicore.provision.output_memory import MemoryConsole
 from sushicore.provision.packages.base_memory import InMemoryPackageManager
 
@@ -23,11 +23,11 @@ def _llvm_tree(root: Path) -> Path:
     return cmake_dir
 
 
-def _request(**overrides) -> LlvmRequest:
+def _request(**overrides) -> LLVMRequest:
     """Build a request with nothing available and no consent, with *overrides* applied."""
     fields = {"mgr": None, "vcpkg": None, "winget": None, "assume_yes": False, "llvm_bases": [],
               "console": MemoryConsole()}
-    return LlvmRequest(**{**fields, **overrides})
+    return LLVMRequest(**{**fields, **overrides})
 
 
 @pytest.mark.medium
@@ -52,7 +52,7 @@ def test_an_existing_llvm_is_reused_after_vcpkg_installs_boost(tmp_path):
     cmake_dir = _llvm_tree(tmp_path / "llvm")
     vcpkg = InMemoryPackageManager(name="vcpkg")
 
-    result = WindowsLlvmPlan().resolve(_request(vcpkg=vcpkg, llvm_bases=[tmp_path / "llvm"]))
+    result = WindowsLLVMPlan().resolve(_request(vcpkg=vcpkg, llvm_bases=[tmp_path / "llvm"]))
 
     assert result == (str(cmake_dir), str(tmp_path / "llvm"))
     assert vcpkg.installs == [["boost-context", "boost-fiber"]]
@@ -63,5 +63,5 @@ def test_a_missing_llvm_is_not_downloaded_without_consent():
     """Check that no consent leaves the build without LLVM and installs nothing."""
     winget = InMemoryPackageManager(name="winget")
 
-    assert WindowsLlvmPlan().resolve(_request(winget=winget)) == (None, None)
+    assert WindowsLLVMPlan().resolve(_request(winget=winget)) == (None, None)
     assert winget.installs == []

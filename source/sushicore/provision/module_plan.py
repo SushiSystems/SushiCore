@@ -17,7 +17,7 @@ from .closure import Closure
 from .config import ProvisionConfig
 from .dependency_home import DEFAULT_HOME, DependencyHome
 from .download_checking import DownloadChecking
-from .fragments import TomlDependencySource
+from .fragments import TOMLDependencySource
 from .licence_consent import LicenceConsent
 from .module_manifest import fragment_path
 from .module_provision import ModuleProvision
@@ -87,10 +87,10 @@ def closure_for(module: ModuleProvision, root: Path) -> Closure:
                                   fragment=fragment_of(module, root), shared=shared)
 
 
-def source_for(module: ModuleProvision, root: Path, found: Closure) -> TomlDependencySource:
+def source_for(module: ModuleProvision, root: Path, found: Closure) -> TOMLDependencySource:
     """Returns the dependency source over *found*, or over the module's own fragment path."""
     sources = list(found.sources) or [(root / fragment_of(module, root), module.profile.key)]
-    return TomlDependencySource(sources, console=module.console())
+    return TOMLDependencySource(sources, console=module.console())
 
 
 def missing_module_message(module: str, wanted_by: str) -> str:

@@ -31,7 +31,7 @@ K_VERSION_TIMEOUT = 60
 
 @typing.final
 @dataclasses.dataclass(frozen=True, slots=True)
-class CudaToolkit:
+class CUDAToolkit:
     """One CUDA toolkit, whoever installed it.
 
     Args:
@@ -44,7 +44,7 @@ class CudaToolkit:
 
 
 def read_toolkit(root: Path, runner: CommandRunner | None = None,
-                 exists: typing.Callable[[Path], bool] = Path.exists) -> CudaToolkit | None:
+                 exists: typing.Callable[[Path], bool] = Path.exists) -> CUDAToolkit | None:
     """Ask the compiler of the toolkit at *root*; None when a part is missing or it fails.
 
     Args:
@@ -66,4 +66,4 @@ def read_toolkit(root: Path, runner: CommandRunner | None = None,
     except ToolkitInstallError as error:
         _log.info("%s", error)
         return None
-    return CudaToolkit(parse_version(release.group(1)), architectures)
+    return CUDAToolkit(parse_version(release.group(1)), architectures)

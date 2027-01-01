@@ -19,7 +19,7 @@ from .. import home as home_paths
 from ..dependency_home import DEFAULT_HOME, DependencyHome
 from ..download_checking import DownloadChecking
 from ..download_verifier import verify_download
-from ..llvm_plan import LLVM_PLANS, ILlvmPlan, LlvmRequest
+from ..llvm_plan import LLVM_PLANS, ILLVMPlan, LLVMRequest
 from ..packages import downloader, gh_tagged_asset
 from ..process_run import provision_runner
 from ..target import K_WINDOWS
@@ -53,7 +53,7 @@ def find_windows_llvm(bases: Sequence[Path] | None = None, *,
     return None
 
 
-class _LlvmInstallerError(SushiCoreError, RuntimeError):
+class _LLVMInstallerError(SushiCoreError, RuntimeError):
     """The elevated LLVM installer ended with a non-zero exit code."""
 
 
@@ -99,7 +99,7 @@ def vendor_llvm_windows(*, console: Any = None,
             code = (runner or provision_runner(console)).run_drained(
                 ["powershell", "-NoProfile", "-Command", ps_cmd], None)
             if code != 0:
-                raise _LlvmInstallerError(f"the LLVM installer exited with {code}")
+                raise _LLVMInstallerError(f"the LLVM installer exited with {code}")
         except DigestMismatchError:
             raise
         except Exception as exc:
@@ -115,7 +115,7 @@ def vendor_llvm_windows(*, console: Any = None,
 
 
 @final
-class WindowsLlvmPlan(ILlvmPlan):
+class WindowsLLVMPlan(ILLVMPlan):
     """Installs the boost ports through vcpkg and finds, installs or vendors the LLVM."""
 
     def __init__(self, *, home: DependencyHome = DEFAULT_HOME,
@@ -129,7 +129,7 @@ class WindowsLlvmPlan(ILlvmPlan):
         self._home = home
         self._verifier = verifier
 
-    def resolve(self, request: LlvmRequest) -> tuple[str | None, str | None]:
+    def resolve(self, request: LLVMRequest) -> tuple[str | None, str | None]:
         """Install acpp build deps on Windows; return ``(LLVM_DIR, clang_prefix)``."""
         if request.vcpkg is not None:
             request.vcpkg.install(["boost-context", "boost-fiber"], dry_run=False)
@@ -156,4 +156,4 @@ class WindowsLlvmPlan(ILlvmPlan):
         return vendored if vendored else (None, None)
 
 
-LLVM_PLANS.register_factory(K_WINDOWS, WindowsLlvmPlan)
+LLVM_PLANS.register_factory(K_WINDOWS, WindowsLLVMPlan)

@@ -12,7 +12,7 @@ from __future__ import annotations
 from .console import Console
 from .console_builder import build_console
 from .icons import IconSet, get_icon_set, known_icon_sets, register_icon_set
-from .renderer import JsonRenderer, PlainRenderer, Renderer, RichRenderer
+from .renderer import JSONRenderer, PlainRenderer, Renderer, RichRenderer
 from .theme import Theme, get_theme, known_themes, register_theme
 from .typer_theme import apply_typer_theme
 
@@ -23,7 +23,7 @@ __all__ = [
     "Renderer",
     "RichRenderer",
     "PlainRenderer",
-    "JsonRenderer",
+    "JSONRenderer",
     "build_console",
     "register_theme",
     "register_icon_set",

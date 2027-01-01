@@ -8,12 +8,12 @@ CLI registers to build it. The archive's layout and the two files it is driven b
 
 | Name | File | Does |
 | --- | --- | --- |
-| `DocsBundleError`, `PublishListError`, `PageError`, `ApiReferenceError`, `ReleaseError` | `errors.py` | The failures the producer reports as one line |
+| `DocsBundleError`, `PublishListError`, `PageError`, `APIReferenceError`, `ReleaseError` | `errors.py` | The failures the producer reports as one line |
 | `iter_links`, `first_heading`, `local_path` | `markdown_scan.py` | Read what a Markdown page links to and what it is called |
 | `read_page_text`, `is_page` | `page_text.py` | Read a page as UTF-8 text and say which file names are pages |
 | `PublishList`, `read_publish_list` | `publish_list.py` | Read and validate `docs/publish.toml` |
 | `read_page_order` | `page_order.py` | Give each page its position in a walk of links that starts at `docs/README.md` |
-| `ApiSource`, `RecordingApiBuild`, `stage_api` | `api_reference.py` | Build the API reference and copy the XML files `index.xml` names; `RecordingApiBuild` is the build the tests use |
+| `APISource`, `RecordingAPIBuild`, `stage_api` | `api_reference.py` | Build the API reference and copy the XML files `index.xml` names; `RecordingAPIBuild` is the build the tests use |
 | `write_archive` | `bundle_archive.py` | Pack a folder into a reproducible gzip tar and record its SHA-256 |
 | `read_head_commit`, `FixedCommit` | `source_revision.py` | Read the commit a bundle is built from; `FixedCommit` is the reader for a run with no git |
 | `Page`, `PageSet`, `PageCollector` | `page_set.py` | Collect the published pages and their assets, and check every link |
@@ -22,7 +22,7 @@ CLI registers to build it. The archive's layout and the two files it is driven b
 | `register_docs_commands` | `commands.py` | Add the `docs` group to a Typer application |
 | `main` | `__main__.py` | `python -m sushicore.docs_bundle`, for a repository with no CLI |
 
-The package re-exports the errors, `ApiSource`, the three producer names,
+The package re-exports the errors, `APISource`, the three producer names,
 `register_docs_commands`, `K_SCHEMA_VERSION` and `K_DEFAULT_OUTPUT`. Every other name is
 private to it.
 
@@ -44,14 +44,14 @@ sideways.
 A CLI replaces its own `docs` command with one call:
 
 ```python
-from sushicore.docs_bundle import ApiSource, register_docs_commands
+from sushicore.docs_bundle import APISource, register_docs_commands
 
 register_docs_commands(
     app,
     program="sr",
     panel="Project",
     project_root=find_project_root,
-    api=lambda: ApiSource(
+    api=lambda: APISource(
         build=project_svc.docs,
         xml_dir=find_project_root() / "build/docs/api-site/xml",
     ),

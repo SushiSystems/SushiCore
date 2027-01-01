@@ -11,7 +11,7 @@ import pytest
 
 from sushicore.quiet_runner import quiet_runner
 from sushicore.release_train.errors import ReleaseTrainError
-from sushicore.release_train.git_cli import GitCli
+from sushicore.release_train.git_cli import GitCLI
 from sushicore.release_train.version import Version
 
 pytestmark = pytest.mark.medium
@@ -35,7 +35,7 @@ def repo(tmp_path):
 
 
 def test_the_latest_release_and_the_files_of_the_last_release_commit_are_read(repo):
-    git = GitCli(quiet_runner())
+    git = GitCLI(quiet_runner())
     _git(repo, "tag", "v0.1.1")
     assert git.is_clean(repo)
     assert git.latest_release(repo) == Version(0, 1, 1)
@@ -44,9 +44,9 @@ def test_the_latest_release_and_the_files_of_the_last_release_commit_are_read(re
 
 def test_a_change_makes_the_tree_dirty(repo):
     (repo / "other.txt").write_text("y\n", encoding="utf-8")
-    assert not GitCli(quiet_runner()).is_clean(repo)
+    assert not GitCLI(quiet_runner()).is_clean(repo)
 
 
 def test_a_failed_command_raises_naming_the_repository(repo):
     with pytest.raises(ReleaseTrainError, match=repo.name):
-        GitCli(quiet_runner()).tag(repo, "v0.1.0", "HEAD")
+        GitCLI(quiet_runner()).tag(repo, "v0.1.0", "HEAD")

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Protocol, final
 
-from ...error_mode_api import ErrorModeApi
+from ...error_mode_api import ErrorModeAPI
 from .run_limits import Patience, RunLimits
 
 K_KEPT_LINES = 40
@@ -104,7 +104,7 @@ class ProcessLauncher:
                     return stopped
 
 
-def quiet_crash_windows(kernel32: ErrorModeApi | None = None, platform: str = sys.platform) -> None:
+def quiet_crash_windows(kernel32: ErrorModeAPI | None = None, platform: str = sys.platform) -> None:
     """Lets a program that crashes end at once, where Windows would wait for a person to answer.
 
     The setting is inherited by the programs this process starts.

@@ -14,7 +14,7 @@ from ..errors import ReportFormatError
 
 
 @final
-class JsonFields:
+class JSONFields:
     """Reads one JSON object; a missing, unknown or mistyped member raises with its path."""
 
     def __init__(self, value: Any, path: str, keys: Collection[str]) -> None:
@@ -78,13 +78,13 @@ class JsonFields:
             raise self._refused(key, "an object")
         return value
 
-    def child(self, key: str, keys: Collection[str]) -> "JsonFields":
+    def child(self, key: str, keys: Collection[str]) -> "JSONFields":
         """Returns the reader of a member that is an object holding only *keys*."""
-        return JsonFields(self._member(key), f"{self._path}.{key}", keys)
+        return JSONFields(self._member(key), f"{self._path}.{key}", keys)
 
-    def children(self, key: str, keys: Collection[str]) -> list["JsonFields"]:
+    def children(self, key: str, keys: Collection[str]) -> list["JSONFields"]:
         """Returns the reader of each object of a member that is a list of them."""
-        return [JsonFields(value, f"{self._path}.{key}[{i}]", keys)
+        return [JSONFields(value, f"{self._path}.{key}[{i}]", keys)
                 for i, value in enumerate(self._list(key))]
 
     def _member(self, key: str) -> Any:

@@ -67,7 +67,7 @@ endfunction()
 """
 
 
-class SyclTree:
+class SYCLTree:
     """A project of a few files, configured with one toolchain."""
 
     def __init__(self, folder: Path, cmake: str) -> None:

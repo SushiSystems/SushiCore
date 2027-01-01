@@ -13,7 +13,7 @@ import json
 from typing import Any
 
 from ..errors import ReportFormatError
-from .json_fields import JsonFields
+from .json_fields import JSONFields
 from .model import (
     Cache, DeviceReport, DisplayAdapter, HardwareReport, Machine, Processor, ProgramEnd,
     ProgramRun, SuiteIdentity,
@@ -78,7 +78,7 @@ def read_report(text: str) -> HardwareReport:
     if version != K_REPORT_VERSION:
         raise ReportFormatError(
             f"the report is version {version}, and this reader reads up to {K_REPORT_VERSION}")
-    fields = JsonFields(document, "report", K_REPORT_KEYS)
+    fields = JSONFields(document, "report", K_REPORT_KEYS)
     suite = fields.child("suite", K_SUITE_KEYS)
     return HardwareReport(
         created=fields.text("created"),
@@ -125,7 +125,7 @@ def _machine_to_json(machine: Machine) -> dict[str, Any]:
     }
 
 
-def _machine_from_json(fields: JsonFields) -> Machine:
+def _machine_from_json(fields: JSONFields) -> Machine:
     """Returns the machine an object holds."""
     processor = fields.child("processor", K_PROCESSOR_KEYS)
     return Machine(
@@ -158,7 +158,7 @@ def _device_report_to_json(report: DeviceReport) -> dict[str, Any]:
     }
 
 
-def _device_report_from_json(fields: JsonFields) -> DeviceReport:
+def _device_report_from_json(fields: JSONFields) -> DeviceReport:
     """Returns everything measured on one device."""
     return DeviceReport(
         device=device_from_json(fields.child("device", K_DEVICE_KEYS)),
@@ -187,7 +187,7 @@ def _program_to_json(run: ProgramRun) -> dict[str, Any]:
     }
 
 
-def _program_from_json(fields: JsonFields) -> ProgramRun:
+def _program_from_json(fields: JSONFields) -> ProgramRun:
     """Returns the run of one program an object holds."""
     end = fields.text("end")
     if end not in set(ProgramEnd):

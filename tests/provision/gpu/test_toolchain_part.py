@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.provision.gpu.rocm_device_libraries import RocmDeviceLibraries
+from sushicore.provision.gpu.rocm_device_libraries import ROCmDeviceLibraries
 from sushicore.provision.gpu.rocm_device_library_index import DeviceLibraryPackage
 from sushicore.provision.gpu.toolchain_part import ToolchainPart
 from sushicore.provision.gpu.toolchain_part_memory import InMemoryToolchainPart
@@ -84,7 +84,7 @@ class TestInMemoryToolchainPartKeepsTheContract(ToolchainPartContract):
         return InMemoryToolchainPart(fail_with=ToolkitSourceError("offline"))
 
 
-class TestRocmDeviceLibrariesKeepTheContract(ToolchainPartContract):
+class TestROCmDeviceLibrariesKeepTheContract(ToolchainPartContract):
     """The device libraries over a package that is never downloaded."""
 
     K_PACKAGE = debian_package({"opt/rocm/amdgcn/bitcode/ockl.bc": b"ockl",
@@ -92,9 +92,9 @@ class TestRocmDeviceLibrariesKeepTheContract(ToolchainPartContract):
 
     def part(self) -> ToolchainPart:
         """Returns the part over a package that is what the listing says."""
-        return RocmDeviceLibraries(_Index(hashlib.sha256(self.K_PACKAGE).hexdigest()),
+        return ROCmDeviceLibraries(_Index(hashlib.sha256(self.K_PACKAGE).hexdigest()),
                                    lambda url: self.K_PACKAGE)
 
     def failing_part(self) -> ToolchainPart:
         """Returns the part over a package with another digest than the listing states."""
-        return RocmDeviceLibraries(_Index("0" * 64), lambda url: self.K_PACKAGE)
+        return ROCmDeviceLibraries(_Index("0" * 64), lambda url: self.K_PACKAGE)

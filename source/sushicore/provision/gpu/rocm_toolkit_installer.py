@@ -20,14 +20,14 @@ from ..archive_files import ArchiveError, unpack_archive
 from ..dependency_home import DEFAULT_HOME, DependencyHome
 from ..host import current_host
 from ..system import USER_AGENT
-from .rocm_package import RocmPackage
+from .rocm_package import ROCmPackage
 from .toolkit_vendor import ToolkitSourceError
 
 #: A header every ROCm root carries, used to recognise one.
 K_HIP_RUNTIME_HEADER = Path("include") / "hip" / "hip_runtime.h"
 
 
-class RocmInstallError(ToolkitSourceError):
+class ROCmInstallError(ToolkitSourceError):
     """A tarball could not be downloaded or unpacked."""
 
 
@@ -37,7 +37,7 @@ def is_rocm_root(root: Path) -> bool:
 
 
 @typing.final
-class RocmTarballInstaller:
+class ROCmTarballInstaller:
     """Downloads and unpacks ROCm SDK tarballs under one folder.
 
     AMD publishes no digest for these tarballs, so a download is trusted on HTTPS alone; the
@@ -71,14 +71,14 @@ class RocmTarballInstaller:
         """Report whether the release was unpacked to the end."""
         return is_rocm_root(self.root_of(label))
 
-    def install(self, package: RocmPackage, console: typing.Any) -> Path:
+    def install(self, package: ROCmPackage, console: typing.Any) -> Path:
         """Install *package* and return its root; an installed release is returned as is.
 
         Args:
             console: The console the download is announced on.
 
         Raises:
-            RocmInstallError: The tarball could not be downloaded or unpacked.
+            ROCmInstallError: The tarball could not be downloaded or unpacked.
         """
         root = self.root_of(package.label)
         if self.is_installed(package.label):
@@ -90,10 +90,10 @@ class RocmTarballInstaller:
             unpack_archive(archive, _long_path(staging))
         except (OSError, ArchiveError) as error:
             _remove_tree(staging)
-            raise RocmInstallError(f"{archive.name} could not be unpacked: {error}") from error
+            raise ROCmInstallError(f"{archive.name} could not be unpacked: {error}") from error
         if not is_rocm_root(staging):
             _remove_tree(staging)
-            raise RocmInstallError(f"{archive.name} holds no {K_HIP_RUNTIME_HEADER}")
+            raise ROCmInstallError(f"{archive.name} holds no {K_HIP_RUNTIME_HEADER}")
         _remove_tree(root)
         os.replace(_long_path(staging), _long_path(root))
         self.discard_downloads()
@@ -103,7 +103,7 @@ class RocmTarballInstaller:
         """Delete tarballs kept from an install that did not finish."""
         _remove_tree(self.base_dir / "downloads")
 
-    def _fetch(self, package: RocmPackage, console: typing.Any) -> Path:
+    def _fetch(self, package: ROCmPackage, console: typing.Any) -> Path:
         """Download the tarball, resuming nothing: a partial file is fetched again."""
         dest = self.base_dir / "downloads" / package.url.rsplit("/", 1)[-1]
         if dest.is_file():
@@ -115,7 +115,7 @@ class RocmTarballInstaller:
             self._download(package.url, part)
             os.replace(part, dest)
         except OSError as error:
-            raise RocmInstallError(f"{package.url} could not be downloaded: {error}") from error
+            raise ROCmInstallError(f"{package.url} could not be downloaded: {error}") from error
         finally:
             part.unlink(missing_ok=True)
         return dest

@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Any, final
 
 from ..errors import ReportFormatError
-from .json_fields import JsonFields
+from .json_fields import JSONFields
 from .model import Characteristic, Device, Measurement, RowName, Skip
 from .row_codec import (
     K_CHARACTERISTIC_KEYS, K_DEVICE_KEYS, K_MEASUREMENT_KEYS, K_ROW_NAME_KEYS, K_SKIP_KEYS,
@@ -67,7 +67,7 @@ class ResultStreamReader:
         self._problems: list[str] = []
         self._running: RowName | None = None
         self._ended = False
-        self._kinds: dict[str, tuple[tuple[str, ...], Callable[[JsonFields], None]]] = {
+        self._kinds: dict[str, tuple[tuple[str, ...], Callable[[JSONFields], None]]] = {
             "stream": (K_HEADER_KEYS, self._header),
             "device": (K_DEVICE_KEYS, lambda f: self._devices.append(device_from_json(f))),
             "characteristic": (
@@ -109,9 +109,9 @@ class ResultStreamReader:
         if kind not in self._kinds:
             raise ReportFormatError(f"unknown kind '{kind}'")
         keys, take = self._kinds[kind]
-        take(JsonFields(value, str(kind), keys))
+        take(JSONFields(value, str(kind), keys))
 
-    def _header(self, fields: JsonFields) -> None:
+    def _header(self, fields: JSONFields) -> None:
         """Checks the format and its version."""
         named = fields.text("format")
         if named != K_STREAM_FORMAT:
@@ -122,16 +122,16 @@ class ResultStreamReader:
                 f"the stream is version {version}, and this reader reads up to {K_STREAM_VERSION}")
         self._build = fields.text("build")
 
-    def _begin(self, fields: JsonFields) -> None:
+    def _begin(self, fields: JSONFields) -> None:
         """Keeps the row that is running."""
         self._running = row_name_from_json(fields)
 
-    def _measurement(self, fields: JsonFields) -> None:
+    def _measurement(self, fields: JSONFields) -> None:
         """Keeps a finished row; none is running after it."""
         self._measurements.append(measurement_from_json(fields))
         self._running = None
 
-    def _end(self, fields: JsonFields) -> None:
+    def _end(self, fields: JSONFields) -> None:
         """Notes that the program reached its end."""
         self._ended = True
         self._running = None

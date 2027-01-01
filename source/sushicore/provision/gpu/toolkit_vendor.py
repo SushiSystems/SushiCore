@@ -13,7 +13,7 @@ import typing
 from pathlib import Path
 
 from ...errors import SushiCoreError
-from .gpu_hardware import GpuHardware
+from .gpu_hardware import GPUHardware
 
 
 class ToolkitSourceError(SushiCoreError):
@@ -52,11 +52,11 @@ class ToolkitVendor(typing.Protocol):
         """Return the folder the vendor's releases and its choice file live in."""
         ...
 
-    def query_hardware(self) -> GpuHardware | None:
+    def query_hardware(self) -> GPUHardware | None:
         """Return the cards, or None when there is no driver to ask."""
         ...
 
-    def hardware_for(self, architectures: typing.Sequence[str]) -> GpuHardware | None:
+    def hardware_for(self, architectures: typing.Sequence[str]) -> GPUHardware | None:
         """Return what a release has to serve, or None when nothing says what that is.
 
         Args:
@@ -65,7 +65,7 @@ class ToolkitVendor(typing.Protocol):
         """
         ...
 
-    def choose(self, hardware: GpuHardware, console: typing.Any) -> str | None:
+    def choose(self, hardware: GPUHardware, console: typing.Any) -> str | None:
         """Return the label of the release the hardware needs, or None when none fits.
 
         Args:
@@ -76,7 +76,7 @@ class ToolkitVendor(typing.Protocol):
         """
         ...
 
-    def resolve_override(self, text: str, hardware: GpuHardware) -> str:
+    def resolve_override(self, text: str, hardware: GPUHardware) -> str:
         """Return the label of the newest release *text* names or prefixes.
 
         Args:
@@ -114,7 +114,7 @@ class ToolkitVendor(typing.Protocol):
         """Report whether *root* holds a usable toolkit of this vendor."""
         ...
 
-    def serves(self, root: Path, hardware: GpuHardware) -> bool:
+    def serves(self, root: Path, hardware: GPUHardware) -> bool:
         """Report whether the toolkit at *root* builds for all of *hardware* and runs on its driver.
 
         Args:

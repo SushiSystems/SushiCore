@@ -9,11 +9,11 @@ from __future__ import annotations
 from sushicore.console_memory import RecordingConsole
 from sushicore.provision.install_context import InstallContext
 from sushicore.provision.gpu.registry import Registry
-from sushicore.provision.gpu_stage import GpuStage
+from sushicore.provision.gpu_stage import GPUStage
 from sushicore.provision.machine_actions import MachineActions
 
 
-class RecordedGpuStage:
+class RecordedGPUStage:
     """The two GPU actions of a stage, recording what they were asked for."""
 
     def __init__(self, *, toolkit_present: bool = False) -> None:
@@ -23,9 +23,9 @@ class RecordedGpuStage:
         self.adapters: list[InstallContext] = []
         self.adapter_makers: list[str] = []
 
-    def stage(self) -> GpuStage:
+    def stage(self) -> GPUStage:
         """Build a stage whose toolkit install and adapter build record into this object."""
-        return GpuStage(
+        return GPUStage(
             console=RecordingConsole(), actions=MachineActions(refresh_path=lambda: None),
             install_toolkit=lambda ctx, spec: self.toolkits.append(spec.probe_vendor) or True,
             provision_adapters=self._record_adapters,

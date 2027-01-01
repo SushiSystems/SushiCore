@@ -2,14 +2,14 @@
 # SushiCore - https://github.com/SushiSystems/SushiCore
 # Copyright (c) 2026-present Mustafa Garip & Sushi Systems
 # Licensed under the Apache License 2.0. See LICENSE.
-"""The tarball index and the installer behind :class:`RocmVendor`, held in memory."""
+"""The tarball index and the installer behind :class:`ROCmVendor`, held in memory."""
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import Any, Iterable, final
 
-from .rocm_package import RocmPackage
+from .rocm_package import ROCmPackage
 
 
 @final
@@ -20,11 +20,11 @@ class InMemoryTarballIndex:
         packages: The tarballs, newest first.
     """
 
-    def __init__(self, packages: Iterable[RocmPackage]) -> None:
+    def __init__(self, packages: Iterable[ROCmPackage]) -> None:
         """Copy *packages*."""
         self._packages = list(packages)
 
-    def packages(self, platform: str) -> list[RocmPackage]:
+    def packages(self, platform: str) -> list[ROCmPackage]:
         """Return the tarballs, newest first."""
         return list(self._packages)
 
@@ -43,9 +43,9 @@ class InMemoryTarballInstaller:
     def __init__(self, base_dir: Path = Path("toolkits")) -> None:
         """Start with nothing installed."""
         self.base_dir = base_dir
-        self.installed: list[RocmPackage] = []
+        self.installed: list[ROCmPackage] = []
 
-    def install(self, package: RocmPackage, console: Any) -> Path:
+    def install(self, package: ROCmPackage, console: Any) -> Path:
         """Record *package* and return its label as a path."""
         self.installed.append(package)
         return Path(package.label)

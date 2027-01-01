@@ -62,7 +62,7 @@ def fetch_bytes(url: str) -> bytes:
 
 
 @typing.final
-class RocmDeviceLibraryIndex:
+class ROCmDeviceLibraryIndex:
     """AMD's package repository, read through an injected fetcher.
 
     Args:

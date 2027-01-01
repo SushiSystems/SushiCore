@@ -20,7 +20,7 @@ from sushicore import build_admission, build_gate
 from sushicore.cmake_modules import K_CMAKE_MODULES
 from sushicore.provision.config import K_DEFAULT_TOOLCHAIN
 from sushicore.provision.toolchains.registry import DEFAULT_REGISTRY
-from tests.test_cmake_modules.sycl_tree import K_COMPILERS, SyclTree, reported, said
+from tests.test_cmake_modules.sycl_tree import K_COMPILERS, SYCLTree, reported, said
 
 pytestmark = pytest.mark.medium
 
@@ -96,9 +96,9 @@ K_KERNEL_OPTIONS = ";".join(("-fsycl", K_PUBLISHED, "SHELL:-Xarch_device -O3",
 
 
 @pytest.fixture
-def tree(tmp_path: Path, cmake_program: str) -> SyclTree:
+def tree(tmp_path: Path, cmake_program: str) -> SYCLTree:
     """Return a project in a temporary folder."""
-    return SyclTree(tmp_path, cmake_program)
+    return SYCLTree(tmp_path, cmake_program)
 
 
 def test_the_build_declares_the_toolchains_of_the_command():

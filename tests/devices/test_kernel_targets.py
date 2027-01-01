@@ -55,14 +55,14 @@ def test_a_gpu_without_its_toolkit_is_left_out():
 def test_a_toolkit_that_serves_one_card_of_two_compiles_for_that_one():
     """Check that a card newer than the toolkit does not take the kernels of the other away."""
 
-    class OldRocm:
+    class OldROCm:
         """Serves the GPU inside the processor alone."""
 
         def toolkit_of(self, maker: str, architectures: Sequence[str]) -> MakerToolkit:
             """Return the toolkit, with its folder where it serves every one of *architectures*."""
             return K_ROCM if set(architectures) == {"gfx1036"} else MakerToolkit("ROCm")
 
-    assert targets_of(shared(RADEON, PROCESSOR_GPU), OldRocm()) == KernelTargets(
+    assert targets_of(shared(RADEON, PROCESSOR_GPU), OldROCm()) == KernelTargets(
         {"amd": ("gfx1036",)}, {"amd": ("gfx1200",)})
 
 

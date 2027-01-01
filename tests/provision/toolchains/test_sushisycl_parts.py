@@ -9,14 +9,14 @@ from __future__ import annotations
 import pytest
 
 from sushicore.provision.toolchains.front_end_bundle import FrontEndBundle
-from sushicore.provision.toolchains.sushisycl_package import SushiSyclPackage
+from sushicore.provision.toolchains.sushisycl_package import SushiSYCLPackage
 from sushicore.provision.toolchains.sushisycl_parts import FrontEndProvider, PackageProvider
 
 pytestmark = pytest.mark.small
 
 
 @pytest.mark.parametrize(("part", "contract"), [
-    (SushiSyclPackage(), PackageProvider), (FrontEndBundle(), FrontEndProvider),
+    (SushiSYCLPackage(), PackageProvider), (FrontEndBundle(), FrontEndProvider),
 ], ids=["package", "front end"])
 def test_a_part_answers_the_contract_the_installer_asks(part, contract):
     """Check that the installer can take each part without knowing its class."""

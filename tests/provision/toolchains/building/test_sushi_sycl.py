@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from sushicore.provision.config import ProvisionSettings
-from sushicore.provision.toolchains.building.sushi_sycl import SushiSyclBuilding, package_root
+from sushicore.provision.toolchains.building.sushi_sycl import SushiSYCLBuilding, package_root
 from sushicore.provision.toolchains.toolchain_search import ToolchainSearch
 
 from ..invented_toolchain import memory_search
@@ -55,14 +55,14 @@ def test_the_package_alone_is_not_an_installed_toolchain():
     alone = memory_search(K_INSTALLED, roots=(Path("/home"),))
     with_clang = memory_search(K_INSTALLED | {"/llvm/bin/clang++"}, roots=(Path("/home"),),
                                llvm_root="/llvm")
-    assert not SushiSyclBuilding().is_installed(alone)
-    assert SushiSyclBuilding().is_installed(with_clang)
+    assert not SushiSYCLBuilding().is_installed(alone)
+    assert SushiSYCLBuilding().is_installed(with_clang)
 
 
 @pytest.mark.small
 def test_the_advice_is_the_setup_command():
     """Check that a missing package is answered with the command that installs it."""
-    assert SushiSyclBuilding().install_advice("sb") == "sb setup --toolchain sushisycl"
+    assert SushiSYCLBuilding().install_advice("sb") == "sb setup --toolchain sushisycl"
 
 
 @pytest.mark.medium
@@ -70,13 +70,13 @@ def test_the_advice_is_the_setup_command():
 def test_the_identity_follows_the_compiler_and_its_headers(tmp_path, changed):
     """Check that a new SushiSYCL gives another identity, and the same one gives the same."""
     search = _install(tmp_path)
-    before = SushiSyclBuilding().identity(search)
-    assert before and SushiSyclBuilding().identity(search) == before
+    before = SushiSYCLBuilding().identity(search)
+    assert before and SushiSYCLBuilding().identity(search) == before
     (tmp_path / changed).write_text("another", encoding="utf-8")
-    assert SushiSyclBuilding().identity(search) != before
+    assert SushiSYCLBuilding().identity(search) != before
 
 
 @pytest.mark.small
 def test_a_missing_package_has_no_identity():
     """Check that nothing is hashed when there is nothing installed."""
-    assert SushiSyclBuilding().identity(memory_search()) == ""
+    assert SushiSYCLBuilding().identity(memory_search()) == ""

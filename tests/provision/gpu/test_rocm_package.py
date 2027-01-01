@@ -8,15 +8,15 @@ from __future__ import annotations
 
 import pytest
 
-from sushicore.provision.gpu.rocm_package import RocmPackage
+from sushicore.provision.gpu.rocm_package import ROCmPackage
 
 
 pytestmark = pytest.mark.small
 
 
-def _package(family: str) -> RocmPackage:
+def _package(family: str) -> ROCmPackage:
     """Return a 7.13.0 tarball of *family*."""
-    return RocmPackage((7, 13, 0), family, f"https://example.invalid/{family}.tar.gz")
+    return ROCmPackage((7, 13, 0), family, f"https://example.invalid/{family}.tar.gz")
 
 
 @pytest.mark.parametrize(("family", "target", "covered"), [

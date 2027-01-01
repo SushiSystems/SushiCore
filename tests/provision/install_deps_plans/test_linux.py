@@ -16,7 +16,7 @@ from sushicore.provision.dependency_home import DependencyHome
 from sushicore.provision.fragments import Dependency
 from sushicore.provision.fragments_memory import InMemoryDependencySource
 from sushicore.provision.nvidia_licence import K_CUDA_LICENCE
-from sushicore.provision.gpu_stage import GpuStage
+from sushicore.provision.gpu_stage import GPUStage
 from sushicore.provision.install_deps_plan import InstallServices
 from sushicore.provision.install_deps_plans.linux import K_LINUX_TOOLCHAIN_APT, LinuxInstallPlan
 from sushicore.provision.licence_consent import Licence
@@ -35,7 +35,7 @@ def _services(managers, dependencies=()) -> InstallServices:
     actions = MachineActions(refresh_path=lambda: None)
     return InstallServices(source=InMemoryDependencySource(list(dependencies)), managers=managers,
                            console=console, actions=actions,
-                           gpu=GpuStage(console=console, actions=actions))
+                           gpu=GPUStage(console=console, actions=actions))
 
 
 def _context(**overrides) -> InstallContext:

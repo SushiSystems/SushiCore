@@ -10,15 +10,15 @@ import pytest
 
 from sushicore.devices import DeviceKind, MachineDevice
 from sushicore.provision.gpu.opencl_devices import OpenClDevices
-from sushicore.provision.gpu.opencl_gpu import OpenClGpu
+from sushicore.provision.gpu.opencl_gpu import OpenClGPU
 
 pytestmark = pytest.mark.small
 
-K_RADEON = OpenClGpu("gfx1200", 32, 1, 0x1002, "AMD Radeon RX 9060 XT", 16 << 30, False,
+K_RADEON = OpenClGPU("gfx1200", 32, 1, 0x1002, "AMD Radeon RX 9060 XT", 16 << 30, False,
                      "0000:03:00.0")
-K_PROCESSOR_GPU = OpenClGpu("gfx1036", 1, 1, 0x1002, "AMD Radeon(TM) Graphics", 12 << 30, True,
+K_PROCESSOR_GPU = OpenClGPU("gfx1036", 1, 1, 0x1002, "AMD Radeon(TM) Graphics", 12 << 30, True,
                             "0000:11:00.0")
-K_ARC = OpenClGpu("Intel(R) Arc(TM) A770 Graphics", 512, 0, 0x8086, "", 16 << 30, False,
+K_ARC = OpenClGPU("Intel(R) Arc(TM) A770 Graphics", 512, 0, 0x8086, "", 16 << 30, False,
                   "0000:04:00.0")
 
 
@@ -40,12 +40,12 @@ def test_an_intel_gpu_has_no_architecture_of_its_own():
 
 def test_a_gpu_two_drivers_list_counts_once():
     """Takes the first driver's word where an old driver is still installed beside a new one."""
-    again = OpenClGpu("gfx1200", 32, 2, 0x1002, "Radeon", 8 << 30, False, "0000:03:00.0")
+    again = OpenClGPU("gfx1200", 32, 2, 0x1002, "Radeon", 8 << 30, False, "0000:03:00.0")
     assert [device.memory_bytes for device in OpenClDevices("amd", lambda: (
         K_RADEON, again)).devices()] == [16 << 30]
 
 
 def test_two_equal_cards_of_one_driver_are_two():
     """Counts both where the driver states no address."""
-    card = OpenClGpu("gfx1200", 32, 1, 0x1002, "AMD Radeon RX 9060 XT", 16 << 30)
+    card = OpenClGPU("gfx1200", 32, 1, 0x1002, "AMD Radeon RX 9060 XT", 16 << 30)
     assert len(OpenClDevices("amd", lambda: (card, card)).devices()) == 2

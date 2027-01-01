@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from sushicore.provision.gpu.adapter_builder_memory import InMemoryAdapterBuilder
-from sushicore.provision.gpu.backend import GpuBackendSpec, ToolkitInstall
+from sushicore.provision.gpu.backend import GPUBackendSpec, ToolkitInstall
 from sushicore.provision.gpu.backend_memory import InMemoryToolkitLocator
 from sushicore.provision.gpu.provisioning import provision_gpu_adapters
 from sushicore.provision.gpu.registry import Registry
@@ -27,9 +27,9 @@ _INSTALL = ToolkitInstall(root=Path("toolkit"), version=None)
 
 
 def _spec(vendor: str, locator: InMemoryToolkitLocator,
-          *parts: InMemoryToolchainPart) -> GpuBackendSpec:
-    """Build one GpuBackendSpec whose locator is *locator* and whose kernels need *parts*."""
-    return GpuBackendSpec(
+          *parts: InMemoryToolchainPart) -> GPUBackendSpec:
+    """Build one GPUBackendSpec whose locator is *locator* and whose kernels need *parts*."""
+    return GPUBackendSpec(
         vendor=vendor,
         probe_vendor=f"{vendor}vendor",
         locator=locator,

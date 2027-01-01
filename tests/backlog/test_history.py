@@ -13,7 +13,7 @@ import pytest
 
 from sushicore.backlog import GitHistory, Recorded
 from sushicore.backlog.history import PathChange, changes_after, parse_backlog_log, parse_path_log
-from sushicore.backlog.store import IdMap
+from sushicore.backlog.store import IDMap
 
 pytestmark = pytest.mark.small
 
@@ -67,7 +67,7 @@ def test_parse_backlog_log_reads_the_move_to_b_as_an_edit_through_the_map():
         "+| B-2 | P2 | open | Fix the gate | it passes |  | `src/gate.cpp` |  | 2026-11-02 |\n"
         "+| B-3 | P2 | open | It drifts | the symptom is gone |  | `src/step.cpp` |  | 2026-11-02 |\n"
     )
-    lives = parse_backlog_log(K_LOG + moved, IdMap({"RW-2": "B-2", "KI-1": "B-3"}))
+    lives = parse_backlog_log(K_LOG + moved, IDMap({"RW-2": "B-2", "KI-1": "B-3"}))
     found = [(life.ident, life.opened, life.closed, life.is_work) for life in lives]
     assert found == [
         ("B-1", _day("2026-11-01"), _day("2026-11-05"), True),

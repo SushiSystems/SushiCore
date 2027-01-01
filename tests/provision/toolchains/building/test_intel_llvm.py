@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from sushicore.provision.toolchains.building.intel_llvm import IntelLlvmBuilding
+from sushicore.provision.toolchains.building.intel_llvm import IntelLLVMBuilding
 from sushicore.provision.toolchains.building.llvm_bundle import bundle_root
 
 from ..invented_toolchain import memory_search
@@ -28,7 +28,7 @@ def _with_bundle():
 def test_a_bundle_answers_for_the_compiler_the_folders_and_the_settings():
     """Check that the four answers name one install."""
     search = _with_bundle()
-    building = IntelLlvmBuilding()
+    building = IntelLLVMBuilding()
     root = Path(K_BUNDLE)
     folders = building.search_folders(search)
     assert bundle_root(search) == root
@@ -41,7 +41,7 @@ def test_a_bundle_answers_for_the_compiler_the_folders_and_the_settings():
 def test_a_machine_without_a_bundle_is_given_the_bare_name():
     """Check that nothing is claimed to be installed and that CMake still gets a compiler."""
     search = memory_search()
-    building = IntelLlvmBuilding()
+    building = IntelLLVMBuilding()
     assert not building.is_installed(search)
     assert building.program(search) == ""
     assert building.compiler(search) == "clang++"

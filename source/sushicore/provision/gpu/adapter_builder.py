@@ -32,7 +32,7 @@ from ..toolchains.toolchain_licence import (
 from .adapter_builder_compat import renamed_attribute
 
 if typing.TYPE_CHECKING:
-    from .backend import GpuBackendSpec, ToolkitInstall
+    from .backend import GPUBackendSpec, ToolkitInstall
     from ..config import ProvisionConfig
 
 _log = logging.getLogger(__name__)
@@ -113,7 +113,7 @@ def default_patches_dir() -> Path:
     return Path(__file__).parent / "patches"
 
 
-def _adapters_present(toolchain_root: Path, spec: "GpuBackendSpec",
+def _adapters_present(toolchain_root: Path, spec: "GPUBackendSpec",
                       target: ITarget) -> bool:
     """Report whether every one of *spec*'s adapter binaries already exists."""
     target_dir = toolchain_root / target.adapter_install_subdir
@@ -182,7 +182,7 @@ class AdapterBuilder:
         self.git = git or GitClient(console=self.console)
         self.pin = pin or base_git_pin(K_UR_PIN)
 
-    def build(self, spec: "GpuBackendSpec", install: "ToolkitInstall",
+    def build(self, spec: "GPUBackendSpec", install: "ToolkitInstall",
              toolchain_root: Path, commit: str, dry_run: bool) -> bool:
         """Build *spec*'s adapter at *commit* into *toolchain_root*.
 
@@ -200,7 +200,7 @@ class AdapterBuilder:
             self.console.warn(f"{spec.vendor} adapter build failed: {exc}")
             return False
 
-    def _build(self, spec: "GpuBackendSpec", install: "ToolkitInstall",
+    def _build(self, spec: "GPUBackendSpec", install: "ToolkitInstall",
               toolchain_root: Path, commit: str, dry_run: bool) -> bool:
         """Run the build steps proper, with recoverable errors left to the caller."""
         patches = [self.patches_dir / name for name in spec.adapter_patches]
@@ -342,7 +342,7 @@ class AdapterBuilder:
                 return False
         return True
 
-    def _configure(self, spec: "GpuBackendSpec", install: "ToolkitInstall",
+    def _configure(self, spec: "GPUBackendSpec", install: "ToolkitInstall",
                    src_dir: Path, build_dir: Path, commit: str,
                    env: dict[str, str], toolchain_root: Path) -> bool:
         """Configure the unified-runtime CMake build for *spec*'s adapter.
@@ -378,7 +378,7 @@ class AdapterBuilder:
             return False
         return True
 
-    def _build_target(self, spec: "GpuBackendSpec", build_dir: Path,
+    def _build_target(self, spec: "GPUBackendSpec", build_dir: Path,
                       env: dict[str, str]) -> bool:
         """Build *spec*'s adapter target in the already-configured *build_dir*."""
         cmake = self.cfg.expand(self.cfg.cmake_exe) or "cmake"
@@ -396,7 +396,7 @@ class AdapterBuilder:
             self.console.warn(f"Command not found: {argv[0]} ({exc})")
             return 1
 
-    def _stage_binaries(self, spec: "GpuBackendSpec",
+    def _stage_binaries(self, spec: "GPUBackendSpec",
                         build_dir: Path) -> list[Path] | None:
         """Copy the built adapter binaries into a staging directory, or return None."""
         staging = self.work_root / f"{spec.vendor}-stage"
