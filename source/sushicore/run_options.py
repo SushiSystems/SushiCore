@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """The options of a `run` command that picks a program, declared once for every CLI.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `run_options`.
+The reasoning is in the overview document in the version history, section `run_options`.
 """
 
 from __future__ import annotations

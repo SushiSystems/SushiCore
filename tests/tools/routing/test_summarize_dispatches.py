@@ -62,17 +62,17 @@ class SummarizeDispatchesTest(unittest.TestCase):
 
 
 class ReportsOnDiskTest(unittest.TestCase):
-    """Covers which report files the command reads: REPORT.md under agent and archive only."""
+    """Covers which report files the command reads: REPORT.md under archive only."""
 
     K_TEST_SIZE = "medium"
 
-    def test_main_sums_only_the_reports_under_agent_and_archive(self) -> None:
+    def test_main_sums_only_the_reports_under_archive(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             files = {
-                "docs/agent/work/REPORT.md": "dispatch: a — haiku medium, 3 turns, passed\n",
+                "docs/archive/agent/work/REPORT.md": "dispatch: a — haiku medium, 3 turns, passed\n",
                 "docs/archive/old/REPORT.md": "dispatch: b — sonnet medium, 5 turns, failed\n",
-                "docs/agent/work/PLAN.md": "dispatch: c — haiku medium, 1 turns, passed\n",
+                "docs/archive/agent/work/PLAN.md": "dispatch: c — haiku medium, 1 turns, passed\n",
                 "docs/other/REPORT.md": "dispatch: d — opus high, 1 turns, passed\n",
             }
             for name, text in files.items():

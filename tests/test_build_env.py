@@ -111,7 +111,7 @@ def test_a_callers_scratch_folder_survives_a_cached_snapshot():
 
 @pytest.mark.small
 def test_a_cache_written_before_this_existed_heals_on_read():
-    # A stale cache must not pin the device for later runs; see docs/architecture/OVERVIEW.md.
+    # A stale cache must not pin the device for later runs; see the overview document in the version history.
     cached = without_caller_choices({"PATH": "C:/msvc/bin", "ONEAPI_DEVICE_SELECTOR": "opencl:cpu"})
     merged = merge_env({"PATH": "C:/system"}, cached)
     assert "ONEAPI_DEVICE_SELECTOR" not in merged
@@ -126,7 +126,7 @@ def test_a_cache_still_round_trips_what_the_build_needs(tmp_path):
 
 @pytest.mark.small
 def test_a_callers_device_choice_survives_the_merge_with_a_cached_snapshot():
-    # A caller's own export still reaches the run; see docs/architecture/OVERVIEW.md, build_env.
+    # A caller's own export still reaches the run; see the overview document in the version history, build_env.
     merged = merge_env({"ONEAPI_DEVICE_SELECTOR": "cuda:gpu", "PATH": "C:/system"},
                        {"PATH": "C:/msvc/bin"})
     assert merged["ONEAPI_DEVICE_SELECTOR"] == "cuda:gpu"

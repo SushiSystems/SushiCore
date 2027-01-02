@@ -201,7 +201,7 @@ class GlossaryTest(unittest.TestCase):
 
 
 class FolderCeilingTest(unittest.TestCase):
-    """Covers the entry limit of docs/design and docs/agent."""
+    """Covers the entry limit of docs/design."""
 
     K_TEST_SIZE = "small"
 
@@ -211,10 +211,10 @@ class FolderCeilingTest(unittest.TestCase):
 
     def test_reports_a_folder_over_the_ceiling(self) -> None:
         """Reports the folder that holds more entries than the ceiling, on its first line."""
-        extra = {f"docs/agent/2026_10_2{index}_W/SPEC.md": "# W\n" for index in range(3)}
+        extra = {f"docs/design/TOPIC_{index}/README.md": "# T\n" for index in range(3)}
         self.assertEqual(
             _located(_issues(rule_folder_ceiling, extra, False, 3)),
-            [("docs/agent", 1, "4 entries; the ceiling is 3")],
+            [("docs/design", 1, "4 entries; the ceiling is 3")],
         )
 
 

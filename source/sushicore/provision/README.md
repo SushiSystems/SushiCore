@@ -230,7 +230,7 @@ A consumer links a Sushi library as a built package, never as a subdirectory of 
 `StackConfig.sushi_packages(root, build_type, options)` returns a `PackageSet`; its `libraries`
 keyword limits the resolution to the named libraries and what they depend on; the CLI uses
 its `lines()`, `definitions()` and `run_dirs(platform)`. The design and its decisions are in
-[`docs/agent/2026_10_26_PREBUILT_SUSHI_PACKAGES/SPEC.md`](../../../docs/agent/2026_10_26_PREBUILT_SUSHI_PACKAGES/SPEC.md).
+the prebuilt sushi packages spec in the version history.
 
 | File | Job |
 | --- | --- |

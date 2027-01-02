@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Resolves the toolchain of a module that consumes the shared dependency tree.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `stack_config`.
+The reasoning is in the overview document in the version history, section `stack_config`.
 """
 
 from __future__ import annotations

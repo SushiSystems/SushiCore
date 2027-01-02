@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Reports what a CLI resolved and which environment its build tools run under.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `diag`.
+The reasoning is in the overview document in the version history, section `diag`.
 """
 
 from __future__ import annotations
@@ -153,7 +153,7 @@ class Diagnostics:
         cfg_dir = self._config.config_dir(root)
         console.info(f"{'Config dir':<{width}} : {cfg_dir}")
         for fname in _CONFIG_FILES:
-            # Rich drops "[found]" as a style tag, hence parentheses; docs/architecture/OVERVIEW.md.
+            # Rich drops "[found]" as a style tag, hence parentheses; the overview document in the version history.
             mark = "found" if self._is_file(cfg_dir / fname) else "absent"
             console.info(f"  {fname:<20} ({mark})")
         return 0

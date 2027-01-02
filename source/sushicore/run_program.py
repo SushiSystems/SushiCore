@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Runs one built program of a build tree: the one a CLI's `run` command resolves.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `run_program`.
+The reasoning is in the overview document in the version history, section `run_program`.
 """
 
 from __future__ import annotations

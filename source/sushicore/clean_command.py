@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """The `clean` command every CLI declares: it lists build trees and removes them only on `--yes`.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `clean_command`. This module takes no
+The reasoning is in the overview document in the version history, section `clean_command`. This module takes no
 `from __future__ import annotations`: Typer reads the command's annotations when it is declared.
 """
 

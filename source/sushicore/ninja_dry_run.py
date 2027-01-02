@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Asks Ninja what a CMake build tree has left to build, without building it.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `ninja_dry_run`.
+The reasoning is in the overview document in the version history, section `ninja_dry_run`.
 """
 
 from __future__ import annotations

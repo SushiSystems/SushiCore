@@ -34,7 +34,7 @@ class Theme:
     cmd: str = "cyan"
     header: str = "bold #f0a500"
     panel_border: str = "red"
-    # The dashes beside a rule title, in the terminal's own colour; docs/architecture/OVERVIEW.md.
+    # The dashes beside a rule title, in the terminal's own colour; the overview document in the version history.
     rule_line: str = "default"
     # Secondary text and the rule under a table header.
     muted: str = "dim"
@@ -55,7 +55,7 @@ class Theme:
             "header": self.header,
             "rule.line": self.rule_line,
             "muted": self.muted,
-            # rich.progress reads these keys directly; see docs/architecture/OVERVIEW.md, theme.
+            # rich.progress reads these keys directly; see the overview document in the version history, theme.
             "bar.complete": self.header,
             "bar.finished": self.success,
             "bar.pulse": self.header,
@@ -66,7 +66,7 @@ class Theme:
         }
 
 
-# The sushiweb palette: grey text and one amber accent; see docs/architecture/OVERVIEW.md.
+# The sushiweb palette: grey text and one amber accent; see the overview document in the version history.
 _SUSHIWEB = Theme(
     info="bold #9a9a94",
     success="bold #6bbf59",

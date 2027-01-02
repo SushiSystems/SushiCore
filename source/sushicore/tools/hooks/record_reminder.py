@@ -54,20 +54,14 @@ def topic_reminders(resolver: TopicResolver, changed: Sequence[str]) -> list[str
 
 
 def work_folder_reminders(changed: Sequence[str]) -> list[str]:
-    """Returns a line for each file in a new work folder, and each spec no topic received."""
-    designed = any(path.startswith(K_DESIGN_FOLDER) for path in changed)
+    """Returns a line for each file under the retired docs/agent/ folder."""
     found = []
     for path in changed:
         parts = PurePosixPath(path).parts
-        if parts[:2] != K_WORK_ROOT or len(parts) < 4:
-            continue
-        if is_new_work_folder(parts[2]):
-            line = f"{path}: docs/agent/ takes no new folder; the design goes to its topic, the rest to the backlog"
-        elif parts[-1] == K_DESIGN_FILE and not designed:
-            line = f"{path}: write this design into its topic ({K_DESIGN} owner <path>, then page and phase)"
-        else:
-            continue
-        found.append(line)
+        if parts[:2] == K_WORK_ROOT and len(parts) >= 4:
+            found.append(
+                f"{path}: docs/agent/ is retired; the design goes to its topic, the rest to the backlog"
+            )
     return found
 
 

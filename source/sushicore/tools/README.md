@@ -17,7 +17,7 @@ files and its own checker tests, when it has them, run after them.
 | `checking/run_suite.py` | Nothing itself; runs the `unittest` files of a folder side by side and prints the failed ones; a file name under which no test ran fails | Test folder |
 | `checking/check_sushicore_pin.py` | The sushicore requirement of the CLI's pyproject.toml: a lower bound only, so a SushiCore release forces no release of the repository, and not above the release the constraints file of CI fixes | Repository root |
 | `documentation/check_source_comments.py` | C++, GLSL, TypeScript and Python: license block, file header, block ceiling, `//` and `#` runs, separators, history words, `@date` | Files or folders |
-| `documentation/check_docs_layout.py` | `docs/` entries, required documents, document names, work folders, none opened under `docs/agent/` after 2026-12-22, status lines in the four forms, design ceiling, links under `docs/`, in the root README and in module pages, reachability from `docs/README.md`, the page of each module (`README.md` under `modules/<tier>/`, the root `README.md` of a repository with one module, `SKILL.md` in a skills folder), roadmap, journal, handover, milestone, priority and to-do files; `--report` also lists the archive candidates by the date in the status line, which fail nothing | Repository root |
+| `documentation/check_docs_layout.py` | `docs/` entries, required documents, document names, retired work and architecture folders, status lines in the four forms, design ceiling, links under `docs/`, in the root README and in module pages, reachability from `docs/README.md`, the page of each module (`README.md` under `modules/<tier>/`, the root `README.md` of a repository with one module, `SKILL.md` in a skills folder), roadmap, journal, handover, milestone, priority and to-do files; `--report` also lists the archive candidates by the date in the status line, which fail nothing | Repository root |
 | `documentation/check_benchmark_page.py` | The order of the sections of a repository's benchmark page | Repository root, `--rule` |
 | `documentation/check_changelog.py` | Headings and entry shape, releases kept live, length, one sentence, nesting, cited places | Repository root |
 | `documentation/check_backlog.py` | The store in `docs/backlog/`, through `backlog check`: shape, IDs and the counter, paths, references here and in siblings checked out beside the repository; `--report` counts the findings per rule and exits 0 | Repository root |
@@ -56,7 +56,7 @@ files and `--upstream PATH=LINE;LINE` for a ported file; a later run without it 
 proves a repository's headers are in place.
 
 `check_docs_truth.py` reads the root `README.md`, every document under `docs/` outside
-`agent/`, `archive/` and the changelog, and every `README.md` under the source folders. It
+`archive/` and the changelog, and every `README.md` under the source folders. It
 looks each name up in one index of the words of those folders; `--source FOLDER`, repeatable,
 replaces the default folders. A design document is exempt from the name, path and example
 rules. A source example in a manual page is followed within three lines by
@@ -114,11 +114,11 @@ it fails to load when the file leaves it out.
 | `K_LICENSE_OPEN_BOX_LINES`, `K_LICENSE_CLOSED_BOX_LINES` | `()` | `check_source_comments.py`, `write_license_block.py` | The licence rows of the boxed form, open and closed |
 | `K_LICENSE_FILE_LINES` | `{}` | `check_source_comments.py`, `write_license_block.py` | The licence rows of a file under another licence than the repository's, by its path from the root |
 | `K_DESIGN_TOPICS` | `False` | `check_design_topics.py` | The repository keeps design topics, each with a glossary entry and a row in the topic map |
-| `K_FOLDER_CEILING` | `0` | `check_design_topics.py` | The most entries `docs/design/` and `docs/agent/` may hold; `0` is no ceiling |
-| `K_ARCHIVE_UNTRACKED` | `False` | `check_design_topics.py` | The repository does not track `docs/archive/`, so no line may cite it |
+| `K_FOLDER_CEILING` | `0` | `check_design_topics.py` | The most entries `docs/design/` may hold; `0` is no ceiling |
+| `K_ARCHIVE_UNTRACKED` | `False` | `check_design_topics.py` | The repository does not track the archive folder, so no line may cite it |
 | `K_CLOSED_GRACE_DAYS` | `90` | `check_docs_layout.py` | The days a closed work folder or design stays before `--report` lists it as an archive candidate |
 | `K_DOCS_FOLLOW_SINCE` | `""` | `docs_follow.py` | The commit after which a commit that changes a described file must update the page or say why not; empty is off |
-| `K_DOCS_FOLLOW_IGNORED` | `docs/agent`, `docs/design`, `docs/backlog`, `docs/archive`, `third_party` | `docs_follow.py` | The folders whose pages are not followed |
+| `K_DOCS_FOLLOW_IGNORED` | design, backlog, archive and `third_party` folders | `docs_follow.py` | The folders whose pages are not followed |
 | `K_MODULE_MANIFEST` | `""` | `check_module_install.py` | The module manifest; with none set and no CLI package the repository is not a module |
 | `K_MODULE_DEPENDENCY_FILE` | `""` | `check_module_install.py` | The module's dependency declaration |
 | `K_MODULE_INSTALL_PAGE` | `docs/getting_started/INSTALL.md` | `check_module_install.py` | The page that holds the install headings |

@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Recolours the help screen Typer renders through Rich to match the theme.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `typer_theme`.
+The reasoning is in the overview document in the version history, section `typer_theme`.
 """
 
 from __future__ import annotations

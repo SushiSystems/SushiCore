@@ -102,7 +102,7 @@ def test_resolve_exe_falls_back_to_the_name(nothing_on_path):
 def test_resolve_exe_reads_path_case_insensitively(tmp_path):
     exe = _executable(tmp_path)
     runner = Runner(RecordingConsole(), "sb")
-    # shutil.which spells the extension as PATHEXT does; see docs/architecture/OVERVIEW.md, proc.
+    # shutil.which spells the extension as PATHEXT does; see the overview document in the version history, proc.
     assert runner.resolve_exe("tool", {"Path": str(tmp_path)}).lower() == str(exe).lower()
 
 

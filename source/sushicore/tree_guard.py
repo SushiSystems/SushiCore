@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Judges whether a configure may use a build tree, by every rule of a tree, in one call.
 
-The reasoning is in docs/architecture/BUILD_TREES.md, section `tree_guard`.
+The reasoning is in the build trees document in the version history, section `tree_guard`.
 """
 
 from __future__ import annotations

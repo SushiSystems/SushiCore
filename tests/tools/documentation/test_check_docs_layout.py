@@ -371,24 +371,22 @@ class DocumentNamesTest(unittest.TestCase):
 
 
 class WorkFoldersTest(unittest.TestCase):
-    """Checks the folders under docs/agent/ and the files inside them."""
+    """Checks that any remaining entry under the retired docs/agent/ folder is reported."""
     K_TEST_SIZE = "small"
 
     def test_a_folder_without_a_date_is_reported(self) -> None:
         self.assertEqual(_names(rule_work_folders(_repository({"docs/agent/REVIEW/PLAN.md": "# P\n"}))),
                          ["agent/REVIEW"])
 
-    def test_a_foreign_file_in_a_work_folder_is_reported(self) -> None:
-        repository = _repository({"docs/agent/2026_11_05_REVIEW/NOTES.md": "# N\n"})
-        self.assertEqual(_names(rule_work_folders(repository)), ["agent/2026_11_05_REVIEW/NOTES.md"])
+    def test_a_dated_folder_is_reported_as_retired(self) -> None:
+        repository = _repository({"docs/agent/2026_11_05_REVIEW/PLAN.md": "# P\n"})
+        issues = list(rule_work_folders(repository))
+        self.assertEqual((_names(issues), [issue.line for issue in issues]), (["agent/2026_11_05_REVIEW"], [1]))
 
     def test_a_folder_opened_after_the_folder_closed_is_reported(self) -> None:
         repository = _repository({"docs/agent/2026_12_23_REVIEW/PLAN.md": "# P\n"})
         issues = list(rule_work_folders(repository))
         self.assertEqual((_names(issues), [issue.line for issue in issues]), (["agent/2026_12_23_REVIEW"], [1]))
-
-    def test_a_dated_folder_with_its_plan_is_clean(self) -> None:
-        self.assertEqual(list(rule_work_folders(_repository({"docs/agent/2026_11_05_REVIEW/PLAN.md": "# P\n"}))), [])
 
 
 class DesignCeilingTest(unittest.TestCase):

@@ -5,7 +5,7 @@
 """Names a workspace's marker and data file and keeps the ``[modules]`` table it holds.
 
 The walk-up and TOML readers it re-exports for the module CLIs that import them here live in
-``layered_toml``. What the workspace holds is in docs/architecture/OVERVIEW.md, section `workspace`.
+``layered_toml``. What the workspace holds is in the overview document in the version history, section `workspace`.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ WORKSPACE_MARKER = ".sushistack"
 #: The one file inside the marker that holds what the workspace owns.
 WORKSPACE_FILE = "workspace.toml"
 
-#: The shared tool paths of a workspace hub has not upgraded; see docs/architecture/OVERVIEW.md.
+#: The shared tool paths of a workspace hub has not upgraded; see the overview document in the version history.
 LEGACY_SHARED_CONFIG = Path("sushihub") / "cli" / "config.local.toml"
 
 

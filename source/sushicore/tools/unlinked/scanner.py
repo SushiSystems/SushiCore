@@ -26,7 +26,7 @@ K_TOKEN_RE = re.compile(
     r"|[0-9a-fA-F]{32}"
     r"|[A-Za-z_][A-Za-z0-9_]{1,}",
 )
-K_SKIP_SCAN_PREFIXES = ("docs/archive/", "docs/agent/", "docs/backlog/", "docs/design/")
+K_SKIP_SCAN_PREFIXES = ("docs/archive/", "docs/backlog/", "docs/design/")
 K_SKIP_SCAN_NAMES = frozenset({"Cargo.lock", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "CHANGELOG.md"})
 K_SKIP_SCAN_PATHS = frozenset({K_KNOWN_FINDINGS_FILE})
 

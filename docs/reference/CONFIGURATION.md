@@ -60,7 +60,7 @@ build_jobs = 0         # 0 or absent: the default of the command
 | `use_vcpkg`, `vcpkg_root`, `vcpkg_triplet` | Whether a build uses vcpkg, its folder and its triplet |
 
 A module that compiles SYCL reads these too. `<cli> toolchain` writes the first one, and
-[the SYCL toolchains](../architecture/SYCL_TOOLCHAINS.md) says how each toolchain is found.
+the SYCL toolchains says how each toolchain is found.
 
 | Key | Effect |
 | --- | --- |

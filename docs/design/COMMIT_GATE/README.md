@@ -218,7 +218,7 @@ a change touches, and neither hook refuses for it.
 
 `hooks/record_reminder.py` takes changed paths and returns one line per open entry whose `Source`
 covers one of them, and one per topic that owns a changed module file while its own pages did not
-change. It also lists a file of a `docs/agent/` folder opened after 2026-12-22, and a `SPEC.md`
+change. It also lists any file under the retired `docs/agent/` folder, and a `SPEC.md`
 changed while nothing under `docs/design/` was. `commit-msg` prints the lines after it accepts a
 commit.
 

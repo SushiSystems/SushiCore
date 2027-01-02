@@ -114,20 +114,17 @@ class ReadRemindersTest(unittest.TestCase):
 
 
 class WorkFolderRemindersTest(unittest.TestCase):
-    """Covers the files of a work folder that belong in a design topic or nowhere."""
+    """Covers reminders for files under the retired docs/agent/ folder."""
 
     K_TEST_SIZE = "small"
 
-    def test_work_folder_reminders_name_a_spec_written_while_no_topic_changed(self) -> None:
+    def test_work_folder_reminders_name_a_spec_under_retired_agent_folder(self) -> None:
         spec = "docs/agent/2026_12_01_WORK/SPEC.md"
         self.assertEqual(_records(work_folder_reminders([spec])), [spec])
 
-    def test_work_folder_reminders_accept_a_spec_written_with_its_topic(self) -> None:
-        changed = ["docs/agent/2026_12_01_WORK/SPEC.md", "docs/design/READING/README.md"]
-        self.assertEqual(work_folder_reminders(changed), [])
-
-    def test_work_folder_reminders_accept_the_report_of_an_open_folder(self) -> None:
-        self.assertEqual(work_folder_reminders(["docs/agent/2026_12_01_WORK/REPORT.md"]), [])
+    def test_work_folder_reminders_name_a_report_under_retired_agent_folder(self) -> None:
+        report = "docs/agent/2026_12_01_WORK/REPORT.md"
+        self.assertEqual(_records(work_folder_reminders([report])), [report])
 
     def test_work_folder_reminders_name_any_file_of_a_new_folder(self) -> None:
         plan = "docs/agent/2026_12_23_WORK/PLAN.md"

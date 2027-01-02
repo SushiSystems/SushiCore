@@ -1,9 +1,6 @@
 cli/config(\.local)?\.toml  # a consuming CLI's config files, which sushicore reads at run time
 cli/sushistack\.deps\.toml  # a consuming CLI's dependency manifest, which provisioning reads
 \.sushistack/workspace\.toml  # the workspace file hub writes in the user's workspace
-services/project\.py  # a consuming CLI's own build policy module
-src/styles/global\.css  # the stylesheet of sushiweb, whose palette the default theme takes
-docs/design/HUB\.md  # SushiStack's design document
 api/xml/index\.xml|pages/guides/.*  # paths inside a documentation bundle
 docs/guides/BUILDING\.md  # an example page of the repository being bundled
 chore  # a commit type from the commits skill, not a name in the source

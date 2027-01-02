@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Snapshots the environment a build runs under and caches it on disk.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `build_env`.
+The reasoning is in the overview document in the version history, section `build_env`.
 """
 
 from __future__ import annotations
@@ -71,7 +71,7 @@ def append_path(env: dict[str, str], var: str, dirs: Sequence[str]) -> None:
     env[key] = os.pathsep.join(([existing] if existing else []) + list(dirs))
 
 
-#: Run-time accelerator choices no snapshot may carry; see docs/architecture/OVERVIEW.md.
+#: Run-time accelerator choices no snapshot may carry; see the overview document in the version history.
 RUNTIME_DEVICE_VARS = frozenset({
     "ONEAPI_DEVICE_SELECTOR",
     "SYCL_DEVICE_FILTER",
@@ -276,7 +276,7 @@ class StackBuildEnv:
             prepend_path(env, "LD_LIBRARY_PATH",
                          [name for name in folders.libraries if Path(name).is_dir()])
 
-        # The runtime DLL needs vcpkg's bin on PATH on Windows; see docs/architecture/OVERVIEW.md.
+        # The runtime DLL needs vcpkg's bin on PATH on Windows; see the overview document in the version history.
         if cfg.is_windows:
             vcpkg = cfg.resolved_vcpkg(root)
             if vcpkg:

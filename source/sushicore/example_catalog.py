@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Lists the examples a repository builds, each with the sentence its source gives it.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `example_catalog`.
+The reasoning is in the overview document in the version history, section `example_catalog`.
 """
 
 from __future__ import annotations

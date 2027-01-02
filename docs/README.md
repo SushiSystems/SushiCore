@@ -1,6 +1,6 @@
 # SushiCore manual
 
-Every document of this repository outside the agent work folders and the archive is reachable
+Every document of this repository outside the archive is reachable
 from this page. The front door is [`README.md`](../README.md).
 
 ## Getting started
@@ -8,14 +8,6 @@ from this page. The front door is [`README.md`](../README.md).
 | Document | Holds |
 | --- | --- |
 | [Installing](getting_started/INSTALL.md) | The package, its extras, and how to run the tests and the checkers |
-
-## Architecture
-
-| Document | Holds |
-| --- | --- |
-| [Overview](architecture/OVERVIEW.md) | What each module of the package owns and which way the imports point |
-| [Build trees and the memory gate](architecture/BUILD_TREES.md) | Which tree a build uses, what refuses it, and how many compiles run at once |
-| [The SYCL toolchains](architecture/SYCL_TOOLCHAINS.md) | What a build is told about each toolchain: its compiler, its environment and its sanitizer flags |
 
 ## Guides
 
@@ -69,5 +61,4 @@ from this page. The front door is [`README.md`](../README.md).
 | [Documentation style guide](DOCUMENTATION_STYLE_GUIDE.md) | How prose is written here |
 | [Agent instructions](../AGENTS.md) | The agent instruction file at the repository root; see [Known issues](backlog/README.md) |
 
-The folders left under `agent/` date from before designs were written into their topics, and no new
-one is opened. Finished material is under `archive/` and is not edited.
+Finished material is under `archive/` and is not edited.

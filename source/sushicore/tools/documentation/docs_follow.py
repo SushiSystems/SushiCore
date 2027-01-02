@@ -24,7 +24,7 @@ from sushicore.tools.documentation import facts  # noqa: E402
 
 K_SINCE: str = getattr(settings, "K_DOCS_FOLLOW_SINCE", "")
 K_IGNORED: tuple[str, ...] = tuple(getattr(settings, "K_DOCS_FOLLOW_IGNORED", (
-    "docs/agent", "docs/design", "docs/backlog", "docs/archive", "third_party")))
+    "docs/design", "docs/backlog", "docs/archive", "third_party")))
 K_HEAD_LINES = 12
 K_DESCRIBES = re.compile(r"^\*\*Describes:\*\*\s*(.+)$")
 K_SPAN = re.compile(r"`([^`]+)`")

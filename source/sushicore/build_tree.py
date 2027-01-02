@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Keeps each build tree to the build type in its name, and gives the type of a package.
 
-The reasoning is in docs/architecture/BUILD_TREES.md, section `build_tree`.
+The reasoning is in the build trees document in the version history, section `build_tree`.
 """
 
 from __future__ import annotations

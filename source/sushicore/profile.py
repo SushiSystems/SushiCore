@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Declares the facts one Sushi CLI states about itself.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `profile`.
+The reasoning is in the overview document in the version history, section `profile`.
 """
 
 from __future__ import annotations
@@ -13,10 +13,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping, final
 
-#: Names the file a release build writes at an install's root; docs/architecture/OVERVIEW.md.
+#: Names the file a release build writes at an install's root; the overview document in the version history.
 RELEASE_MANIFEST = "sushi-release.json"
 
-# One suffix per tool setting, the same on every CLI; see docs/architecture/OVERVIEW.md.
+# One suffix per tool setting, the same on every CLI; see the overview document in the version history.
 _TOOL_ENV_SUFFIXES: Mapping[str, str] = {
     "cxx": "CXX",
     "generator": "CMAKE_GENERATOR",

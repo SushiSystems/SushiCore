@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Finds a module's project root and loads its layered config.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `module_config`.
+The reasoning is in the overview document in the version history, section `module_config`.
 """
 
 from __future__ import annotations

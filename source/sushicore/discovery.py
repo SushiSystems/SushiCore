@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Locates the built executables under a build tree.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `discovery`.
+The reasoning is in the overview document in the version history, section `discovery`.
 """
 
 from __future__ import annotations

@@ -34,7 +34,7 @@
 | Sink | `ConfigSink`, where the configure step writes its result: a workspace's `[tool]` table or a module's `cli/config.local.toml` |
 | Stamp | `.sushi_toolchain.json`, the file inside an installed toolchain that says what it is |
 | Theme | The style tokens of the console, as data; a preset or a registered one |
-| Work folder | `docs/agent/<YYYY_MM_DD>_<WORK_NAME>/`, the files of a piece of work opened before the folder closed to new work |
+| Work folder | Retired folder of a piece of work, moved into the untracked archive behind a `docs-agent-<date>` tag |
 | Workspace | A folder holding `.sushistack/workspace.toml`, which records the modules linked to it and the tools they share |
 
 ## Design topics

@@ -32,7 +32,7 @@ workspace.
 
 It builds on `docs/design/PROVISION/README.md` and replaces one line of it: "`sr`, `se`, `sa` and
 `sb` gain `doctor` only". Phase 2 of that design, the move of hub's tree to `~/.sushisystems`,
-runs after this work (`docs/agent/2026_09_25_HUB_ROOT_MIGRATION/PLAN.md`).
+runs after this work (the hub root migration plan in the version history).
 
 | Question | Decision |
 | --- | --- |
@@ -224,7 +224,7 @@ No task runs a build. The evidence for each module is its pytest run, `setup --d
 The order: sushicore first, because every module and hub read the bricks; the six module CLIs
 next, as one wave, since their file sets are disjoint; hub last. Until the first is published
 every CLI keeps running from its editable install on the owner's machine. The plan is
-`docs/agent/2026_10_04_STANDALONE_PROVISIONING/PLAN.md`.
+the standalone provisioning plan in the version history.
 
 | Id | Phase | State |
 | --- | --- | --- |

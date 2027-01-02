@@ -24,7 +24,7 @@ K_ROOT_FILES = frozenset({
 })
 K_ROOT_PREFIXES = (
     ".github/", ".vscode/", ".claude/", ".devcontainer/",
-    "docs/archive/", "docs/agent/", "docs/backlog/", "docs/design/",
+    "docs/archive/", "docs/backlog/", "docs/design/",
     "tools/hooks/",
 )
 K_ROOT_EXACT = frozenset({

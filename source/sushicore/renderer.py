@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Declares the Renderer protocol and its Rich, plain and JSON backends.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `renderer`.
+The reasoning is in the overview document in the version history, section `renderer`.
 """
 
 from __future__ import annotations

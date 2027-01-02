@@ -20,7 +20,7 @@ from sushicore.tools.checking.ignored_paths import walk_files  # noqa: E402
 from sushicore.tools.commits.history import git
 
 K_REPORT_NAME = "REPORT.md"
-K_REPORT_FOLDERS = ("docs/agent", "docs/archive")
+K_REPORT_FOLDERS = ("docs/archive",)
 K_LINE = re.compile(
     r"^dispatch: (?P<task>.+?) — (?P<model>\w+) (?P<effort>\w+), (?P<turns>\d+) turns, "
     r"(?P<outcome>passed|failed)(?:, rung (?P<rung>\d+))?\s*$"

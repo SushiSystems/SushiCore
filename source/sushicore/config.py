@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Resolves the theme, icon set and colour mode from TOML files and the environment.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `config`.
+The reasoning is in the overview document in the version history, section `config`.
 The schema of the `[cli]` table is in docs/reference/CONFIGURATION.md.
 """
 

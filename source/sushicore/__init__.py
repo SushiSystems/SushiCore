@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Exports the public surface of sushicore.
 
-What the package holds is in docs/architecture/OVERVIEW.md, section `The package`.
+What the package holds is in the overview document in the version history, section `The package`.
 """
 
 from __future__ import annotations

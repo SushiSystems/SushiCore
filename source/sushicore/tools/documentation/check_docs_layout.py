@@ -37,8 +37,8 @@ from sushicore.tools.documentation.design_status import (  # noqa: E402
 K_DOCS_ENTRIES = frozenset(
     {
         "README.md", "CONTRIBUTING.md", "DOCUMENTATION_STYLE_GUIDE.md", "publish.toml",
-        ".docs_truth_allow", "getting_started", "architecture", "guides", "reference",
-        "design", "agent", "archive", "backlog",
+        ".docs_truth_allow", "getting_started", "guides", "reference",
+        "design", "archive", "backlog",
     }
 )
 K_REQUIRED_ENTRIES = (
@@ -261,27 +261,13 @@ def rule_document_names(repository: Repository) -> Iterator[Issue]:
 
 
 def rule_work_folders(repository: Repository) -> Iterator[Issue]:
-    """Yields an issue for each new or malformed work folder, and each foreign file inside one."""
+    """Yields an issue for each retired entry remaining under docs/agent/."""
     for folder in _children(repository, "docs/agent"):
-        if folder not in repository.folders or not K_WORK_FOLDER.match(PurePosixPath(folder).name):
-            yield Issue(
-                repository.path_of(folder), 1,
-                "docs/agent/ holds only YYYY_MM_DD_WORK_NAME folders",
-            )
-            continue
-        if is_new_work_folder(PurePosixPath(folder).name):
-            yield Issue(
-                repository.path_of(folder), 1,
-                "docs/agent/ takes no new folder: the design goes to docs/design/<TOPIC>/, "
-                "what is left to the backlog",
-            )
-            continue
-        for entry in _children(repository, folder):
-            if PurePosixPath(entry).name not in K_WORK_FILES:
-                yield Issue(
-                    repository.path_of(entry), 1,
-                    "a work folder holds only SPEC.md, PLAN.md and REPORT.md",
-                )
+        yield Issue(
+            repository.path_of(folder), 1,
+            "docs/agent/ is retired: the design goes to docs/design/<TOPIC>/, "
+            "what is left to the backlog",
+        )
 
 
 def rule_status_lines(repository: Repository) -> Iterator[Issue]:

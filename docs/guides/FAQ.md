@@ -8,7 +8,7 @@ the first time.
 SushiCore is the Python library behind the Sushi developer command lines, such as `hub` and `sr`.
 It finds a workspace, loads TOML configuration, prints to a terminal or as JSON, draws help
 screens, drives CMake and CTest, and provisions build dependencies. You import it; it installs no
-command of its own. The [architecture overview](../architecture/OVERVIEW.md) lists what each
+command of its own. The architecture overview lists what each
 module owns.
 
 ## How does it relate to the other Sushi Systems tools?

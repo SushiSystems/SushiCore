@@ -22,7 +22,7 @@ SushiCore follows the Sushi Systems skills: `documentation`, `source-comments`,
 
 | The change | Carries |
 | --- | --- |
-| Adds, renames or removes a public name | A changelog entry that names it, and the row in [the architecture overview](architecture/OVERVIEW.md) |
+| Adds, renames or removes a public name | A changelog entry that names it, and the row in the architecture overview |
 | Touches `sushicore/provision`, `sushicore/ui` or `sushicore/help` | That module's `README.md` |
 | Adds a `[cli]` key or an environment variable | [Configuration](reference/CONFIGURATION.md) |
 | Adds or changes a JSON event | [JSON events](reference/JSON_EVENTS.md); the keys are a contract with the desktop application |
@@ -74,8 +74,7 @@ sibling repository's build.
 
 What an agent will build and why goes into its design topic, `docs/design/<TOPIC>/`, from the first
 draft. Its plan stays in the session's scratch folder, its report is its reply, and what is left is a
-backlog entry. No folder is opened under `docs/agent/`; one that is still open moves its design into
-the topic when its work closes, and is deleted.
+backlog entry. Architecture and work folders are retired and not used.
 
 ## Releases
 

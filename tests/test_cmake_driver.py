@@ -152,7 +152,7 @@ def test_reconfigure_when_an_expectation_is_violated(tmp_path):
                                   expect={"CMAKE_BUILD_TYPE": "Debug"}) is True
 
 
-# is_stale's comparison is pinned in test_cmake_cache.py; see docs/architecture/OVERVIEW.md.
+# is_stale's comparison is pinned in test_cmake_cache.py; see the overview document in the version history.
 
 @pytest.mark.medium
 def test_root_mismatch_forces_reconfigure_and_warns(tmp_path):

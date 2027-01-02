@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Invokes cmake and ctest for a module that supplies its own build policy.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `cmake_driver`.
+The reasoning is in the overview document in the version history, section `cmake_driver`.
 """
 
 from __future__ import annotations
@@ -187,7 +187,7 @@ class CMakeDriver:
         The argv gains the module folder on ``CMAKE_MODULE_PATH``, so a project writes
         ``include(SushiBuild)``. A cache configured with a compiler at another path, or naming a
         build program that is gone, is deleted first; the reasons are in
-        docs/architecture/OVERVIEW.md, under `cmake_driver`, and BUILD_TREES.md, under `build_tree`.
+        the overview document in the version history, under `cmake_driver`, and BUILD_TREES.md, under `build_tree`.
         """
         argv = with_cmake_modules(args)
         self._drop_cache_of_another_compiler(argv)
@@ -346,6 +346,6 @@ class CMakeDriver:
             self._console.error(
                 "Doxygen is not installed or not on PATH.\n" + install_hint)
             return 1
-        # The child resolves this against cwd, in POSIX form; see docs/architecture/OVERVIEW.md.
+        # The child resolves this against cwd, in POSIX form; see the overview document in the version history.
         argument = doxyfile.relative_to(cwd).as_posix()
         return self._runner.run([doxy, argument], cwd, env)

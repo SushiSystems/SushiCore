@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Sushi libraries consumed as built packages: key, store, builder and resolver.
 
-See ``docs/agent/2026_10_26_PREBUILT_SUSHI_PACKAGES/SPEC.md``.
+See `the prebuilt sushi packages spec in the version history`.
 """
 
 from .consumer_build import RunDirs, configure_arguments, search_path_variable

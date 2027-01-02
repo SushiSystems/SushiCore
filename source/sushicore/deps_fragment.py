@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Reads a `sushistack.deps.toml` fragment and reports what a repository needs.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `deps_fragment`.
+The reasoning is in the overview document in the version history, section `deps_fragment`.
 """
 
 from __future__ import annotations

@@ -32,7 +32,7 @@ K_DESIGN_INDEX = "docs/design/README.md"
 K_TERM_LINE = re.compile(r"^(\|\s*`?|\*\*|#+\s)")
 K_NAME_SEPARATOR = re.compile(r"[_\s-]+")
 K_DELEGATED = ("topic_folder", "modules_required", "modules_exist", "module_owner", "work_references")
-K_CEILED_FOLDERS = ("docs/design", "docs/agent")
+K_CEILED_FOLDERS = ("docs/design",)
 
 
 @dataclass(frozen=True, slots=True)
@@ -90,7 +90,7 @@ def rule_glossary_entry(repository: Repository) -> Iterator[Issue]:
 
 
 def rule_folder_ceiling(repository: Repository) -> Iterator[Issue]:
-    """Yields an issue for a docs/design or docs/agent folder that holds more entries than the ceiling."""
+    """Yields an issue for a docs/design folder that holds more entries than the ceiling."""
     if repository.ceiling <= 0:
         return
     for folder in K_CEILED_FOLDERS:

@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Builds a CLI's console on first use instead of on import.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `cli_console`.
+The reasoning is in the overview document in the version history, section `cli_console`.
 """
 
 from __future__ import annotations

@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Declares the build-tool config the Sushi CLIs share, and loads and writes it.
 
-The reasoning is in docs/architecture/OVERVIEW.md, section `config_base`.
+The reasoning is in the overview document in the version history, section `config_base`.
 """
 
 from __future__ import annotations
@@ -39,15 +39,15 @@ class ToolConfig:
     vcpkg_root: str = ""
     vs_vcvars: str = ""
     ninja_exe: str = ""
-    # Resolved from PATH when empty; see docs/architecture/OVERVIEW.md, config_base.
+    # Resolved from PATH when empty; see the overview document in the version history, config_base.
     cmake_exe: str = ""
     ctest_exe: str = ""
-    # Resolved from CMAKE_RC_COMPILER's default when empty; see docs/architecture/OVERVIEW.md.
+    # Resolved from CMAKE_RC_COMPILER's default when empty; see the overview document in the version history.
     rc_exe: str = ""
     pkgconf_exe: str = ""
-    # Resolved from PATH when empty; see docs/architecture/OVERVIEW.md, config_base.
+    # Resolved from PATH when empty; see the overview document in the version history, config_base.
     doxygen_exe: str = ""
-    # The compiler cache host compiles run through; see docs/architecture/BUILD_TREES.md, build_admission.
+    # The compiler cache host compiles run through; see the build trees document in the version history, build_admission.
     ccache_exe: str = ""
     vcpkg_triplet: str = "x64-windows"
 
