@@ -21,7 +21,7 @@ from urllib.parse import unquote
 
 from sushicore.tools import repo_settings as settings  # noqa: E402
 from sushicore.tools.checking.checker import Checker, Issue, run  # noqa: E402
-from sushicore.tools.checking.ignored_paths import drop_ignored, folders_of, walk_files  # noqa: E402
+from sushicore.tools.checking.ignored_paths import drop_ignored, folders_of, owned_files, walk_files  # noqa: E402
 from sushicore.tools.checking.source_file import read_files  # noqa: E402
 from sushicore.tools.documentation.design_status import (  # noqa: E402
     K_DESIGN_INDEXES,
@@ -450,7 +450,14 @@ def _list_skills(root: Path, folders: set[str], files: set[str]) -> None:
         if entry.is_dir() and not entry.name.startswith(".") and entry.name not in ("docs", "modules")
     ]
     for folder in drop_ignored(root, top):
-        skills = [entry for entry in sorted(folder.iterdir()) if entry.is_dir()]
+        children = [
+            entry for entry in sorted(folder.iterdir())
+            if entry.is_dir() and not entry.name.startswith(".")
+        ]
+        skills = [
+            entry for entry in drop_ignored(root, children)
+            if (entry / "SKILL.md").is_file() or owned_files(entry)
+        ]
         if not any((skill / "SKILL.md").is_file() for skill in skills):
             continue
         folders.add(_relative(root, folder))

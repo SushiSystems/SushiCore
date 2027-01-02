@@ -528,6 +528,21 @@ class ShellTest(unittest.TestCase):
             self.assertEqual([issue.message for issue in rule_module_readmes(repository)],
                              ["module lacks SKILL.md"])
 
+    def test_leaves_out_ignored_hidden_and_cache_only_skill_folders(self) -> None:
+        """Skips a gitignored, hidden or ignored-only child inside a skills folder."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = _write_tree(folder, {
+                ".gitignore": "skills/synced/\n__pycache__/\n*.pyc\n",
+                "docs/README.md": "# R\n",
+                "skills/a/SKILL.md": "# A\n",
+                "skills/synced/other/SKILL.md": "# S\n",
+                "skills/.trash/old.txt": "",
+                "skills/tooling/__pycache__/x.pyc": "",
+            })
+            subprocess.run(["git", "init", "-q", folder], check=True)
+            repository = next(iter(collect([root])))
+            self.assertEqual(list(rule_module_readmes(repository)), [])
+
     def test_leaves_out_a_folder_git_ignores(self) -> None:
         """Reports a loose docs/ entry until git ignores it, then reports nothing for it."""
         with tempfile.TemporaryDirectory() as folder:

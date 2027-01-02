@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 2027-01-02 — tools: Fixed `check_docs_layout.py` to skip gitignored, hidden and ignored-only folders inside a skills directory (`check_docs_layout.py`).
 - 2027-01-02 — docs_bundle: Removed architecture from `K_SECTIONS` and agent from record folders (`publish_list.py`, `page_order.py`, `DOCS_BUNDLE.md`).
 - 2027-01-02 — tools: Retired `architecture` and `agent` folders in the documentation and unlinked checkers (`check_docs_layout.py`, `check_design_topics.py`, `record_reminder.py`).
 
