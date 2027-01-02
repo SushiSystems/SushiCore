@@ -59,11 +59,11 @@ files give the same bytes and the same SHA-256.
 | `version` | The release the bundle was built for, three integers |
 | `commit` | The full hash of the commit the bundle was built from |
 | `source_url` | The repository's address without a trailing slash, or `null` |
-| `pages` | The published pages, ordered by section (`getting_started`, `guides`, `architecture`, `reference`) and then by `order` |
+| `pages` | The published pages, ordered by section (`getting_started`, `guides`, `reference`) and then by `order` |
 | `pages[].path` | The page's place in the archive |
 | `pages[].section` | The folder under `docs/` the page lives in |
 | `pages[].title` | The page's first level-one heading |
-| `pages[].order` | The position of the page in a breadth-first walk of links that starts at `docs/README.md` and reads on through every document outside `agent/` and `archive/`, counted from 1. A document the walk meets and the bundle does not publish takes a number too, so the numbers have gaps |
+| `pages[].order` | The position of the page in a breadth-first walk of links that starts at `docs/README.md` and reads on through every document outside `archive/`, counted from 1. A document the walk meets and the bundle does not publish takes a number too, so the numbers have gaps |
 | `pages[].source` | The page's path in the repository |
 | `assets` | Every file under `pages/` that is not a page, sorted |
 | `faq` | The archive path of `docs/guides/FAQ.md` when it is published, else `null` |
@@ -82,7 +82,7 @@ page's `source`: with a `source_url` it becomes `<source_url>/blob/<commit>/<pat
 name = "sushiruntime"
 title = "SushiRuntime"
 summary = "The task runtime the SushiStack applications schedule their work on."
-sections = ["getting_started", "guides", "architecture", "reference"]
+sections = ["getting_started", "guides", "reference"]
 exclude = ["reference/GLOSSARY.md"]
 api = true
 source_url = "https://github.com/SushiSystems/SushiRuntime"
@@ -93,7 +93,7 @@ source_url = "https://github.com/SushiSystems/SushiRuntime"
 | `name` | string | required | Lower-case letters and digits, starting with a letter |
 | `title` | string | required | Not empty |
 | `summary` | string | required | Not empty; one sentence |
-| `sections` | list of strings | required | At least one of `getting_started`, `guides`, `architecture`, `reference`. No other folder of `docs/` can be published |
+| `sections` | list of strings | required | At least one of `getting_started`, `guides`, `reference`. No other folder of `docs/` can be published |
 | `exclude` | list of strings | `[]` | Paths below `docs/`, spelt as on disk. Each must name a Markdown file of a listed section |
 | `api` | boolean | `false` | `true` puts the API reference in the bundle |
 | `source_url` | string | unset | Starts with `https://` |
@@ -104,7 +104,7 @@ meant to hide.
 
 Every Markdown file under a listed section is published unless it is excluded. Each needs a
 level-one heading, each is UTF-8 text, and each is reached from `docs/README.md`, directly or
-through other documents outside `agent/` and `archive/`, as in `check_docs_layout.py`. A file
+through other documents outside `archive/`, as in `check_docs_layout.py`. A file
 whose suffix is `.md` in any case is a page.
 
 A link in a published page stops the producer, with the page's path and the line, when its

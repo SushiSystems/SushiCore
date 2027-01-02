@@ -33,7 +33,7 @@ def test_read_returns_every_field(memory_repository):
         name="sample",
         title="Sample",
         summary="A sample repository.",
-        sections=("guides", "architecture"),
+        sections=("guides", "reference"),
         exclude=frozenset(),
         api=False,
         source_url="https://github.com/SushiSystems/Sample",
@@ -69,9 +69,9 @@ def test_read_reports_a_missing_file():
 
 
 @pytest.mark.small
-@pytest.mark.parametrize("section", ["design", "agent", "archive", "Guides"])
+@pytest.mark.parametrize("section", ["architecture", "design", "agent", "archive", "Guides"])
 def test_read_refuses_a_section_that_cannot_be_published(section):
-    """Refuses every section outside the four manual folders."""
+    """Refuses every section outside the three manual folders."""
     with pytest.raises(PublishListError) as caught:
         _read(K_MINIMAL.replace('"guides"', f'"{section}"'))
     assert f"section {section!r} cannot be published" in str(caught.value)

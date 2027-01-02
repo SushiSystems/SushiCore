@@ -30,7 +30,7 @@ def _put(files: MemoryFiles, relative: str, text: str) -> None:
 def test_read_numbers_the_pages_in_link_order(memory_repository):
     """Numbers each linked page from 1 in the order the index links to it."""
     assert read_page_order(K_DOCS, files=memory_repository) == {
-        "architecture/OVERVIEW.md": 1,
+        "reference/OVERVIEW.md": 1,
         "guides/BUILDING.md": 2,
         "guides/FAQ.md": 3,
         "design/SECRET.md": 4,
@@ -102,10 +102,9 @@ def test_read_follows_links_through_a_document_outside_the_manual(memory_reposit
     }
 
 
-@pytest.mark.parametrize("folder", ["agent", "archive"])
-def test_read_does_not_follow_links_out_of_a_record(memory_repository, folder):
-    """Gives a work record or an archived document an order and reads no further through it."""
-    _put(memory_repository, "README.md", f"[Record]({folder}/RECORD.md)\n")
-    _put(memory_repository, f"{folder}/RECORD.md", "# Record\n\n[Hidden](../guides/HIDDEN.md)\n")
+def test_read_does_not_follow_links_out_of_an_archive(memory_repository):
+    """Gives an archived document an order and reads no further through it."""
+    _put(memory_repository, "README.md", "[Record](archive/RECORD.md)\n")
+    _put(memory_repository, "archive/RECORD.md", "# Record\n\n[Hidden](../guides/HIDDEN.md)\n")
     _put(memory_repository, "guides/HIDDEN.md", "# Hidden\n")
-    assert read_page_order(K_DOCS, files=memory_repository) == {f"{folder}/RECORD.md": 1}
+    assert read_page_order(K_DOCS, files=memory_repository) == {"archive/RECORD.md": 1}

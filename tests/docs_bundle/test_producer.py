@@ -61,10 +61,10 @@ def test_produce_packs_the_published_pages_and_their_assets_and_nothing_unpublis
     """Packs bundle.json, the three pages and the image, not the design page or the root README."""
     assert _names(produced.archive) == [
         "bundle.json",
-        "pages/architecture/OVERVIEW.md",
         "pages/guides/BUILDING.md",
         "pages/guides/FAQ.md",
         "pages/guides/images/shot.png",
+        "pages/reference/OVERVIEW.md",
     ]
 
 

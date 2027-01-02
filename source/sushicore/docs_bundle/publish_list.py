@@ -16,7 +16,7 @@ from ..layered_toml import read_toml
 from .errors import PublishListError
 
 K_FILE_NAME = "publish.toml"
-K_SECTIONS: tuple[str, ...] = ("getting_started", "guides", "architecture", "reference")
+K_SECTIONS: tuple[str, ...] = ("getting_started", "guides", "reference")
 K_KEYS = frozenset({"name", "title", "summary", "sections", "exclude", "api", "source_url"})
 K_NAME = re.compile(r"^[a-z][a-z0-9]*$")
 K_ADDRESS_PREFIX = "https://"

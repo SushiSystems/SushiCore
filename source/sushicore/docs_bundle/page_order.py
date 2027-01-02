@@ -4,7 +4,7 @@
 # Licensed under the Apache License 2.0. See LICENSE.
 """Reads the order of the manual's pages by following links from `docs/README.md`.
 
-The walk reads on through every document outside `agent/` and `archive/`, as the reachability
+The walk reads on through every document outside `archive/`, as the reachability
 rule of `check_docs_layout.py` does.
 """
 
@@ -20,7 +20,7 @@ from .markdown_scan import iter_links, local_path
 from .page_text import is_page, read_page_text
 
 K_INDEX_NAME = "README.md"
-K_RECORD_FOLDERS = frozenset({"agent", "archive"})
+K_RECORD_FOLDERS = frozenset({"archive"})
 
 
 def _is_followed(page: str) -> bool:
@@ -48,7 +48,7 @@ def read_page_order(docs_dir: Path, *, files: Files | None = None) -> dict[str, 
     """Returns each page reached from the index, keyed by its path below docs/, with its position.
 
     Pages are numbered from 1 in the order a breadth-first walk first reaches them. A page
-    under agent/ or archive/ gets a position and is not read.
+    under archive/ gets a position and is not read.
 
     Raises:
         PageError: The documentation tree has no index.

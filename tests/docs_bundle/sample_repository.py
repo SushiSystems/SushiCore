@@ -14,7 +14,7 @@ from sushicore.files_memory import MemoryFiles
 K_PUBLISH = """name = "sample"
 title = "Sample"
 summary = "A sample repository."
-sections = ["architecture", "guides"]
+sections = ["reference", "guides"]
 source_url = "https://github.com/SushiSystems/Sample/"
 """
 
@@ -23,17 +23,17 @@ K_FILES = {
     "docs/publish.toml": K_PUBLISH,
     "docs/README.md": (
         "# Manual\n\n"
-        "- [Overview](architecture/OVERVIEW.md)\n"
+        "- [Overview](reference/OVERVIEW.md)\n"
         "- [Building](guides/BUILDING.md)\n"
         "- [FAQ](guides/FAQ.md)\n"
         "- [Secret](design/SECRET.md)\n"
     ),
-    "docs/architecture/OVERVIEW.md": (
+    "docs/reference/OVERVIEW.md": (
         "# Overview\n\nThe design is in [the secret](../design/SECRET.md).\n"
     ),
     "docs/guides/BUILDING.md": (
         "# Building\n\n"
-        "Read [the overview](../architecture/OVERVIEW.md#layers) and [the root](../../README.md).\n\n"
+        "Read the overview and [the root](../../README.md).\n\n"
         "![A shot](images/shot.png)\n"
     ),
     "docs/guides/FAQ.md": "# FAQ\n\n## Does it build?\n\nYes.\n",

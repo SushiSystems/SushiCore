@@ -24,7 +24,7 @@ K_DOCS = K_MEMORY_ROOT / "docs"
 K_SAMPLE_PAGES = (
     Page("guides/BUILDING.md", "guides", "Building", 2),
     Page("guides/FAQ.md", "guides", "FAQ", 3),
-    Page("architecture/OVERVIEW.md", "architecture", "Overview", 1),
+    Page("reference/OVERVIEW.md", "reference", "Overview", 1),
 )
 
 
@@ -53,7 +53,7 @@ def test_collect_leaves_out_an_excluded_page(memory_repository):
     page_set = _collect(memory_repository, exclude=frozenset({"guides/FAQ.md"}))
     assert [page.source for page in page_set.pages] == [
         "guides/BUILDING.md",
-        "architecture/OVERVIEW.md",
+        "reference/OVERVIEW.md",
     ]
     assert page_set.faq is None
 
@@ -104,7 +104,7 @@ def test_collect_reports_a_page_the_index_does_not_link(memory_repository):
 def test_collect_refuses_a_list_that_publishes_nothing(memory_repository):
     """Stops when the listed sections hold no Markdown file."""
     with pytest.raises(PublishListError) as caught:
-        _collect(memory_repository, sections=("reference",))
+        _collect(memory_repository, sections=("getting_started",))
     assert "the listed sections hold no page to publish." in str(caught.value)
 
 
